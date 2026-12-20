@@ -3,9 +3,10 @@ Northern Ireland 43 nodes / 16124 m of roads
 Orkney 34 nodes / 9624 m of roads
 all nodes connected; primary route max seam 3.8146973e-06
 lots 14056 parked 458 sites 78
-Foundation LOD 0 • 5025 plots, 246225 probes, offsets -1.0420761 to 0.7358742 m
-Foundation LOD 1 • 5025 plots, 246225 probes, offsets -1.0420761 to 0.7358742 m
-Foundation LOD 2 • 5025 plots, 246225 probes, offsets -1.0420761 to 0.7358742 m
+Footprints • 1689 nearby pairs tested across tile boundaries
+Foundation LOD 0 • 5041 plots, 247009 probes, offsets -1.0032997 to 0.89507484 m
+Foundation LOD 1 • 5041 plots, 247009 probes, offsets -1.0032997 to 0.89507484 m
+Foundation LOD 2 • 5041 plots, 247009 probes, offsets -1.0032997 to 0.89507484 m
 Roadside walls • 18370 candidate spans clear, 130 conflicting spans omitted • no roundabout fencing
 Contact probes • 35380 road and 23795 raised paving sections • car clear of A3083
 Tide FM • 12961 footway probes • minimum clearance 0.045942307 at SIMD2<Float>(-7.6, 4.6)

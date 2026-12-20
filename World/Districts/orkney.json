@@ -37,7 +37,7 @@
     {"kind":"tower","at":[4,474],"yaw":0,"size":[4,28,4]},
     {"kind":"chapel","at":[-13,2192],"yaw":-1.1,"size":[11,6,19]},
     {"kind":"chapel","at":[-501,3710],"yaw":0.7,"size":[26,19,49]},
-    {"kind":"keepTower","at":[-520,3701],"yaw":0.7,"size":[11,29,10]},
+    {"kind":"keepTower","at":[-531,3710],"reservation":[-520,3701],"yaw":0.7,"size":[11,29,10]},
     {"kind":"windmill","at":[-614,3331],"yaw":-0.62,"size":[5,51,5]},
     {"kind":"windmill","at":[-567,3271],"yaw":-0.62,"size":[5,51,5]}
   ],

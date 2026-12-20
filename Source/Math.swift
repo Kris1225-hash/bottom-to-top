@@ -68,6 +68,19 @@ struct OBB {
         let d=abs(local(pos))-half
         return length(simd_max(d,V2.zero))+min(max(d.x,d.y),0)
     }
+    // Minimum overlap across both rectangles' local axes. A negative
+    // result gives a separating direction, including on diagonal streets.
+    func penetration(_ other:OBB)->Float {
+        func reach(_ b:OBB,_ d:V2)->Float {
+            abs(dot(b.r,d))*b.half.x+abs(dot(right(b.r),d))*b.half.y
+        }
+        var closest=Float.greatestFiniteMagnitude
+        for axis in [r,right(r),other.r,right(other.r)] {
+            let span=reach(self,axis)+reach(other,axis)
+            closest=min(closest,span-abs(dot(axis,p-other.p)))
+        }
+        return closest
+    }
     func push(_ pos:V2,radius:Float)->V2 {
         let v=local(pos)
         let d=abs(v)-half

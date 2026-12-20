@@ -93,6 +93,7 @@ final class Catalog {
     var theftID=0
     private var reserved=[OBB]()
     private var reservedMap=[Tile:[OBB]]()
+    private var adjusted=[OBB]()
     private var occupied=[Tile:[OBB]]()
     private var sequence=200
     init(_ w:Network) {
@@ -102,6 +103,8 @@ final class Catalog {
         driveways=markers.filter{$0.type == .garage}.map{ServiceLane(w,$0)}
         populate()
         districtMotors()
+        // Include relocated landmarks for later grass, fences and shrubs.
+        for plot in adjusted {reserve(plot)}
         protectFoundations()
         for lane in driveways {workshopDrive(lane)}
         // Preserve the original reservations so neighbouring lots and
@@ -195,14 +198,27 @@ final class Catalog {
         }
         return size
     }
-    func lot(_ kind:Feature,_ p:V2,_ yaw:Float,_ dimensions:V3,_ sign:String="",solid:Bool=true,special:Bool=true,ground:Float?=nil) {
+    func lot(_ kind:Feature,_ p:V2,_ yaw:Float,_ dimensions:V3,_ sign:String="",solid:Bool=true,special:Bool=true,ground:Float?=nil,reservation:V2?=nil) {
         sequence+=1
-        let size=Catalog.envelope(kind,p,dimensions,sequence,special)
+        var size=Catalog.envelope(kind,p,dimensions,sequence,special)
+        // Keep the original parcel for seeded scatter and parking even
+        // when a landmark is offset or a return wall needs trimming.
+        let centre=reservation ?? p
+        let parcel=OBB(centre,V2(size.x,size.z),yaw)
+        let parcelKey=Tile(centre)
+        if !special && kind.hasFoundation,let earlier=occupied[parcelKey] {
+            var inset:Float=0
+            for shape in earlier where length_squared(shape.p-p)<sq(length(parcel.half)+length(shape.half)) {
+                let cut=parcel.penetration(shape)
+                if cut>0 {inset=max(inset,min(cut+0.35,0.9))}
+            }
+            size.x-=2*inset;size.z-=2*inset
+        }
         let h=ground ?? siteDatum(kind,p,size,yaw)
         let obj=Lot(kind:kind,p:p,yaw:yaw,size:size,seed:sequence,sign:sign,height:h)
         let body=obj.body
         let key=Tile(p)
-        for k in -1...1 {for j in -1...1 {occupied[key.offset(j,k),default:[]].append(body)}}
+        for k in -1...1 {for j in -1...1 {occupied[parcelKey.offset(j,k),default:[]].append(parcel)}}
         // Retain the lot reservation so a dock change cannot move a later
         // parked car or reshuffle a player's saved district.
         if !special && world.span(p,margin:length(body.half)+0.5) != nil {return}
@@ -221,7 +237,10 @@ final class Catalog {
             else if tree {addWall(OBB(p,V2(repeating:0.56)),size.y,h,2)}
             else {addWall(body,size.y,h)}
         }
-        if special {reserve(OBB(p,V2(size.x+5,size.z+5),yaw))}
+        if special {
+            reserve(OBB(centre,V2(size.x+5,size.z+5),yaw))
+            if reservation != nil {adjusted.append(body)}
+        }
     }
     @discardableResult func park(_ kind:Vehicle,_ p:V2,_ yaw:Float,_ color:Int?=nil)->Int {
         let id=vehicles.count
@@ -287,7 +306,11 @@ final class Catalog {
         park(.rally,red,ry)
         park(.coupe,w.nodes["quay2"]!+V2(-6,-4),0,0x8e243e)
         for n in 0..<4 {lot(.windmill,V2(965+Float(n)*80,1690+Float(n%2)*83),0.7,V3(5,53,5))}
-        for (k,s) in [("tamar",Float(36)),("moor",Float(110)),("tor",Float(33))] {let (u,yaw)=rs(k,s,-26);lot(.stone,u,yaw,V3(8,8,6))}
+        for (k,s) in [("tamar",Float(36)),("moor",Float(110)),("tor",Float(33))] {
+            let (u,yaw)=rs(k,s,-26)
+            let base=k=="tamar" ? u-right(dir(yaw))*12:u
+            lot(.stone,base,yaw,V3(8,8,6),reservation:base==u ? nil:u)
+        }
         post("moor",40,-16,"Dartmoor mist")
         workshop("exetern",151,-11,"RED SOIL")
         let (stones,_)=rs("stones",0,-49)
@@ -701,7 +724,7 @@ extension Catalog {
 extension Feature {
     var hasFoundation:Bool {
         switch self {
-        case .cottage,.croft,.office,.city,.pub,.garage,.warehouse,.mill,.works,.station,.lighthouse,.shed,.chapel:return true
+        case .cottage,.croft,.office,.city,.pub,.garage,.warehouse,.mill,.works,.station,.lighthouse,.shed,.chapel,.castle,.keepTower,.silo,.stadium:return true
         default:return false
         }
     }

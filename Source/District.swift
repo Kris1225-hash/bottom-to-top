@@ -6,7 +6,7 @@ import simd
 struct DistrictPlan:Codable {
     struct Way:Codable {let code,surface:String;let keys:[String]}
     struct Settlement:Codable {let key,title:String;let radius:Float;let kind:Int}
-    struct Prop:Codable {let kind:String;let at:V2;let yaw:Float;let size:V3;let sign:String?}
+    struct Prop:Codable {let kind:String;let at:V2;let yaw:Float;let size:V3;let sign:String?;let reservation:V2?}
     struct Motor:Codable {let kind:Int;let at:V2;let yaw:Float}
     struct Card:Codable {let title:String;let at:V2}
     var id,name:String
@@ -33,6 +33,7 @@ struct DistrictPlan:Codable {
         try valid(!id.isEmpty && !nodes.isEmpty,"identity")
         try valid(nodes[berth] != nil && nodes[jobGateA] != nil && nodes[jobGateB] != nil,"port or gate")
         try valid(towns.allSatisfy{nodes[$0.key] != nil && $0.radius>25},"settlements")
+        try valid(lots.allSatisfy{$0.size.min()>0 && distance($0.at,$0.reservation ?? $0.at)<80},"lot extent or parcel")
         try valid(cars.allSatisfy{(0...7).contains($0.kind)},"motors")
         try valid(duration>=4 && duration<=60 && length(outward)>0 && length(mainOut)>0,"sailing")
         var friends=[String:[String]]()

@@ -26,6 +26,32 @@ import simd
         }
         let catalog=Catalog(w)
         print("lots",catalog.tiles.values.reduce(0){$0+$1.count},"parked",catalog.vehicles.count,"sites",catalog.markers.count)
+        // Use the actual collision footprints, including oriented lots on
+        // neighbouring tiles. A roof beam spanning two stones is intentional.
+        func groundBox(_ lot:Lot)->OBB {
+            if [.tree,.oak,.pine].contains(lot.kind) {return OBB(lot.p,V2(repeating:0.56))}
+            return lot.body
+        }
+        var neighbours=0
+        for (key,lots) in catalog.tiles {
+            for dx in -1...1 {for dz in -1...1 {
+                guard let other=catalog.tiles[key.offset(dx,dz)] else {continue}
+                for a in lots where a.kind != .arch && a.kind != .pier {
+                    let aBox=groundBox(a)
+                    for b in other where b.seed<a.seed && b.kind != .arch && b.kind != .pier {
+                        let bBox=groundBox(b)
+                        if length_squared(a.p-b.p)>sq(length(aBox.half)+length(bBox.half)) {continue}
+                        let overlap=aBox.penetration(bBox)
+                        guard overlap<0.01 else {
+                            print("Intersecting lots",a.seed,a.kind,b.seed,b.kind,"by",overlap,"m",a.p)
+                            exit(1)
+                        }
+                        neighbours+=1
+                    }
+                }
+            }}
+        }
+        print("Footprints •",neighbours,"nearby pairs tested across tile boundaries")
         let plots=catalog.tiles.values.flatMap{$0}.filter{$0.kind.hasFoundation}
         for requested in 0...2 {
             var low:Float=0,high:Float=0,probes=0

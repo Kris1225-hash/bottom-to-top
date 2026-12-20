@@ -49,7 +49,7 @@ extension Catalog {
             mark(d.localPier,.port,d.departure,d.dock,yawOf(unit(d.localOffset)))
             for prop in d.lots {
                 guard let feature=kinds[prop.kind] else {continue}
-                lot(feature,a+prop.at,prop.yaw,prop.size,prop.sign ?? "",solid:feature != .pier)
+                lot(feature,a+prop.at,prop.yaw,prop.size,prop.sign ?? "",solid:feature != .pier,reservation:prop.reservation.map{a+$0})
             }
             for (i,card) in d.cards.enumerated() {
                 mark(d.key("card\(i)"),.postcard,card.title,a+card.at)
