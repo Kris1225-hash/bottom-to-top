@@ -141,6 +141,15 @@ extension QA {
             ("Kessock Bridge","inverness",23,10.4,0,22),
             ("Dunnet cliffs","cairn",-185,17,0,18)
         ]
+        let site=opt.read("--site")
+        let mode=opt.read("--probe-rt","both")
+        guard site.isEmpty || spots.contains(where:{$0.1==site}) else {throw GameError.message("Unknown driving fixture "+site)}
+        guard ["both","none","sun","mirror"].contains(mode) else {throw GameError.message("Use --probe-rt both, none, sun or mirror")}
+        if opt.has("--probe-rt") {
+            guard opt.int("--quality",-1)==3 && r.ray != nil else {throw GameError.message("--probe-rt needs --quality 3 and a ray-capable device")}
+            log("Diagnostic • rays enabled = \(mode). Acceleration structures and raster work retained.")
+        }
+        let omitSun=mode=="none" || mode=="mirror",omitMirror=mode=="none" || mode=="sun"
         log("Moving road fixtures • \(frames) frames per location • first 90 warm-up ticks excluded at each start")
         let w=g.world
         var csv="preset,place,tick,cpu_ms,gpu_ms,wall_ms,footprint_B,metal_B,triangles,rt_triangles\n"
@@ -150,7 +159,7 @@ extension QA {
             var cpu=[Double](),gpu=[Double](),wall=[Double]()
             var maxResident:UInt64=0,maxGraphics=0
             log("\n\(q.name) • \(q.width)×\(q.height)")
-            for (name,node,start,clock,rain,speed) in spots {
+            for (name,node,start,clock,rain,speed) in spots where site.isEmpty || node==site {
                 s.start()
                 g.automatic=false
                 let frame0=w.place(node,start).s
@@ -172,7 +181,7 @@ extension QA {
                         g.step(1/60,move)
                         s.view=s.camera.update(g,1/60);s.ui.seconds+=1/60
                         let setup=(ProcessInfo.processInfo.systemUptime-begin)*1000
-                        let pair=try frame(sync:tick==0)
+                        let pair=try frame(sync:tick==0,disableRT:omitSun,skipBounce:omitMirror)
                         guard tick>=90 else {return}
                         let duration=(ProcessInfo.processInfo.systemUptime-begin)*1000
                         let cost=setup+pair.0
@@ -180,7 +189,8 @@ extension QA {
                         let fp=footprint(),bytes=r.device.currentAllocatedSize
                         maxResident=max(maxResident,fp);maxGraphics=max(maxGraphics,bytes)
                         triangles=max(triangles,r.stats.triangles);rays=max(rays,r.stats.rtTriangles)
-                        csv+="\(q.name),\(name),\(tick-89),\(cost),\(pair.1),\(duration),\(fp),\(bytes),\(r.stats.triangles),\(r.stats.rtTriangles)\n"
+                        let label=mode=="both" ? q.name:q.name+" "+mode+" rays"
+                        csv+="\(label),\(name),\(tick-89),\(cost),\(pair.1),\(duration),\(fp),\(bytes),\(r.stats.triangles),\(r.stats.rtTriangles)\n"
                     }
                 }
                 if let issue=pilot.issue {throw GameError.message(issue)}

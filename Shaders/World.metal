@@ -382,7 +382,7 @@ fragment half4 glass_ray_fragment(Vary in [[stage_in]],constant Frame &fr [[buff
     float3 n=normalize(float3(in.normal));
     n=dot(v,n)<0.?n:-n;
     float4 bounce=0.;
-    if(dist<126. && fr.weather.w!=2.) bounce=traceMirror(in.world,n,dist,reflect(v/dist,n),fr,scene,meshes);
+    if(dist<126. && fr.weather.w<2.) bounce=traceMirror(in.world,n,dist,reflect(v/dist,n),fr,scene,meshes);
     return glazing(in,fr,bounce);
 }
 fragment half4 ray_fragment(Vary in [[stage_in]], constant Frame &fr [[buffer(1)]],
@@ -394,7 +394,7 @@ fragment half4 ray_fragment(Vary in [[stage_in]], constant Frame &fr [[buffer(1)
     float visibility=1.;
     float3 n=float3(in.normal);
     n=dot(v,n)<0.?n:-n;
-    if(dist<166. && in.mat!=3 && dot(n,fr.sun.xyz)>0. && fr.weather.w!=1.) {
+    if(dist<166. && in.mat!=3 && dot(n,fr.sun.xyz)>0. && (fr.weather.w==0. || fr.weather.w==2.)) {
         intersector<triangle_data,instancing> query;
         query.assume_geometry_type(geometry_type::triangle);
         query.accept_any_intersection(true);
@@ -408,7 +408,7 @@ fragment half4 ray_fragment(Vary in [[stage_in]], constant Frame &fr [[buffer(1)
     float4 bounce=0.;
     const uint m=in.mat;
     bool glossy=m==3 || m==4 || m==27 || m==5 || m==10 || m==13 || m==15 || ((m==1 || m==28) && fr.weather.y>.06);
-    if(glossy && dist<126. && fr.weather.w!=2.) {
+    if(glossy && dist<126. && fr.weather.w<2.) {
         float3 incident=v/max(dist,.001);
         float3 mirror=n;
         if(m==3) {
