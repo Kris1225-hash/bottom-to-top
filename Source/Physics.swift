@@ -50,7 +50,7 @@ extension Game {
             state.pin=nil;state.goal=nil;say("Pin reached  /  "+world.area(p));sound?(.scan)
         }
         refresh()
-        if let target=goal,routeEnabled {nav.update(world,state.pos,target.p,target.id,dt)}
+        if let target=goal,routeEnabled {nav.update(world,state.pos,target.interaction,target.id,dt)}
         let area=world.area(state.pos)
         if area != lastArea {lastArea=area;regionClock=3.7}
         if state.pos.x > -3500 && state.pos.y>36290 && !state.arrival {
@@ -97,7 +97,7 @@ extension Game {
         let surface=world.nearest(old)
         let road=surface.id<0 ? Surface.trail:world.roads[surface.id].style
         let pier=world.span(old) != nil
-        let paved=pier || LizardYard.contains(old)
+        let paved=pier || LizardYard.contains(old) || (surface.edge>0.38 && catalog.driveway(old))
         let dirt = !paved && (surface.edge>0.38 || road == .trail)
         let grass = !paved && surface.edge>2.6
         let traction:Float=dirt ? (model == .rally ? 0.91:0.65):(1-state.wet*0.12)

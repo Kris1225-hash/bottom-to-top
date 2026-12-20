@@ -9,7 +9,7 @@ extension Mesh {
         let x=width*0.5,z=depth*0.5
         let kind=lot.kind
         let root=Basis(v3(lot.p,lot.height),lot.yaw)
-        if frontage(lot,root) || coastalBuilding(lot,root) {return}
+        if frontage(lot,root) || coastalBuilding(lot,root) || roadsideBuilding(lot,root) {return}
         t=root
         let slate=rgb(0x364653),cream=rgb(0xf1e3c9),white=rgb(0xf8f0da),trim=rgb(0x293942)
         let dark=rgb(0x182933),rust=rgb(0xbd4e2f),metal=rgb(0x68777c)

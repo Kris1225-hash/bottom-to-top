@@ -25,8 +25,9 @@ final class TileBuilder {
         if medium {pavement();links();lizardYards();shopPaving()}
         if let lots=atlas.tiles[tile] {
             for lot in lots {
-                if !medium && lot.size.y<11 {continue}
+                if !medium && lot.size.y<11 && lot.kind != .chapel && lot.kind != .garage && lot.kind != .station {continue}
                 var placed=lot
+                if lot.kind == .phone {placed.height=atlas.contactY(lot.p)}
                 if lot.kind == .tree || lot.kind == .oak || lot.kind == .pine {
                     placed.height=atlas.groundMesh(lot.p,Float(4 << atlas.terrainLOD(tile,lod)))
                 }
@@ -87,7 +88,18 @@ final class TileBuilder {
         let step=up*0.68
         for s in slabs {
             let stone=rgb(s.stone)
-            mesh.quad(s.a,s.b,s.c,s.d,stone,.paving)
+            mesh.quad(s.a,s.b,s.c,s.d,stone,s.service ? .gravel:.paving)
+            if s.service && detail {
+                let lift=up*0.014
+                let offset=v3(right(s.f))
+                let col=rgb(0xf5bb48)
+                for edge in [true,false] where edge ? s.capLeft:s.capRight {
+                    let a=(edge ? s.a:s.d)+lift,b=(edge ? s.b:s.c)+lift
+                    let v=offset*(edge ? 1:-1)
+                    mesh.quad(a+v*0.24,b+v*0.24,b+v*0.39,a+v*0.39,col,.mark,normal:up)
+                }
+                if s.capEnd {mesh.quad(s.b+lift,s.c+lift,s.c+lift-v3(s.f*0.20),s.b+lift-v3(s.f*0.20),col,.mark,normal:up)}
+            }
             if s.capLeft {mesh.quad(s.a,s.a-step,s.b-step,s.b,stone*0.82,.stone)}
             if s.capRight {mesh.quad(s.c,s.c-step,s.d-step,s.d,stone*0.82,.stone)}
             if s.capEnd {
@@ -227,7 +239,7 @@ final class TileBuilder {
                 let sidePos=half+2.95
                 let pa=w.asphalt(a.p+r0*side*sidePos,0.22)
                 let pb=w.asphalt(b.p+r1*side*sidePos,0.22)
-                guard w.vergeClear(xz(pa),xz(pb)) else {continue}
+                guard atlas.vergeClear(xz(pa),xz(pb)) else {continue}
                 if seed<3 && style != .motorway {
                     let stone=a.p.y>13000 || a.p.y<2930
                     let color=stone ? rgb(0x868273):rgb(0x547333)
@@ -376,6 +388,7 @@ final class TileBuilder {
             if Tile(p)==tile {sign(p,pi,["V6   ↑   M1",k.uppercased()+"   ↔   CENTRE"],false)}
         }
         for m in atlas.markers where Tile(m.p)==tile {
+            if m.fixture != nil,mesh.fixture(m,atlas.contactY(m.p)) {continue}
             mesh.t=Basis(w.groundPoint(m.p),m.yaw)
             switch m.type {
             case .switchbox:
@@ -383,10 +396,8 @@ final class TileBuilder {
                 mesh.box(V3(0,1.01,-0.28),V3(0.84,0.52,0.066),rgb(0x81edc1),.screen)
                 mesh.box(V3(0,1.57,0),V3(1.18,0.12,0.69),rgb(0xffaf32))
             case .garage:
-                mesh.box(V3(0,0.045,0),V3(9,0.09,10),rgb(0x797f78),.stone)
-                for side:Float in [-1,1] {
-                    mesh.box(V3(side*3.94,0.11,0),V3(0.19,0.07,9),rgb(0xffcd65),.mark)
-                }
+                // Approach slab and paint follow the same levels as the tyres.
+                break
             case .postcard:
                 mesh.box(V3(0,0.5,0),V3(0.09,0.99,0.095),rgb(0x6e523d))
                 mesh.box(V3(0,1.1,0),V3(0.74,0.44,0.08),rgb(0xffce5b),.glow)
@@ -429,7 +440,7 @@ final class TileBuilder {
         for _ in 0..<(dense>0.56 ? count*2:count) {
             let pos=tile.lo+V2(t.f(),t.f())*Tile.side
             let height=t.range(5,14),style=t.f(),color=t.f()
-            if w.edgeDistance(pos)<15 || atlas.busy(pos,4.2) || inlet(pos)<21 || LizardYard.contains(pos,3) {continue}
+            if w.edgeDistance(pos)<15 || atlas.driveway(pos) || atlas.busy(pos,4.2) || inlet(pos)<21 || LizardYard.contains(pos,3) {continue}
             let y=atlas.ground(pos,w.edgeDistance(pos))
             let base=v3(pos,y-0.3)
             if y>142 || (pos.y>28160 && pos.y<28700 && abs(pos.x-1160)<120) {continue}

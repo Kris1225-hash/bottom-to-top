@@ -54,7 +54,7 @@ import simd
                 let a=road.points[i],b=road.points[i+1]
                 let dx=(road.style.width/2+2.95)*(road.id%2==0 ? 1:-1)
                 let p=a.p+right(a.f)*dx,q=b.p+right(b.f)*dx
-                if !w.vergeClear(p,q) {omitted+=1;continue}
+                if !catalog.vergeClear(p,q) {omitted+=1;continue}
                 let n=max(4,Int(ceil(distance(p,q)*3)))
                 for k in 0...n {
                     precondition(w.edgeDistance(lerp(p,q,Float(k)/Float(n)))>0.79,"fence in traffic")
@@ -97,7 +97,7 @@ import simd
                 for p in [(floor.a+floor.b+floor.c)/3,(floor.a+floor.c+floor.d)/3] {
                     let h=floor.height(at:xz(p)) ?? -100
                     precondition(abs(h-p.y)<0.005 && catalog.contactY(xz(p))>=p.y-0.005,"apron seam")
-                    precondition(w.edgeDistance(xz(p))>0.9,"shop paving in road")
+                    precondition(w.edgeDistance(xz(p))>(floor.service ? 0.03:0.9),"shop paving in road")
                     paving+=1
                 }
             }
@@ -127,9 +127,43 @@ import simd
         precondition(grid.count==15 && !mk.isEmpty && mk.allSatisfy{$0.size.y<=32})
         print("Truro",truro.count,"commercial plots up to",truro.map{$0.size.y}.max()!,"m • MK",grid.count,"roundabouts • northern firth bank",northBank.count,"low buildings")
         var hits=0
+        var fixtures=0
         for site in catalog.markers {
-            if length(catalog.obstruction(site.p,0.41))>0.01 || w.floorY(site.p)<0 {print("site conflict",site.id,site.p);hits+=1}
+            let stand=site.interaction
+            if site.fixture != nil {
+                fixtures+=1
+                // A courier can approach the working face. They cannot
+                // stand inside a cabinet, collection board or freight crate.
+                if length(catalog.obstruction(site.p,0.41))<0.3 || w.edgeDistance(site.p)<1.6 {
+                    print("fixture contact or road clearance",site.id,site.p);hits+=1
+                }
+            }
+            if length(catalog.obstruction(stand,0.41))>0.01 || w.floorY(stand)<0 || distance(stand,site.p)>=site.radius {
+                print("site conflict",site.id,stand);hits+=1
+            }
         }
+        print(fixtures,"solid fixtures • unobstructed interaction target within reach")
+        precondition(fixtures>=26)
+        var laneSamples=0,worstStep:Float=0
+        for lane in catalog.driveways {
+            let n=Int(ceil((lane.length+3.8)*4))
+            for across:Float in [-2.1,0,2.1] {
+                var last:Float?
+                for j in 0...n {
+                    let pos=lane.at+right(lane.forward)*across+lane.forward*mix(-3.98,lane.length-0.02,Float(j)/Float(n))
+                    let y=catalog.contactY(pos)
+                    let rise=abs(y-(last ?? y))
+                    if !catalog.driveway(pos) || length(catalog.obstruction(pos,1.18))>0.01 || rise>0.20 ||
+                        catalog.vehicles.contains(where:{$0.box.distanceTo(pos)<1.15}) {
+                        print("shop driveway",lane.id,pos,"step",rise);hits+=1;break
+                    }
+                    worstStep=max(worstStep,rise)
+                    last=y;laneSamples+=1
+                }
+            }
+        }
+        print(catalog.driveways.count,"repair drives •",laneSamples,"clearance samples • largest step",worstStep)
+        precondition(catalog.driveways.count>=13)
         for car in catalog.vehicles {
             if length(catalog.obstruction(car.p,1.03))>0.1 || w.floorY(car.p)<0 {print("car conflict",car.id,car.p);hits+=1}
         }

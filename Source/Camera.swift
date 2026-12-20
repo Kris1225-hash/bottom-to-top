@@ -223,6 +223,7 @@ extension Mesh {
         let s=g.visible,eye=xz(cam.eye)
         ferries(g,eye)
         if g.passage != nil {return}
+        equipment(g,eye)
         let dark=s.hours<7 || s.hours>18
         func drawCar(_ model:Vehicle,_ pos:V2,_ yaw:Float,_ color:Int,_ id:Int,_ owner:Bool,_ brake:Bool,_ hp:Float=100,travel:Float=0,wheelTurn:Float=0) {
             let d=distance(eye,pos)

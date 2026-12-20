@@ -1,0 +1,8 @@
+Second fit of the six stops. I have the first submission safe in Blender. Please update only art/Submissions/stops.py with these targeted changes. No running commands and no other files. Keep the names, sizes, sign positions, pivots, materials and levels. See art/STYLE.md.
+
+In our 1080p Metal images the postcard, relay and spire silhouettes read beautifully. The strongest two opportunities are in the very first interaction and the repair artwork.
+
+1. At player height the inside of the open tape lid fills half the visible case and reads as a blank orange board. A navy inset, little white and orange original Tide wave motif or engineer's line diagram, and two corner cap details on the inner lid would make it recognisable. Allow the existing raised ribs and avoid any overlapping faces. Keep spools unchanged. I make them turn in the engine. Under 1350 triangles total for close.
+2. In the garage our straight-on shot shows a single horizon-wide yellow rectangle in the half-open bay and two orange posts across it. The rest of the bay disappears. Could you give it a visibly stocked workbench and a darker recess, with narrow work light, pegboard, chrome tools or impact gun, a boxed part and a red toolbox that read at 15m? A sign reading TIN CAN above is added by me. A circular wall wheel with a metal hub and a striped panel to frame the office entrance would be charming too. Leave the customer area in front clear. You have 720 additional triangles at close range. The other levels can stay as they are.
+
+Please preserve everything else exactly. No need to change any other models. Do one last read for stacked faces. Finish with two short notes.

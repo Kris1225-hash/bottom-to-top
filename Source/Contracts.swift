@@ -197,3 +197,17 @@ final class SaveBank {
         return a ?? b
     }
 }
+
+extension Site {
+    func powered(_ run:Run)->Bool {
+        if run.done.contains(story) {return true}
+        guard let j=run.job,j.id==story else {return false}
+        switch id {
+        case "gridWest":return j.bits&1 != 0
+        case "gridEast":return j.bits&2 != 0
+        case "fuse":return j.stage>=1
+        case "dial":return j.stage>=2
+        default:return false
+        }
+    }
+}

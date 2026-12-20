@@ -181,6 +181,43 @@ enum JobTestError:Error {case fail(String)}
         check(next.state.cash==801,"recover readable backup on invalid primary")
         let testFolder=bank.dir.appendingPathComponent("migration-"+UUID().uuidString)
         let previous=SaveBank(testFolder)
+        // Enter every repair lot from the road using full player vehicle
+        // collision. Leave parked cars in place, including on ferry districts.
+        var workshops=0
+        for lane in c.driveways {
+            let g=Game(c,bank)
+            g.automatic=false;g.routeEnabled=false
+            let car=Parked(id:0,p:lane.at+lane.forward*(lane.length+0.12),yaw:yawOf(-lane.forward),
+                           model:.van,color:0xe4ece8,hp:70)
+            g.state.parked.removeAll{$0.id==car.id};g.enter(car)
+            g.state.cash=500
+            for _ in 0..<1280 {
+                let left=dot(g.state.pos-lane.at,lane.forward)
+                if left<1.6 && abs(g.state.speed)<0.20 {break}
+                let slow=left<max(1.34,sq(g.state.speed)/22+0.7)
+                g.drive(1/60,Control(gas:slow ? 0:g.state.speed>10 ? 0.08:0.70,brake:slow))
+            }
+            g.refresh()
+            guard g.closest?.id==lane.id && distance(g.state.pos,lane.at)<1.85 && g.state.car?.hp==70 else {
+                check(false,"driving into "+lane.id+" from the road • \(g.state.pos)");continue
+            }
+            g.action();g.spray();g.tune();g.tune();g.action()
+            guard g.state.car?.hp==100 && g.state.car?.color != car.color && g.state.tuned==[0] &&
+                    g.state.cash==65 && g.mode == .street else {check(false,"repair receipt at "+lane.id);continue}
+            workshops+=1
+        }
+        check(workshops==c.driveways.count && workshops>=13,"all \(workshops) garage approaches, paint, one tune charge and repairs")
+        let walkIn=Game(c,bank)
+        walkIn.automatic=false
+        let cards=c.markers.filter{$0.type == .postcard}
+        for card in cards {
+            walkIn.state.pos=card.interaction
+            walkIn.refresh()
+            guard walkIn.closest?.id==card.id else {check(false,"unreachable "+card.id);continue}
+            walkIn.action();walkIn.refresh()
+        }
+        check(Set(walkIn.state.collected).count==cards.count && walkIn.state.cash==350+150*cards.count,
+              "all \(cards.count) enamel boards available on foot with a single reward")
         var preview=Run(c)
         preview.parked.removeAll{$0.p.x < -3500}
         preview.revision=3;preview.cash=772

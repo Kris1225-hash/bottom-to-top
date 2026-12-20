@@ -64,7 +64,7 @@ struct Wall {
     var shape:OBB
     var maxHeight:Float
     var base:Float
-    var type:Int // 0 building, 1 island, 2 tree, 3 vehicle barrier
+    var type:Int // 0 building, 1 island, 2 tree, 3 vehicle barrier, 4 equipment
 }
 struct Landmark {
     let name:String
@@ -85,6 +85,8 @@ final class Catalog {
     var landmarks=[Landmark]()
     var lanterns=[V3]()
     var studios=[BroadcastRoom]()
+    var equipment=[Site]()
+    var driveways=[ServiceLane]()
     var start:V2=V2(-7.9,8)
     var kiosk:V2=V2.zero
     let carID=0
@@ -97,13 +99,28 @@ final class Catalog {
         world=w
         configure()
         offshore()
+        driveways=markers.filter{$0.type == .garage}.map{ServiceLane(w,$0)}
         populate()
         districtMotors()
         protectFoundations()
+        for lane in driveways {workshopDrive(lane)}
+        // Preserve the original reservations so neighbouring lots and
+        // parked vehicles remain in the same places in older road books.
+        for (id,n) in [("fuse",Float(7)),("card8",Float(4))] {
+            guard let i=lookup[id] else {continue}
+            let m=markers[i]
+            markers[i]=Site(id:m.id,type:m.type,title:m.title,p:m.p+dir(m.yaw)*n,yaw:m.yaw,story:m.story)
+        }
         for room in studios {
             if room.id=="tideStudio" {studioForecourt(room)}
             lookup[room.id]=markers.count
             markers.append(Site(id:room.id,type:.studio,title:room.name+" studio",p:room.point(-1.3,-0.72),yaw:room.yaw,story:-1))
+        }
+        for m in markers where m.fixture != nil {
+            if m.type != .postcard {equipment.append(m)}
+            let card=m.type == .postcard
+            let size=card ? V2(1.02,0.12):m.type == .switchbox ? V2(1.07,0.62):V2(1.11,0.92)
+            addWall(OBB(m.p,size,m.yaw),card ? 1.46:1.58,contactY(m.p),4)
         }
         // Rails and the boarding line share the rendered ramp trajectory.
         for span in w.linkspans {
@@ -189,6 +206,7 @@ final class Catalog {
         // Retain the lot reservation so a dock change cannot move a later
         // parked car or reshuffle a player's saved district.
         if !special && world.span(p,margin:length(body.half)+0.5) != nil {return}
+        if !special && driveways.contains(where:{$0.intersects(body)}) {return}
         if kind == .pier && world.span(p,margin:6) != nil {
             reserve(OBB(p,V2(size.x+5,size.z+5),yaw))
             return
@@ -196,7 +214,7 @@ final class Catalog {
         tiles[key,default:[]].append(obj)
         if kind.hasFoundation {gradeSite(obj)}
         if kind == .lighthouse {lanterns.append(LighthousePlan(obj).lantern)}
-        if !special || (kind == .station && sign != "TIDE FM") || kind == .garage {connectPavement(obj,key)}
+        if !special || (kind == .station && sign != "TIDE FM") {connectPavement(obj,key)}
         if solid {
             let tree = kind == .tree || kind == .pine || kind == .oak
             if kind == .station {addStudio(obj)}
@@ -516,6 +534,7 @@ struct Forecourt {
     let stone:Int
     let capLeft,capRight:Bool
     var capEnd=false
+    var service=false
     func height(at p:V2)->Float? {
         let local=p-xz(a)
         let u=dot(local,right(f))/width
@@ -586,6 +605,51 @@ extension Catalog {
             }
             a=b
         }
+    }
+    // Ride all the way to the shutter at the height of the physical flags.
+    // Across a hill, stations at 1.35 metre intervals follow the graded mesh.
+    private func workshopDrive(_ lane:ServiceLane) {
+        let f=lane.forward,r=right(f)
+        let n=max(4,Int(ceil((lane.length+5.91)/1.35)))
+        let spans=6
+        let width=lane.radius*2/Float(spans)
+        func point(_ i:Int,_ j:Int)->V2 {
+            let u=Float(i)*width-lane.radius
+            let z=mix(-6.03,lane.length,Float(j)/Float(n))
+            return lane.at+f*z+r*u
+        }
+        for i in 0...spans {for j in 0...n {contourLimit[Tile(point(i,j))]=0}}
+        func column(_ i:Int)->[V3] {
+            (0...n).map{j in
+                let p=point(i,j)
+                let edge=world.edgeDistance(p)
+                let top=max(groundMesh(p),ground(p,edge))
+                let lip=edge<2.69 ? world.contactY(p)+0.008:top+0.074
+                return v3(p,max(lip,top+0.028))
+            }
+        }
+        var left=column(0)
+        for i in 1...spans {
+            let row=column(i)
+            for j in 0..<n {
+                let a=left[j],b=left[j+1],c=row[j+1],d=row[j]
+                install(Forecourt(a:a,b:b,c:c,d:d,f:f,width:width,left:distance(xz(b),xz(a)),rightDepth:distance(xz(c),xz(d)),
+                                  stone:0x707573,capLeft:i==1,capRight:i==spans,capEnd:j==n-1,service:true),Tile(xz((a+c)/2)))
+            }
+            left=row
+        }
+    }
+    func driveway(_ p:V2)->Bool {
+        walkSurfaces[Tile(p,32)]?.contains(where:{$0.service && $0.height(at:p) != nil})==true
+    }
+    func vergeClear(_ a:V2,_ b:V2)->Bool {
+        guard world.vergeClear(a,b) else {return false}
+        let n=max(2,Int(ceil(distance(a,b)/1.5)))
+        for k in 0...n {
+            let p=lerp(a,b,Float(k)/Float(n))
+            if reservedMap[Tile(p)]?.contains(where:{$0.distanceTo(p)<0.73})==true || paved(p) {return false}
+        }
+        return true
     }
     private func connectPavement(_ lot:Lot,_ tile:Tile) {
         let full:Bool
@@ -805,5 +869,40 @@ extension Catalog {
         block(6.87,7.25,-3.80,1.50,1.92)
         block(3.20,5.40,-4.25,-3.42,0.98)
         block(-7.25,-7.20,2.33,4.19,2.70)
+    }
+}
+
+extension Site {
+    // Where the courier stands, in front of the model's working face.
+    var interaction:V2 {fixture==nil ? p:p-dir(yaw)*1.37}
+    var fixture:String? {
+        if id=="reel" {return "tape"}
+        if type == .postcard {return "postcard"}
+        if type == .switchbox {return "relay"}
+        return nil
+    }
+}
+
+struct ServiceLane {
+    let id:String
+    let at,forward:V2
+    let length,radius:Float
+    let footprint:OBB
+    init(_ w:Network,_ m:Site) {
+        id=m.id;at=m.p;forward=dir(m.yaw)
+        let hit=w.nearest(m.p,extended:true)
+        length=max(1,hit.edge-0.19)
+        radius=4.34
+        footprint=OBB(m.p+forward*(length/2-3.02),V2(radius*2,length+6.04),m.yaw)
+    }
+    func intersects(_ shape:OBB)->Bool {
+        let a=footprint,b=shape,delta=b.p-a.p
+        if abs(delta.x)>length+42 || abs(delta.y)>length+42 {return false}
+        for axis in [a.r,right(a.r),b.r,right(b.r)] {
+            let ra=a.half.x*abs(dot(axis,a.r))+a.half.y*abs(dot(axis,right(a.r)))
+            let rb=b.half.x*abs(dot(axis,b.r))+b.half.y*abs(dot(axis,right(b.r)))
+            if abs(dot(delta,axis))>ra+rb+0.25 {return false}
+        }
+        return true
     }
 }
