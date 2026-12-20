@@ -1,0 +1,74 @@
+Bottom to Top • packaged input verification • save
+executable Build/Bottom to Top.app/Contents/MacOS/BottomToTop
+Metal Apple M5 Pro • Touring • 60 Hz fixed input • render every 1 simulation frames
+initial SIMD2<Float>(-7.9, 8.0) • driving false • 0 jobs • profile TestProfile
+    1.37  started Dead air
+    2.25  entered Midge GT #0
+    2.77  drive • Kynance tape run
+01-tape  1920x1080  Touring  114425 tris / 0 RT tris / 0 BLAS  0.228 ms CPU  0.608 ms GPU  67.0 MiB Metal
+   22.73  stop • Kynance tape run • offset 2.0 m
+   22.75  exited Midge GT
+   23.90  delivered Dead air +£480
+   25.40  entered Midge GT #0
+   25.42  drive • Churchtown & Helston
+02-kynance  1920x1080  Touring  101339 tris / 0 RT tris / 0 BLAS  0.137 ms CPU  0.591 ms GPU  70.0 MiB Metal
+   82.70  northing 1 km • Helston • 56 mph • hp 100 • 0 escapes
+  106.81  car conflict at SIMD2<Float>(360.78412, 1318.545), ours SIMD2<Float>(0.8460903, -0.53303957) speed 7.830105, theirs SIMD2<Float>(360.0756, 1322.2656) dir SIMD2<Float>(0.8460903, -0.53303957) v 0.0 S 136.43134 on croft3 - trurow
+  106.81  Traffic contact  −5  condition 94
+  114.31  stop • Churchtown & Helston • offset 2.0 m
+  114.33  exited Midge GT
+  116.13  wanted 1: Ledger alarm
+  116.13  started Borrowed time
+  116.51  entered Midge GT #0
+  116.53  drive • Ledger pursuit
+03-wanted  1920x1080  Touring  118642 tris / 0 RT tris / 0 BLAS  0.185 ms CPU  0.738 ms GPU  73.6 MiB Metal
+  117.79  Patrol contact  −5  condition 89
+04-chase  1920x1080  Touring  112654 tris / 0 RT tris / 0 BLAS  0.109 ms CPU  0.616 ms GPU  74.1 MiB Metal
+  132.96  evaded after 16s
+  141.41  northing 2 km • The Lizard • 84 mph • hp 89 • 1 escapes
+05-moor  1920x1080  Touring  111532 tris / 0 RT tris / 0 BLAS  0.155 ms CPU  0.616 ms GPU  71.2 MiB Metal
+  166.09  stop • Ledger pursuit • offset 3.2 m
+  166.10  exited Midge GT
+  167.55  delivered Borrowed time +£1250
+  168.65  entered Midge GT #0
+  168.67  drive • Over the moor to Milton Keynes
+  195.31  northing 3 km • Exeter • 60 mph • hp 89 • 1 escapes
+  266.63  northing 4 km • Dartmoor • 51 mph • hp 89 • 1 escapes
+  285.02  wanted 1: Dangerous driving
+  285.79  Patrol contact  −4  condition 84
+  300.60  evaded after 15s
+06-stones  1920x1080  Touring  78039 tris / 0 RT tris / 0 BLAS  0.123 ms CPU  0.576 ms GPU  69.2 MiB Metal
+  341.56  northing 5 km • Amesbury • 79 mph • hp 84 • 2 escapes
+  383.53  northing 6 km • Salisbury Plain • 48 mph • hp 84 • 2 escapes
+  457.15  northing 7 km • Vale of White Horse • 52 mph • hp 84 • 2 escapes
+  504.17  northing 8 km • Milton Keynes • 50 mph • hp 84 • 2 escapes
+07-mk  1920x1080  Touring  147197 tris / 0 RT tris / 0 BLAS  0.185 ms CPU  0.645 ms GPU  77.6 MiB Metal
+  523.32  stop • Over the moor to Milton Keynes • offset 3.2 m
+  523.33  drive • V6 roundabouts to Leeds
+08-grid  1920x1080  Touring  153030 tris / 0 RT tris / 0 BLAS  0.213 ms CPU  0.720 ms GPU  80.4 MiB Metal
+  566.47  northing 9 km • Milton Keynes • 40 mph • hp 84 • 2 escapes
+  604.20  northing 10 km • Northampton • 79 mph • hp 84 • 2 escapes
+  634.51  northing 11 km • Leicester • 79 mph • hp 84 • 2 escapes
+  635.91  wanted 1: Dangerous driving
+  638.82  car conflict at SIMD2<Float>(5221.7134, 11153.005), ours SIMD2<Float>(0.11296306, 0.9935992) speed 26.295952, theirs SIMD2<Float>(5220.0044, 11156.73) dir SIMD2<Float>(0.11344588, 0.99354416) v 19.422928 S 96.27017 on leicester - soar
+  647.02  evaded after 11s
+  664.50  northing 12 km • Nottingham • 79 mph • hp 81 • 3 escapes
+  695.16  northing 13 km • Steel Valley • 47 mph • hp 81 • 3 escapes
+  725.43  car conflict at SIMD2<Float>(4859.6104, 13284.043), ours SIMD2<Float>(-0.004627839, -0.9999893) speed 5.2747498, theirs SIMD2<Float>(4862.0435, 13285.363) dir SIMD2<Float>(-0.0046194945, -0.99998933) v 0.48379996 S 245.05212 on sheffieldn - don
+09-sheffield  1920x1080  Touring  107750 tris / 0 RT tris / 0 BLAS  0.159 ms CPU  0.692 ms GPU  73.0 MiB Metal
+  787.32  northing 14 km • Sheffield • 26 mph • hp 79 • 3 escapes
+  819.36  car conflict at SIMD2<Float>(4908.384, 14914.549), ours SIMD2<Float>(-0.16528372, 0.98624605) speed 14.536184, theirs SIMD2<Float>(4907.5376, 14919.117) dir SIMD2<Float>(-0.16523205, 0.9862547) v 17.228077 S 101.46317 on wakefield - leeds
+  822.63  northing 15 km • Leeds • 78 mph • hp 76 • 3 escapes
+  830.12  wanted 1: Dangerous driving
+10-leeds  1920x1080  Touring  120523 tris / 0 RT tris / 0 BLAS  0.256 ms CPU  0.684 ms GPU  73.2 MiB Metal
+  832.99  stop • V6 roundabouts to Leeds • offset 1.9 m
+  833.01  manual save
+  833.02  resumed
+simulated 49991 ticks / 833.0 s • 49991 rendered • wall 52.72 s
+max movement per tick 2.6742792 m incl. enter/exit • contacts 6 • jobs [0, 1] • escapes 3
+position SIMD2<Float>(4909.6006, 15311.205) • miles 11.8008 • on foot 48 m • loaded true • coast false
+generated 5995 tiles with 10 workers • missing-centre frames 0 • mesh peak 30967104 bytes
+CPU simulation + commands incl streaming mean 0.213  p50 0.203  p95 0.327  p99 0.379  max 3.737 ms
+GPU command buffers mean 0.654  p50 0.628  p95 0.747  p99 0.925  max 5.375 ms
+peak phys_footprint 297370392 bytes • peak Metal allocation 85819392 bytes
+PASS

@@ -1,0 +1,82 @@
+Bottom to Top • packaged input verification • resume
+executable Build/Bottom to Top.app/Contents/MacOS/BottomToTop
+Metal Apple M5 Pro • Touring • 60 Hz fixed input • render every 1 simulation frames
+initial SIMD2<Float>(-7.9, 8.0) • driving false • 0 jobs • profile TestProfile
+    0.02  resumed
+    0.03  northing 15 km • Leeds • 1 mph • hp 76 • 3 escapes
+    0.03  drive • Pennines, border, high pass and coast
+    1.53  Patrol contact  −5  condition 71
+   14.30  evaded after 17s
+   23.32  northing 16 km • Ripon • 79 mph • hp 71 • 4 escapes
+   64.73  northing 17 km • Scotch Corner • 62 mph • hp 71 • 4 escapes
+11-pennines  1920x1080  Touring  68687 tris / 0 RT tris / 0 BLAS  0.146 ms CPU  0.602 ms GPU  66.6 MiB Metal
+  129.08  northing 18 km • Kirkby Stephen • 50 mph • hp 71 • 4 escapes
+  170.10  car conflict at SIMD2<Float>(2851.4036, 18396.201), ours SIMD2<Float>(-0.42080927, 0.90714914) speed 1.5761864, theirs SIMD2<Float>(2852.9402, 18392.477) dir SIMD2<Float>(-0.41740596, 0.90872014) v 6.431598 S 302.61658 on eden - penriths
+  171.20  car conflict at SIMD2<Float>(2849.905, 18400.852), ours SIMD2<Float>(-0.33337647, 0.9427938) speed 0.46022278, theirs SIMD2<Float>(2851.1223, 18397.0) dir SIMD2<Float>(-0.3305021, 0.9438053) v 5.556724 S 307.27936 on eden - penriths
+  210.33  northing 19 km • North Pennines • 79 mph • hp 66 • 4 escapes
+  239.35  northing 20 km • North Pennines • 79 mph • hp 66 • 4 escapes
+12-border  1920x1080  Touring  150300 tris / 0 RT tris / 0 BLAS  0.224 ms CPU  0.662 ms GPU  72.6 MiB Metal
+  248.22  wanted 1: Dangerous driving
+  248.82  Patrol contact  −4  condition 61
+  260.13  evaded after 11s
+  272.13  northing 21 km • Southern Uplands • 79 mph • hp 61 • 5 escapes
+  294.47  car conflict at SIMD2<Float>(1693.2355, 21630.65), ours SIMD2<Float>(-0.4219865, 0.9066021) speed 14.415414, theirs SIMD2<Float>(1691.4481, 21634.31) dir SIMD2<Float>(-0.42175177, 0.90671134) v 16.621943 S 155.23035 on beattock - clyde
+  306.90  northing 22 km • Southern Uplands • 79 mph • hp 59 • 5 escapes
+  324.41  wanted 1: Dangerous driving
+  325.01  Patrol contact  −4  condition 54
+  336.36  evaded after 11s
+  339.04  northing 23 km • Glasgow • 79 mph • hp 54 • 6 escapes
+13-central  1920x1080  Touring  108193 tris / 0 RT tris / 0 BLAS  0.156 ms CPU  0.637 ms GPU  71.6 MiB Metal
+  363.81  wanted 1: Dangerous driving
+  364.44  Patrol contact  −5  condition 49
+  372.44  northing 24 km • The Forth Valley • 55 mph • hp 49 • 6 escapes
+  379.80  evaded after 16s
+  427.02  northing 25 km • Perth • 79 mph • hp 49 • 7 escapes
+  468.28  northing 26 km • Pitlochry • 31 mph • hp 49 • 7 escapes
+  531.93  northing 27 km • Highland Line • 48 mph • hp 49 • 7 escapes
+14-highlands  1920x1080  Touring  102661 tris / 0 RT tris / 0 BLAS  0.172 ms CPU  0.647 ms GPU  70.9 MiB Metal
+  586.90  northing 28 km • Cairngorms • 48 mph • hp 49 • 7 escapes
+  637.16  northing 29 km • Cairngorms • 57 mph • hp 49 • 7 escapes
+  681.68  northing 30 km • Cairngorms • 57 mph • hp 49 • 7 escapes
+  752.19  northing 31 km • Inverness • 62 mph • hp 49 • 7 escapes
+15-bridge  1920x1080  Touring  71341 tris / 0 RT tris / 0 BLAS  0.117 ms CPU  0.611 ms GPU  68.5 MiB Metal
+  794.13  northing 32 km • Easter Ross • 57 mph • hp 49 • 7 escapes
+  844.72  northing 33 km • Easter Ross • 48 mph • hp 49 • 7 escapes
+  909.09  northing 34 km • North Coast • 36 mph • hp 49 • 7 escapes
+  951.80  stop • Pennines, border, high pass and coast • offset 3.2 m
+  951.81  exited Midge GT
+  953.59  started One last signal
+  954.04  entered Midge GT #0
+  954.04  car conflict at SIMD2<Float>(2376.8127, 34543.723), ours SIMD2<Float>(0.30731812, 0.9516068) speed 0.0, theirs SIMD2<Float>(2375.9229, 34543.188) dir SIMD2<Float>(0.30657926, 0.9518451) v 5.272244 S 23.958284 on wick - keiss
+  954.06  drive • John o’ Groats
+16-wick  1920x1080  Touring  66953 tris / 0 RT tris / 0 BLAS  0.282 ms CPU  0.676 ms GPU  62.8 MiB Metal
+  987.54  northing 35 km • North Coast • 35 mph • hp 46 • 7 escapes
+  998.65  stop • John o’ Groats • offset 3.2 m
+  998.67  exited Midge GT
+  999.95  activated fuse
+ 1001.15  entered Midge GT #0
+ 1001.17  drive • The last turn
+ 1075.34  stop • The last turn • offset 3.2 m
+ 1075.35  exited Midge GT
+ 1077.48  activated dial
+ 1078.26  entered Midge GT #0
+ 1078.26  car conflict at SIMD2<Float>(1522.896, 35635.074), ours SIMD2<Float>(-0.42358965, 0.90585417) speed 0.0, theirs SIMD2<Float>(1521.8507, 35635.7) dir SIMD2<Float>(-0.42492422, 0.9052289) v 5.362814 S 17.771244 on brough - moorN
+ 1078.28  drive • B855 / Dunnet Head
+ 1079.98  car conflict at SIMD2<Float>(1522.8926, 35637.75), ours SIMD2<Float>(-0.4335562, 0.9011265) speed 4.442479, theirs SIMD2<Float>(1521.824, 35636.746) dir SIMD2<Float>(-0.4335562, 0.9011265) v 0.0 S 18.75372 on brough - moorN
+17-approach  1920x1080  Touring  72528 tris / 0 RT tris / 0 BLAS  0.178 ms CPU  0.593 ms GPU  66.8 MiB Metal
+ 1101.81  northing 36 km • North Coast • 35 mph • hp 41 • 7 escapes
+18-lighthouse  1920x1080  Touring  67806 tris / 0 RT tris / 0 BLAS  0.165 ms CPU  0.584 ms GPU  64.8 MiB Metal
+ 1122.45  reached north coast
+ 1124.19  stop • B855 / Dunnet Head • offset 3.2 m
+ 1124.20  exited Midge GT
+ 1125.62  delivered One last signal +£2800
+ 1127.93  signed the Dunnet Head coast book
+99-dunnet-head  1920x1080  Touring  49553 tris / 0 RT tris / 0 BLAS  0.151 ms CPU  0.535 ms GPU  63.6 MiB Metal
+simulated 67667 ticks / 1127.9 s • 67667 rendered • wall 70.65 s
+max movement per tick 3.808275 m incl. enter/exit • contacts 16 • jobs [0, 1, 7] • escapes 7
+position SIMD2<Float>(1399.1626, 36316.285) • miles 27.7300 • on foot 119 m • loaded true • coast true
+generated 8098 tiles with 10 workers • missing-centre frames 0 • mesh peak 22609440 bytes
+CPU simulation + commands incl streaming mean 0.216  p50 0.201  p95 0.343  p99 0.418  max 4.655 ms
+GPU command buffers mean 0.643  p50 0.621  p95 0.733  p99 0.890  max 3.328 ms
+peak phys_footprint 288834328 bytes • peak Metal allocation 78233600 bytes
+PASS

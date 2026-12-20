@@ -1,0 +1,17 @@
+Bottom to Top • Apple M5 Pro • RT from render true • ray pipeline true
+00-title  1920x1080  Touring  67383 tris / 0 RT tris / 0 BLAS  3.808 ms CPU  1.925 ms GPU  64.9 MiB Metal
+01-on-foot  1920x1080  Touring  121240 tris / 0 RT tris / 0 BLAS  0.424 ms CPU  1.669 ms GPU  66.1 MiB Metal
+02-job  1920x1080  Touring  121432 tris / 0 RT tris / 0 BLAS  0.311 ms CPU  2.357 ms GPU  66.1 MiB Metal
+03-cornwall  1920x1080  Touring  128508 tris / 0 RT tris / 0 BLAS  0.562 ms CPU  1.314 ms GPU  68.4 MiB Metal
+04-rays-disabled  1920x1080  Metal RT  139155 tris / 85711 RT tris / 13 BLAS  4.441 ms CPU  47.528 ms GPU  82.8 MiB Metal
+05-rays-enabled  1920x1080  Metal RT  139155 tris / 85711 RT tris / 13 BLAS  0.724 ms CPU  1.689 ms GPU  82.8 MiB Metal
+Same camera, frame, geometry, sun and shading. Metal triangle visibility enabled vs skipped: 157626 pixels changed, 157303 darkened (G > 8).
+06-controls  1920x1080  Touring  137619 tris / 0 RT tris / 0 BLAS  0.851 ms CPU  0.973 ms GPU  75.7 MiB Metal
+07-atlas  1920x1080  Touring  137619 tris / 0 RT tris / 0 BLAS  0.661 ms CPU  1.139 ms GPU  76.8 MiB Metal
+08-pause  1920x1080  Touring  137619 tris / 0 RT tris / 0 BLAS  0.388 ms CPU  1.355 ms GPU  76.8 MiB Metal
+10-h6s  1920x1080  Touring  144549 tris / 0 RT tris / 0 BLAS  4.624 ms CPU  4.448 ms GPU  86.6 MiB Metal
+11-don  1920x1080  Touring  117449 tris / 0 RT tris / 0 BLAS  4.198 ms CPU  0.933 ms GPU  81.6 MiB Metal
+12-pass  1920x1080  Touring  97989 tris / 0 RT tris / 0 BLAS  3.976 ms CPU  0.863 ms GPU  77.5 MiB Metal
+13-kessock  1920x1080  Touring  71347 tris / 0 RT tris / 0 BLAS  4.055 ms CPU  1.018 ms GPU  76.3 MiB Metal
+14-head  1920x1080  Touring  64102 tris / 0 RT tris / 0 BLAS  3.853 ms CPU  1.611 ms GPU  72.4 MiB Metal
+15-h5s  1920x1080  Touring  149224 tris / 0 RT tris / 0 BLAS  4.624 ms CPU  4.330 ms GPU  87.1 MiB Metal
