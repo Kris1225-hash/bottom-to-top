@@ -1,0 +1,173 @@
+import Foundation
+import simd
+
+struct Viewpoint {
+    var eye:V3
+    var target:V3
+    var fov:Float=1.06
+    var bank:Float=0
+    var forward:V3 {unit(target-eye)}
+    var cameraUp:V3 {let x=unit(cross(up,forward));return up*cos(bank)+x*sin(bank)}
+    var horizontal:V3 {unit(cross(cameraUp,forward))}
+    var vertical:V3 {cross(forward,horizontal)}
+    func vp(_ aspect:Float)->simd_float4x4 {
+        let v=look(eye,target,cameraUp)
+        // Reversed infinite Z keeps fine road paint stable 36 km from the origin.
+        let y=1/tan(fov*0.5)
+        let p=simd_float4x4(V4(y/aspect,0,0,0),V4(0,y,0,0),V4(0,0,0,1),V4(0,0,0.105,0))
+        return p*v
+    }
+    func project(_ p:V3,_ aspect:Float=16/9)->V3? {
+        let q=p-eye
+        let d=dot(q,forward)
+        if d<0.2 {return nil}
+        let v=d*tan(fov*0.5)
+        return V3(dot(q,horizontal)/(v*aspect),dot(q,vertical)/v,d)
+    }
+}
+final class Camera {
+    var yaw:Float=0
+    var lift:Float=0
+    var orbit:Float=0
+    var recent:Float=0
+    var cam:Int=0
+    var back=false
+    var smoothed:Float=0
+    var last:V2?
+    var footYaw:Float=0
+    var viewpoint=Viewpoint(eye:V3(0,5,0),target:V3(0,5,10))
+    var photoYaw:Float=0
+    var photoDist:Float=8
+    var photoLift:Float=0.28
+    func spin(_ dx:Float,_ dy:Float,_ driving:Bool){
+        if driving {orbit=angle(orbit+dx);recent=1.8}
+        else {yaw=angle(yaw+dx)}
+        lift=clamp(lift+dy,-0.28,0.84)
+    }
+    func recenter(_ g:Game) {yaw=g.state.yaw;orbit=0;last=nil;lift=0;recent=0}
+    @discardableResult func update(_ g:Game,_ dt:Float)->Viewpoint {
+        let s=g.state,p=s.pos,drive=s.driving
+        let jump=last==nil || distance_squared(last ?? p,p)>sq(32)
+        let base=g.world.floorY(p)
+        if jump {smoothed=base;yaw=s.yaw}
+        smoothed=mix(smoothed,base,1-exp(-dt*15))
+        last=p
+        recent-=dt
+        let speed=abs(s.speed)
+        if drive {
+            if recent<0 {orbit*=exp(-dt*4);lift*=exp(-dt*3)}
+            let direction=s.yaw+atan2(s.slide*0.29,max(7,speed))
+            yaw=angle(yaw+angle(direction-yaw)*(1-exp(-dt*(7.1+sat(speed/25)*2.4))))
+        }
+        let rotation=yaw+(drive ? orbit:0)+(back ? pi:0)
+        let f=dir(rotation),r=right(f)
+        let carHeight=s.car?.model.height ?? 0
+        let height=drive ? max(1.03,carHeight*0.74):1.24+s.lift*0.57
+        let basePos=v3(p,smoothed+height)
+        let moving=sat(speed/49)
+        let close=drive && cam==2
+        let radius:Float=drive ? (cam==1 ? 11.8:close ? 1.06:6.96)+moving*0.93+max(0,carHeight-1.6)*0.82:(cam==1 ? 5.67:cam==2 ? 2.61:3.85)
+        let offset:Float=drive ? 0:0.43
+        let heightOffset:Float=drive ? (cam==1 ? 4.61:close ? 0.71:2.11)+moving*0.17:(cam==1 ? 1.74:0.88)
+        let extra=clamp(lift,-0.32,0.92)
+        let upT=heightOffset+sin(extra)*radius
+        let shoulder=v3(r*offset)
+        let grade=gradeSlope(p.y)*f.y
+        var eye=basePos-v3(f*(radius*cos(extra)))+up*(upT-grade*radius)+shoulder
+        var target=basePos+v3(f*(drive ? 4.3:2.7))+up*(drive ? 0.12+grade*4.3:0.075)+shoulder
+        if close && !back {eye=basePos+up*(carHeight*0.28+0.14)+v3(f*0.63);target=eye+v3(f*10,grade*10-0.87)}
+        if !close {
+            let origin=basePos+up*0.39
+            for j in 1...16 {
+                let t=Float(j)/16
+                let b=lerp(origin,eye,t)
+                if let a=g.catalog.walls[Tile(xz(b),32)],a.contains(where:{$0.type==0 && $0.base+$0.maxHeight+0.51>b.y && $0.shape.distanceTo(xz(b))<0.18}) {
+                    eye=lerp(origin,eye,max(0.17,t-0.08));break
+                }
+            }
+            eye.y=max(eye.y,g.world.floorY(xz(eye))+0.49)
+        }
+        let fov:Float=drive ? (close ? 1.22:1.022+moving*0.14):(cam==2 ? 1.12:1.003)
+        if g.camShake>0 {
+            eye+=V3(sin(s.clock*57),cos(s.clock*79),sin(s.clock*83))*(g.camShake*0.135)
+        }
+        viewpoint=Viewpoint(eye:eye,target:target,fov:fov,bank:drive ? -g.lean*0.34:0)
+        return viewpoint
+    }
+    func orbitView(_ g:Game)->Viewpoint {
+        let p=g.world.groundPoint(g.state.pos,g.state.driving ? 0.92:1.07)
+        let f=dir(photoYaw)
+        var eye=p+v3(f*photoDist*cos(photoLift),photoDist*sin(photoLift))
+        eye.y=max(eye.y,g.world.floorY(xz(eye))+0.25)
+        return Viewpoint(eye:eye,target:p,fov:0.83)
+    }
+}
+struct FrameUniforms {
+    var vp:simd_float4x4
+    var lightVP:simd_float4x4
+    var eyeTime,lookFov,viewX,viewY:V4
+    var sun,weather,car,forward,patrol,info:V4
+    init(_ g:Game,_ view:Viewpoint,_ quality:Quality,_ aspect:Float,_ testMode:Float=0){
+        let s=g.state
+        let hour=s.hours
+        let sunPitch=sin((hour-6)*pi/12)
+        let azimuth=(hour-12)*pi/12
+        let sunDir=unit(V3(-sin(azimuth)*0.94+0.19,max(0.16,abs(sunPitch)*0.87),-cos(azimuth)*0.67+0.28))
+        let daylight=ease(-0.14,0.22,sunPitch)
+        let amber=1-ease(0.09,0.67,sunPitch)
+        let range:Float=quality.width>=1920 ? 112:91
+        let focus=view.eye+v3(unit(xz(view.forward))*29)
+        let origin=focus+sunDir*246
+        let ortho=simd_float4x4(V4(1/range,0,0,0),V4(0,1/range,0,0),V4(0,0,1/512,0),V4(0,0,0,1))
+        vp=view.vp(aspect)
+        lightVP=ortho*look(origin,focus)
+        eyeTime=V4(view.eye,s.clock)
+        lookFov=V4(view.forward,tan(view.fov/2))
+        viewX=V4(view.horizontal,aspect)
+        viewY=V4(view.vertical,quality.far)
+        sun=V4(sunDir,daylight)
+        weather=V4(amber,s.wet,hour,testMode)
+        car=V4(g.world.groundPoint(s.pos,s.driving ? 0.79:0.16),s.driving ? 1:0)
+        forward=V4(v3(s.direction),s.car?.model.length ?? 0)
+        let c=s.law.cops.first
+        patrol=V4(c.map{g.world.groundPoint($0.p,1.66)} ?? .zero,c==nil ? 0:1)
+        info=V4(Float(quality.shadows),Float(quality.width),Float(quality.height),s.speed)
+    }
+}
+extension Mesh {
+    func animated(_ g:Game,_ cam:Viewpoint) {
+        reset()
+        let s=g.state,w=g.world,eye=xz(cam.eye)
+        let dark=s.hours<7 || s.hours>18
+        func drawCar(_ model:Vehicle,_ pos:V2,_ yaw:Float,_ color:Int,_ id:Int,_ owner:Bool,_ brake:Bool,_ hp:Float=100) {
+            let d=distance(eye,pos)
+            if d>219 && !owner {return}
+            if !owner && dot(pos-eye,xz(cam.forward)) < -11 {return}
+            let f=dir(yaw),r=right(f)
+            var ground=w.floorY(pos)
+            var pitch=atan(gradeSlope(pos.y)*f.y)
+            var roll=atan(gradeSlope(pos.y)*r.y)
+            if owner || d<42 {
+                let spacing=model.length*0.34
+                let front=w.floorY(pos+f*spacing),back=w.floorY(pos-f*spacing)
+                ground=max(ground-0.05,(front+back)*0.5)
+                pitch=clamp(atan((front-back)/(spacing*2)),-0.5,0.5)
+                roll=clamp(atan((w.floorY(pos+r)-w.floorY(pos-r))*0.5),-0.35,0.35)
+            }
+            let root=Basis(v3(pos,ground+0.008),yaw,pitch+(owner ? g.pitch:0),roll+(owner ? g.lean:0))
+            motor(model,color,root,detail:owner || d<14 ? 0:d<54 ? 1:2,steer:owner ? s.steer:0,spin:owner ? g.tireSpin:s.clock*6,stop:brake,lights:dark,time:s.clock,hp:hp,number:id)
+        }
+        for c in s.parked where abs(c.p.y-eye.y)<214 && abs(c.p.x-eye.x)<214 {drawCar(c.model,c.p,c.yaw,c.color,c.id,false,false,c.hp)}
+        for c in g.traffic {drawCar(c.model,c.p,c.yaw,c.color,0,false,c.braking)}
+        for c in s.law.cops {drawCar(.patrol,c.p,c.yaw,0xe3e9e7,0,false,false)}
+        for ped in g.people {
+            let d=distance_squared(ped.p,eye)
+            if d>sq(86) || dot(ped.p-eye,xz(cam.forward)) < -6 {continue}
+            human(w.groundPoint(ped.p),ped.yaw,ped.phase,ped.panic>0 ? 5:ped.pace,ped.clothing,ped.height,detail:d<sq(28))
+        }
+        if let player=s.car {drawCar(player.model,s.pos,s.yaw,player.color,player.id,true,g.pitch < -0.012,player.hp)}
+        else {human(w.groundPoint(s.pos,s.lift+0.025),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift)}
+        t = .identity
+        for d in g.dust {crown(d.p,V3(repeating:d.size*min(1,d.life*4)),d.color,4,.matte)}
+    }
+}

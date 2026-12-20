@@ -1,0 +1,403 @@
+import Foundation
+import simd
+
+struct TerrainPoint {
+    var p:V3
+    var color:V3
+}
+final class TileBuilder {
+    let atlas:Catalog
+    let w:Network
+    let tile:Tile
+    let lod:Int
+    let mesh:Mesh
+    var rng:RNG
+    var detail:Bool {lod==0}
+    var medium:Bool {lod<2}
+    init(_ c:Catalog,_ key:Tile,_ level:Int){
+        atlas=c;w=c.world;tile=key;lod=level
+        mesh=Mesh(level==0 ? 36000:level==1 ? 15000:3400)
+        mesh.lod=level
+        rng=RNG(key.seed)
+    }
+    func build()->Mesh {
+        landscape()
+        if medium {pavement()}
+        if let lots=atlas.tiles[tile] {
+            for lot in lots {
+                if !medium && lot.size.y<11 {continue}
+                mesh.decorate(lot)
+            }
+        }
+        furniture()
+        if medium {vegetation()}
+        return mesh
+    }
+    func landscape(){
+        let steps=detail ? 32:medium ? 16:8
+        let pitch=Tile.side/Float(steps)
+        let lo=tile.lo
+        var nodes=[TerrainPoint]()
+        nodes.reserveCapacity((steps+1)*(steps+1))
+        var wet=false
+        for j in 0...steps {for i in 0...steps {
+            let pos=lo+V2(Float(i),Float(j))*pitch
+            let e=w.edgeDistance(pos),h=w.terrain(pos,edge:e)
+            let color=w.terrainTint(pos,h,e)
+            nodes.append(TerrainPoint(p:v3(pos,h),color:color))
+            if h<1.2 {wet=true}
+        }}
+        let n=steps+1
+        for j in 0..<steps {for i in 0..<steps {
+            let k=j*n+i
+            let a=nodes[k],b=nodes[k+n],c=nodes[k+n+1],d=nodes[k+1]
+            mesh.facet(a.p,b.p,c.p,a.color,b.color,c.color,.field)
+            mesh.facet(a.p,c.p,d.p,a.color,c.color,d.color,.field)
+        }}
+        func skirt(_ a:Int,_ b:Int) {
+            let p=nodes[a],q=nodes[b]
+            mesh.quad(p.p,q.p,q.p-up*9,p.p-up*9,(p.color+q.color)*0.46,.field,normal:up)
+        }
+        for j in 0..<steps {
+            skirt(j,j+1);skirt(n*steps+j,n*steps+j+1)
+            skirt(j*n,j*n+n);skirt(j*n+steps,(j+1)*n+steps)
+        }
+        let span=Tile.side
+        if wet {
+            let a=v3(lo)
+            mesh.quad(a,a+V3(0,0,span),a+V3(span,0,span),a+V3(span,0,0),rgb(0x298c9d),.water)
+        }
+        if abs(tile.mid.y-28400)<305 && abs(tile.mid.x-1165)<174 {
+            let h=grade(28400)-6
+            let a=v3(lo,h)
+            let b=lo+V2(repeating:span)
+            if b.x>1060 && lo.x<1260 && b.y>28190 && lo.y<28620 {
+                let p=V3(max(a.x,1060),a.y,max(a.z,28190)),q=V3(min(b.x,1260),h,min(b.y,28620))
+                mesh.quad(p,V3(p.x,h,q.z),q,V3(q.x,h,p.z),rgb(0x1a7880),.water)
+            }
+        }
+    }
+    func pavement() {
+        guard let list=w.drawing[tile] else {return}
+        let white=rgb(0xeee8ce),line=rgb(0xffcf54)
+        let curb=rgb(0xaaa895),foot=rgb(0x97928b)
+        let roadCol=rgb(0x45484c)
+        for seg in list {
+            let road=w.roads[seg.id],i=seg.index
+            let a=road.points[i],b=road.points[i+1],style=road.style
+            let mid=(a.p+b.p)*0.5
+            let r0=right(a.f),r1=right(b.f)
+            let half=style.width*0.5
+            let bridge=isBridge(mid)
+            let urban=(style == .urban || style == .avenue || style == .quay || (!road.ring && w.town(mid,margin:-17) != nil && style != .motorway))
+            let h=Float(road.id%7)*0.0018+(road.ring ? 0.014:0)
+            let segment=b.s-a.s
+            let intersection=(a.s<8 || road.meters-b.s<8) && !road.ring
+            func strip(_ left:Float,_ right:Float,_ lift:Float,_ tint:V3,_ mat:Paint,_ lower:Float=0,_ upper:Float=1) {
+                let start=lerp(a.p,b.p,lower),end=lerp(a.p,b.p,upper)
+                let s=lerp(r0,r1,lower),e=lerp(r0,r1,upper)
+                let y=lift+h
+                let p=w.asphalt(start+s*left,y),q=w.asphalt(end+e*left,y)
+                let u=w.asphalt(end+e*right,y),v=w.asphalt(start+s*right,y)
+                mesh.quad(p,q,u,v,tint,mat,normal:unit(V3(0,1,-gradeSlope(mid.y))))
+            }
+            if !bridge && !road.ring && !urban {
+                strip(-half-0.54,half+0.54,-0.042,style == .trail ? rgb(0xa58c62):rgb(0x726e60),.gravel)
+            }
+            strip(-half,half,0,style == .trail ? rgb(0x9d885e):roadCol,style == .trail ? .gravel:.road)
+            if style == .trail {
+                for s:Float in [-1,1] {strip(s*0.85-0.24,s*0.85+0.24,0.02,rgb(0xb29870),.gravel)}
+                continue
+            }
+            for side:Float in [-1,1] {
+                let edge=half*side
+                if !intersection {
+                    if !road.ring || side<0 {
+                        strip(edge-side*0.36,edge-side*0.22,0.018,urban ? line:white,.mark)
+                        if urban && detail {strip(edge-side*0.59,edge-side*0.49,0.02,line,.mark)}
+                    }
+                    if style.dual {
+                        if i%3==0 {strip(edge*0.49-0.07,edge*0.49+0.07,0.018,white,.mark,0.14,0.87)}
+                        strip(side*0.56,side*0.69,0.018,white,.mark)
+                    }
+                }
+                if urban && !bridge && !intersection && !road.ring {
+                    let outer=edge+side*2.62
+                    strip(edge,outer,0.072,foot,.stone)
+                    strip(edge,edge+side*0.21,0.102,curb,.stone)
+                    let p=w.asphalt(a.p+r0*edge,h-0.076),q=w.asphalt(b.p+r1*edge,h-0.076)
+                    mesh.quad(p,q,q+up*0.18,p+up*0.18,curb,.stone)
+                    if i%4==0 && detail {
+                        strip(edge+side*0.27,outer,0.084,rgb(0x6e7171),.matte,0.01,0.028)
+                    }
+                }
+                if bridge || (detail && style == .motorway && !intersection && !urban) {
+                    let offset=edge+side*0.3
+                    let p=w.asphalt(a.p+r0*offset,0.83),q=w.asphalt(b.p+r1*offset,0.83)
+                    mesh.segment(p,q,0.16,rgb(0x8b9593),.metal,0.26)
+                    mesh.segment(p,p-up*1.14,0.14,rgb(0x656f73),.metal)
+                    if bridge {
+                        mesh.segment(p+up*0.56,q+up*0.56,0.087,white,.metal)
+                        mesh.segment(p,p+up*0.56,0.08,white,.metal)
+                    }
+                }
+                if !detail || intersection || road.ring {continue}
+                if i%5==0 && !urban {
+                    let p=w.asphalt(a.p+r0*(edge+side*0.76))
+                    mesh.t=Basis(p,yawOf(a.f))
+                    mesh.box(V3(0,0.4,0),V3(0.14,1.15,0.13),white,.matte)
+                    mesh.box(V3(0,0.75,0),V3(0.15,0.31,0.14),rgb(0x20262a))
+                    mesh.box(V3(0,0.78,0),V3(0.11,0.14,0.15),side<0 ? rgb(0xeb3e26):white,.tail)
+                }
+                if urban && i%6==3 && !bridge {
+                    let p=w.asphalt(a.p+r0*(edge+side*1.49))
+                    mesh.t=Basis(p,yawOf(a.f))
+                    let pole=rgb(0x334047)
+                    let y:Float=style.dual ? 8.9:6.4
+                    mesh.cylinder(V3(0,y/2,0),0.092,y,pole,6,.metal,top:0.053)
+                    mesh.beam(V3(0,y-0.61,0),V3(-side*1.34,y,0),0.08,pole,.metal)
+                    mesh.box(V3(-side*1.45,y-0.028,0),V3(0.84,0.14,0.31),pole,.metal)
+                    mesh.box(V3(-side*1.45,y-0.11,0),V3(0.73,0.05,0.26),rgb(0xffda91),.lamp)
+                }
+            }
+            if !intersection && !road.ring {
+                if style.dual {
+                    strip(-0.43,0.43,0.018,rgb(0xa9a498),.stone)
+                    if style == .motorway {
+                        let p=w.asphalt(a.p,0.51),q=w.asphalt(b.p,0.51)
+                        mesh.segment(p,q,0.24,rgb(0x888f91),.metal,0.56)
+                        if detail {mesh.segment(p,p-up*0.58,0.13,rgb(0x626f78),.metal)}
+                    }
+                } else if style != .lane || a.p.y<35000 {
+                    let solid=abs(angle(yawOf(b.f)-yawOf(a.f)))>0.078
+                    if solid || i%2==0 {strip(-0.087,0.087,0.021,white,.mark,solid ? 0:0.04,solid ? 1:0.81)}
+                }
+            }
+            if detail && !intersection && !road.ring && i%2==0 {
+                let p=w.asphalt(a.p,0.03)
+                mesh.t=Basis(p,yawOf(a.f))
+                mesh.box(.zero,V3(0.13,0.035,0.12),white,.lit)
+            }
+            if bridge {
+                let p=w.asphalt(a.p,-0.6),q=w.asphalt(b.p,-0.6)
+                mesh.segment(p,q,style.width+1.2,rgb(0x686f77),.matte,1)
+                if i%8==0 {
+                    mesh.t=Basis(p,yawOf(a.f))
+                    for x:Float in [-3.4,3.4] {mesh.box(V3(x,-7,0),V3(1.8,15,2.6),rgb(0xa6a29a),.stone)}
+                }
+            }
+            if i==0 && !road.ring {
+                let p=w.asphalt(a.p,h-0.045)
+                mesh.t=Basis(p,yawOf(a.f),atan(gradeSlope(p.z)))
+                mesh.cylinder(.zero,half+0.18,0.08,roadCol,16,.road)
+            }
+            if detail && (i==3 || i==road.points.count-5) && road.meters>55 && !road.ring {
+                let junction=i==3 ? road.a:road.b
+                let multi=(w.links[junction]?.count ?? 0)>2
+                if multi || (w.links[junction] ?? []).contains(where:{w.roads[$0.id].ring}) {
+                    for j in 0...5 {
+                        let rev:Float=i==3 ? 1:-1
+                        let step=half/6
+                        strip(Float(j)*step*rev,(Float(j)+0.65)*step*rev,0.029,white,.mark,0.05,0.14)
+                        strip(Float(j)*step*rev,(Float(j)+0.65)*step*rev,0.029,white,.mark,0.2,0.27)
+                    }
+                }
+            }
+            if detail && !intersection && !urban && !bridge && segment>1 {
+                let seed=Float((i/12+road.id*17)%7)
+                let side:Float=road.id%2==0 ? 1:-1
+                let sidePos=half+2.95
+                let pa=w.asphalt(a.p+r0*side*sidePos,0.22)
+                let pb=w.asphalt(b.p+r1*side*sidePos,0.22)
+                if seed<3 && style != .motorway {
+                    let stone=a.p.y>13000 || a.p.y<2930
+                    let color=stone ? rgb(0x868273):rgb(0x547333)
+                    mesh.segment(pa,pb,stone ? 0.55:1.35,color,stone ? .stone:.leaf,stone ? 1.07:1.58)
+                    if stone {
+                        mesh.segment(pa+up*0.56,pb+up*0.56,0.59,rgb(0xa3a08a),.stone,0.15)
+                    }
+                } else if seed<5 {
+                    mesh.segment(pa-up*0.5,pa+up*0.92,0.13,rgb(0x77583b))
+                    for h:Float in [0.31,0.74] {mesh.segment(pa+up*h,pb+up*h,0.074,rgb(0x997854),.matte,0.11)}
+                }
+            }
+        }
+        mesh.t = .identity
+    }
+    func furniture(){
+        for circle in w.circles where Tile(circle.center)==tile {
+            let p=w.asphalt(circle.center)
+            let r=circle.island
+            mesh.t=Basis(p,0,atan(gradeSlope(p.z)))
+            mesh.cylinder(V3(0,0.08,0),r,0.43,rgb(0xd1c9af),32,.stone)
+            mesh.cylinder(V3(0,0.32,0),r-0.36,0.26,rgb(0x799442),32,.field)
+            let mk=p.z>8000 && p.z<9200
+            let root=mesh.t
+            if mk {
+                for i in 0..<3 {
+                    let yaw=Float(i)*tau/3
+                    let hue=rgb([0xe9753e,0xf3b342,0x347e87][i])
+                    mesh.t=root.moved(v3(dir(yaw)*3),yaw,0.5)
+                    mesh.box(V3(0,3.3,0),V3(1.02,7,1.7),hue,.metal)
+                }
+            } else {
+                mesh.t=root
+                mesh.cylinder(V3(0,1.25,0),0.42,2.5,rgb(0x715540),8)
+                mesh.crown(V3(0,4,0),V3(3.8,3.3,3.8),rgb(0x4c7738),9)
+            }
+            if !medium {continue}
+            for i in 0..<8 {
+                let a=Float(i)*tau/8
+                mesh.t=root.moved(v3(dir(a)*(r-2.2)),a)
+                mesh.crown(V3(0,0.92,0),V3(1.23,0.9,1.19),rgb(0x719343),6)
+                if i%2==0 {
+                    mesh.box(V3(0,1.29,1.56),V3(3.9,1.05,0.1),rgb(0x172732))
+                    for x:Float in [-1.38,-0.48,0.42,1.32] {
+                        mesh.beam(V3(x-0.2,0.87,1.64),V3(x+0.2,1.3,1.64),0.13,rgb(0xfff6db),.mark)
+                        mesh.beam(V3(x+0.2,1.3,1.64),V3(x-0.2,1.71,1.64),0.13,rgb(0xfff6db),.mark)
+                    }
+                    mesh.cylinder(V3(0,1.22,1.57),0.08,2.43,rgb(0x68747c),6)
+                    mesh.box(V3(0,2.46,1.6),V3(1.09,1.05,0.11),rgb(0x1568b5))
+                    mesh.label("←",V3(0,2.46,1.68),V2(0.85,0.83))
+                }
+            }
+        }
+        if !medium {return}
+        func sign(_ pos:V2,_ yaw:Float,_ lines:[String],_ blue:Bool,_ overhead:Bool=false) {
+            let width:Float=overhead ? 10.8:5.8
+            let top:Float=overhead ? 8.4:4.7
+            let height:Float=overhead ? 3.4:2.6
+            let color=blue ? 0x11529a:0x0e5e4d
+            mesh.t=Basis(w.asphalt(pos),yaw)
+            for side:Float in [-1,1] {
+                let x=overhead ? side*10.3:side*1.89
+                mesh.box(V3(x,top*0.47,0),V3(0.14,top*1.04,0.19),rgb(0x78848a),.metal)
+            }
+            if overhead {mesh.box(V3(0,top-0.89,-0.23),V3(21.1,0.64,0.46),rgb(0x657685),.metal)}
+            mesh.box(V3(0,top-height/2,0),V3(width+0.12,height+0.12,0.146),rgb(0xeeeede),.sign)
+            mesh.box(V3(0,top-height/2,0.083),V3(width,height,0.056),rgb(color),.sign)
+            let dy=height/Float(lines.count)
+            for (j,text) in lines.enumerated(){
+                mesh.label(text,V3(0,top-(Float(j)+0.5)*dy,0.12),V2(width*0.91,dy*0.73),j==0 ? 0xffffbc:0xfdf8ed,color)
+            }
+        }
+        for town in w.towns where distance_squared(town.p,tile.mid)<sq(town.radius+240) {
+            let main=w.nearest(town.p,extended:true,onlyMain:true)
+            if main.dist>town.radius {continue}
+            let distance=(w.mainStarts[main.id] ?? 0)+main.along
+            let s=distance-town.radius-25
+            if s<22 {continue}
+            let frame=w.sample(w.main,s,lane:false)
+            let road=w.roads[w.main.lanes[w.main.index(s)].id]
+            let gantry=road.style == .motorway
+            let pos=frame.p-right(frame.f)*(gantry ? 0:road.style.width*0.5+3.65)
+            if Tile(pos)==tile {
+                sign(pos,yawOf(frame.f)+pi,[road.code+"   ↑",town.name.uppercased()],gantry,gantry)
+            }
+        }
+        if tile==Tile(V2(0,0)){
+            sign(V2(-7.55,69),pi,["A3083   ↑","HELSTON"],false)
+        }
+        for k in ["h8","h7","h6","h5","h4"] {
+            let p=w.nodes[k+"s"]!-V2(11,46)
+            if Tile(p)==tile {sign(p,pi,["V6   ↑   M1",k.uppercased()+"   ↔   CENTRE"],false)}
+        }
+        for b in [Float(31355),31468] {
+            let c=V2(800,b)
+            if Tile(c) != tile {continue}
+            mesh.t=Basis(w.asphalt(c))
+            let tint=rgb(0xa6bfc5)
+            for s:Float in [-1,1] {
+                mesh.box(V3(s*6.3,13,0),V3(1.1,31,1.56),tint,.metal)
+                for k in 1...6 {
+                    let y=28-Float(k)*1.18
+                    for d:Float in [-1,1] {
+                        mesh.beam(V3(s*6.3,y,0),V3(s*5.42,0,d*Float(k)*8.9),0.12,tint,.metal)
+                    }
+                }
+            }
+            mesh.box(V3(0,23.5,0),V3(13.6,1.47,1.4),tint,.metal)
+        }
+        for m in atlas.markers where Tile(m.p)==tile {
+            mesh.t=Basis(w.groundPoint(m.p),m.yaw)
+            switch m.type {
+            case .switchbox:
+                mesh.box(V3(0,0.78,0),V3(1.02,1.53,0.53),rgb(0x25464d),.metal)
+                mesh.box(V3(0,1.01,-0.28),V3(0.84,0.52,0.066),rgb(0x81edc1),.screen)
+                mesh.box(V3(0,1.57,0),V3(1.18,0.12,0.69),rgb(0xffaf32))
+            case .garage:
+                mesh.box(V3(0,0.045,0),V3(9,0.09,10),rgb(0x797f78),.stone)
+                for side:Float in [-1,1] {
+                    mesh.box(V3(side*3.94,0.11,0),V3(0.19,0.07,9),rgb(0xffcd65),.mark)
+                }
+            case .postcard:
+                mesh.box(V3(0,0.5,0),V3(0.09,0.99,0.095),rgb(0x6e523d))
+                mesh.box(V3(0,1.1,0),V3(0.74,0.44,0.08),rgb(0xffce5b),.glow)
+                mesh.box(V3(0,1.11,-0.046),V3(0.62,0.31,0.02),rgb(0x387684))
+            case .port:
+                mesh.box(V3(0,1.2,0),V3(0.15,2.8,0.12),rgb(0x596467))
+                mesh.box(V3(0,2.58,0),V3(4.4,1.46,0.2),rgb(0x234975))
+                mesh.label("FERRY  /  CLOSED",V3(0,2.57,-0.12),V2(4,1.2),back:true)
+            case .job,.vault,.drop:
+                if m.id=="reel" {
+                    mesh.box(V3(0,0.48,0),V3(1.1,0.91,0.88),rgb(0x8e5332),.matte)
+                    mesh.box(V3(0,1.02,0),V3(0.84,0.23,0.49),rgb(0x193445),.metal)
+                    mesh.box(V3(0,1.12,0),V3(0.71,0.06,0.37),rgb(0xffad45),.lit)
+                }
+            default:break
+            }
+        }
+        mesh.t = .identity
+    }
+    func vegetation(){
+        let mid=tile.mid
+        if inlet(mid)<(-115) {return}
+        let region=w.regions[w.regionID(mid.y)]
+        let city=w.town(mid) != nil
+        let north=mid.y>17750
+        let count=Int((city ? 8:42)*region.forest)
+        let dense=noise(mid*0.007)
+        var t=RNG(tile.seed+555)
+        mesh.t = .identity
+        for _ in 0..<(dense>0.56 ? count*2:count) {
+            let pos=tile.lo+V2(t.f(),t.f())*Tile.side
+            let height=t.range(5,14),style=t.f(),color=t.f()
+            if w.edgeDistance(pos)<15 || atlas.busy(pos,4.2) || inlet(pos)<21 {continue}
+            let y=w.terrain(pos)
+            let base=v3(pos,y-0.3)
+            if y>142 || (pos.y>28160 && pos.y<28700 && abs(pos.x-1160)<120) {continue}
+            let tint=lerp(rgb(north ? 0x19463d:0x3e692e),rgb(north ? 0x517843:0x7c9533),color)
+            if north && style<0.85 {
+                mesh.cylinder(base+up*height*0.47,height*0.19,height,tint,5,.leaf,top:0)
+                if detail {mesh.cylinder(base+up*height*0.72,height*0.142,height*0.69,tint*1.18,5,.leaf,top:0)}
+            } else {
+                mesh.cylinder(base+up*height*0.25,0.22,height*0.54,rgb(0x64513b),5)
+                mesh.crown(base+up*height*0.6,V3(0.34,0.54,0.34)*height,tint,5)
+            }
+        }
+        if !detail {return}
+        for _ in 0..<(city ? 64:380) {
+            let p=tile.lo+V2(rng.f(),rng.f())*Tile.side
+            let e=w.edgeDistance(p)
+            if e<1 || (city && e<3) {continue}
+            let h=w.terrain(p,edge:e)
+            if h<0 {continue}
+            let base=v3(p,h-0.13)
+            let size=rng.range(0.23,0.62)
+            if rng.chance(north ? 0.12:0.034) {
+                mesh.crown(base,V3(1.3,0.75,1.1)*size*2.5,rgb(0x827f6b)*rng.range(0.82,1.22),5,.stone)
+            } else {
+                let color=rgb(region.grass)*rng.range(0.58,1.09)
+                for i in 0..<3 {
+                    let f=dir(Float(i)*pi/3)
+                    let a=base+v3(f*0.26)
+                    mesh.tri(a-v3(f*0.22),a+v3(f*0.24),a+V3(0.18,size+0.13,0.04),color,.grass,normal:up)
+                }
+                if rng.chance(0.17) {
+                    let a=base+up*size
+                    mesh.tri(a-V3(0.14,0,0),a+V3(0.15,0,0),a+V3(0,0.18,0.1),rgb(north ? 0xd097af:0xffd566),.grass,normal:up)
+                }
+            }
+        }
+    }
+}

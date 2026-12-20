@@ -1,0 +1,230 @@
+#include <metal_stdlib>
+#if ENABLE_RT
+#include <metal_raytracing>
+#endif
+using namespace metal;
+struct Vtx {
+    float3 p;
+    short4 normal;
+    uchar4 color;
+    uint mat;
+};
+struct Frame {
+    float4x4 vp,lightVP;
+    float4 eyeTime,lookFov,viewX,viewY,sun,weather,carPos,forward,police,info;
+};
+struct Vary {
+    float4 position [[position]];
+    float3 world;
+    half3 normal;
+    half3 tint;
+    uint mat [[flat]];
+};
+vertex Vary world_vertex(const device Vtx *v [[buffer(0)]], constant Frame &fr [[buffer(1)]],uint id [[vertex_id]]){
+    Vary out;
+    float3 p=v[id].p;
+    out.mat=v[id].mat;
+    if(out.mat==22) {p.x+=sin(dot(p.xz,float2(.51,.27))+fr.eyeTime.w*1.65)*.045;}
+    out.position=fr.vp*float4(p,1);
+    out.world=p;
+    out.normal=half3(v[id].normal.xyz)*(1.h/32000.h);
+    out.tint=half3(v[id].color.rgb)*(1.h/255.h);
+    return out;
+}
+vertex float4 depth_vertex(const device Vtx *v [[buffer(0)]], constant Frame &fr [[buffer(1)]],uint id [[vertex_id]]){
+    return fr.lightVP*float4(v[id].p,1.);
+}
+struct SkyVary {float4 position [[position]]; float2 uv;};
+vertex SkyVary sky_vertex(uint id [[vertex_id]]) {
+    float2 p=float2(id==1?3.:-1.,id==2?3.:-1.);
+    SkyVary s={float4(p,0.,1.),p};
+    return s;
+}
+float hash2(float2 p){
+    float3 p3=fract(p.xyx*float3(.1031,.1030,.0973));
+    p3+=dot(p3,p3.yzx+33.33);
+    return fract((p3.x+p3.y)*p3.z);
+}
+float smoothNoise(float2 p){
+    float2 i=floor(p),u=fract(p);
+    u=u*u*(3.-2.*u);
+    return mix(mix(hash2(i),hash2(i+float2(1,0)),u.x),mix(hash2(i+float2(0,1)),hash2(i+1.),u.x),u.y);
+}
+float3 horizon(constant Frame &fr) {
+    float3 day=mix(float3(.805,.864,.876),float3(1,.723,.53),fr.weather.x);
+    return mix(float3(.121,.181,.264),mix(day,float3(.602,.666,.697),fr.weather.y*.76),fr.sun.w);
+}
+float3 atmosphere(float3 v,constant Frame &fr) {
+    float3 top=mix(float3(.098,.451,.772),float3(.226,.435,.699),fr.weather.x);
+    top=mix(top,float3(.365,.449,.539),fr.weather.y*.79);
+    top=mix(float3(.027,.046,.097),top,fr.sun.w);
+    return mix(horizon(fr),top,pow(saturate(v.y*1.55),.5));
+}
+float3 finishColor(float3 c) {
+    c=mix(c,c*c*(3.0-2.0*min(c,1.)),.12);
+    return saturate(c);
+}
+fragment half4 sky_fragment(SkyVary in [[stage_in]],constant Frame &fr [[buffer(1)]]) {
+    float3 d=normalize(fr.lookFov.xyz+fr.lookFov.w*(fr.viewX.xyz*in.uv.x*fr.viewX.w+fr.viewY.xyz*in.uv.y));
+    float3 c=atmosphere(d,fr);
+    float sun=max(dot(d,fr.sun.xyz),0.);
+    if(d.y>-.025) {
+        float2 p=d.xz/(.075+max(0.,d.y));
+        p=p*1.3+fr.eyeTime.xz*.00052+float2(fr.eyeTime.w*.006,0.);
+        float mask=.52*smoothNoise(p)+.27*smoothNoise(p*2.21)+.14*smoothNoise(p*4.65)+.07*smoothNoise(p*9.2);
+        float clouds=smoothstep(.492-.11*fr.weather.y,.699,mask)*smoothstep(-.01,.085,d.y);
+        float3 vapor=mix(float3(.165,.211,.302),mix(float3(1.,.977,.898),float3(.718,.76,.791),fr.weather.y),fr.sun.w);
+        c=mix(c,vapor*(1.08-.24*clouds),clouds*.86);
+        float glint=step(.9988,hash2(floor(d.xz/(d.y+.15)*280.)));
+        c+=glint*(1.-fr.sun.w)*smoothstep(.0,.3,d.y)* .62;
+    }
+    float3 solar=mix(float3(.65,.78,1),float3(1.,.774,.48),fr.sun.w);
+    c+=solar*(pow(sun,22.)*.24+pow(sun,275.)*.55+smoothstep(.99956,.99973,sun)*.88)*(1.-fr.weather.y*.72);
+    return half4(half3(finishColor(c)),1);
+}
+float mappedShadow(float3 p,float3 n,constant Frame &fr,depth2d<float> sh) {
+    float4 clip=fr.lightVP*float4(p+n*.054,1.);
+    float2 uv=float2(.5,-.5)*clip.xy+.5;
+    float fade=smoothstep(.78,.995,max(abs(clip.x),abs(clip.y)));
+    if(fade>=1.0) return 1.;
+    constexpr sampler smp(filter::linear,address::clamp_to_edge,compare_func::less_equal);
+    float radius=.57/fr.info.x;
+    float z=clip.z-.00027;
+    float a=sh.sample_compare(smp,uv+float2(-radius,-radius),z);
+    float b=sh.sample_compare(smp,uv+float2(radius,-radius),z);
+    float c=sh.sample_compare(smp,uv+float2(-radius,radius),z);
+    float d=sh.sample_compare(smp,uv+float2(radius,radius),z);
+    return mix((a+b+c+d)*.25,1.,fade);
+}
+float3 water(float3 p,float3 d,float dist,constant Frame &fr){
+    float a=fr.eyeTime.w;
+    float2 waves=p.xz*float2(.5,2.1)+float2(a*.31,a*.63);
+    float k=smoothNoise(waves)+smoothNoise(waves*float2(1.73,1.51)-a*.63)*.39;
+    float3 n=normalize(float3((k-.67)*.28,1.,(smoothNoise(p.xz*float2(.16,1.23)+a*.26)-.5)*.14));
+    float3 reflected=reflect(d,n);
+    float fresnel=pow(saturate(1.+dot(d,n)),3.);
+    float3 tint=mix(float3(.03,.385,.438),float3(.139,.644,.64),saturate(k*.85))*(.26+.74*fr.sun.w);
+    float3 c=mix(tint,atmosphere(reflected,fr),.11+.8*fresnel);
+    c+=float3(1.,.88,.69)*pow(saturate(dot(reflected,fr.sun.xyz)),190.)*1.3;
+    c+=.18*smoothstep(1.05,1.13,k)*(1.-smoothstep(30.,155.,dist));
+    return c;
+}
+half4 shadeSurface(Vary in,constant Frame &fr,float visibility) {
+    const uint m=in.mat;
+    float3 p=in.world,c=float3(in.tint),n=float3(in.normal);
+    float3 d=p-fr.eyeTime.xyz;
+    float dist=max(.001,length(d));
+    d/=dist;
+    if(dot(n,d)>0.) n=-n;
+    float3 l=fr.sun.xyz;
+    float daylight=fr.sun.w,dusk=fr.weather.x,wet=fr.weather.y;
+    float light=max(0.,dot(n,l));
+    float3 r=reflect(d,n);
+    float rim=pow(saturate(1.+dot(d,n)),3.);
+    float3 glow=0.;
+    float shine=0.;
+    float3 reflected=atmosphere(r,fr);
+    float grain=hash2(floor(p.xz*24.0))-.5;
+    if(m==1 || m==20){
+        float streak=smoothNoise(p.xz*1.4)*.033;
+        c=c*(.94+.07*smoothNoise(p.xz*.115))+(grain*.052+streak-.012)*(1.-smoothstep(15.,74.,dist));
+        if(m==1) {
+            c*=1.-wet*.27;
+            c=mix(c,reflected,(.045+rim*.06+wet*(.17+.32*rim))*smoothstep(.08,.57,smoothNoise(p.xz*.23)));
+            shine=.06+wet*.67;
+        }
+    } else if(m==2 || m==22) {
+        c*=.926+.135*smoothNoise(p.xz*1.15)+grain*.049;
+    } else if(m==4 || m==13) {
+        if(m==13) {
+            float2 wall=float2(abs(n.x)>.5?p.z:p.x,p.y)*float2(.35,.331);
+            float2 tiles=fract(wall);
+            bool inside=tiles.x>.072 && tiles.x<.948 && tiles.y>.147 && tiles.y<.91;
+            float hash=hash2(floor(wall));
+            if(inside) {
+                c=mix(float3(.098,.19,.237),reflected,.22+.31*rim)*(.76+hash*.31);
+                if(hash<.28) glow=float3(1.,.748,.389)*(.82-daylight*.76);
+            } else {c*=.97;}
+        } else {
+            c=mix(c,reflected,.29+rim*.61);
+            c+=float3(.091,.113,.141)*smoothstep(-.17,.1,r.y);
+            glow=float3(.98,.554,.193)*(1.-daylight)*.68;
+        }
+        shine=.74;
+    } else if(m==5 || m==10 || m==15){
+        float metal=m==10 ? .83:m==5 ? .62:.26;
+        float band=smoothstep(-.21,.018,r.y)*(1.-smoothstep(.03,.23,r.y));
+        c=mix(c,reflected,metal*(.08+rim*.54+band*.14));
+        shine=metal;
+        glow+=reflected*rim*.133;
+    } else if(m==9){
+        c*=.92+.12*saturate(n.y)+grain*.037;
+        light=light*.81+.13;
+    } else if(m==12){
+        float2 a=float2(abs(n.z)>.5?p.x:p.z,p.y)*float2(3.,4.);
+        c*=.87+.16*smoothstep(.0,.21,fract(a.y));
+    } else if(m==21 && abs(n.y)<.63){
+        float2 a=float2(abs(n.x)>.5?p.z:p.x,p.y)*float2(2.,3.6);
+        a.x+=floor(a.y)*.5;
+        float2 b=fract(a);
+        float mortar=(b.x<.04 || b.y<.072) ? .144:0.;
+        c*=.92+.14*hash2(floor(a))-mortar*(1.-smoothstep(14.,47.,dist));
+    } else if(m==6 || m==7 || m==14 || m==18 || m==24 || m==25 || m==26) {
+        glow=c*(m==6?.84:m==24?1.51:m==7?.66:.44);
+    }
+    float3 ambient=mix(float3(.285,.347,.483),float3(.699,.755,.814),daylight);
+    ambient*=.75+.25*max(n.y,0.);
+    ambient+=float3(.071,.048,.028)*(1.-n.y);
+    float3 sunlight=mix(float3(1.11,1.026,.882),float3(1.42,.901,.54),dusk);
+    float3 shaded=c*(ambient+sunlight*(.16+.46*daylight)*light*visibility*(1.-.52*wet));
+    float spec=pow(saturate(dot(l,r)),m==1 ? 42.:74.);
+    shaded+=sunlight*shine*spec*visibility*.7;
+    shaded+=glow;
+    if(m==3) shaded=water(p,d,dist,fr);
+    if(fr.carPos.w>.5) {
+        float2 v=p.xz-fr.carPos.xz,f=fr.forward.xz;
+        float2 q=float2(dot(v,float2(f.y,-f.x)),dot(v,f));
+        if((m==1 || m==2 || m==17 || m==20) && abs(p.y-fr.carPos.y)<1.9){
+            float ao=1.-smoothstep(.68,1.21,length(q/float2(1.52,fr.forward.w*.664)));
+            shaded*=1.-ao*.42;
+            float beam=smoothstep(1.,3.,q.y)*(1.-smoothstep(12.,38.,q.y));
+            beam*=1.-smoothstep(1.,2.+max(0.,q.y)*.32,abs(q.x));
+            shaded+=float3(.51,.448,.306)*beam*(1.-daylight);
+        }
+    }
+    if(fr.police.w>0.5) {
+        float flash=sin(fr.eyeTime.w*19.);
+        float falloff=saturate(1.-distance(p,fr.police.xyz)/11.);
+        shaded+=float3(.054,.21,.84)*falloff*falloff*(flash*.6+.6);
+    }
+    float x=dist/fr.viewY.w;
+    float fog=1.-exp(-x*x*(3.8+wet*4.6)-x*(.43+wet*.84));
+    shaded=mix(shaded,horizon(fr),saturate(fog));
+    return half4(half3(finishColor(shaded)),1);
+}
+fragment half4 raster_fragment(Vary in [[stage_in]],constant Frame &fr [[buffer(1)]],depth2d<float> sh [[texture(0)]]){
+    float3 n=float3(in.normal);
+    float shade=mappedShadow(in.world,n,fr,sh);
+    return shadeSurface(in,fr,shade);
+}
+#if ENABLE_RT
+fragment half4 ray_fragment(Vary in [[stage_in]], constant Frame &fr [[buffer(1)]],
+                            raytracing::instance_acceleration_structure scene [[buffer(2)]]) {
+    using namespace raytracing;
+    float3 v=in.world-fr.eyeTime.xyz;
+    float dist=length(v);
+    float visibility=1.;
+    float3 n=float3(in.normal);
+    n=dot(v,n)<0.?n:-n;
+    if(dist<166. && in.mat!=3 && dot(n,fr.sun.xyz)>0. && fr.weather.w<.5) {
+        intersector<triangle_data,instancing> query;
+        query.assume_geometry_type(geometry_type::triangle);
+        query.accept_any_intersection(true);
+        float bias=.011+dist*.00011;
+        ray beam(in.world+n*bias,fr.sun.xyz,.004,149.);
+        auto hit=query.intersect(beam,scene,0xff);
+        visibility=hit.type==intersection_type::triangle ? smoothstep(130.,166.,dist):1.;
+    }
+    return shadeSurface(in,fr,visibility);
+}
+#endif

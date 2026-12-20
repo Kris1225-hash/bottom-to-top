@@ -1,0 +1,44 @@
+import Foundation
+import Metal
+import simd
+@main struct RenderTest {
+    static func main() {
+        do {try run()} catch {print(error);exit(1)}
+    }
+    static func run()throws{
+        let start=ProcessInfo.processInfo.systemUptime
+        let w=Network(),c=Catalog(w)
+        let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/TestSaves")))
+        let r=try Renderer(c)
+        print("GPU",r.device.name,"ray",r.ray != nil,"warning",r.warning,"startup",ProcessInfo.processInfo.systemUptime-start)
+        let t=try bgraTexture(r.device,1280,720)
+        let camera=Camera()
+        let q=Quality.all[0]
+        g.step(1/60,Control())
+        func snap(_ name:String,_ v:Viewpoint,_ quality:Quality,_ test:Float=0)throws {
+            let now=ProcessInfo.processInfo.systemUptime
+            let cb=r.queue.makeCommandBuffer()!
+            try r.draw(g,v,quality,t,cb,sync:true,test:test)
+            let encode=ProcessInfo.processInfo.systemUptime-now
+            try finish(cb)
+            print(name,r.stats,"cpu",encode*1000,"gpu",(cb.gpuEndTime-cb.gpuStartTime)*1000)
+            try writePNG(pixels(t),t.width,t.height,URL(fileURLWithPath:"Build/"+name+".png"))
+        }
+        let v=camera.update(g,1/60)
+        try snap("foot",v,q)
+        try snap("lizard",Viewpoint(eye:V3(-29,24,-42),target:V3(-2,15,10),fov:0.85),q)
+        g.enter(g.state.parked.removeFirst())
+        camera.recenter(g)
+        let rear=camera.update(g,1/60)
+        try snap("car",rear,q)
+        if r.ray != nil {
+            try snap("shadowOff",rear,Quality.all[3],1)
+            try snap("ray",rear,Quality.all[3])
+        }
+        for (key,a) in [("h6s",Float(-45)),("don",-87),("pass",-110),("head",-58)] {
+            let sample=w.sample(w.main,w.place(key,a).s)
+            g.state.pos=sample.p;g.state.yaw=yawOf(sample.f);g.resetScene();g.step(1/60,Control())
+            camera.recenter(g);try snap(key,camera.update(g,1/60),q)
+        }
+    }
+}

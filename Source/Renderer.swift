@@ -1,0 +1,167 @@
+import Foundation
+import Metal
+import simd
+
+func sourceURL(_ name:String)->URL {
+    if let loc=Bundle.main.resourceURL?.appendingPathComponent(name), FileManager.default.fileExists(atPath:loc.path){return loc}
+    return URL(fileURLWithPath:FileManager.default.currentDirectoryPath).appendingPathComponent("Shaders/"+name)
+}
+func library(_ d:MTLDevice,_ name:String,_ rt:Bool=false)throws->MTLLibrary {
+    let options=MTLCompileOptions()
+    options.preprocessorMacros=["ENABLE_RT":NSNumber(value:rt)]
+    let code=try String(contentsOf:sourceURL(name),encoding:.utf8)
+    return try d.makeLibrary(source:code,options:options)
+}
+func pipeline(_ d:MTLDevice,_ l:MTLLibrary,_ vs:String,_ fs:String?,depth:Bool=true,blend:Bool=false)throws->MTLRenderPipelineState {
+    let desc=MTLRenderPipelineDescriptor()
+    desc.label=fs ?? vs
+    desc.vertexFunction=try require(l.makeFunction(name:vs),"missing "+vs)
+    if let fs {
+        desc.fragmentFunction=try require(l.makeFunction(name:fs),"missing "+fs)
+        let target=desc.colorAttachments[0]!
+        target.pixelFormat = .bgra8Unorm
+        if blend {
+            target.isBlendingEnabled=true
+            target.sourceRGBBlendFactor = .sourceAlpha
+            target.destinationRGBBlendFactor = .oneMinusSourceAlpha
+            target.sourceAlphaBlendFactor = .one
+            target.destinationAlphaBlendFactor = .oneMinusSourceAlpha
+        }
+    }
+    if depth {desc.depthAttachmentPixelFormat = .depth32Float}
+    return try d.makeRenderPipelineState(descriptor:desc)
+}
+func depthState(_ d:MTLDevice,_ funcName:MTLCompareFunction,_ write:Bool)->MTLDepthStencilState {
+    let desc=MTLDepthStencilDescriptor()
+    desc.depthCompareFunction=funcName;desc.isDepthWriteEnabled=write
+    return d.makeDepthStencilState(descriptor:desc)!
+}
+func depthTexture(_ d:MTLDevice,_ w:Int,_ h:Int,_ sample:Bool=false)throws->MTLTexture {
+    let t=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.depth32Float,width:w,height:h,mipmapped:false)
+    t.storageMode = .private;t.usage=sample ? [.renderTarget,.shaderRead]:.renderTarget
+    return try require(d.makeTexture(descriptor:t),"no depth buffer")
+}
+final class UploadRing {
+    var buffers=[MTLBuffer?](repeating:nil,count:3)
+    func upload<T>(_ d:MTLDevice,_ slot:Int,_ data:[T])->MTLBuffer? {
+        if data.isEmpty {return nil}
+        let size=data.count*MemoryLayout<T>.stride
+        if (buffers[slot]?.length ?? 0)<size {buffers[slot]=d.makeBuffer(length:max(32768,size*4/3),options:.storageModeShared)}
+        guard let b=buffers[slot] else {return nil}
+        data.withUnsafeBytes {raw in b.contents().copyMemory(from:raw.baseAddress!,byteCount:size)}
+        return b
+    }
+}
+struct DrawStats {
+    var triangles:Int=0
+    var rtTriangles:Int=0
+    var rtBLAS:Int=0
+    var batches:Int=0
+    var loaded:Int=0
+    var uploaded:Int=0
+    var bytes:Int=0
+}
+final class Renderer {
+    let device:MTLDevice
+    let queue:MTLCommandQueue
+    let raster,sky,shadow:MTLRenderPipelineState
+    let ray:MTLRenderPipelineState?
+    let less,greater,always:MTLDepthStencilState
+    let builder:RTBuilder
+    let stream:WorldStream
+    let current=Mesh(150000)
+    let dynamic=UploadRing()
+    var shadowMap:MTLTexture
+    var depth:MTLTexture
+    var stats=DrawStats()
+    var warning=""
+    var worldLabels=[Label3D]()
+    init(_ atlas:Catalog)throws {
+        let d=try require(MTLCreateSystemDefaultDevice(),"No Metal GPU available")
+        device=d
+        queue=try require(d.makeCommandQueue(),"no command queue")
+        let canRT=d.supportsRaytracing && d.supportsRaytracingFromRender
+        var lib:MTLLibrary
+        do {lib=try library(d,"World.metal",canRT)}
+        catch {
+            warning="RT compilation: "+error.localizedDescription
+            lib=try library(d,"World.metal")
+        }
+        raster=try pipeline(d,lib,"world_vertex","raster_fragment")
+        sky=try pipeline(d,lib,"sky_vertex","sky_fragment")
+        shadow=try pipeline(d,lib,"depth_vertex",nil)
+        if canRT && warning.isEmpty {
+            do {ray=try pipeline(d,lib,"world_vertex","ray_fragment")}
+            catch {warning="RT pipeline: "+error.localizedDescription;ray=nil}
+        } else {ray=nil}
+        less=depthState(d,.less,true);greater=depthState(d,.greater,true);always=depthState(d,.always,false)
+        stream=WorldStream(atlas,d);builder=RTBuilder(d)
+        depth=try depthTexture(d,8,8,true);shadowMap=try depthTexture(d,8,8,true)
+        precondition(MemoryLayout<Vertex>.stride==32)
+    }
+    func draw(_ game:Game,_ view:Viewpoint,_ quality:Quality,_ target:MTLTexture,_ cb:MTLCommandBuffer,slot:Int=0,sync:Bool=false,test:Float=0)throws {
+        if target.width != depth.width || target.height != depth.height {depth=try depthTexture(device,target.width,target.height,true)}
+        if quality.shadows != shadowMap.width {shadowMap=try depthTexture(device,quality.shadows,quality.shadows,true)}
+        stream.schedule(game.state.pos,quality,sync)
+        let map=stream.batches(view,quality)
+        current.animated(game,view)
+        var dynamicBatch:Batch?
+        if let b=dynamic.upload(device,slot,current.v) {dynamicBatch=Batch(b,current.count,current.labels)}
+        let visible=map.world+(dynamicBatch.map{[$0]} ?? [])
+        worldLabels=current.labels
+        for b in map.world where !b.labels.isEmpty {worldLabels+=b.labels}
+        stats=DrawStats()
+        stats.triangles=visible.reduce(0){$0+$1.count/3}
+        stats.batches=visible.count
+        stats.loaded=stream.active;stats.uploaded=stream.uploads
+        var frame=FrameUniforms(game,view,quality,Float(target.width)/Float(target.height),test)
+        let size=MemoryLayout<FrameUniforms>.stride
+        var scene:ShadowSet?
+        if quality.ray {
+            guard ray != nil else {throw GameError.message("RT not enabled: "+warning)}
+            let rt=try builder.encode(cb,map.casters,dynamicBatch)
+            stats.rtTriangles=rt.primitives;stats.rtBLAS=rt.resources.count
+            scene=rt
+        } else {
+            let pass=MTLRenderPassDescriptor()
+            pass.depthAttachment.texture=shadowMap
+            pass.depthAttachment.clearDepth=1
+            pass.depthAttachment.loadAction = .clear;pass.depthAttachment.storeAction = .store
+            let enc=try require(cb.makeRenderCommandEncoder(descriptor:pass),"no shadow pass")
+            enc.label="Sun • raster depth"
+            enc.setRenderPipelineState(shadow);enc.setDepthStencilState(less)
+            enc.setDepthBias(0.000014,slopeScale:1.3,clamp:0.002)
+            enc.setVertexBytes(&frame,length:size,index:1)
+            for b in map.casters {issue(enc,b)}
+            if let b=dynamicBatch {issue(enc,b)}
+            enc.endEncoding()
+        }
+        let desc=MTLRenderPassDescriptor()
+        desc.colorAttachments[0].texture=target
+        desc.colorAttachments[0].loadAction = .dontCare
+        desc.colorAttachments[0].storeAction = .store
+        desc.depthAttachment.texture=depth
+        desc.depthAttachment.clearDepth=0
+        desc.depthAttachment.loadAction = .clear;desc.depthAttachment.storeAction = .store
+        let enc=try require(cb.makeRenderCommandEncoder(descriptor:desc),"no world pass")
+        enc.label=quality.ray ? "Mainland • metal::raytracing sun rays":"Mainland • shadow mapped"
+        enc.setRenderPipelineState(sky)
+        enc.setDepthStencilState(always)
+        enc.setFragmentBytes(&frame,length:size,index:1)
+        enc.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3)
+        enc.setVertexBytes(&frame,length:size,index:1)
+        enc.setDepthStencilState(greater)
+        if let scene,let ray {
+            enc.setRenderPipelineState(ray)
+            enc.setFragmentAccelerationStructure(scene.scene,bufferIndex:2)
+            for g in scene.resources {enc.useResource(g,usage:.read,stages:.fragment)}
+        } else {enc.setRenderPipelineState(raster);enc.setFragmentTexture(shadowMap,index:0)}
+        for b in visible {issue(enc,b)}
+        enc.endEncoding()
+        stats.bytes=device.currentAllocatedSize
+    }
+    private func issue(_ enc:MTLRenderCommandEncoder,_ b:Batch){
+        enc.setVertexBuffer(b.buffer,offset:0,index:0)
+        enc.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:b.count)
+    }
+}
