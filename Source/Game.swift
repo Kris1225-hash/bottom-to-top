@@ -58,6 +58,7 @@ final class Game {
     var goal:Site?
     var lean:Float=0
     var pitch:Float=0
+    var brakeLights=false
     var drift:Float=0
     var jam:Float=0
     var camShake:Float=0
@@ -89,7 +90,7 @@ final class Game {
     }
     func resetScene(){
         displayed=nil;passage=nil;relay=nil;desk=nil;mode = .street;traffic=[];people=[];dust=[]
-        goal=nil;nav=NavPath();crowdClock=0;damageClock=0;flash=0;lean=0;pitch=0;camShake=0
+        goal=nil;nav=NavPath();crowdClock=0;damageClock=0;flash=0;lean=0;pitch=0;brakeLights=false;camShake=0
         closest=nil;nearbyCar=nil;noticeClock=0;lastArea="";jobChoice=0;tireSpin=0
         refresh()
     }

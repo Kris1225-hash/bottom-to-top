@@ -176,3 +176,40 @@ extension Mesh {
         }
     }
 }
+
+// Fit light emitters to the painted glass once. The taxi's roof box and
+// the high centre brake strip share these materials but are not beams.
+struct LampRig {
+    let front,back:V3
+    static let fleet:[LampRig?]=Vehicle.allCases.map { vehicle in
+        guard let body=ArtLibrary.shared?[vehicle.asset,0]?.parts.first(where:{$0.name=="body"}) else {return nil}
+        return LampRig(body,vehicle)
+    }
+    init?(_ body:ArtPart,_ vehicle:Vehicle) {
+        func find(_ paint:Paint,_ sign:Float)->V3? {
+            var w:Float=0
+            var location=V3.zero
+            for batch in body.pieces where batch.material==paint {
+                for f in batch.faces where abs(f.n.z)>0.72 {
+                    let p=body.pivot+(f.a+f.b+f.c)/3
+                    if min(f.a.x,f.b.x,f.c.x)+body.pivot.x<0 {continue}
+                    if p.z*sign<vehicle.length*0.42 || p.x<0.14 || p.y<0.26 {continue}
+                    let area=abs(cross(f.b-f.a,f.c-f.a).z)
+                    location+=area*p
+                    w+=area
+                }
+            }
+            return w>0.0001 ? location/w:nil
+        }
+        guard let head=find(.lamp,1),let rear=find(.tail,-1) else {return nil}
+        front=head
+        back=rear
+    }
+    func emitters(_ shell:Basis,_ length:Float)->(V3,V3,V3) {
+        // Project the source just in front of the bumper. The car must
+        // not eclipse its own lamp on a pitch or a tight corner.
+        let p=shell.at(V3(0,front.y,max(front.z,length*0.5)+0.045))
+        let q=shell.at(V3(0,back.y,min(back.z,-length*0.5)-0.03))
+        return (p-shell.x*front.x,p+shell.x*front.x,q)
+    }
+}

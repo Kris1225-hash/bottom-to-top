@@ -112,9 +112,9 @@ Autosaves and manual saves use separate slots under `~/Library/Application Suppo
 | 1 | Cruise | 1280 × 720 | Raster, 1536 shadow map |
 | 2 | Touring | 1920 × 1080 | Raster, 2048 shadow map |
 | 3 | Grand tour | 2560 × 1440 | Raster, 3072 shadow map |
-| 4 | Metal RT | 1920 × 1080 | Metal triangle intersectors, direct sun visibility and one reflection ray on reflective surfaces |
+| 4 | Metal RT | 1920 × 1080 | Metal triangle intersectors, sun and twin headlight shadows, one reflection ray on reflective surfaces |
 
-The game scales the internal image to the drawable. Metal RT checks device support and pipeline compilation. Road spray, gradients, contact darkening and sky colour are separate effects. See [the first GPU proof](Evidence/metal-proof.txt), [the in-game reflection check](Evidence/Reflections/gallery.txt) and [the art guide](art/STYLE.md).
+The game scales the internal image to the drawable. Metal RT checks device support and pipeline compilation. Road spray, gradients, contact darkening and sky colour are separate effects. See [the first GPU proof](Evidence/metal-proof.txt), [the in-game reflection check](Evidence/Reflections/gallery.txt), [the headlight test](Reports/headlamps/README.md) and [the art guide](art/STYLE.md).
 
 ## Reproduce the checks
 
@@ -122,6 +122,7 @@ The game scales the internal image to the drawable. Metal RT checks device suppo
 ./test.sh --metal
 ./test-art.sh --round-trip
 ./run.sh --gallery --out Build/Gallery
+./run.sh --headlamps --frames 540 --out Build/Headlights
 ./run.sh --lookbook --quality 3 --out Build/Checks/Lookbook
 ./run.sh --verify save --quality 1 --trace --out Build/Drive
 ./run.sh --verify resume --quality 1 --trace --out Build/Drive

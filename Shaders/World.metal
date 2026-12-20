@@ -13,6 +13,8 @@ struct Frame {
     float4x4 vp,lightVP;
     float4 eyeTime,lookFov,viewX,viewY,sun,weather,carPos,forward,police,info,wake,lantern,studio;
     float4 lamps[12];
+    float4 beamL,beamR,across,rear;
+    float4 trafficLamps[12];
 };
 struct Vary {
     float4 position [[position]];
@@ -189,7 +191,70 @@ float3 boothLighting(float3 p,float3 n,float3 c,float3 shaded,constant Frame &fr
     float amber=mixerLamp(float3(3.8,3.08,.6)-local,normal)+mixerLamp(float3(-1.3,3.08,-2.4)-local,normal);
     return shaded*(.74+.11*(1.-fr.sun.w))+c*(float3(.17,.123,.107)+float3(.84,.734,.58)*strip+float3(1.18,.65,.30)*amber);
 }
-half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce) {
+// Dipped beams follow the sprung chassis. Each lamp has its own horizontal
+// fan. The near-side verge gets a slightly higher cutoff on left-hand roads.
+float dipped(float3 v,float3 n,float3 f,float3 side,float3 vertical,float spread) {
+    float z=dot(f,v);
+    if(z<=.12 || z>=54.) return 0.;
+    float lateral=dot(side,v);
+    float height=dot(vertical,v);
+    float inv=1./(z+.45);
+    float h=height*inv;
+    float x=lateral*inv-spread;
+    float top=.025+.067*smoothstep(.015,.29,-x);
+    float cap=1.-smoothstep(top-.048,top+.046,h);
+    float low=smoothstep(-.53,-.16,h);
+    float lobe=(1.-smoothstep(.085,.49,abs(x)))*.60+.40*(1.-smoothstep(.08,.77,abs(x)));
+    float reach=(1.-smoothstep(28.,54.,z))/(1.+z*z*.00172);
+    float incidence=dot(n,-v)*inv;
+    return cap*low*lobe*reach*smoothstep(-.008,.031,incidence);
+}
+float2 headlamps(float3 p,float3 n,constant Frame &fr) {
+    if(fr.beamL.w<=.001) return float2(0.);
+    float3 v=p-fr.beamL.xyz;
+    if(dot(v,v)>4250.) return float2(0.);
+    float3 f=fr.forward.xyz,x=fr.across.xyz,y=cross(f,x);
+    float left=dipped(v,n,f,x,y,-.072);
+    float right=dipped(p-fr.beamR.xyz,n,f,x,y,.038);
+    return fr.beamL.w*float2(left,right);
+}
+// Tail lamps and four nearby traffic pools are intentionally unshadowed.
+float redPool(float3 p,float3 n,float3 r,float3 centre,float3 along,float shine) {
+    float3 v=centre-p;
+    float d2=dot(v,v);
+    if(d2>52.) return 0.;
+    float cone=smoothstep(-.72,.93,dot(v,along));
+    float3 toward=v*rsqrt(max(.018,d2));
+    float diffuse=saturate(dot(n,toward));
+    float ribbon=pow(saturate(dot(toward,r)),26.)*shine;
+    return cone*(1.-smoothstep(16.,52.,d2))*(.33*diffuse+.97*ribbon)/(1.+d2*.44);
+}
+float3 trafficLight(float3 p,float3 n,float3 r,float shine,float3 c,constant Frame &fr) {
+    float white=0.,red=0.;
+    if(fr.rear.w>0.) {
+        float3 side=fr.across.xyz*fr.across.w;
+        red=fr.rear.w*(redPool(p,n,r,fr.rear.xyz+side,fr.forward.xyz,shine)+redPool(p,n,r,fr.rear.xyz-side,fr.forward.xyz,shine));
+    }
+    for(int index=0;index<4;++index) {
+        float4 forward=fr.trafficLamps[3*index+2];
+        if(forward.w==0.) break;
+        float4 front=fr.trafficLamps[3*index],tail=fr.trafficLamps[3*index+1];
+        red+=tail.w*redPool(p,n,r,tail.xyz,forward.xyz,shine);
+        float3 v=p-front.xyz;
+        float z=dot(v,forward.xyz);
+        if(front.w<=0. || z<.12 || z>25.) continue;
+        float3 crosswise=v-forward.xyz*z;
+        float radius=1.+.43*z;
+        float spot=1.-smoothstep(.15,1.,dot(crosswise,crosswise)/(radius*radius));
+        float cap=1.-smoothstep(.2,.33+z*.079,crosswise.y);
+        float3 toward=-v*rsqrt(max(.04,dot(v,v)));
+        float diffuse=smoothstep(-.015,.21,dot(n,toward));
+        float glint=pow(saturate(dot(r,toward)),31.)*shine;
+        white+=front.w*spot*cap*(.30*diffuse+1.18*glint)*(1.-smoothstep(8.,25.,z));
+    }
+    return float3(1.,.879,.61)*white*(.63+.53*c)+float3(.91,.052,.014)*red;
+}
+half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,float2 beams) {
     const uint m=in.mat;
     float3 p=in.world,c=float3(in.tint),n=float3(in.normal);
     float3 d=p-fr.eyeTime.xyz;
@@ -295,10 +360,15 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce) {
         if((m==1 || m==2 || m==17 || m==20 || m==28) && abs(p.y-fr.carPos.y)<1.9){
             float ao=1.-smoothstep(.68,1.21,length(q/float2(1.52,fr.forward.w*.664)));
             shaded*=1.-ao*.42;
-            float beam=smoothstep(1.,3.,q.y)*(1.-smoothstep(12.,38.,q.y));
-            beam*=1.-smoothstep(1.,2.+max(0.,q.y)*.32,abs(q.x));
-            shaded+=float3(.51,.448,.306)*beam*(1.-daylight);
         }
+        if(beams.x+beams.y>0.) {
+            float3 bulb=mix(float3(.84,.942,1.),float3(1.,.793,.438),fr.beamR.w);
+            float retro=m==17 || m==19 ? .36:.0;
+            shaded+=bulb*(beams.x+beams.y)*(.104+.55*c+retro*c*.57);
+        }
+    }
+    if((fr.trafficLamps[2].w>0. || fr.rear.w>0.) && dist<94.) {
+        shaded+=trafficLight(p,n,r,shine,c,fr);
     }
     // Short-range unshadowed fill from the bulbs attached to streamed
     // lamp posts. Uniform positions match their physical fixtures.
@@ -321,9 +391,16 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce) {
         shaded+=float3(1.,.692,.385)*pool*(.315+c*.69);
     }
     if(fr.police.w>0.5) {
-        float flash=sin(fr.eyeTime.w*19.);
-        float falloff=saturate(1.-distance(p,fr.police.xyz)/11.);
-        shaded+=float3(.054,.21,.84)*falloff*falloff*(flash*.6+.6);
+        float3 v=fr.police.xyz-p;
+        float d2=dot(v,v);
+        if(d2<210.) {
+            float3 toward=v*rsqrt(max(.03,d2));
+            float flash=.56+.44*cos(fr.eyeTime.w*21.99115);
+            float falloff=(1.-smoothstep(34.,210.,d2))/(1.+d2*.068);
+            float flare=pow(saturate(dot(r,toward)),22.)*shine;
+            float police=(.085+.43*saturate(dot(n,toward))+2.26*flare)*falloff;
+            shaded+=float3(.044,.28,1.)*police*flash*(1.-.68*daylight);
+        }
     }
     float x=dist/fr.viewY.w;
     float fog=1.-exp(-x*x*(3.8+wet*4.6)-x*(.43+wet*.84));
@@ -334,7 +411,8 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce) {
 fragment half4 raster_fragment(Vary in [[stage_in]],constant Frame &fr [[buffer(1)]],depth2d<float> sh [[texture(0)]]){
     float3 n=float3(in.normal);
     float shade=mappedShadow(in.world,n,fr,sh);
-    return shadeSurface(in,fr,shade,float4(0.));
+    if(dot(n,in.world-fr.eyeTime.xyz)>0.) n=-n;
+    return shadeSurface(in,fr,shade,float4(0.),headlamps(in.world,n,fr));
 }
 // Single sheet, two-sided, with no depth writes or shadow occlusion.
 half4 glazing(Vary in,constant Frame &fr,float4 bounce) {
@@ -397,7 +475,7 @@ fragment half4 glass_ray_fragment(Vary in [[stage_in]],constant Frame &fr [[buff
     float3 n=normalize(float3(in.normal));
     n=dot(v,n)<0.?n:-n;
     float4 bounce=0.;
-    if(dist<126. && fr.weather.w<2.) bounce=traceMirror(in.world,n,dist,reflect(v/dist,n),fr,scene,meshes);
+    if(dist<126. && (uint(fr.weather.w)&2u)==0u) bounce=traceMirror(in.world,n,dist,reflect(v/dist,n),fr,scene,meshes);
     return glazing(in,fr,bounce);
 }
 fragment half4 ray_fragment(Vary in [[stage_in]], constant Frame &fr [[buffer(1)]],
@@ -409,7 +487,7 @@ fragment half4 ray_fragment(Vary in [[stage_in]], constant Frame &fr [[buffer(1)
     float visibility=1.;
     float3 n=float3(in.normal);
     n=dot(v,n)<0.?n:-n;
-    if(dist<166. && in.mat!=3 && dot(n,fr.sun.xyz)>0. && (fr.weather.w==0. || fr.weather.w==2.)) {
+    if(dist<166. && in.mat!=3 && dot(n,fr.sun.xyz)>0. && (uint(fr.weather.w)&1u)==0u) {
         intersector<triangle_data,instancing> query;
         query.assume_geometry_type(geometry_type::triangle);
         query.accept_any_intersection(true);
@@ -423,7 +501,7 @@ fragment half4 ray_fragment(Vary in [[stage_in]], constant Frame &fr [[buffer(1)
     float4 bounce=0.;
     const uint m=in.mat;
     bool glossy=m==3 || m==4 || m==27 || m==5 || m==10 || m==13 || m==15 || ((m==1 || m==28) && fr.weather.y>.06);
-    if(glossy && dist<126. && fr.weather.w<2.) {
+    if(glossy && dist<126. && (uint(fr.weather.w)&2u)==0u) {
         float3 incident=v/max(dist,.001);
         float3 mirror=n;
         if(m==3) {
@@ -440,6 +518,23 @@ fragment half4 ray_fragment(Vary in [[stage_in]], constant Frame &fr [[buffer(1)
             bounce=traceMirror(in.world,n,dist,reflected,fr,scene,meshes);
         }
     }
-    return shadeSurface(in,fr,visibility,bounce);
+    // Separate finite shadow segments for the two emitters allow a post
+    // to hide a single lamp. Only fragments inside a beam pay for the ray.
+    float2 beams=headlamps(in.world,n,fr);
+    if((uint(fr.weather.w)&12u)!=12u && (beams.x>.003 || beams.y>.003)) {
+        intersector<triangle_data,instancing> occlusion;
+        occlusion.assume_geometry_type(geometry_type::triangle);
+        occlusion.accept_any_intersection(true);
+        float3 start=in.world+n*.014;
+        for(int lamp=0;lamp<2;++lamp) {
+            if(beams[lamp]<=.003 || (uint(fr.weather.w)&(4u<<lamp))!=0u) continue;
+            float3 target=lamp==0 ? fr.beamL.xyz:fr.beamR.xyz;
+            float3 vLamp=target-start;
+            float dLamp=length(vLamp);
+            ray segment(start,vLamp/dLamp,.004,dLamp-.064);
+            if(occlusion.intersect(segment,scene,0xff).type==intersection_type::triangle) beams[lamp]=0.;
+        }
+    }
+    return shadeSurface(in,fr,visibility,bounce,beams);
 }
 #endif

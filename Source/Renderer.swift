@@ -120,7 +120,8 @@ final class Renderer {
         if quality.shadows != shadowMap.width {shadowMap=try depthTexture(device,quality.shadows,quality.shadows,true)}
         stream.schedule(game.chartPosition,quality,sync)
         let map=stream.batches(view,quality)
-        current.animated(game,view)
+        var frame=FrameUniforms(game,view,quality,Float(target.width)/Float(target.height),test)
+        current.animated(game,view,&frame)
         let time=game.visible
         for part in map.fittings {
             current.drawPart(part.part,part.pose(time.hours,time.clock),part.paint)
@@ -140,7 +141,6 @@ final class Renderer {
         stats.triangles=visible.reduce(0){$0+$1.count/3}
         stats.batches=visible.count
         stats.loaded=stream.active;stats.uploaded=stream.uploads
-        var frame=FrameUniforms(game,view,quality,Float(target.width)/Float(target.height),test)
         frame.lightStreet(map.casters)
         let size=MemoryLayout<FrameUniforms>.stride
         var scene:ShadowSet?

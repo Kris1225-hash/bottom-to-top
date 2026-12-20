@@ -148,6 +148,26 @@ struct FrameUniforms {
     // Twelve packed positions and fades, matching float4 lamps[12] in Metal.
     var lamps=(V4.zero,V4.zero,V4.zero,V4.zero,V4.zero,V4.zero,
                V4.zero,V4.zero,V4.zero,V4.zero,V4.zero,V4.zero)
+    // Left and right headlamp positions. Their w values encode intensity
+    // and tint. The local X axis carries separation for the rear lamps.
+    var beamL=V4.zero,beamR=V4.zero,across=V4.zero,rear=V4.zero
+    var trafficLamps=(V4.zero,V4.zero,V4.zero,V4.zero,V4.zero,V4.zero,
+                      V4.zero,V4.zero,V4.zero,V4.zero,V4.zero,V4.zero)
+    var lampPower:Float {max(1-sun.w,0.25*ease(0.35,0.76,weather.y))}
+    mutating func lightTraffic(_ nearby:[TrafficPool]) {
+        if nearby.isEmpty {return}
+        let cars=nearby.sorted{$0.distance<$1.distance}
+        let range=cars.count>4 ? cars[4].distance:58
+        withUnsafeMutableBytes(of:&trafficLamps){ storage in
+            let list=storage.bindMemory(to:V4.self)
+            for (index,car) in cars.prefix(4).enumerated() {
+                let fade=1-ease(0.68*range,range,car.distance)
+                list[index*3]=V4(car.front,car.power*fade)
+                list[index*3+1]=V4(car.rear,car.red*fade)
+                list[index*3+2]=V4(car.forward,1)
+            }
+        }
+    }
     mutating func lightStreet(_ tiles:[Batch]){
         guard sun.w<0.97 else {return}
         var close=[(Float,V3)]()
@@ -217,18 +237,24 @@ struct FrameUniforms {
         info=V4(Float(quality.shadows),Float(quality.width),Float(quality.height),s.speed)
     }
 }
+struct TrafficPool {
+    let front,rear,forward:V3
+    let power,red,distance:Float
+}
 extension Mesh {
-    func animated(_ g:Game,_ cam:Viewpoint) {
+    func animated(_ g:Game,_ cam:Viewpoint,_ fr:inout FrameUniforms) {
         reset()
         let s=g.visible,eye=xz(cam.eye)
         ferries(g,eye)
         if g.passage != nil {return}
         equipment(g,eye)
-        let dark=s.hours<7 || s.hours>18
-        func drawCar(_ model:Vehicle,_ pos:V2,_ yaw:Float,_ color:Int,_ id:Int,_ owner:Bool,_ brake:Bool,_ hp:Float=100,travel:Float=0,wheelTurn:Float=0) {
+        let power=fr.lampPower
+        let dark=power>0.015
+        var pools=[TrafficPool]()
+        func drawCar(_ model:Vehicle,_ pos:V2,_ yaw:Float,_ color:Int,_ id:Int,_ owner:Bool,_ brake:Bool,_ hp:Float=100,travel:Float=0,wheelTurn:Float=0,running:Bool=true) {
             let d=distance(eye,pos)
             if d>219 && !owner {return}
-            if !owner && dot(pos-eye,xz(cam.forward)) < -11 {return}
+            if !owner && dot(pos-eye,xz(cam.forward)) < (running && dark ? -27:-11) {return}
             let f=dir(yaw),r=right(f)
             var ground=g.catalog.contactY(pos)
             var pitch=atan(gradeSlope(pos.y)*f.y)
@@ -241,11 +267,27 @@ extension Mesh {
                 roll=clamp(atan((g.catalog.contactY(pos+r)-g.catalog.contactY(pos-r))*0.5),-0.35,0.35)
             }
             let root=Basis(v3(pos,ground+0.008),yaw,pitch,roll)
-            motor(model,color,root,detail:owner || d<14 ? 0:d<54 ? 1:2,steer:owner ? s.steer:wheelTurn,spin:owner ? g.tireSpin:travel/0.35,stop:brake,lights:dark,time:s.clock,hp:hp,number:id,suspension:owner ? V2(g.pitch,g.lean):.zero)
+            let movement=owner ? V2(g.pitch,g.lean):.zero
+            motor(model,color,root,detail:owner || d<14 ? 0:d<54 ? 1:2,steer:owner ? s.steer:wheelTurn,spin:owner ? g.tireSpin:travel/0.35,stop:brake,lights:running && dark,time:s.clock,hp:hp,number:id,suspension:movement)
+            guard running && (dark || brake) && (owner || d<58),let rig=LampRig.fleet[model.rawValue] else {return}
+            let shell=Chassis(root,movement,0,0).shell
+            let (left,rightLamp,rear)=rig.emitters(shell,model.length)
+            let red:Float=brake ? 0.38+0.62*power:0.27*power
+            if owner {
+                fr.beamL=V4(left,power)
+                let warmth:Float=model == .rally || model == .classic ? 1:model == .coupe || model == .patrol ? 0:0.54
+                fr.beamR=V4(rightLamp,warmth)
+                fr.across=V4(shell.x,rig.back.x)
+                fr.rear=V4(rear,red)
+                fr.forward=V4(shell.z,model.length)
+            } else {
+                pools.append(TrafficPool(front:(left+rightLamp)*0.5,rear:rear,forward:shell.z,power:power,red:red,distance:d))
+            }
         }
-        for c in s.parked where abs(c.p.y-eye.y)<214 && abs(c.p.x-eye.x)<214 {drawCar(c.model,c.p,c.yaw,c.color,c.id,false,false,c.hp)}
+        for c in s.parked where abs(c.p.y-eye.y)<214 && abs(c.p.x-eye.x)<214 {drawCar(c.model,c.p,c.yaw,c.color,c.id,false,false,c.hp,running:false)}
         for c in g.traffic {drawCar(c.model,c.p,c.yaw,c.color,Int((c.wanted-0.8)*1300)+530,false,c.braking,travel:c.travelled,wheelTurn:c.wheelTurn)}
         for c in s.law.cops {drawCar(.patrol,c.p,c.yaw,0xe3e9e7,0,false,false,travel:c.travelled ?? 0,wheelTurn:c.wheelTurn ?? 0)}
+        fr.lightTraffic(pools)
         for ped in g.people {
             let d=distance_squared(ped.p,eye)
             if d>sq(86) || dot(ped.p-eye,xz(cam.forward)) < -6 {continue}
@@ -262,7 +304,7 @@ extension Mesh {
             }
             human(v3(ped.p,g.catalog.contactY(ped.p)+0.006),ped.yaw,ped.phase,ped.panic>0 ? 4.4:ped.timer<0 ? 0:ped.pace,ped.clothing,ped.height,detail:d<sq(28),time:s.clock,glance:glance)
         }
-        if let player=s.car {drawCar(player.model,s.pos,s.yaw,player.color,player.id,true,g.pitch < -0.012,player.hp)}
+        if let player=s.car {drawCar(player.model,s.pos,s.yaw,player.color,player.id,true,g.brakeLights,player.hp)}
         else if distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.contactY(s.pos))>2.24 {human(v3(s.pos,g.catalog.contactY(s.pos)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock)}
         t = .identity
         for d in g.dust {crown(d.p,V3(repeating:d.size*min(1,d.life*4)),d.color,4,.matte)}

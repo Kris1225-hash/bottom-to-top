@@ -1,0 +1,21 @@
+Bottom to Top • Apple M5 Pro • RT from render true
+unshadowed  1920x1080  Metal RT  396854 tris / 143039 RT tris / 11 BLAS  10.292 ms CPU  13.849 ms GPU  109.0 MiB Metal
+left  1920x1080  Metal RT  396854 tris / 143039 RT tris / 11 BLAS  0.483 ms CPU  7.703 ms GPU  109.0 MiB Metal
+right  1920x1080  Metal RT  396854 tris / 143039 RT tris / 11 BLAS  0.331 ms CPU  9.576 ms GPU  109.0 MiB Metal
+paired  1920x1080  Metal RT  396854 tris / 143039 RT tris / 11 BLAS  0.383 ms CPU  8.839 ms GPU  109.0 MiB Metal
+World pixels before anti-aliasing, both lamps traced vs neither • 86621 pixels darker and 0 brighter by >8 green
+Left-only occlusion 32843 px • right-only 26277 px • both 23733 px
+1920×1080 • 540 samples each • 80 warmups • ABBA • completed Metal command buffers
+Lamp rays skipped
+  CPU encode   mean 0.212  p50 0.201  p95 0.245  p99 0.296  max 2.831 ms
+  GPU          mean 2.354  p50 2.354  p95 2.373  p99 2.387  max 2.427 ms
+Both beams traced
+  CPU encode   mean 0.209  p50 0.201  p95 0.244  p99 0.341  max 0.707 ms
+  GPU          mean 2.538  p50 2.537  p95 2.557  p99 2.570  max 2.909 ms
+Physical footprint 815.1 MiB • Metal 109.0 MiB
+chase  1920x1080  Metal RT  205682 tris / 140235 RT tris / 11 BLAS  0.148 ms CPU  2.356 ms GPU  109.0 MiB Metal
+touring  1920x1080  Touring  204146 tris / 0 RT tris / 0 BLAS  0.428 ms CPU  1.348 ms GPU  96.4 MiB Metal
+stopped  1920x1080  Metal RT  211322 tris / 141297 RT tris / 11 BLAS  0.911 ms CPU  12.604 ms GPU  109.0 MiB Metal
+h6  1920x1080  Metal RT  215141 tris / 138350 RT tris / 11 BLAS  0.216 ms CPU  2.764 ms GPU  109.0 MiB Metal
+dry  1920x1080  Metal RT  215141 tris / 138350 RT tris / 11 BLAS  0.160 ms CPU  6.109 ms GPU  109.0 MiB Metal
+PASS • each lamp casts a distinct shadow, dry noon is bit-identical

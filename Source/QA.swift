@@ -14,10 +14,11 @@ final class QA {
     }
     func log(_ msg:String){logText+=msg+"\n";print(msg);fflush(stdout)}
     func saveLog(_ path:String)throws{try logText.write(to:out.appendingPathComponent(path),atomically:true,encoding:.utf8)}
-    func frame(_ key:String="",sync:Bool=false,disableRT:Bool=false,save:Bool=true,skipBounce:Bool=false)throws->(Double,Double){
+    func frame(_ key:String="",sync:Bool=false,disableRT:Bool=false,save:Bool=true,skipBounce:Bool=false,omitLampShadows:Int=0)throws->(Double,Double){
         let cb=try require(r.queue.makeCommandBuffer(),"no command buffer")
         let start=ProcessInfo.processInfo.systemUptime
-        try s.draw(cb,0,sync:sync,forceWidth:Int(opt.read("--width")),forceHeight:Int(opt.read("--height")),test:(disableRT ? 1:0)+(skipBounce ? 2:0))
+        let flags=(disableRT ? 1:0) | (skipBounce ? 2:0) | ((omitLampShadows & 3)<<2)
+        try s.draw(cb,0,sync:sync,forceWidth:Int(opt.read("--width")),forceHeight:Int(opt.read("--height")),test:Float(flags))
         let cpu=(ProcessInfo.processInfo.systemUptime-start)*1000
         try finish(cb)
         let gpu=(cb.gpuEndTime-cb.gpuStartTime)*1000

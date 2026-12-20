@@ -89,7 +89,7 @@ extension Game {
         if catalog.contactY(p)-catalog.contactY(old)>0.52 && state.lift<0.5 {p=old}
         state.pos=p
         state.stepPhase+=Gait(length(state.velocity)).advance(distance(p,old),1.02)
-        state.speed=0;drift=0;lean=0;pitch=0
+        state.speed=0;drift=0;lean=0;pitch=0;brakeLights=false
     }
     func drive(_ dt:Float,_ i:Control){
         guard let car=state.car else{return}
@@ -110,6 +110,7 @@ extension Game {
         let response:Float=abs(str)<0.01 ? 10.5:mix(7,4.25,sat(abs(v)/41))
         state.steer=mix(state.steer,str,min(1,dt*response))
         let decel=(v>0.5 && i.gas<0)||(v < -0.5 && i.gas>0)
+        brakeLights=decel || i.brake
         let brake:Float=(decel ? 18.5:i.brake ? 12.2:0)
         let gas:Float=i.brake ? 0:decel ? 0:i.gas
         var accel=gas*model.power*tune*traction

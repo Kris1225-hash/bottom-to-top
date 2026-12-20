@@ -101,6 +101,18 @@ enum Assemblies {
                     guard model.plates.count==2 && mesh.labels.filter({$0.text==car.registration}).count==2 else {
                         throw GameError.message(id+" missing registration plates")
                     }
+                    guard let lens=LampRig.fleet[car.rawValue] else {throw GameError.message(id+" has no usable lenses")}
+                    print(String(format:"    lenses • %.2f %.2f %.2f • %.2f %.2f %.2f",lens.front.x,lens.front.y,lens.front.z,lens.back.x,lens.back.y,lens.back.z))
+                    for p in [lens.front,lens.back] {
+                        try expect(p.x>0.24 && p.x<car.width*0.50 && p.y>0.31 && p.y<car.height*0.76,id+" misplaced lens")
+                        try expect(abs(abs(p.z)-car.length*0.5)<0.16,id+" lens too far from bumper")
+                    }
+                    for road in [Basis.identity,slope,hard.shell] {
+                        let (l,r,t)=lens.emitters(road,car.length)
+                        try expect(abs(distance(l,r)-lens.front.x*2)<0.002,id+" headlamp spacing")
+                        try expect(abs(dot(l-r,road.z))<0.001 && abs(dot(l-r,road.y))<0.001,id+" beam roll")
+                        try expect(dot(l-t,road.z)>car.length,id+" beams face wrong way")
+                    }
                     if car == .patrol {
                         let first=mesh.v.filter{$0.mat==Paint.police.rawValue}
                         mesh.reset()
