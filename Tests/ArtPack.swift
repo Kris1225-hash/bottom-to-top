@@ -2,7 +2,12 @@ import Foundation
 import simd
 
 @main enum TestArtPack {
-    static func main()throws {
+    static func main() {
+        do {try run()} catch {print("FAIL • \(error)");exit(1)}
+    }
+    static func run() throws {
+        let path=CommandLine.arguments.dropFirst().first ?? "art/Packs/verges.btm"
+        try Canopies.check(URL(fileURLWithPath:path))
         let url=URL(fileURLWithPath:"Build/Studio/Studio.btm")
         let file=try Data(contentsOf:url)
         let pack=try ArtPack(file)

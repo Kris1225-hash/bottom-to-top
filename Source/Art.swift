@@ -136,6 +136,7 @@ struct ArtLibrary {
             (["granite","harbour","inn","brick","grit","harl","croft","linen","island","grid","forge"],3),
             (["lizard","dunnet","tide","firth"],3),
             (["chapel","service"],3),(["callbox","tape","relay","postcard"],2),
+            (["elm","oak","pine","spruce"],3),(["outcrop","heather","gorse"],2),
             (["courier"],1),(["walker0","walker1","walker2","walker3"],2)
         ]
         for (names,levels) in required {
@@ -187,6 +188,7 @@ struct ArtPaint {
     var trim=rgb(0xf4efe2),accent=rgb(0xf4a12c)
     var car=false,lights=false,stop=false
     var clock:Float=0
+    var naturalStone=false
     @inline(__always) func resolve(_ b:ArtBatch)->(V3,Paint) {
         var tint:V3
         switch b.channel {
@@ -205,7 +207,7 @@ struct ArtPaint {
         case 13:tint=accent
         default:tint=b.color
         }
-        var material=b.material
+        var material:Paint=naturalStone && b.material == .stone ? .crag:b.material
         if car {
             if material == .window {material = .windscreen}
             if material == .lamp && !lights {material = .trim}

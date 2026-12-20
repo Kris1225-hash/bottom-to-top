@@ -432,8 +432,10 @@ final class TileBuilder {
         if inlet(mid)<(-115) {return}
         let region=w.regions[w.regionID(mid.y)]
         let city=w.town(mid) != nil
-        let north=mid.y>17750
-        let count=Int((city ? 8:42)*region.forest)
+        let north=mid.y>17750 && mid.x > -3500
+        let count=Int((city ? 8:42)*region.forest*(mid.x < -11000 ? 0.16:1))
+        heathland(city)
+        let pitch=Float(4 << atlas.terrainLOD(tile,lod))
         let dense=noise(mid*0.007)
         var t=RNG(tile.seed+555)
         mesh.t = .identity
@@ -441,17 +443,12 @@ final class TileBuilder {
             let pos=tile.lo+V2(t.f(),t.f())*Tile.side
             let height=t.range(5,14),style=t.f(),color=t.f()
             if w.edgeDistance(pos)<15 || atlas.driveway(pos) || atlas.busy(pos,4.2) || inlet(pos)<21 || LizardYard.contains(pos,3) {continue}
-            let y=atlas.ground(pos,w.edgeDistance(pos))
-            let base=v3(pos,y-0.3)
-            if y>142 || (pos.y>28160 && pos.y<28700 && abs(pos.x-1160)<120) {continue}
-            let tint=lerp(rgb(north ? 0x19463d:0x3e692e),rgb(north ? 0x517843:0x7c9533),color)
-            if north && style<0.85 {
-                mesh.cylinder(base+up*height*0.47,height*0.19,height,tint,5,.leaf,top:0)
-                if detail {mesh.cylinder(base+up*height*0.72,height*0.142,height*0.69,tint*1.18,5,.leaf,top:0)}
-            } else {
-                mesh.cylinder(base+up*height*0.25,0.22,height*0.54,rgb(0x64513b),5)
-                mesh.crown(base+up*height*0.6,V3(0.34,0.54,0.34)*height,tint,5)
-            }
+            let y=atlas.groundMesh(pos,pitch)
+            if y>142 || y<1.35 || (pos.y>28160 && pos.y<28700 && abs(pos.x-1160)<120) {continue}
+            let needle=style<0.36 ? "spruce":"pine"
+            let tree=north && style<0.85 ? needle:style>0.53 ? "oak":"elm"
+            let root=Basis(v3(pos,y),style*tau)
+            mesh.woodland(tree,root,height,0.87+style*0.24,color,detail ? 1:2)
         }
         if !detail {return}
         for _ in 0..<(city ? 64:380) {
@@ -463,9 +460,10 @@ final class TileBuilder {
             let base=v3(p,h-0.13)
             let size=rng.range(0.23,0.62)
             if rng.chance(north ? 0.12:0.034) {
-                let rock=rgb(0x827f6b)*rng.range(0.82,1.22)
+                let tint=rng.f()
                 if !atlas.busy(p,2.66+size) && e>2.6 {
-                    mesh.crown(base,V3(1.3,0.75,1.1)*size*2.5,rock,5,.stone)
+                    let root=v3(p,atlas.groundMesh(p,pitch))
+                    mesh.heath("outcrop",root,tint*tau,size*1.94,tint,1)
                 }
             } else {
                 let color=rgb(region.grass)*rng.range(0.58,1.09)

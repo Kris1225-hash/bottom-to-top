@@ -1,0 +1,118 @@
+import Foundation
+import simd
+
+// The renderer is free to reorder faces by paint. Reconstruct the pieces
+// from the actual pack, then walk all the way from the root to every tip.
+enum Canopies {
+    struct Triangle {
+        let a,b,c:V3
+        init(_ a:V3,_ b:V3,_ c:V3){self.a=a;self.b=b;self.c=c}
+        var vertices:[V3] {[a,b,c]}
+        var segments:[(V3,V3)] {[(a,b),(b,c),(c,a)]}
+        // Finite, double-sided segment intersection. Comparison includes the
+        // two end points so a taper terminating at a trunk cap counts.
+        func intersects(_ p:V3,_ q:V3)->Bool {
+            let u=b-a,v=c-a,d=q-p,h=cross(d,v)
+            let det=dot(u,h)
+            if abs(det)<1e-9 {return false}
+            let r=p-a,x=dot(r,h)/det,e:Float=0.00001
+            guard x >= -e && x<=1+e else {return false}
+            let k=cross(r,u),y=dot(d,k)/det
+            guard y >= -e && x+y<=1+e else {return false}
+            let t=dot(v,k)/det
+            return t >= -e && t<=1+e
+        }
+    }
+    struct Shell {
+        var triangles:[Triangle]
+        let low,high:V3
+        init(_ faces:[Triangle]){
+            let pts=Set(faces.flatMap{$0.vertices})
+            low=pts.reduce(V3(repeating:.infinity)){simd_min($0,$1)}
+            high=pts.reduce(V3(repeating:-.infinity)){simd_max($0,$1)}
+            triangles=faces
+            // Limb tubes have open ends. Fill just their free horizontal
+            // rings for volume tests. The rendered pack stays untouched.
+            var uses=[Set<V3>:Int]()
+            for face in faces {
+                for (a,b) in face.segments where a.y==b.y {uses[[a,b],default:0]+=1}
+            }
+            let open=uses.filter{$0.value==1}.map{$0.key}
+            for edges in Dictionary(grouping:open,by:{$0.first!.y}).values {
+                let ring=Set(edges.flatMap{$0})
+                let centre=ring.reduce(V3.zero,+)/Float(ring.count)
+                for edge in edges {
+                    let ends=Array(edge)
+                    triangles.append(Triangle(ends[0],ends[1],centre))
+                }
+            }
+        }
+        func encloses(_ p:V3)->Bool {
+            let far=p+V3(34.43,21.76,-28.93)
+            return triangles.filter{$0.intersects(p,far)}.count % 2==1
+        }
+        func touches(_ other:Shell)->Bool {
+            if (simd_min(high,other.high)-simd_max(low,other.low)).min() < -0.00001 {return false}
+            for a in triangles {
+                for (u,v) in a.segments where other.triangles.contains(where:{$0.intersects(u,v)}) {return true}
+            }
+            for b in other.triangles {
+                for (u,v) in b.segments where triangles.contains(where:{$0.intersects(u,v)}) {return true}
+            }
+            return encloses(other.triangles[0].a) || other.encloses(triangles[0].a)
+        }
+    }
+    static func shells(_ model:ArtModel)->[Shell] {
+        var nodes=[V3:Int](),groups=[Int:[Triangle]]()
+        var id=0
+        for part in model.parts {
+            for piece in part.pieces {
+                for face in piece.faces {
+                    let t=Triangle(part.pivot+face.a,part.pivot+face.b,part.pivot+face.c)
+                    let used=Set(t.vertices.compactMap{nodes[$0]})
+                    let key=used.min() ?? id
+                    id+=1
+                    for other in used where other != key {
+                        let merge=groups.removeValue(forKey:other)!
+                        for point in merge.flatMap({$0.vertices}) {nodes[point]=key}
+                        groups[key,default:[]]+=merge
+                    }
+                    for point in t.vertices {nodes[point]=key}
+                    groups[key,default:[]].append(t)
+                }
+            }
+        }
+        return groups.values.map(Shell.init).sorted{$0.low.y<$1.low.y}
+    }
+    static func check(_ url:URL)throws {
+        let pack=try ArtPack(Data(contentsOf:url))
+        var total=0,errors=[String]()
+        for name in ["oak","elm","pine","spruce"] {
+            for level in 0...2 {
+                let key=ArtKey(name:name,level:level),id="\(name) L\(level)"
+                guard let item=pack.models[key] else {errors.append(id+" missing");continue}
+                let budgets=name=="spruce" ? [152,58,26]:[294,84,34]
+                if item.triangles>budgets[level] {errors.append("\(id) over budget at \(item.triangles)")}
+                let groups=shells(item)
+                total+=groups.count
+                guard groups.first!.low.y <= -0.7,let top=groups.map({$0.high.y}).max(),top>9.4 && top<10.6 else {
+                    errors.append(id+" root or height")
+                    continue
+                }
+                var pending=Array(groups.dropFirst()),active=[groups[0]]
+                while let root=active.popLast() {
+                    pending.removeAll{shell in
+                        guard root.touches(shell) else {return false}
+                        active.append(shell)
+                        return true
+                    }
+                }
+                for orphan in pending {errors.append("\(id) floating at \((orphan.low+orphan.high)*0.5)")}
+            }
+        }
+        guard errors.isEmpty else {
+            throw GameError.message("Canopy validation\n"+errors.joined(separator:"\n"))
+        }
+        print("PASS • 4 tree species × 3 LODs • \(total) connected wood and foliage sections • roots, heights and budgets")
+    }
+}

@@ -30,8 +30,8 @@ The exporter reads evaluated meshes, triangulates each polygon, calculates a fla
 ## Check the result
 
 * The CSV for each pack reports parts, emitted triangle count, culled degenerate triangles and axis-aligned bounds in game coordinates. One game metre equals one Blender metre. Compare against [the style sheet](STYLE.md).
-* Run ./test-art.sh --round-trip to check the studio fixture, .blend reopening, native importer, normals, live paint and malformed pack handling. The fixture is independent of production packs. Run ./test.sh --metal to include assembled production meshes, real Metal rendering and gameplay.
-* Each capture group can be selected using --only cars, ship, people, towns or landmarks. Use names from the cameras.csv file to select individual views, separated by commas.
+* Run ./test-art.sh --round-trip to check the studio fixture, .blend reopening, native importer, normals, live paint and malformed pack handling. The importer fixture is independent of production packs. The same test also reads the shipping verges pack, joins the exported triangles and checks that every branch and crown connects to a rooted trunk at all three levels. Run ./test.sh --metal to include assembled production meshes, real Metal rendering and gameplay.
+* Each capture group can be selected using --only cars, ship, people, towns, landmarks or studies. Use names from the cameras.csv file to select individual views, separated by commas.
 * To compare two runs with matching camera logs, use the following commands. The tool checks time, weather, lens, eye, target and pixel size before placing the two native captures side by side.
 
 ~~~sh
@@ -42,3 +42,11 @@ python3 Tools/performance.py Reports/art/baseline.csv Build/CarTour/tour.csv
 ~~~
 
 For a fresh checkout the original camera baseline is revision 95c7d2c. Build it in a separate directory and run its executable with --lookbook --quality 3 and an absolute --out path to the main project's Build/Before directory. Keep the current checkout in place. Timing comparisons require the same eight moving fixtures, pixel dimensions and warm-up policy. Single screenshot times include streaming, pipeline warm-up or acceleration structure creation and should be excluded from performance conclusions.
+
+### Reproduce the matched photographs
+
+Run `./compare-art.sh Build Build/Comparisons` after a build. A temporary folder inside Build contains an archived copy of the pre-upgrade game. The script inserts only the additional study camera list into its lookbook and compiles it independently. It runs both games with the Metal RT preset and an isolated profile, then verifies their camera logs before making pairs. The streets folder covers the original lookbook, including wet Truro, the ferry, night Milton Keynes and the A9. The studies folder contains the close views. For a packaged build substitute Play for the first argument.
+
+### Diagnose the GPU work
+
+Run `./ray-cost.sh Build Build/Breakdown bowes 540` to repeat one fixture with both ray types, neither, sunlight only and reflections only. Choose one of lizard, truron, h8n, sheffieldn, bowes, drum, inverness or cairn. The CSV retains the diagnostic label. All passes build the acceleration structures. These deltas are sensitive to caches, GPU clock rates and divergent rays. Use a paired eight-stop tour for reporting performance.

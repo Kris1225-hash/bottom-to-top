@@ -192,9 +192,14 @@ extension Network {
         let a=rgb(regions[max(0,k-1)].grass),b=rgb(regions[k].grass)
         let base=p.x < -11000 ? rgb(0x9da057):p.x < -3500 ? rgb(0x6c994f):lerp(a,b,ease(0,180,p.y-regions[k].start))
         let patches=noise(p*0.029), n=noise(p*0.081)
-        var c=base*(0.8+patches*0.22+n*0.13)
-        if k==12 || k==7 || k==8 || k==14 {
-            c=lerp(c,rgb(0x9a6780),0.53*ease(0.54,0.84,noise(p*0.036)))
+        // Broad salt grass, warm pasture and cool margins. Keep the
+        // larger bands continuous across tile boundaries and at distance.
+        let meadow=noise(p*0.009+V2(3.23,11.92))
+        let cool=base*V3(0.67,0.801,0.985)
+        let sun=base*V3(0.99,0.922,0.878)+V3(0.02,0.014,0.027)
+        var c=lerp(cool,sun,ease(0.16,0.81,meadow+patches*0.32-0.16))*(0.768+patches*0.271+n*0.159)
+        if p.x > -3500 && (k==12 || k==7 || k==8 || k==14) {
+            c=lerp(c,rgb(0x885f73),0.57*ease(0.54,0.84,noise(p*0.036)))
         }
         let rock=rgb(k>10 ? 0x797671:0x857f6b)
         c=lerp(c,rock,ease(14,65,height-grade(p.y)))

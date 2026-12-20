@@ -22,26 +22,7 @@ extension Mesh {
         let n=close ? 16:8
         switch kind {
         case .oak,.tree,.pine:
-            let pine=kind == .pine
-            let crownColor=pine ? rgb(rng.pick([0x184039,0x265d46,0x396648,0x214b36])):rgb(rng.pick([0x537628,0x739438,0x7f9c42,0x97ad3d,0x527829,0x375f38]))
-            cylinder(V3(0,height*0.21,0),height*0.034,height*0.68,wood,6,.matte,top:height*0.019)
-            if pine {
-                for j in 0..<(mid ? 3:1) {
-                    let i=Float(j)
-                    let r=x*(1-i*0.19)
-                    cylinder(V3(0,height*(0.43+i*0.17),0),r,height*(0.66-i*0.061),crownColor*(0.91+i*0.09),7,.leaf,top:0)
-                }
-            } else {
-                crown(V3(0,height*0.69,0),V3(x,height*0.4,z),crownColor,mid ? 7:5)
-                if close {
-                    for j in 0..<3 {
-                        let a=Float(j)*tau/3
-                        let p=V3(x*sin(a)*0.61,height*rng.range(0.52,0.73),z*cos(a)*0.61)
-                        beam(V3(0,height*0.27,0),p,height*0.047,wood)
-                        crown(p,V3(x*0.75,height*0.23,z*0.66),crownColor*rng.range(0.78,1.17),6)
-                    }
-                }
-            }
+            grownTree(lot,root)
         case .cottage,.pub,.croft,.chapel,.shed,.station:
             let pub=kind == .pub || kind == .station
             let chapel=kind == .chapel

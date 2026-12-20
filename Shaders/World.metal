@@ -226,7 +226,22 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce) {
         c=mix(c,reflected,wet*(.05+.22*rim));
         shine=.01+wet*.21;
     } else if(m==2 || m==22) {
-        c*=.926+.135*smoothNoise(p.xz*1.15)+grain*.049;
+        float close=1.-smoothstep(20.,82.,dist);
+        float2 tuft=p.xz*float2(6.6,11.4);
+        c*=.909+.157*smoothNoise(p.xz*1.15)+grain*.047;
+        if(close>0.) c*=1.+(.163*(smoothNoise(tuft)-.5)+grain*.087)*close;
+    } else if(m==29) {
+        // Weathered granite in the field has no dressed mortar joints.
+        float3 axis=abs(n);
+        float2 rock=axis.y>max(axis.x,axis.z) ? p.xz : (axis.z>axis.x ? p.xy:p.zy);
+        float veins=.62*smoothNoise(rock*1.75)+.38*smoothNoise(rock*6.4);
+        float fleck=hash2(floor(rock*29.));
+        float nearRock=1.-smoothstep(5.,30.,dist);
+        float moss=smoothstep(.58,.85,smoothNoise(rock*3.4))*saturate(n.y*.61+.26);
+        c=mix(c,float3(.519,.534,.25),moss*.54);
+        c*=.897+.19*veins+nearRock*((fleck-.5)*.132+step(.93,fleck)*.106);
+        c*=1.-.23*wet;
+        shine=.08+.29*wet;
     } else if(m==4 || m==13 || m==27) {
         if(m==13) {
             float2 wall=float2(abs(n.x)>.5?p.z:p.x,p.y)*float2(.35,.331);
