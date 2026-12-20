@@ -1,0 +1,97 @@
+# Bottom to Top
+
+A single-player road trip for Apple silicon Macs. Start on foot by the pub at Lizard Point in Cornwall. Cross Britain at your own pace, take work from the local radio station and sign the coast book at Dunnet Head.
+
+## Start the game
+
+Open **Play/Bottom to Top.app** in the original project folder. In a source checkout, run these commands from this directory.
+
+```sh
+./build.sh
+./run.sh
+```
+
+The arm64 build targets macOS 14 or later. It uses the Swift compiler and SDK in Apple's developer tools. Development and testing took place on an M5 Pro. The build imports district data and compiles the game concurrently, then signs the app locally. The Metal shaders compile on the Mac when the game opens. No installer, administrator privileges, sign-in or internet connection is needed to play. The source checkout includes the baked meshes. Blender is optional for editing them.
+
+## Your first ten minutes
+
+1. Choose **Start journey**. Walk over to Nel's call at the pub and press **E** to read and accept *Dead air*. Walk up to the red Midge GT and press **F**.
+2. Stay on the left. Follow the highlighted roads to the slipway or press **G** for the cliff studio. Stop, get out and walk the tape to the recipient. Keep the case intact.
+3. Take the A3083 through Helston to Truro. Leave the car for Finn's ledgers. The alarm brings a patrol. Try the lanes west of the A30 if you can't break contact on the main road. Wait for the pursuit to clear before delivering.
+4. **K** saves a manual road book and **L** loads it. Carry on north or open the atlas and select a detour. **G** also lets you head straight for Dunnet Head while off a job. Sign the book on foot. You can keep exploring after the finish.
+
+## What you can play
+
+The continuous mainland spine runs for **44.52 game km**. Together the roads cover **139.32 km** across 604 connected road segments in three separate land areas. Layout, scale, grade, junction spacing and sightlines are deliberately compressed. The road atlas is an original game map. Use it only in the game.
+
+| Area | Where to go and what to do |
+| --- | --- |
+| Cornwall and the south | The Lizard, both studio roads, Helston, Truro, Bodmin, Dartmoor, the A303 and the stones. Deliver a master tape, escape the ledger patrol and race via either timing gate. |
+| Milton Keynes and the Midlands | The H/V grid includes 15 clockwise roundabouts. Repair both relay cabinets on foot in either order. Get the signal through with three fuses. Drive north along the M1. |
+| Northern England | Pick up the forge keys, take the orange Kestrel through a pursuit to the Leeds breakers, then choose the A66 or the rough ridge for a fragile generator. |
+| Scotland | Run a quiet forestry delivery around Blair, cross the Highlands and the Kessock-style A9 bridge, then fit a fuse, tune the Brough dial and get the last transmission out from Dunnet Head. |
+| Northern Ireland | The fictional Solway freight service takes you or your vehicle to Belfast. Explore 16.12 km of roads and get the press bundle to Larne by Whitehead or the inland A8. |
+| Orkney | Board at North coast pier for South Ronaldsay. Take the barriers north through Burray to Kirkwall across 9.62 km of roads. Make a choice at the works or the west beach on the valve delivery. |
+
+There are ten timed jobs with failure and restart conditions, eight vehicle types, traffic, walkers, patrols, workshops and postcard stops. The car models have separate handling, grip, speed and power. A quick getaway still needs a few seconds out of sight. Getting boxed in at low speed risks an arrest. Pull into a workshop when the chase is over. Vehicles you leave in a district stay in the road book.
+
+Mainland driving streams continuously. Ferry passages change districts with a brief fade at sea and can be skipped with **E**. Finish or abandon a job and clear your wanted level before boarding. These are two selected coastal areas. The Scilly service is closed. Most UK streets and islands are outside this map. Buildings have exterior geometry. There is no full interior simulation, multiplayer or weapons system.
+
+## Controls
+
+| Action | Keys |
+| --- | --- |
+| Walk, sprint, jump | W A S D, hold Shift, Space |
+| Look around | Drag with the mouse. On foot the arrows also rotate the camera. |
+| Interact, accept or retry | E or Return. Esc backs out. |
+| Enter or leave a vehicle | F by a vehicle or below 7 mph |
+| Accelerate, brake and reverse, steer | W, S, A and D or the arrows |
+| Handbrake, horn, rear view, camera distance | Space, B, hold X, C |
+| Recover to road | R costs 8 seconds during a job |
+| Garage | E to repair, U to tune, Y to repaint |
+| Relay cabinet | W A S D or arrows to select. Q and E rotate. Space or Return tests. |
+| Road atlas | M or Tab. Left and right change groups. Up and down choose a stop. Return routes there. |
+| Pan, zoom, centre and pin | W A S D or drag, + and − or scroll, Space, J or right-click |
+| Cycle active objective or toggle direct route | G |
+| Manual save and load | K and L, or F5 and F9 |
+| Pause, help, full screen | Esc, /, Command–F |
+| Photo mode, capture, hide guide | P, Return, H. Drag to orbit and scroll to zoom. |
+| Radio and mute | T and V |
+| Timing overlay and graphics preset | I and 1–4 |
+
+Autosaves and manual saves use separate slots under `~/Library/Application Support/Bottom to Top/Journeys/`. Continue uses the latest readable slot. **Load manual save** explicitly selects the manual slot. Backups protect the previous write. The first preview's road books are readable from their original directory. Test runs use separate profiles. Photo mode writes PNGs to the Journeys/Photos folder.
+
+## Graphics
+
+| Key | Preset | Internal image | Light transport |
+| --- | --- | --- | --- |
+| 1 | Cruise | 1280 × 720 | Raster, 1536 shadow map |
+| 2 | Touring | 1920 × 1080 | Raster, 2048 shadow map |
+| 3 | Grand tour | 2560 × 1440 | Raster, 3072 shadow map |
+| 4 | Metal RT | 1920 × 1080 | Metal triangle intersectors, direct sun visibility and one reflection ray on reflective surfaces |
+
+The game scales the internal image to the drawable. Metal RT checks device support and pipeline compilation. Road spray, gradients, contact darkening and sky colour are separate effects. See [the first GPU proof](Evidence/metal-proof.txt), [the in-game reflection check](Evidence/Reflections/gallery.txt) and [the art guide](art/STYLE.md).
+
+## Reproduce the checks
+
+```sh
+./test.sh --metal
+./test-art.sh --round-trip
+./run.sh --gallery --out Build/Gallery
+./run.sh --lookbook --quality 3 --out Build/Checks/Lookbook
+./run.sh --verify save --quality 1 --trace --out Build/Drive
+./run.sh --verify resume --quality 1 --trace --out Build/Drive
+./run.sh --crossings --quality 1 --out Build/Ferries
+./run.sh --bench --tour --frames 540 --out Build/Tour
+./run.sh --benchmark-window 1000 --quality 1 --mute --out Build/Window
+```
+
+The two drive commands launch separate application processes. Use the same output directory for both. A test driver sends controls into the normal 60 Hz game simulation, takes three jobs, escapes a pursuit, saves near Leeds, and resumes to the north coast. The drive renders every tick by default. The shorter benchmark uses eight independently initialised stretches. The photo comparisons use controlled scenes, independent of the continuous driving test. The window command opens and closes a real game window.
+
+To regenerate the movies with the optional Homebrew FFmpeg executable, use `./run.sh --clip --quality 3 --fps 60 --out Build/Reel` or add `--islands`. Recording uses the game's own frames and stereo mixer. No screen recording is required.
+
+## Where to work
+
+* [Art and Blender](art/STYLE.md) describes scale, silhouette, materials and pivots. Run `./models.sh` to rebuild all the Blender studios and the runtime packs, then `./build.sh`. This step needs Blender 5.1 with Metal available. Set `BLENDER` for a custom executable path.
+* [Mainland](Source/Mainland.swift) defines the spine, towns and branches. [District files](World/Districts) store origin-relative road graphs, lots, ports and vehicles. Register a corresponding mainland port to connect a new one. The bake verifies connectivity.
+* [Credits](ATTRIBUTION.md) cover the original geometry, map, music, typography and capture tools.
