@@ -43,12 +43,21 @@ extension Vehicle {
         case .truck:return "truck"
         }
     }
+    // Fixed exhibition plates for hero cars. Other parked and passing
+    // vehicles carry a persistent fleet number, independent of position.
+    func plate(_ number:Int)->String {
+        if number<=7 {return registration}
+        let prefix=["BT","MR","KM","NH","TX","KR","BL","TR"][rawValue]
+        let suffix=["TOP","SKY","VAN","RLY","CAB","SUN","LUE","BOX"][rawValue]
+        let digits=String(number%1000)
+        return prefix+" "+String(repeating:"0",count:3-digits.count)+digits+" "+suffix
+    }
     var registration:String {
         ["BT 06 TOP","MR 52 SKY","KM 83 VAN","NH 19 RX","TX 67 CAB","KR 71 SUN","BL 06 LUE","TR 52 UK"][rawValue]
     }
 }
 extension Mesh {
-    func bodywork(_ vehicle:Vehicle,_ model:ArtModel,_ rig:Chassis,_ tint:ArtPaint,_ detail:Int) {
+    func bodywork(_ vehicle:Vehicle,_ model:ArtModel,_ rig:Chassis,_ tint:ArtPaint,_ detail:Int,_ number:Int) {
         for part in model.parts {
             switch part.name {
             case "frontL","frontR":drawPart(part,rig.wheel(part.pivot,front:true),tint)
@@ -58,8 +67,27 @@ extension Mesh {
         }
         if detail==0 {
             t=rig.shell
+            let registration=vehicle.plate(number)
             for plate in model.plates {
-                label(vehicle.registration,plate.center,plate.size,0x141919,0,back:plate.back)
+                label(registration,plate.center,plate.size,0x141919,0,back:plate.back)
+            }
+            // All decals ride the sprung body. Sign quads use real depth
+            // so doors, mirrors and the far flank still occlude the ink.
+            func sideMark(_ text:String,_ centre:V3,_ area:V2,_ ink:Int) {
+                for side:Float in [-1,1] {
+                    t=rig.shell.moved(V3(centre.x*side,centre.y,centre.z),pi*0.5*side)
+                    label(text,.zero,area,ink,0)
+                }
+            }
+            switch vehicle {
+            case .rally:sideMark("19",V3(0.869,0.69,-0.10),V2(0.37,0.26),0x17273c)
+            case .van:sideMark("PARCEL 83",V3(0.935,1.94,-0.185),V2(0.80,0.23),0x152937)
+            case .truck:sideMark("ATLAS",V3(1.158,2.665,-0.51),V2(1.30,0.40),0x173349)
+            case .patrol:label("POLICE",V3(0,0.50,-2.35),V2(0.68,0.113),0xf3f3db,0,back:true)
+            case .taxi:
+                label("TAXI",V3(0,1.63,0.18),V2(0.37,0.105),0x171918,0)
+                label("TAXI",V3(0,1.63,0.02),V2(0.37,0.105),0x171918,0,back:true)
+            default:break
             }
         }
         t = .identity

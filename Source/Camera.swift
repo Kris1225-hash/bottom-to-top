@@ -204,7 +204,7 @@ extension Mesh {
             motor(model,color,root,detail:owner || d<14 ? 0:d<54 ? 1:2,steer:owner ? s.steer:wheelTurn,spin:owner ? g.tireSpin:travel/0.35,stop:brake,lights:dark,time:s.clock,hp:hp,number:id,suspension:owner ? V2(g.pitch,g.lean):.zero)
         }
         for c in s.parked where abs(c.p.y-eye.y)<214 && abs(c.p.x-eye.x)<214 {drawCar(c.model,c.p,c.yaw,c.color,c.id,false,false,c.hp)}
-        for c in g.traffic {drawCar(c.model,c.p,c.yaw,c.color,0,false,c.braking,travel:c.travelled,wheelTurn:c.wheelTurn)}
+        for c in g.traffic {drawCar(c.model,c.p,c.yaw,c.color,Int((c.wanted-0.8)*1300)+530,false,c.braking,travel:c.travelled,wheelTurn:c.wheelTurn)}
         for c in s.law.cops {drawCar(.patrol,c.p,c.yaw,0xe3e9e7,0,false,false,travel:c.travelled ?? 0,wheelTurn:c.wheelTurn ?? 0)}
         for ped in g.people {
             let d=distance_squared(ped.p,eye)

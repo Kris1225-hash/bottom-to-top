@@ -252,6 +252,9 @@ def export(path):
                     p,q,r = (pts[i] for i in tri.vertices)
                     n = (q-p).cross(r-p)
                     if n.length_squared < 1e-15:
+                        if rejected < 2:
+                            print(f"{name} L{lod} skipped flat face on {obj.name}, "
+                                  f"point {tuple(round(k,4) for k in p)}")
                         rejected += 1
                         continue
                     n.normalize()

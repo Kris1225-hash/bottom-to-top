@@ -131,7 +131,7 @@ struct ArtLibrary {
         let packaged=Bundle.main.bundleURL.pathExtension=="app"
         let directory=packaged ? Bundle.main.bundleURL.appendingPathComponent("Contents/Resources/Models"):local
         let library=try ArtLibrary(at:directory)
-        for id in ["hatch"] {
+        for id in ["hatch","coupe","van","rally","taxi","classic","patrol","truck"] {
             for level in 0...2 where library[id,level]==nil {
                 throw GameError.message("Missing \(id) model at level \(level). Restore art/Packs and rebuild.")
             }
@@ -206,7 +206,8 @@ struct ArtPaint {
             }
             if material == .police {
                 let even=Int(clock*7).isMultiple(of:2)
-                if even == (tint.x>tint.z) {material = .trim;tint*=0.67}
+                // Alternate the pale centre with the blue tips and grille.
+                if even == (tint.x>0.60) {material = .trim;tint*=0.44}
             }
         }
         return (tint,material)

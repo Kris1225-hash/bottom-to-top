@@ -1,0 +1,21 @@
+PASS • pitch and roll centred on suspension • steered pair • wheel turns with distance
+PASS • 840 solved ankle targets • constant leg lengths and forward knee bend
+  Midge GT • 4026 triangles • 2 plates
+  Vesper S • 4286 triangles • 2 plates
+  Parcel 83 • 3842 triangles • 2 plates
+  Marten RX • 4210 triangles • 2 plates
+  Harbour Cab • 4130 triangles • 2 plates
+  Kestrel ’71 • 4906 triangles • 2 plates
+  Division 6 • 3932 triangles • 2 plates
+  Atlas Freight • 3590 triangles • 2 plates
+PASS • 24 vehicle models checked across 3 detail levels
+GPU Apple M5 Pro ray true warning  startup 0.10188241663854569
+foot DrawStats(triangles: 76879, rtTriangles: 0, rtBLAS: 0, batches: 48, loaded: 121, uploaded: 121, bytes: 29900800) cpu 3.90270835487172 gpu 1.2923750327900052
+lizard DrawStats(triangles: 66571, rtTriangles: 0, rtBLAS: 0, batches: 48, loaded: 121, uploaded: 0, bytes: 29900800) cpu 0.17704168567433953 gpu 0.9950416861101985
+car DrawStats(triangles: 74409, rtTriangles: 0, rtBLAS: 0, batches: 47, loaded: 121, uploaded: 0, bytes: 29900800) cpu 0.20641670562326908 gpu 1.108249998651445
+shadowOff DrawStats(triangles: 123758, rtTriangles: 80249, rtBLAS: 13, batches: 91, loaded: 253, uploaded: 166, bytes: 57524224) cpu 4.650500020943582 gpu 10.082499997224659
+ray DrawStats(triangles: 123758, rtTriangles: 80249, rtBLAS: 13, batches: 91, loaded: 253, uploaded: 0, bytes: 61194240) cpu 0.32475002808496356 gpu 1.2594583095051348
+h6s DrawStats(triangles: 89883, rtTriangles: 0, rtBLAS: 0, batches: 49, loaded: 124, uploaded: 124, bytes: 41730048) cpu 3.991000005044043 gpu 0.38774998392909765
+don DrawStats(triangles: 78419, rtTriangles: 0, rtBLAS: 0, batches: 49, loaded: 120, uploaded: 120, bytes: 38699008) cpu 2.6645417092368007 gpu 0.2823749673552811
+pass DrawStats(triangles: 68918, rtTriangles: 0, rtBLAS: 0, batches: 46, loaded: 126, uploaded: 126, bytes: 39600128) cpu 2.7167083462700248 gpu 0.3285416751168668
+head DrawStats(triangles: 47440, rtTriangles: 0, rtBLAS: 0, batches: 50, loaded: 123, uploaded: 123, bytes: 34619392) cpu 2.476458321325481 gpu 0.2677083248272538
