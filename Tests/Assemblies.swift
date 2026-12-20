@@ -155,3 +155,46 @@ enum Assemblies {
         print("PASS • three Northline models and 93 ramp positions • vehicle clearance • radar pivot • keel and bow")
     }
 }
+
+extension Assemblies {
+    static func streets(_ catalog:Catalog)throws {
+        let library=try ArtLibrary.bundled.get()
+        let all=catalog.tiles.values.flatMap{$0}
+        let mesh=Mesh()
+        var inspected=0,labels=0
+        for kind in Frontage.allCases {
+            let lots=all.filter{$0.frontage==kind}
+            guard !lots.isEmpty else {throw GameError.message("No sites for "+kind.rawValue)}
+            var previous=2100
+            for lod in 0...2 {
+                guard let item=library[kind.rawValue,lod],item.triangles<previous,item.triangles>16 else {
+                    throw GameError.message("Invalid detail for "+kind.rawValue)
+                }
+                previous=item.triangles
+                mesh.lod=lod
+                for lot in lots {
+                    let base=Basis(v3(lot.p,lot.height),lot.yaw)
+                    mesh.reset()
+                    let plan=StreetPlan(lot,kind)
+                    guard mesh.frontage(lot,base),mesh.count==3*plan.bays*plan.tiers*item.triangles ||
+                            (mesh.count>3*plan.bays*plan.tiers*item.triangles && !lot.sign.isEmpty) else {
+                        throw GameError.message("Missing town mesh \(kind) \(lod)")
+                    }
+                    let expected=lot.sign.isEmpty || lod==2 ? 0:1
+                    guard mesh.labels.count==expected else {throw GameError.message("Incorrect shop sign count")}
+                    if let label=mesh.labels.first {
+                        let q=label.pos-base.p
+                        guard dot(label.f,base.z)>0.99 && abs(dot(q,base.x))<lot.size.x*0.54 &&
+                                dot(q,base.z)>lot.size.z*0.5 && q.y>1.9 && q.y<4.8 &&
+                                label.size.x>0 && label.size.x<=lot.size.x+0.09 else {
+                            throw GameError.message("Misplaced sign \(lot.sign) on \(kind) \(lot.seed)")
+                        }
+                        labels+=1
+                    }
+                    inspected+=1
+                }
+            }
+        }
+        print("PASS • \(Frontage.allCases.count) regional styles • \(inspected) buildings across three levels • \(labels) fascia checks")
+    }
+}

@@ -86,6 +86,40 @@ extension QA {
         try landmark("lizard-light",V2(17,-13),V3(-17,5.6,32),11.8,0.864)
         try landmark("dunnet-light",V2(1417,36325),V3(-19,3.4,-32),11.9,0.86)
         try landmark("tide-fm",w.nodes["surf1"]!+V2(0,23),V3(8,3.3,-18),3.2,0.664)
+        // Fixed street-level studies also work in the pre-art executable.
+        // Keep the camera independent of the lot order, roof bounds and LOD.
+        if !wanted.isEmpty {
+            func study(_ name:String,_ x:Float,_ z:Float,_ angle:Float,_ range:Float,_ h:Float,
+                       _ lateral:Float=3.7,_ raised:Float=2.25,_ fov:Float=0.76,_ hour:Float=14.96) throws {
+                guard wanted.contains("studies") || wanted.contains(name) else {return}
+                setup(hour)
+                let q=V2(x,z),r=Basis(v3(q,grade(z)),angle)
+                let eye=r.at(V3(lateral,raised,range))
+                g.state.pos=xz(eye)+dir(angle)*4.5
+                try shot("studies",name,eye,r.at(V3(0,h,0)),fov)
+            }
+            try study("granite",244.28407,1186.6475,2.676801,19.2,3.74)
+            try study("harbour",397.94275,1368.175,-1.583183,18.25,4.23)
+            try study("inn",-20.2,16,pi/2,22.4,4.07,-6,2.08,0.741)
+            try study("brick",5600.3203,9461.758,1.9475913,18.64,3.96)
+            try study("grit",4988.7246,15596.857,-0.24565059,20.2,4.5)
+            try study("harl",1581.5294,23840.217,-1.7651865,19.26,4.16)
+            try study("croft",1045.4958,27031.586,-1.0013396,17,2.86)
+            try study("linen",-7530.0786,10275.919,-2.8815625,21.4,4.14)
+            try study("island",-15212.638,35825.37,-0.17868286,16.87,2.96)
+            try study("grid",5413.1123,8511.012,pi/2,23,5.69,5.6,2.94,0.81,18.97)
+            try study("forge",4594.331,13562.48,-3.0904367,23.54,5.3,6.8,3.81,0.815)
+            try study("southwave",22,50,-pi/2,20.7,4.07,6.2,2.41,0.76,19.66)
+            try study("callbox",-8,27,pi,3.52,1.245,1.47,1.28,0.896)
+            try study("tape",-9.9,12,pi,2.65,0.739,1.17,1.48,0.727)
+            try study("workshop",-120.58305,808.5614,2.1576598,18.36,2.71,4.5,2.14,0.7)
+            try study("relay",5211,8554,-pi/2,3.61,0.86,-1.67,1.75,0.64)
+            try study("postcard",-118.223785,615.21533,pi-0.17400676,3.18,0.88,-0.9,1.58,0.646)
+            try study("elm",373.25705,1359.3535,1.437044,9,2.73,-0.9,1.96,0.81)
+            try study("pine",1249.5415,27529.49,3.4618878,18.7,6.41,-2.7,1.91,0.91)
+            try study("oak",399.87265,1506.6809,4.5324454,10.4,3.22,2.2,2.03,0.829)
+            try study("spire",-42.73001,1031.9631,0.6989794,44.6,12.85,-23.2,2.95,0.791)
+        }
         setup(16.8)
         let start=g.catalog.site("belfast").p
         car(RoadSample(p:start,f:V2(0,1),s:0),.hatch)

@@ -9,6 +9,7 @@ import simd
         try Assemblies.check()
         let start=ProcessInfo.processInfo.systemUptime
         let w=Network(),c=Catalog(w)
+        try Assemblies.streets(c)
         let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/TestSaves")))
         let r=try Renderer(c)
         print("GPU",r.device.name,"ray",r.ray != nil,"warning",r.warning,"startup",ProcessInfo.processInfo.systemUptime-start)

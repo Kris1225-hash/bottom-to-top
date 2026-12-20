@@ -133,6 +133,7 @@ struct ArtLibrary {
         let library=try ArtLibrary(at:directory)
         let required=[
             (["hatch","coupe","van","rally","taxi","classic","patrol","truck","northline"],3),
+            (["granite","harbour","inn","brick","grit","harl","croft","linen","island","grid","forge"],3),
             (["courier"],1),(["walker0","walker1","walker2","walker3"],2)
         ]
         for (names,levels) in required {

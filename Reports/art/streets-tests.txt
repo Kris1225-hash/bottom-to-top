@@ -1,0 +1,6 @@
+PASS • pitch and roll centred on suspension • steered pair • wheel turns with distance
+PASS • 840 solved ankle targets • constant leg lengths and forward knee bend
+PASS • 864 full-body poses • grounded soles and moving bounds
+PASS • 24 vehicle models checked across 3 detail levels
+PASS • three Northline models and 93 ramp positions • vehicle clearance • radar pivot • keel and bow
+PASS • 11 regional styles • 14778 buildings across three levels • 5334 fascia checks

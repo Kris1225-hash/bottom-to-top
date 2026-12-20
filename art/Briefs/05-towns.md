@@ -6,6 +6,7 @@ All IDs need 0, 1 and 2 levels. Width x wall height x depth in metres. The engin
 
 - granite, 12 x 5.8 x 10, a pair of Cornish granite and limewashed terrace homes. A slate ridge, pitched eaves, chunky chimney stacks, pale lintels, sash windows and sea-green panelled doors. Two storeys.
 - harbour, 16 x 6 x 12, the Truro high street. A couple of intimate two-storey premises, one painted shopfront and one rendered house. Beautiful recessed, framed shop glazing with pilasters and projecting fascia. Alternate elevation and chimneys. Give it some personality and colour. No glass towers.
+- inn, 17 x 5.9 x 13. A characterful two-storey Cornish pub as the game opens. THE LAST STOP sits on the granite forecourt by the Midge. A plaster upper floor, double end chimneys, hipped or pitched slate roof, deep forest green pub front with several gleaming small-paned windows, planters, recessed dark entrance under a handsome wide fascia, striped fold-out canvas, brass lanterns and a projecting brass-armed pub sign with an original graphic. Respect channel colours so it can reappear in the Midlands with russet walls or changed awnings. Use up to 1,650 close triangles here. Supply its fascia location too.
 - brick, 14 x 6 x 10, the Midlands. Red-brick terrace, buff or arched heads, clay ridge tiles, blue base courses, occasional inset front door.
 - grit, 14 x 6.1 x 11, Yorkshire. Honey-grey dressed stone, square surrounds, tall sashes, stone steps, slate, coped gables and a sturdy door. Prefer different roof orientation to brick.
 - harl, 14 x 6.2 x 10, Scotland. Pale harling, corner stones and painted downpipes, contrasting window reveals, dark slate, dormers.
@@ -15,4 +16,4 @@ All IDs need 0, 1 and 2 levels. Width x wall height x depth in metres. The engin
 - grid, 18 x 10 x 14. The Milton Keynes modernist commercial grid. Dramatic deep cream horizontal slabs alternating with smoky teal 'office' ribbon glass and dark aluminium piers. A recessed ground-floor arcade, cantilevered covered entrance and a stepped roof with mechanical plant. Interesting side elevation. It should be striking at night.
 - forge, 20 x 9 x 14, a red brick Sheffield mill with tall glazing set between buttresses, sawtooth roof and stack.
 
-On IDs besides harbour, design a blank wall or lintel area over the doors at y=2.75m so I can add a sign if required. No actual text. End with a short list of fascia positions and other integration notes.
+On IDs besides harbour and inn, design a blank wall or lintel area over the doors at y=2.75m so I can add a sign if required. No actual text. End with a short list of fascia positions and other integration notes.
