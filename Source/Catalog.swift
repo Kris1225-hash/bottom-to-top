@@ -73,6 +73,8 @@ struct Landmark {
 final class Catalog {
     let world:Network
     var tiles=[Tile:[Lot]]()
+    var aprons=[Tile:[Forecourt]]()
+    private var walkSurfaces=[Tile:[Forecourt]]()
     var walls=[Tile:[Wall]]()
     var markers=[Site]()
     var lookup=[String:Int]()
@@ -181,6 +183,7 @@ final class Catalog {
             return
         }
         tiles[key,default:[]].append(obj)
+        if !special || kind == .station || kind == .garage {connectPavement(obj,key)}
         if solid {
             let tree = kind == .tree || kind == .pine || kind == .oak
             if tree {addWall(OBB(p,V2(repeating:0.56)),size.y,h,2)}
@@ -486,5 +489,82 @@ extension Catalog {
             for e in group {offset+=e.shape.push(p+offset,radius:radius)}
         }
         return offset
+    }
+}
+
+// Each shop apron uses the same triangle split for geometry and contact.
+// The road edge can curve relative to the front wall. Its two ends are
+// sampled independently and overlap the footway just below the top face.
+struct Forecourt {
+    let a,b,c,d:V3
+    let f:V2
+    let width,left,rightDepth:Float
+    let stone:Int
+    let capLeft,capRight:Bool
+    func height(at p:V2)->Float? {
+        let local=p-xz(a)
+        let u=dot(local,right(f))/width
+        if u < -0.001 || u>1.001 {return nil}
+        let v=dot(local,f)
+        if v < -0.001 || v>mix(left,rightDepth,u)+0.001 {return nil}
+        if v>rightDepth*u {return a.y+(c.y-a.y)*u+(b.y-a.y)*(v-rightDepth*u)/left}
+        return mix(a.y,d.y,u)+(c.y-d.y)*v/rightDepth
+    }
+}
+extension Catalog {
+    func contactY(_ p:V2)->Float {
+        var y=world.contactY(p)
+        if let slabs=walkSurfaces[Tile(p,32)] {
+            for slab in slabs {if let top=slab.height(at:p) {y=max(top,y)}}
+        }
+        return y
+    }
+    private func connectPavement(_ lot:Lot,_ tile:Tile) {
+        let full:Bool
+        switch lot.kind {
+        case .city,.office,.pub,.works,.mill,.garage,.warehouse,.station:full=true
+        case .cottage,.croft:full = !lot.sign.isEmpty
+        default:return
+        }
+        let f=dir(lot.yaw),r=right(f)
+        let front=lot.p+f*(lot.size.z*0.5-0.14)
+        let centre=world.nearest(front)
+        guard centre.id>=0 && centre.edge>2.73 && centre.edge<11.3 &&
+                world.surface(world.roads[centre.id],centre.section).walk &&
+                !LizardYard.contains(front,1) else {return}
+        let span=full ? lot.size.x+0.26:min(lot.size.x*0.71,6.4)
+        let segments=Int(ceil(span/5.5)),width=span/Float(segments)
+        let ink=lot.p.y<4100 ? [0xb5ad99,0xa9a396,0xc0b8aa]:[0xa69f95,0x979791,0xa1a299]
+        let color=ink[lot.seed%ink.count]
+        func sample(_ u:Int)->(V3,V3,Float)? {
+            let point=front+r*(Float(u)*width-span/2)
+            let hit=world.nearest(point)
+            guard hit.id==centre.id,hit.edge>2.69,hit.edge<12 else {return nil}
+            let slope=dot(unit(hit.pos-point),f)
+            guard slope>0.91 else {return nil}
+            let stretch=(hit.edge-2.42)/slope
+            let end=point+f*stretch
+            let e=world.nearest(end)
+            guard e.id==hit.id,e.edge>=1.96,e.edge<2.61,
+                  world.surface(world.roads[e.id],e.section).walk else {return nil}
+            let endY=grade(end.y)+0.155+world.roads[e.id].surfaceLift
+            let startY=max(lot.height+0.039,world.terrain(point)+0.095)
+            if abs(endY-startY)>0.13+stretch*0.21 {return nil}
+            return (v3(point,startY),v3(end,endY),stretch)
+        }
+        var prior=sample(0)
+        for k in 1...segments {
+            let next=sample(k)
+            defer {prior=next}
+            guard let (a,b,left)=prior,let (d,c,rd)=next else {continue}
+            let mid=xz((b+c)*0.5)
+            if world.edgeDistance(mid)<1.92 {continue}
+            let patch=Forecourt(a:a,b:b,c:c,d:d,f:f,width:width,left:left,rightDepth:rd,
+                                stone:color,capLeft:k==1,capRight:k==segments)
+            aprons[tile,default:[]].append(patch)
+            let lo=Tile(xz(simd_min(simd_min(a,b),simd_min(c,d))),32)
+            let hi=Tile(xz(simd_max(simd_max(a,b),simd_max(c,d))),32)
+            for x in lo.x...hi.x {for z in lo.z...hi.z {walkSurfaces[Tile(x,z),default:[]].append(patch)}}
+        }
     }
 }

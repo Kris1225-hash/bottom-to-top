@@ -54,6 +54,19 @@ import simd
         }
         guard footways>80 && hard>1000 else {print("Contact probes missed roads");exit(1)}
         print("Contact probes •",hard,"road and",footways,"raised paving sections • car clear of A3083")
+        var paving=0
+        for block in catalog.aprons.values {
+            for floor in block {
+                for p in [(floor.a+floor.b+floor.c)/3,(floor.a+floor.c+floor.d)/3] {
+                    let h=floor.height(at:xz(p)) ?? -100
+                    precondition(abs(h-p.y)<0.005 && catalog.contactY(xz(p))>=p.y-0.005,"apron seam")
+                    precondition(w.edgeDistance(xz(p))>0.9,"shop paving in road")
+                    paving+=1
+                }
+            }
+        }
+        precondition(paving>500)
+        print("Shop entrances • \(paving) paving triangles • sites clear of the carriageway")
         let streets=catalog.tiles.values.flatMap{$0}.filter{$0.kind == .office || $0.kind == .city}
         let truro=streets.filter{distance($0.p,V2(382,1320))<248}
         let northBank=streets.filter{$0.p.y>31400 && $0.p.x>0}

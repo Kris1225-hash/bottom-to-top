@@ -22,7 +22,7 @@ final class TileBuilder {
     }
     func build()->Mesh {
         landscape()
-        if medium {pavement();links();lizardYards()}
+        if medium {pavement();links();lizardYards();shopPaving()}
         if let lots=atlas.tiles[tile] {
             for lot in lots {
                 if !medium && lot.size.y<11 {continue}
@@ -75,6 +75,16 @@ final class TileBuilder {
                 let p=V3(max(a.x,1060),a.y,max(a.z,28190)),q=V3(min(b.x,1260),h,min(b.y,28620))
                 mesh.quad(p,V3(p.x,h,q.z),q,V3(q.x,h,p.z),rgb(0x1a7880),.water)
             }
+        }
+    }
+    func shopPaving() {
+        guard let slabs=atlas.aprons[tile] else {return}
+        let step=up*0.68
+        for s in slabs {
+            let stone=rgb(s.stone)
+            mesh.quad(s.a,s.b,s.c,s.d,stone,.paving)
+            if s.capLeft {mesh.quad(s.a,s.a-step,s.b-step,s.b,stone*0.82,.stone)}
+            if s.capRight {mesh.quad(s.c,s.c-step,s.d-step,s.d,stone*0.82,.stone)}
         }
     }
     func pavement() {
