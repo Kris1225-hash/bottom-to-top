@@ -1,0 +1,7 @@
+Flower check • 117 petals intersect a shoot or leaf
+PASS • 4 tree species × 3 LODs • 102 connected wood and foliage sections • roots, heights and budgets
+Turbine rotor L0 • 162 triangles
+Turbine rotor L1 • 80 triangles
+Turbine rotor L2 • 33 triangles
+PASS • 9 blade contacts • 3 hub centres • 22 m rotor radius
+PASS • Blender → 101 triangles • 2 pivots • scale + yaw • paint • normals • 5 malformed packs rejected

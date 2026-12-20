@@ -257,6 +257,20 @@ def flower(B, p, n, size, key=('accent', 'leaf')):
     B.quad(pts[0], pts[1], pts[2], pts[3], inside, key)
 
 
+def cup(B, p, axis, length, rad, key, n=3, gap=False):
+    """Small open flower: n triangles flaring from the apex p (which sits on a stem's centre line)
+    out along axis to a rim of radius rad. Nothing floats: every triangle starts at p.
+    gap leaves one side of the rim open, for a cheaper two-petal bell."""
+    axis = unit(axis)
+    u = unit(cross(axis, (0.0, 1.0, 0.0)) if abs(axis[1]) < 0.95 else (1.0, 0.0, 0.0))
+    v = cross(axis, u)
+    c = (p[0] + axis[0]*length, p[1] + axis[1]*length, p[2] + axis[2]*length)
+    rim = [(c[0] + rad*(u[0]*cos(tau*i/n) + v[0]*sin(tau*i/n)), c[1] + rad*(u[1]*cos(tau*i/n) + v[1]*sin(tau*i/n)),
+            c[2] + rad*(u[2]*cos(tau*i/n) + v[2]*sin(tau*i/n))) for i in range(n)]
+    for i in range(n - 1 if gap else n):
+        B.tri(p, rim[i], rim[(i + 1) % n], c, key)
+
+
 def spike(B, x, z, y0, y1, r, key, lean=(0.0, 0.0)):
     base = [(x + r*cos(tau*i/3 + x*7), y0, z + r*sin(tau*i/3 + x*7)) for i in range(3)]
     tip = (x + lean[0], y1, z + lean[1])
@@ -283,18 +297,21 @@ def gorse(a, lod):
     # flowers gathered in sprays of three near the tips, each tip finished with a short green spine
     sprays = [(main, 0.62, 0.95, (0.35, 0.85, 0.3)), (main, 0.62, 0.95, (-0.45, 0.8, -0.3)), (main, 0.62, 0.95, (0.1, 0.7, 0.75)),
               (right, 0.42, 0.65, (0.55, 0.75, 0.2)), (left, 0.40, 0.60, (-0.55, 0.75, 0.2))]
+    sprays += [(main, 0.62, 0.95, (0.75, 0.55, -0.25))]
+    green = ('wall', 'leaf')
     for c, r, h, d in (sprays if lod == 0 else sprays[:1]):
+        # each spray is a green shoot rooted deep inside its mass; the flowers open off the shoot's own centre line
         d = unit(d)
-        p = (c[0] + d[0]*r*0.60, c[1] + d[1]*h*0.44, c[2] + d[2]*r*0.60)
-        u = unit(cross(d, (0.0, 1.0, 0.0)))
-        v = cross(u, d)
+        base = (c[0] + d[0]*r*0.30, c[1] + d[1]*h*0.22, c[2] + d[2]*r*0.30)
+        tip = (c[0] + d[0]*r*0.82, c[1] + d[1]*h*0.56, c[2] + d[2]*r*0.82)
+        axis = unit(sub(tip, base))
         if lod == 0:
-            for s, t, size in ((0.0, 0.0, 0.055), (0.11, 0.03, 0.045), (-0.05, 0.10, 0.04)):
-                flower(B, (p[0] + u[0]*s + v[0]*t, p[1] + u[1]*s + v[1]*t, p[2] + u[2]*s + v[2]*t), d, size)
-            tip = (p[0] - d[0]*0.05 + u[0]*0.04, p[1] - d[1]*0.05, p[2] - d[2]*0.05 + u[2]*0.04)
-            spike(B, tip[0], tip[2], tip[1], tip[1] + 0.17, 0.03, ('trim', 'leaf'), lean=(d[0]*0.08, d[2]*0.08))
+            limb(B, [base + (0.035,), tip + (0.008,)], 3, green)
+            for f, size in ((0.70, 0.050), (0.84, 0.045), (0.97, 0.038)):
+                cup(B, mix(base, tip, f), axis, size * 0.7, size, ('accent', 'leaf'))
         else:
-            flower(B, p, d, 0.13)
+            cup(B, tip, (-axis[0], -axis[1], -axis[2]), 0.30, 0.05, green)                   # the shoot, as one green cone
+            cup(B, mix(base, tip, 0.85), axis, 0.07, 0.10, ('accent', 'leaf'))
     B.send(a)
 
 
@@ -317,7 +334,7 @@ def heather(a, lod):
         for x, z, h, lx, lz in SPRIGS[:3]:
             top = (x + lx, h, z + lz)
             limb(B, [(x, 0.06, z, 0.02), (top[0], top[1], top[2], 0.008)], 3)
-            B.tri(top, (top[0] + 0.06, h - 0.07, top[2]), (top[0] - 0.03, h - 0.08, top[2] + 0.05), (x, h - 0.3, z), bell)
+            cup(B, mix((x, 0.06, z), top, 0.9), (lx * 8, -0.7, lz * 8), 0.07, 0.06, bell, 3, gap=True)   # a two-petal bell on the centre line
         B.send(a)
         return
     for c, r in (((-0.27, 0.08, 0.10), 0.36), ((0.27, 0.07, -0.12), 0.36), ((0.02, 0.07, 0.30), 0.32)):
@@ -325,16 +342,16 @@ def heather(a, lod):
     for i, (x, z, h, lx, lz) in enumerate(SPRIGS):
         foot, knee, top = (x, 0.06, z), (x + lx*0.4, h*0.55, z + lz*0.4), (x + lx, h, z + lz)
         limb(B, [foot + (0.014,), knee + (0.011,), top + (0.006,)], 3)                         # fine stepped stem
-        for j, f in enumerate((0.30, 0.62, 0.92)):                                             # bells, drooping to alternate sides
-            p = mix(knee, top, f)
+        for j, f in enumerate((0.34, 0.64, 0.92)):                                             # bells: apex on the stem axis, flaring out and down
+            p = mix(knee, top, f)                                                              # the interpolated centre-line point itself
             t = tau * (i * 0.37 + j * 0.31)
-            d = (cos(t), -0.3, sin(t))
-            flower(B, (p[0] + d[0]*0.02, p[1], p[2] + d[2]*0.02), d, 0.030 - 0.004 * j, bell)
-        for j, f in enumerate((0.35, 0.75)):                                                   # tiny tapered leaves on the lower stem
-            p = mix(foot, knee, f)
-            t = tau * (i * 0.21 + j * 0.5)
-            B.tri(p, (p[0] + 0.07*cos(t), p[1] + 0.03, p[2] + 0.07*sin(t)), (p[0], p[1] + 0.06, p[2]),
-                  (p[0] - cos(t), p[1] - 1.0, p[2] - sin(t)), leaf)
+            cup(B, p, (cos(t), -0.75, sin(t)), 0.045 - 0.004 * j, 0.026 - 0.003 * j, bell)
+        pairs = [mix(foot, knee, 0.45), mix(foot, knee, 0.82), mix(knee, top, 0.14)]            # paired leaves climbing the stem
+        for j, p in enumerate(pairs):
+            t = tau * (i * 0.21 + j * 0.27)
+            for s in (-1, 1):
+                B.tri(p, (p[0] + s*0.065*cos(t), p[1] + 0.035, p[2] + s*0.065*sin(t)), (p[0], p[1] + 0.055, p[2]),
+                      (p[0] - s*cos(t), p[1] - 1.0, p[2] - s*sin(t)), leaf)
     B.send(a)
 
 

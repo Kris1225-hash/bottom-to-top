@@ -87,6 +87,27 @@ enum Canopies {
     static func check(_ url:URL)throws {
         let pack=try ArtPack(Data(contentsOf:url))
         var total=0,errors=[String]()
+        var attached=0
+        for id in ["gorse","heather"] {
+            for level in 0...1 {
+                let model=pack.models[ArtKey(name:id,level:level)]
+                let budget=(id=="gorse" ? [192,36]:[210,34])[level]
+                guard let model,model.triangles<=budget else {throw GameError.message("Missing or over budget \(id)")}
+                let plant=model.parts.flatMap{$0.pieces}
+                func triangles(_ bloom:Bool)->[Triangle] {
+                    plant.filter{($0.channel==13)==bloom}.flatMap{$0.faces}.map{Triangle($0.a,$0.b,$0.c)}
+                }
+                let stems=triangles(false)
+                let petals=triangles(true)
+                if petals.isEmpty {errors.append("No flowers on \(id)")}
+                for petal in petals {
+                    let rooted=petal.segments.contains{p,q in stems.contains(where:{$0.intersects(p,q)})}
+                    if rooted {attached+=1}
+                    else {errors.append("Unattached petal on \(id) L\(level) at \(petal.a)")}
+                }
+            }
+        }
+        print("Flower check • \(attached) petals intersect a shoot or leaf")
         for name in ["oak","elm","pine","spruce"] {
             for level in 0...2 {
                 let key=ArtKey(name:name,level:level),id="\(name) L\(level)"

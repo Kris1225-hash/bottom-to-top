@@ -34,8 +34,8 @@ extension Mesh {
             suit=ArtPaint(stone:gray,door:gray*0.766,trim:gray*1.16,naturalStone:true)
         } else {
             let purple=name=="heather"
-            let tint=lerp(rgb(purple ? 0x3d4538:0x304b36),rgb(purple ? 0x725766:0x707c32),light)
-            let flowers=purple ? lerp(rgb(0x975387),rgb(0xe295b9),light):lerp(rgb(0xf39623),rgb(0xffdb46),light)
+            let tint=lerp(rgb(purple ? 0x384435:0x304b36),rgb(purple ? 0x657140:0x707c32),light)
+            let flowers=purple ? lerp(rgb(0xa24f7f),rgb(0xe799b6),light):lerp(rgb(0xf39623),rgb(0xffdb46),light)
             suit=ArtPaint(wall:tint,stone:rgb(0x5f4636),door:tint*0.73,trim:tint*1.14,accent:flowers)
         }
         drawModel(model,Basis(base,heading).scaled(V3(size,size*(0.92+light*0.16),size)),suit)
