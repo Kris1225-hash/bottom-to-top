@@ -41,6 +41,8 @@ final class Game {
     var people=[Walker]()
     var dust=[Fleck]()
     var random=RNG(93587)
+    var walkers=RNG(73061)
+    var effects=RNG(458701)
     var notice=""
     var noticeClock:Float=0
     var lawNotice=""
@@ -82,6 +84,7 @@ final class Game {
     func emit(_ s:String) {event?(s)}
     func fresh(){
         state=Run(catalog);checkpoint=nil;showIntro=14;random=RNG(93587)
+        walkers=RNG(73061);effects=RNG(458701)
         resetScene()
     }
     func resetScene(){

@@ -160,11 +160,11 @@ extension Game {
             if severity>3.0 {impact(severity*0.79/model.mass,"Impact")}
         }
         state.pos=p
-        if (drift>0.47 || (dirt && av>6)) && dust.count<96 && random.chance(0.72) {
-            let puff=p-yawForward*span+right(yawForward)*(random.chance(0.5) ? 0.81:-0.81)
+        if (drift>0.47 || (dirt && av>6)) && dust.count<96 && effects.chance(0.72) {
+            let puff=p-yawForward*span+right(yawForward)*(effects.chance(0.5) ? 0.81:-0.81)
             let position=world.groundPoint(puff,0.22)
-            let vel=v3(-yawForward*1.8,random.range(0.5,1.5))
-            dust.append(Fleck(p:position,v:vel,life:random.range(0.3,0.68),color:rgb(dirt ? 0xb4a78c:0xc9ccd1),size:random.range(0.08,0.23)))
+            let vel=v3(-yawForward*1.8,effects.range(0.5,1.5))
+            dust.append(Fleck(p:position,v:vel,life:effects.range(0.3,0.68),color:rgb(dirt ? 0xb4a78c:0xc9ccd1),size:effects.range(0.08,0.23)))
         }
     }
     func impact(_ amount:Float,_ label:String) {
@@ -177,8 +177,8 @@ extension Game {
         sound?(.crash)
         for _ in 0..<min(14,Int(amount)) {
             let pos=world.groundPoint(state.pos+state.direction*1.6,0.43)
-            let vel=V3(random.range(-4,4),random.range(0.6,3.4),random.range(-4,4))
-            dust.append(Fleck(p:pos,v:vel,life:random.range(0.16,0.58),color:rgb(0xffb348),size:0.074))
+            let vel=V3(effects.range(-4,4),effects.range(0.6,3.4),effects.range(-4,4))
+            dust.append(Fleck(p:pos,v:vel,life:effects.range(0.16,0.58),color:rgb(0xffb348),size:0.074))
         }
         if amount>=4 {emit("\(label)  −\(Int(amount))  condition \(Int(hp))")}
         if hp<=0 {if state.job != nil {fail("Vehicle wrecked")} else {mode = .wrecked}}

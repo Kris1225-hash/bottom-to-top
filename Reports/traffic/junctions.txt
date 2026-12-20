@@ -1,0 +1,2 @@
+1723 junction paths • 36183 poses • greatest endpoint error 0.0 m
+3526 traffic checks • 0 failed

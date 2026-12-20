@@ -5,6 +5,8 @@ import simd
         let w=Network(),c=Catalog(w)
         let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/SimSaves",isDirectory:true)))
         let part=CommandLine.arguments.dropFirst().first ?? "full"
+        if part=="--junctions" {TrafficTest.fixtures(c);return}
+        if part=="--seed",let seed=Int(CommandLine.arguments.last ?? "") {TrafficTest.trip(c,seed);return}
         let test=RoadTest(g,part:part)
         test.onEvent={print($0);fflush(stdout)}
         g.event={test.note($0)}

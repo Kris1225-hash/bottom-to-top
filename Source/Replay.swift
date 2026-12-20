@@ -8,42 +8,70 @@ struct Trail {
     var title:String
     var vmax:Float=35
     var pace=[Float]()
+    var passing=[Float]()
     init(_ name:String,_ cap:Float=35){title=name;vmax=cap}
-    mutating func append(_ p:V2) {
+    mutating func append(_ p:V2,_ fast:Float=0) {
         if let a=path.last {
-            let n=Int(ceil(distance(a,p)/1.0))
-            if n>1 {for k in 1..<n {path.append(lerp(a,p,Float(k)/Float(n)))}}
+            let n=Int(ceil(distance(a,p)))
+            if n>1 {
+                let prev=passing.last ?? 0
+                for k in 1..<n {
+                    let u=Float(k)/Float(n)
+                    path.append(lerp(a,p,u));passing.append(mix(prev,fast,u))
+                }
+            }
         }
-        path.append(p)
+        path.append(p);passing.append(fast)
     }
     mutating func follow(_ w:Network,_ start:Float,_ end:Float){
-        if end<=start {return}
-        let n=max(1,Int(ceil(end-start)))
-        for i in 0...n {
-            let f=Float(i)/Float(n),s=mix(start,end,f)
-            let r=w.roads[w.main.lanes[w.main.index(s)].id]
-            var location=w.sample(w.main,s)
-            if r.style.dual {location.p+=right(location.f)*r.style.width*0.205}
-            append(location.p)
-        }
+        route(w,w.main,start,end)
     }
     mutating func roads(_ w:Network,_ names:[String]){
+        var way=Route()
         for i in 1..<names.count {
             let a=names[i-1],b=names[i]
             let ref=w.links[a]!.first(where:{w.head($0)==b})!
-            let r=w.roads[ref.id],n=max(1,Int(ceil(r.meters)))
-            for j in 0...n {
-                let s=r.meters*Float(j)/Float(n)
-                // Match follow() on dual carriageways so passing left never targets a pavement.
-                let lane=r.style.dual ? r.style.width*0.139:r.style.lane
-                let offset=lane*mix(0.21,1,ease(1,21,min(s,r.meters-s)))
-                append(r.sample(s,reverse:ref.reverse,offset:-offset).p)
+            way.add(ref,w.roads[ref.id])
+        }
+        route(w,way,0,way.meters)
+    }
+    mutating func route(_ w:Network,_ route:Route,_ start:Float,_ end:Float){
+        if end<=start {return}
+        let n=max(1,Int(ceil(end-start)))
+        func wide(_ index:Int)->Bool {
+            route.lanes.indices.contains(index) && w.roads[route.lanes[index].id].style.dual
+        }
+        for i in 0...n {
+            let s=mix(start,end,Float(i)/Float(n)),j=route.index(s)
+            let r=w.roads[route.lanes[j].id],along=s-route.starts[j]
+            var sample=w.sample(route,s)
+            var width:Float=0
+            if r.style.dual {
+                let dist=min(wide(j-1) ? 100:along,wide(j+1) ? 100:r.meters-along)
+                sample.p+=right(sample.f)*((1-ease(0,36,dist))*(r.style.lane-2.15))
+                width=r.style.width*0.217*ease(14,44,dist)
             }
+            append(sample.p,width)
         }
     }
     mutating func plan(){
         guard path.count>10 else {pace=path.map{_ in 5};return}
+        // Use equal distances for sight lines and lane changes.
+        let original=path,width=passing
+        path=[original[0]];passing=[width[0]]
+        var carry:Float=0
+        for j in 1..<original.count {
+            let a=original[j-1],b=original[j],span=distance(a,b)
+            var pos=1-carry
+            while span>0 && pos<span {
+                path.append(lerp(a,b,pos/span))
+                passing.append(mix(width[j-1],width[j],pos/span));pos+=1
+            }
+            carry=clamp(span-(pos-1),0,1)
+        }
+        path.append(original.last!);passing.append(width.last!)
         let n=path.count
+        guard n>10 else {pace=path.map{_ in 5};return}
         for _ in 0..<3 {
             let old=path
             for i in 2..<(n-2) {path[i]=(old[i-2]+old[i-1]+old[i]+old[i+1]+old[i+2])*0.2}
@@ -68,6 +96,8 @@ final class RoadTest {
     var elapsed:Float=0
     var elapsedAction:Float=0
     var overtake:Float=0
+    var passingRight=false
+    var passingSingle=false
     var maxDeviation:Float=0
     var stalled:Float=0
     var lastPoint=0
@@ -146,7 +176,7 @@ final class RoadTest {
         walk("end");actions += [.action]
     }
     func advance(_ g:Game){
-        index+=1;elapsedAction=0;point=0;stalled=0;lastPoint=0;overtake=0;walkVia=nil
+        index+=1;elapsedAction=0;point=0;stalled=0;lastPoint=0;overtake=0;passingRight=false;passingSingle=false;walkVia=nil
     }
     func note(_ s:String){onEvent?(String(format:"%8.2f  ",elapsed)+s)}
     func stop(_ message:String,_ g:Game){
@@ -241,36 +271,106 @@ final class RoadTest {
             let i=min(point+span,path.count-1)
             let tangent=unit(path[min(i+2,path.count-1)]-path[max(0,i-2)])
             var speed=trail.pace[point]
-            let f=g.state.direction
-            var pass:Float=0
-            let chasing=g.state.law.level>0
-            let road=g.world.nearest(p)
-            let dual=road.id>=0 && g.world.roads[road.id].style.dual
-            var oncoming=false
+            let currentAxis=unit(path[min(path.count-1,point+3)]-path[max(0,point-3)])
+            let currentSide=dot(p-path[point],right(currentAxis))
+            let width=trail.passing[point]
+            let dual=width>2.6,canPass=dual && trail.passing[min(path.count-1,point+103)]>2.65
+            let band=dual ? width:(g.state.law.level>0 || passingSingle ? 2.24:3.34)
+            let closingLane=dual && trail.passing[min(path.count-1,point+74)]<2.6
+            var left=speed,fast=speed,clear=true,merge=true,slower=false,opposing=false
+            let lanes=world.nearest(p)
+            let nearRoad=lanes.id>=0 ? world.roads[lanes.id]:nil
+            let fleeing=g.state.law.level>0
+            if fleeing && !dual {input.horn=elapsedAction.truncatingRemainder(dividingBy:3.5)<0.05}
+            let approach=max(Float(30),v*2.1)
+            var urgent=false,flank=false
             for ai in g.traffic {
-                let rel=ai.p-p
-                let ahead=dot(rel,f)
-                if ahead > -5 && ahead<115 && dot(dir(ai.yaw),f)<(-0.26) && abs(dot(right(f),rel))<16 {oncoming=true}
-            }
-            for ai in g.traffic {
-                let delta=ai.p-p,along=dot(delta,f)
-                if along < -6 || along>max(32,v*1.95) {continue}
-                let idx=min(path.count-1,point+max(0,Int(along)))
-                let fv=unit(path[min(idx+3,path.count-1)]-path[max(0,idx-3)])
-                let lateral=dot(right(fv),ai.p-path[idx])
-                let heading=dot(dir(ai.yaw),fv)
-                if heading < -0.36 {continue}
-                if abs(lateral)<2.23 && heading>0.38 {
-                    if (dual || chasing) && !oncoming && speed>19 && point+56<path.count && lateral > -1.8 {
-                        pass=dual ? -3.55:3.3
-                    } else if along>0 {
-                        speed=min(speed,max(0,ai.speed+(along-10)*0.72))
+                let delta=ai.p-p
+                let metres=length_squared(delta)
+                if metres>sq(135) || dot(delta,currentAxis) < -28 {continue}
+                if metres>sq(approach+8) {
+                    if dot(dir(ai.yaw),currentAxis) < -0.25 {opposing=true}
+                    continue
+                }
+                // Follow the road round the corner, even when the
+                // neighbouring lane is hidden by a bend in the map.
+                let lo=max(0,point-24),hi=min(path.count-1,point+Int(approach)+22)
+                var j=lo,best=Float.infinity
+                for k in stride(from:lo,through:hi,by:5) {
+                    let distance=distance_squared(ai.p,path[k])
+                    if distance<best {j=k;best=distance}
+                }
+                for k in max(lo,j-4)...min(hi,j+4) {
+                    let distance=distance_squared(ai.p,path[k])
+                    if distance<best {j=k;best=distance}
+                }
+                let axis=unit(path[min(j+2,path.count-1)]-path[max(0,j-2)])
+                let side=dot(right(axis),ai.p-path[j])
+                let along=Float(j-point)+dot(axis,ai.p-path[j])
+                let heading=dot(dir(ai.yaw),axis)
+                if along < -22 || along>approach+3 {continue}
+                let half=(ai.model.length+(g.state.car?.model.length ?? 4))*0.5
+                // A driver yielding alongside us on the same entrance
+                // is waiting for us to clear the circle. Use the car's
+                // real heading here, since the spline is already turning.
+                let physical=dot(delta,g.state.direction)
+                if ai.wait>0.45 && physical<0.45 && abs(dot(delta,right(g.state.direction)))>1.62 {continue}
+                if heading < -0.35 {
+                    if along>0 && side<7 && side>0 {opposing=true}
+                    continue
+                }
+                let lead=ai.speed*max(0,heading)
+                let gap=along-half
+                let following=max(0,min(sqrt(sq(lead)*0.88+23*max(0,gap-2)),lead+(gap-3.2-max(0,v)*0.46)*0.78))
+                let size:Float=heading>0.82 ? 2.22:2.7
+                let merging=closingLane || (ai.turn?.yields==true && nearRoad?.style.dual==true)
+                if merging && ai.ref.id==lanes.id && along>0 && abs(side)<5.7 && heading>0.73 {
+                    left=min(left,following)
+                }
+                if abs(side)<size {
+                    if along > -half-6 && gap<max(12,v*0.61) {merge=false}
+                    if abs(along)<half+2.4 {flank=true}
+                    if along>0 {
+                        left=min(left,following)
+                        if lead+1.45<speed && heading>0.55 {slower=true}
+                        if heading>0.76 && speed-lead>8 && gap<max(18,(v-lead)*1.8+20) {urgent=true}
                     }
-                } else if along>0 && heading<0.38 && abs(lateral)<6 && along<15 {
-                    speed=min(speed,max(1,(along-6)*0.85))
+                }
+                if abs(side-band)<size {
+                    if along > -half-10 && gap<max(15,v*0.75+(v-lead)*1.5) {clear=false}
+                    if along>0 {fast=min(fast,following)}
                 }
             }
-            overtake=mix(overtake,pass,min(1,dt*(pass != 0 ? 3.7:2.65)))
+            let corridor=lanes.id>=0 && world.roads[lanes.id].style.width>=9.6 && !world.roads[lanes.id].ring
+            let single = !dual && (nearRoad?.ring != true) && ((fleeing && urgent && (corridor || !opposing)) || (stalled>1.7 && !opposing))
+            let start=(canPass || single) && clear && (fast>left+1 || (single && urgent)) && slower && (speed>16 || stalled>1.7) && point+55<path.count
+            if passingRight {
+                if merge && (!slower || (passingSingle && !fleeing) || (!canPass && !passingSingle) || fast<left || (opposing && passingSingle && !corridor)) {passingRight=false}
+                if !passingSingle && (!dual || (closingLane && !flank)) {passingRight=false}
+            } else if start {passingRight=true;passingSingle=single}
+            let pass:Float=passingRight ? (passingSingle ? band:trail.passing[i]):0
+            overtake=mix(overtake,pass,min(1,dt*(passingRight ? 3.4:2.65)))
+            speed=passingRight ? fast:left
+            if closingLane && !flank {speed=min(speed,left)}
+            if abs(currentSide)<2.18 && !(single && passingRight && left>max(9,v-8)) {speed=min(speed,left)}
+            if abs(currentSide-band)<2.18 {speed=min(speed,fast)}
+            // A circulating vehicle has priority even if it currently
+            // appears perpendicular to the car's heading.
+            if let road=nearRoad,!road.ring {
+                let forwards=dot(lanes.f,currentAxis)>0
+                let remaining=forwards ? road.meters-lanes.along:lanes.along
+                if remaining>5.8 && remaining<max(25,sq(v)/23+12) {
+                    let node=forwards ? road.b:road.a
+                    if let entry=world.nodes[node],world.links[node]?.contains(where:{world.roads[$0.id].ring})==true {
+                        for ai in g.traffic where world.roads[ai.ref.id].ring {
+                            let delta=entry-ai.p
+                            if ai.speed>0.4 && dot(delta,dir(ai.yaw))>0 && length_squared(delta)<sq(max(10,ai.speed*2.4+3)) {
+                                speed=min(speed,max(0,(remaining-8.5)*0.95))
+                            }
+                        }
+                    }
+                }
+            }
             let target=path[i]+right(tangent)*overtake
             let toward=target-p
             let err=angle(yawOf(toward)-g.state.yaw)
@@ -278,7 +378,7 @@ final class RoadTest {
             let desired=clamp(2*sin(err)*max(v,6.8)/max(length(toward),3)/rate,-1,1)
             input.steer=clamp(desired*1.05+(desired-g.state.steer)*1.28,-1,1)
             if abs(err)>0.53 {speed=min(speed,10)}
-            if stalled>0.9 && point+10<path.count {speed=max(speed,3.6)}
+            if stalled>3.6 && point+10<path.count && merge {speed=max(speed,2.6)}
             if abs(err)>0.64 && stalled>1.7 && stalled.truncatingRemainder(dividingBy:3.4)<2.62 && point+8<path.count {
                 input.gas = -1;input.steer = -sign(err)*0.82;return input
             }

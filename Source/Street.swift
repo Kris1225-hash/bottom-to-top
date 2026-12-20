@@ -15,11 +15,131 @@ struct Traffic {
     var time:Float=0
     var stun:Float=0
     var braking=false
-    var lastJunction:Float=0
+    var turn:JunctionTurn?
+    var shoulder:Float=0
+    var alerted:Float=0
     var travelled:Float=0
     var wheelTurn:Float=0
     var box:OBB {OBB(p,V2(model.width,model.length),yaw)}
+
+    // Work in metres from the rear bumper. A driver must be able to
+    // stop even when approaching the tail of a queue at motorway speed.
+    static func following(_ gap:Float,_ leader:Float,_ speed:Float)->Float {
+        let space=max(0,gap-2.15),v=max(0,leader)
+        let braking=sqrt(sq(v)*0.64+20*space)
+        if v<0.2 && space<0.28 {return 0}
+        // Close the last few metres at walking speed, then hold the
+        // brakes. Otherwise queues can creep forward for many seconds.
+        let town=1-ease(2,11,speed)
+        let cruise=v+(space-speed*(0.83-town*0.59))*(0.68+town*0.43)
+        return max(0,min(braking,cruise))
+    }
 }
+// Keep a turn decision until the rear wheels clear the junction. Sampling
+// by arc length stops a short corner from making the car jump or crawl.
+struct JunctionTurn {
+    let from,to:LaneRef
+    let start,finish,cap,hold:Float
+    let node:V2
+    let yields,roundabout:Bool
+    let line:[RoadSample]
+    var progress:Float=0
+    var length:Float {line.last!.s}
+
+    func sample()->RoadSample {
+        let t=clamp(progress,0,length)
+        var low=0,high=line.count-1
+        while low+1<high {
+            let mid=(low+high)/2
+            if t<line[mid].s {high=mid} else {low=mid}
+        }
+        let a=line[low],b=line[high]
+        let u=(t-a.s)/max(0.0001,b.s-a.s)
+        return RoadSample(p:lerp(a.p,b.p,u),f:unit(lerp(a.f,b.f,u)),s:t)
+    }
+}
+
+extension Game {
+    func junction(_ car:Traffic,_ next:LaneRef)->JunctionTurn {
+        let r=world.roads[car.ref.id],end=world.roads[next.id]
+        let key=world.head(car.ref),node=world.nodes[key]!
+        let incoming=r.sample(r.meters,reverse:car.ref.reverse).f
+        let outgoing=end.sample(0,reverse:next.reverse).f
+        let turns=dot(incoming,outgoing)
+        let arm=world.links[key] ?? []
+        let roundabout = !r.ring && arm.contains{world.roads[$0.id].ring}
+        let turnAcross=r.trunk && !r.ring && !end.trunk && dot(right(incoming),outgoing)>0.04
+        let crosses = turnAcross || (!r.ring && !r.trunk && arm.contains{world.roads[$0.id].trunk})
+        let wide = (r.style.dual || end.style.dual) && turns>0.8
+        let reach:Float=wide ? 21:(turns<0.85 ? 8.1:3.4)
+        let before=min(reach,r.meters*0.37),after=min(reach,end.meters*0.37)
+        let a=carSample(car.ref,r.meters-before,car.lane)
+        let b=carSample(next,after,car.lane)
+        let d=distance(a.p,b.p)
+        let h=min(0.86*(before+after),max(1.7,d*(0.34+0.22*sat(1-turns))))
+        let c=a.p+a.f*h,e=b.p-b.f*h
+        var samples=[a]
+        samples[0].s=0
+        for k in 1...20 {
+            let u=Float(k)/20,v=1-u
+            let p=a.p*(v*v*v)+c*(3*v*v*u)+e*(3*v*u*u)+b.p*(u*u*u)
+            let f=unit((c-a.p)*(v*v)+(e-c)*(2*v*u)+(b.p-e)*(u*u))
+            let last=samples.last!
+            samples.append(RoadSample(p:p,f:f,s:last.s+distance(last.p,p)))
+        }
+        let limit:Float=turns>0.95 ? end.style.limit*car.wanted:(turns>0.7 ? 14:(turns>0 ? 9:6.8))
+        // On a skew approach the oncoming lane may be well before the
+        // graph node. Protect the swept width of the priority carriageway.
+        var hold=before+0.8
+        if roundabout || crosses {
+            let half=car.model.length*0.5
+            if roundabout,let circle=world.circles.first(where:{abs(distance(node,$0.center)-$0.radius)<0.1}) {
+                while hold<min(36,r.meters*0.56) {
+                    let q=carSample(car.ref,r.meters-hold,car.lane)
+                    if distance(q.p,circle.center)>circle.radius+half+2.95 {break}
+                    hold+=0.65
+                }
+            } else if !turnAcross,let main=arm.first(where:{world.roads[$0.id].trunk}) {
+                let major=world.roads[main.id]
+                let axis=right(major.sample(0,reverse:main.reverse).f)
+                while hold<min(38,r.meters*0.56) {
+                    let q=carSample(car.ref,r.meters-hold,car.lane)
+                    if abs(dot(q.p-node,axis))>major.style.width*0.5+half+0.7 {break}
+                    hold+=0.65
+                }
+            }
+        }
+        return JunctionTurn(from:car.ref,to:next,start:r.meters-before,finish:after,
+                            cap:min(end.style.limit*car.wanted,limit),hold:hold,node:node,
+                            yields:roundabout || crosses,roundabout:roundabout,line:samples)
+    }
+
+    func advanceTraffic(_ car:inout Traffic,_ step:Float)->RoadSample {
+        if var turn=car.turn,car.ref==turn.to || car.s+step>=turn.start {
+            if car.ref==turn.from && car.s<turn.start {
+                turn.progress=car.s+step-turn.start
+            } else {turn.progress+=step}
+            if turn.progress>=turn.length {
+                car.ref=turn.to
+                car.s=turn.finish+turn.progress-turn.length
+                car.turn=nil
+            } else {
+                let u=turn.progress/max(0.01,turn.length)
+                if u>=0.5 {
+                    car.ref=turn.to;car.s=turn.finish*(2*u-1)
+                } else {
+                    car.s=mix(turn.start,world.roads[turn.from.id].meters,2*u)
+                }
+                car.turn=turn
+                return turn.sample()
+            }
+        } else {
+            car.s+=step
+        }
+        return carSample(car.ref,car.s,car.lane)
+    }
+}
+
 // Run a gait cycle by the distance covered, so a walker who stops at
 // a kerb, or walks uphill, doesn't carry on sliding across the ground.
 struct Gait {
@@ -48,8 +168,7 @@ extension Game {
     func carSample(_ ref:LaneRef,_ along:Float,_ lane:Int=0)->RoadSample {
         let r=world.roads[ref.id]
         let dist=r.style.dual && lane==1 ? r.style.width*0.127:r.style.lane
-        let fade:Float=r.ring ? 1:min(1,max(0.84,min(along,r.meters-along)/9))
-        return r.sample(along,reverse:ref.reverse,offset:-dist*fade)
+        return r.sample(along,reverse:ref.reverse,offset:-dist)
     }
     func spawnCrowd(){
         let p=state.pos
@@ -77,6 +196,7 @@ extension Game {
                 s=(ref.reverse ? road.meters-mainRoad.along:mainRoad.along)+random.range(80,238)*(random.chance(0.5) ? 1:-1)
                 if s<0 || s>road.meters {continue}
             }
+            if road.meters-s<min(26,road.meters*0.39) {continue}
             let band=road.style.dual && random.chance(0.26) ? 1:0
             let sample=carSample(ref,s,band)
             let d=distance_squared(sample.p,p)
@@ -90,27 +210,27 @@ extension Game {
             traffic.append(car)
         }
         for _ in 0..<70 where people.count<maxPeople {
-            let road=world.roads[random.pick(candidates)]
+            let road=world.roads[walkers.pick(candidates)]
             if road.ring || road.style == .motorway || road.style == .trail || road.meters<32 {continue}
-            let ref=LaneRef(id:road.id,reverse:random.chance(0.5))
-            let s=random.range(12,road.meters-12)
-            let side:Float=(random.chance(0.5) ? -1:1)*(road.style.width*0.5+random.range(0.68,2.15))
+            let ref=LaneRef(id:road.id,reverse:walkers.chance(0.5))
+            let s=walkers.range(12,road.meters-12)
+            let side:Float=(walkers.chance(0.5) ? -1:1)*(road.style.width*0.5+walkers.range(0.68,2.15))
             let sample=road.sample(s,reverse:ref.reverse,offset:side)
             let d=distance_squared(sample.p,p)
             if d<sq(original ? 8:48) || d>sq(162) {continue}
-            if !original && world.town(sample.p,margin:10)==nil && random.chance(0.82) {continue}
-            if length(catalog.obstruction(sample.p,0.47))>0 || sample.p.y<4 || inlet(sample.p)<14 {continue}
+            if !original && world.town(sample.p,margin:10)==nil && walkers.chance(0.82) {continue}
+            if world.edgeDistance(sample.p)<0.42 || length(catalog.obstruction(sample.p,0.47))>0 || sample.p.y<4 || inlet(sample.p)<14 {continue}
             if people.contains(where:{distance_squared($0.p,sample.p)<4}) {continue}
-            people.append(Walker(ref:ref,s:s,p:sample.p,yaw:yawOf(sample.f),phase:random.f()*tau,pace:random.range(0.78,1.68),timer:random.range(3,15),clothing:random.int(50),side:side,height:random.range(0.91,1.09)))
+            people.append(Walker(ref:ref,s:s,p:sample.p,yaw:yawOf(sample.f),phase:walkers.f()*tau,pace:walkers.range(0.78,1.68),timer:walkers.range(3,15),clothing:walkers.int(50),side:side,height:walkers.range(0.91,1.09)))
         }
     }
     func chooseNext(_ car:Traffic)->LaneRef? {
         let start=world.head(car.ref)
         var choices=(world.links[start] ?? []).filter{$0.id != car.ref.id && world.roads[$0.id].style != .trail}
-        if choices.isEmpty {return nil}
+        if choices.isEmpty {return car.ref.flipped}
         if choices.count==1 {return choices[0]}
-        let f=dir(car.yaw)
         let current=world.roads[car.ref.id]
+        let f=current.sample(current.meters,reverse:car.ref.reverse).f
         if current.ring {
             if let exit=choices.first(where:{!world.roads[$0.id].ring}), random.chance(0.47) {return exit}
             if let ring=choices.first(where:{world.roads[$0.id].ring}) {return ring}
@@ -123,7 +243,7 @@ extension Game {
         crowdClock-=dt
         if crowdClock<=0 {
             crowdClock=0.47
-            traffic.removeAll{distance_squared($0.p,state.pos)>sq(315) || $0.wait>25}
+            traffic.removeAll{distance_squared($0.p,state.pos)>sq(315) || ($0.wait>25 && distance_squared($0.p,state.pos)>sq(104))}
             people.removeAll{distance_squared($0.p,state.pos)>sq(183)}
             spawnCrowd()
         }
@@ -137,74 +257,131 @@ extension Game {
             var wish=min(car.model.maxSpeed*0.88,r.style.limit*car.wanted)
             let gap=r.meters-car.s
             car.stun=max(0,car.stun-dt)
-            if gap<42 && (world.links[world.head(car.ref)] ?? []).contains(where:{world.roads[$0.id].ring}) {wish=min(wish,7+gap*0.29)}
-            let f=dir(car.yaw)
-            // Give way to vehicles on the circle and to the main carriageway.
-            if !r.ring && gap<38, let exit=world.nodes[world.head(car.ref)] {
-                let incoming=playerP-exit
-                let approaching=dot(incoming,state.direction)<1.4 && length(incoming)<max(8,abs(state.speed)*1.8+6)
-                let roadHasPriority=localRoad.id>=0 && (world.roads[localRoad.id].ring || world.roads[localRoad.id].trunk || !r.trunk)
-                if state.driving && approaching && roadHasPriority && localRoad.id != r.id {
-                    wish=min(wish,max(0,(gap-7)*0.77))
-                }
-                if traffic.contains(where:{world.roads[$0.ref.id].ring && distance_squared($0.p,exit)<sq(13)}) {
-                    wish=min(wish,max(0,(gap-6)*0.81))
+            if car.turn==nil && gap<max(50,sq(car.speed)/14+31) {
+                if let next=chooseNext(car) {
+                    car.turn=junction(car,next)
                 }
             }
-            let look=max(7,car.speed*1.2+6)
+            let f=dir(car.yaw)
+            // A siren or an approaching driver's horn opens a corridor
+            // on a two-way road. Drivers leave room inside the kerb.
+            car.alerted=max(0,car.alerted-dt)
+            var pull:Float=0
+            if !r.style.dual && !r.ring && r.style != .trail {
+                if hornClock>0 && dist<sq(74) && dot(car.p-playerP,state.direction)>0 && state.driving {
+                    car.alerted=max(car.alerted,2.6)
+                }
+                if car.ref.id==localRoad.id && state.driving && dist<sq(81) &&
+                    dot(state.direction,f) < -0.7 && localRoad.side*dot(state.direction,localRoad.f) > -1.55 {
+                    car.alerted=max(car.alerted,1.6)
+                }
+                if state.law.cops.contains(where:{distance_squared($0.p,car.p)<sq(98)}) {car.alerted=3.4}
+                if car.alerted>0 {
+                    let space=r.style.width*0.5-r.style.lane-car.model.width*0.5-0.38
+                    pull=min(1.26,max(0,space))*ease(6,26,min(car.s,gap))
+                    wish*=0.79
+                }
+            }
+            car.shoulder+=clamp(pull-car.shoulder,-dt*0.76,dt*1.83)
+            if let turn=car.turn {
+                let approach=turn.from==car.ref
+                let remaining=approach ? max(0,turn.start-car.s):0
+                wish=min(wish,sqrt(sq(turn.cap)+13*remaining))
+                if approach && turn.yields && gap>turn.hold-0.6 && gap<turn.hold+max(22,sq(car.speed)/17+12) {
+                    let incoming=playerP-turn.node
+                    let priority=localRoad.id>=0 && (world.roads[localRoad.id].ring || world.roads[localRoad.id].trunk)
+                    let conflict=turn.roundabout ? Float(17):turn.hold+4
+                    let approaching=dot(incoming,state.direction)<3.5 && length_squared(incoming)<sq(max(conflict,abs(state.speed)*1.85+9))
+                    // Direct overlap takes priority at a graph node. At that
+                    // point two roads can tie in the nearest-road query.
+                    let inJunction=length_squared(incoming)<sq(5.25)
+                    let crossing=priority && localRoad.id != r.id && approaching && (abs(state.speed)>0.5 || length_squared(incoming)<sq(7))
+                    let nearPlayer=state.driving && (inJunction || crossing)
+                    let occupied=traffic.contains { other in
+                        guard other.ref.id != car.ref.id else {return false}
+                        let priority=world.roads[other.ref.id]
+                        guard priority.ring || (!turn.roundabout && priority.trunk) else {return false}
+                        let delta=other.p-turn.node
+                        if distance_squared(other.p,turn.node)<sq(7) {return true}
+                        return dot(delta,dir(other.yaw))<1.8 && other.speed>0.6 && length_squared(delta)<sq(max(conflict,other.speed*1.8+6))
+                    }
+                    if nearPlayer || occupied {wish=min(wish,gap-turn.hold<0.38 ? 0:(gap-turn.hold)*0.91)}
+                }
+
+            }
+            let look=max(13,car.speed*1.47+8,sq(car.speed)/19+13)
+            let merging=r.style.dual && gap<max(52,car.speed*3.6) && car.turn.map{!world.roads[$0.to.id].style.dual}==true
             for other in traffic.indices where idx != other {
                 let b=traffic[other]
-                if r.ring && !world.roads[b.ref.id].ring && dot(f,dir(b.yaw))<0.8 {continue}
+                if car.ref==b.ref && (!r.style.dual || b.lane==car.lane || merging) && car.s<b.s && b.s-car.s<look {
+                    wish=min(wish,Traffic.following(b.s-car.s-(car.model.length+b.model.length)*0.5,b.speed,car.speed))
+                    continue
+                }
+                if r.ring && !world.roads[b.ref.id].ring && (b.turn?.yields==true || dot(f,dir(b.yaw))<0.8) {continue}
                 if !r.ring && b.ref.id != r.id && dot(f,dir(b.yaw))<0.43 {continue}
                 let delta=b.p-car.p, along=dot(f,delta)
                 if along<=0 || along>look || abs(dot(right(f),delta))>2.2 || dot(f,dir(b.yaw)) < -0.4 {continue}
                 let clear=along-(car.model.length+b.model.length)*0.5
-                if clear<2.1 {wish=0}
-                else {wish=min(wish,max(0,b.speed+clear*0.48-2))}
+                let lead=max(0,dot(f,dir(b.yaw))*b.speed)
+                wish=min(wish,Traffic.following(clear,lead,car.speed))
+            }
+            // On a bend the vehicle ahead can be outside the straight
+            // sight line even though its braking distance is inside it.
+            if localRoad.id==car.ref.id && dist<sq(look+8) {
+                let forward:Float=car.ref.reverse ? -1:1
+                let ahead=(car.ref.reverse ? r.meters-localRoad.along:localRoad.along)-car.s
+                let side=localRoad.side*forward+car.shoulder
+                let offset=r.style.dual && car.lane==1 ? r.style.width*0.127:r.style.lane
+                if ahead>0 && (abs(side+offset)<(state.driving ? 2.25:1.6) || (merging && state.driving && side<0)) {
+                    let lead=dot(localRoad.f,state.driving ? state.direction*state.speed:state.velocity)*forward
+                    let clear=ahead-(car.model.length+(state.car?.model.length ?? 0.82))*0.5
+                    wish=min(wish,Traffic.following(clear,lead,car.speed))
+                }
             }
             let delta=playerP-car.p
-            if dist<sq(look+6) && dot(delta,f)>0 && abs(dot(delta,right(f)))<(state.driving ? 2.35:1.65) {
-                let wantsStop=state.driving ? Float(6):Float(4.3)
-                wish=min(wish,max(0,(dot(delta,f)-wantsStop)*0.98))
+            if (localRoad.id != car.ref.id || dist<sq(13)) && dist<sq(look+6) && dot(delta,f)>0 && abs(dot(delta,right(f)))<(state.driving ? 2.35:1.65) {
+                let clearance=dot(delta,f)-(car.model.length+(state.car?.model.length ?? 0.82))*0.5
+                let lead=state.driving ? state.speed*dot(f,state.direction):dot(f,state.velocity)
+                wish=min(wish,Traffic.following(clearance,lead,car.speed))
             }
             // Keep the car you just left solid to passing AI.
             for parked in state.parked where abs(parked.p.y-car.p.y)<look+5 && abs(parked.p.x-car.p.x)<look+5 {
                 let v=parked.p-car.p,along=dot(f,v)
                 if along>0 && along<look+4 && abs(dot(right(f),v))<0.53*(parked.model.width+car.model.width) {
                     let clearance=along-(parked.model.length+car.model.length)*0.5
-                    wish=min(wish,max(0,(clearance-1.7)*1.64))
+                    wish=min(wish,Traffic.following(clearance,0,car.speed))
                 }
             }
-            if car.wait>3.1 && dist>64 && r.ring {wish=max(wish,2.1)}
             if car.stun>0 {wish=0}
             car.braking=car.speed>wish+1
             car.speed+=clamp(wish-car.speed,-dt*14,dt*4.1)
             car.wait=car.speed<0.25 ? car.wait+dt:0
-            car.time+=dt;car.s+=car.speed*dt
-            if car.s>=r.meters {
-                if let next=chooseNext(car) {
-                    car.ref=next;car.s-=r.meters;car.lastJunction=0
-                } else {car.wait=30;traffic[idx]=car;continue}
-            }
-            car.lastJunction+=dt
-            let target=carSample(car.ref,car.s,car.lane)
+            car.time+=dt
+            var target=advanceTraffic(&car,car.speed*dt)
+            target.p-=right(target.f)*car.shoulder
             let rotation=clamp(angle(yawOf(target.f)-car.yaw),-dt*3.65,dt*3.65)
             car.yaw+=rotation
             let desiredSteer=atan(rotation*car.model.length*0.65/max(0.025,dt*car.speed))
             car.wheelTurn=mix(car.wheelTurn,clamp(desiredSteer*2.3,-1,1),min(1,dt*9))
             car.travelled+=car.speed*dt
-            car.p+=unit(target.p-car.p)*min(distance(target.p,car.p),dt*(car.speed+4))
-            if dist<64 && state.driving && car.stun<=0 && car.wait<25 {
+            car.p+=unit(target.p-car.p)*min(distance(target.p,car.p),dt*(car.speed+min(4,car.speed*0.6)))
+            if dist<64 && state.driving && car.stun<=0 {
                 let reach=max(0,(state.car!.model.length*0.5)-0.97)
                 let tip=playerP+state.direction*(dot(car.p-playerP,state.direction)>0 ? reach:-reach)
                 let push=car.box.push(tip,radius:0.98)
                 if length_squared(push)>0.0001 {
-                    let strength=length(state.direction*state.speed-f*car.speed)
+                    let strength=length(state.direction*state.speed-dir(car.yaw)*car.speed)
+                    if strength>4 {
+                        emit("car conflict at \(playerP), ours \(state.direction) speed \(state.speed), theirs \(car.p) dir \(dir(car.yaw)) v \(car.speed) S \(car.s) on \(r.a) - \(r.b)")
+                    }
                     state.pos+=push*0.67
                     state.speed*=max(0.38,1-abs(dot(unit(push),state.direction))*0.59)
                     state.slide+=dot(right(state.direction),unit(push))*min(5,strength*0.3)
-                    car.p-=push*0.34;car.stun=1.7;car.speed*=0.59
-                    if strength>4 {emit("car conflict at \(playerP), ours \(f) speed \(state.speed), theirs \(car.p) dir \(dir(car.yaw)) v \(car.speed) S \(car.s) on \(r.a) - \(r.b)");impact(min(17,strength*0.34),"Traffic contact")}
+                    car.p-=push*0.34
+                    // A gentle bumper touch must not restart a driver's
+                    // recovery timer every time they try to set off.
+                    if strength>4 {car.stun=1.35;car.speed*=0.59}
+                    if strength>4 {impact(min(17,strength*0.34),"Traffic contact")}
                     let atFault = dot(car.p-playerP,state.direction)*sign(state.speed)>0.4
                     if strength>23 && atFault && abs(state.speed)>6 && (localRoad.side*dot(localRoad.f,state.direction)>0 || state.mph>52) {offences=true}
                 }
@@ -224,7 +401,7 @@ extension Game {
                 w.p+=escape*1.4
             }
             let speed:Float=w.panic>0 ? 4.4:w.timer<0 ? 0:w.pace
-            if w.timer < -2.5 {w.timer=random.range(4,13)}
+            if w.timer < -2.5 {w.timer=walkers.range(4,13)}
             let road=world.roads[w.ref.id]
             w.s+=speed*dt
             if w.s>road.meters-11 {w.ref=w.ref.flipped;w.s=11.1;w.side*=(-1)}
@@ -233,7 +410,7 @@ extension Game {
             let dest=w.p+unit(step.p-w.p)*min(speed*dt,distance(step.p,w.p))
             var correction=catalog.obstruction(dest,0.29)
             for a in state.parked where abs(a.p.y-dest.y)<5 && abs(a.p.x-dest.x)<4 {correction+=a.box.push(dest,radius:0.34)}
-            if length_squared(correction)>0.0001 || world.floorY(dest)<0.5 {
+            if length_squared(correction)>0.0001 || world.floorY(dest)<0.5 || world.edgeDistance(dest)<0.31 {
                 w.ref=w.ref.flipped;w.s=road.meters-w.s;w.side*=(-1);w.timer=0
             } else {
                 w.phase+=Gait(speed).advance(distance(w.p,dest),w.height)

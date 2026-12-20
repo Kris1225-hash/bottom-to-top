@@ -1,0 +1,149 @@
+import Foundation
+import simd
+
+// Exercise the real traffic simulation without running the input driver.
+// Each setup is local to the test. Only updateTraffic moves the AI.
+enum TrafficTest {
+    static func fixtures(_ c:Catalog) {
+        let w=c.world
+        let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/LaneTests",isDirectory:true)))
+        let dt:Float=1/60
+        var checks=0,failed=0
+        func expect(_ value:Bool,_ label:String) {
+            checks+=1
+            if !value {print("FAIL • "+label);failed+=1}
+        }
+        func lane(_ a:String,_ b:String)->LaneRef {w.links[a]!.first(where:{w.head($0)==b})!}
+        func car(_ ref:LaneRef,_ x:Float,_ speed:Float,_ model:Vehicle = .hatch,_ band:Int=0)->Traffic {
+            let t=g.carSample(ref,x,band)
+            return Traffic(ref:ref,s:x,speed:speed,wanted:1,p:t.p,yaw:yawOf(t.f),model:model,color:0,lane:band)
+        }
+        func setup(_ player:Traffic) {
+            g.fresh();g.automatic=false;g.crowdClock=300
+            g.state.parked.removeAll()
+            g.enter(Parked(id:0,p:player.p,yaw:player.yaw,model:player.model,color:0))
+        }
+        func waitTicks(_ count:Int) {
+            for _ in 0..<count {g.updateTraffic(dt)}
+        }
+        let m1=lane("northampton","watford"),curve=lane("gleneagles","perths")
+        for ref in [m1,m1.flipped,curve,curve.flipped] {
+            let road=w.roads[ref.id]
+            let speed=road.style.limit
+            let stop:Float=road.meters*0.62
+            for type in [Vehicle.hatch,.truck] {
+                for parked in [false,true] {
+                    let player=car(ref,stop,0,.van)
+                    setup(player)
+                    if parked {
+                        g.state.parked=[g.state.car!];g.state.car=nil;g.state.pos+=right(dir(player.yaw))*8
+                    }
+                    g.traffic=[car(ref,stop-94,speed,type),car(ref,stop-153,speed,.van)]
+                    var gap=Float.infinity,second=gap
+                    for _ in 0..<720 {
+                        g.updateTraffic(dt)
+                        gap=min(gap,-player.box.penetration(g.traffic[0].box))
+                        second=min(second,-g.traffic[0].box.penetration(g.traffic[1].box))
+                    }
+                    let tag="\(road.a) \(ref.reverse) \(type) parked \(parked)"
+                    expect(gap>0.25 && second>0.25,"queue clearance • \(tag) • \(gap), \(second)")
+                    expect(g.traffic[0].speed<0.2 && g.traffic[1].speed<0.2,"queue at rest • \(tag) • \(g.traffic.map{$0.speed})")
+                    expect(stop-g.traffic[0].s<12 && stop-g.traffic[0].s>4,"driver stops near the tail • \(tag)")
+                    g.state.parked=[];g.state.pos+=right(dir(player.yaw))*13
+                    waitTicks(180)
+                    expect(g.traffic[0].speed>7 && g.traffic[1].speed>3,"queue restarts • \(tag)")
+                }
+            }
+        }
+        setup(car(m1,186,0,.truck));g.traffic=[car(m1,115,31,.coupe,1)]
+        waitTicks(210)
+        expect(g.traffic[0].s>204 && g.state.contacts==0,"passing lane stays clear beside a stopped lorry")
+        let primary=lane("carland","bodmin")
+        setup(car(primary,180,0))
+        g.traffic=[car(primary,216,23)]
+        g.hornClock=0.5;waitTicks(49)
+        let a=g.traffic[0]
+        expect(a.shoulder>1 && w.edgeDistance(a.p) < -a.model.width/2,"horn gives space within the kerb")
+        g.hornClock=0;waitTicks(300)
+        expect(g.traffic[0].shoulder<0.01,"driver centres after the horn")
+        setup(car(primary,130,0));g.traffic=[car(primary,173,23)]
+        g.state.law.cops=[Police(p:g.state.pos,yaw:g.state.yaw,speed:15)]
+        waitTicks(60)
+        expect(g.traffic[0].shoulder>1,"move over for a patrol")
+        for (a,b,crossing) in [("croft0","helstonw","helstonn"),("croft3","trurow","truron"),
+                               ("valeN","scotchs","scotchw"),("mkEntry","h8s","h8w")] {
+            let ref=lane(a,b),exit=lane(b,crossing)
+            let d=w.roads[ref.id].meters
+            let player=car(exit,0,0)
+            setup(player)
+            var ai=car(ref,d-58,18,.truck)
+            ai.turn=g.junction(ai,exit)
+            let hold=ai.turn!.hold
+            g.traffic=[ai];waitTicks(510)
+            expect(g.traffic[0].ref==ref && g.traffic[0].speed<0.15 && d-g.traffic[0].s>hold-0.4,
+                   "yield at \(b) • speed \(g.traffic[0].speed) • stop \(hold) actual \(d-g.traffic[0].s)")
+            expect(player.box.penetration(g.traffic[0].box) < -1,"outside the live lane at \(b)")
+            g.state.pos+=V2(95,0)
+            var crossed=false
+            for _ in 0..<660 {g.updateTraffic(dt);if g.traffic[0].ref==exit {crossed=true;break}}
+            expect(crossed,"resume at \(b)")
+        }
+        // All legal exit pairs including both ferry districts. A join
+        // must start and finish at the exact lane pose with finite tangents.
+        var junctions=0,samples=0,maxOffset:Float=0
+        for road in w.roads where road.style != .trail {
+            for reverse in [false,true] where !reverse || !road.ring {
+                let ref=LaneRef(id:road.id,reverse:reverse)
+                let exits=(w.links[w.head(ref)] ?? []).filter{$0.id != ref.id && w.roads[$0.id].style != .trail}
+                for end in exits.isEmpty ? [ref.flipped] : exits {
+                    for lane in 0...(road.style.dual ? 1:0) {
+                        let ai=car(ref,0,0,.hatch,lane)
+                        var turn=g.junction(ai,end)
+                        let start=g.carSample(ref,turn.start,lane),finish=g.carSample(end,turn.finish,lane)
+                        let a=turn.sample()
+                        turn.progress=turn.length
+                        let b=turn.sample()
+                        let join=distance(start.p,a.p)+distance(finish.p,b.p)
+                        maxOffset=max(maxOffset,join)
+                        expect(join<0.01 && dot(a.f,start.f)>0.999 && dot(b.f,finish.f)>0.999,
+                               "junction endpoints \(road.a) \(road.b) → \(w.head(end))")
+                        var good=true,last:Float = -1
+                        for step in turn.line {
+                            if !(step.s>last && step.p.x.isFinite && step.p.y.isFinite && length(step.f)>0.98) {good=false}
+                            samples+=1;last=step.s
+                        }
+                        expect(good,"continuous turn at \(w.head(ref)) → \(w.head(end))")
+                        junctions+=1
+                    }
+                }
+            }
+        }
+        print("\(junctions) junction paths • \(samples) poses • greatest endpoint error \(maxOffset) m")
+        print("\(checks) traffic checks • \(failed) failed")
+        if failed != 0 {exit(1)}
+    }
+
+    // No fixtures for full journeys. Only the traffic seed and save
+    // directory differ. Exercise the same inputs as packaged --verify.
+    static func trip(_ c:Catalog,_ seed:Int) {
+        let url=URL(fileURLWithPath:"Build/TrafficProfiles/\(seed)",isDirectory:true)
+        let g=Game(c,SaveBank(url))
+        g.automatic=false;g.random=RNG(seed)
+        g.step(1/60,Control())
+        let driver=RoadTest(g)
+        var cars=0,stopped=0
+        g.event={text in if text.hasPrefix("car conflict") {cars+=1}}
+        while !driver.finished && driver.issue==nil && driver.frames<210000 {
+            let input=driver.tick(g)
+            if driver.finished || driver.issue != nil {break}
+            g.step(1/60,input)
+            if g.state.driving && abs(g.state.speed)<0.4 {stopped+=1}
+        }
+        let s=g.state
+        let complete=driver.finished && driver.reloaded && s.reached && s.escapes>=1 &&
+            [0,1,7].allSatisfy{s.done.contains($0)} && distance(s.pos,c.world.nodes["head"]!)<16
+        let hp=Int(s.parked.first{$0.id==0}?.hp ?? 0)
+        print("\(seed),\(driver.frames),\(cars),\(s.contacts),\(stopped),\(hp),\(s.escapes),\(complete && driver.issue==nil ? "PASS":"FAIL")")
+        if !complete || driver.issue != nil {print(driver.issue ?? driver.diagnostic);exit(1)}
+    }
+}

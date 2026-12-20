@@ -24,6 +24,9 @@ extension QA {
         var peak:UInt64=0,peakMetal=0
         var usage="tick,northing,footprint_B,metal_B,mesh_count,builds,triangles,rt_triangles,cpu_ms,gpu_ms\n"
         var seen=Set<Int>()
+        var hitches="tick,northing,cpu_ms,gpu_ms,frame,triangles,rt_triangles,chunk_count\n"
+        let budget=1000.0/60.0
+        var misses=0,hotMisses=0
         var path="tick,seconds,x,z,speed_mps,car_id,police_level,escapes,job,hp\n"
         let list:[(Float,String)]=[(0,"lizard"),(52,"tape"),(380,"kynance"),(1424,"wanted"),(1590,"chase"),(2410,"moor"),(4620,"stones"),(8140,"mk"),(8585,"grid"),(13385,"sheffield"),(15272,"leeds"),(17730,"pennines"),(20250,"border"),(23400,"central"),(27530,"highlands"),(31335,"bridge"),(34640,"wick"),(35900,"approach"),(36254,"lighthouse")]
         var resuming=part=="resume"
@@ -46,7 +49,7 @@ extension QA {
                 s.view=s.camera.update(g,1/60);s.ui.seconds+=1/60
                 let update=(ProcessInfo.processInfo.systemUptime-current)*1000
                 var key=""
-                for (j,m) in list.enumerated() where !seen.contains(j) && run.pos.y>=m.0 && lastZ<=m.0 {
+                for (j,m) in list.enumerated() where !seen.contains(j) && run.pos.y>=m.0 && (lastZ<=m.0 || (j==0 && rendered==0 && part != "resume")) {
                     seen.insert(j)
                     if trace {key=String(format:"%02d-",j)+m.1}
                 }
@@ -58,6 +61,11 @@ extension QA {
                     let sample=try frame(key,sync:rendered==0)
                     cpu.append(update+sample.0);gpu.append(sample.1)
                     rendered+=1
+                    let over=max(cpu.last!,sample.1)>budget
+                    if over {misses+=1;if rendered>90 {hotMisses+=1}}
+                    if over || rendered<4 {
+                        hitches+="\(tester.frames),\(run.pos.y),\(cpu.last!),\(sample.1),\(rendered),\(r.stats.triangles),\(r.stats.rtTriangles),\(r.stream.active)\n"
+                    }
                     if rendered%60==1 {
                         let fp=footprint(),size=r.device.currentAllocatedSize
                         peak=max(peak,fp);peakMetal=max(peakMetal,size)
@@ -68,6 +76,7 @@ extension QA {
         }
         if part=="full" || part=="resume" {try snap("99-dunnet-head")}
         try usage.write(to:out.appendingPathComponent("memory-"+part+".csv"),atomically:true,encoding:.utf8)
+        try hitches.write(to:out.appendingPathComponent("stalls-"+part+".csv"),atomically:true,encoding:.utf8)
         try path.write(to:traceURL,atomically:true,encoding:.utf8)
         let duration=ProcessInfo.processInfo.systemUptime-start
         log("simulated \(tester.frames) ticks / \(String(format:"%.1f",tester.elapsed)) s • \(rendered) rendered • wall \(String(format:"%.2f",duration)) s")
@@ -76,10 +85,13 @@ extension QA {
         log("generated \(r.stream.generated) tiles with \(r.stream.pool.maxConcurrentOperationCount) workers • missing-centre frames \(r.stream.missingCentre) • mesh peak \(r.stream.peakBytes) bytes")
         log("CPU simulation + commands incl streaming "+describe(cpu))
         log("GPU command buffers "+describe(gpu))
+        log("CPU or GPU over 16.67 ms • \(misses) of \(rendered) • \(hotMisses) after first 90 renders • excludes image writes and presentation")
         log("peak phys_footprint \(peak) bytes • peak Metal allocation \(peakMetal) bytes")
         let expected=part=="full" || part=="resume"
         let valid=(!expected || (g.state.reached && tester.reloaded && g.state.done.contains(0) && g.state.done.contains(1) && g.state.done.contains(7) && g.state.escapes>0 && distance(g.state.pos,w.nodes["head"]!)<16))
-        let ok=tester.finished && tester.issue==nil && valid && largest<6
+        let saved=part != "save" || (tester.saveMark != nil && g.state.done.contains(0) && g.state.done.contains(1) && g.state.escapes>0)
+        let complete=step != 1 || (rendered==tester.frames && r.stream.missingCentre==0)
+        let ok=tester.finished && tester.issue==nil && valid && saved && complete && largest<6
         log(ok ? "PASS":"FAIL")
         try saveLog("drive-"+part+".txt")
         if !ok {throw GameError.message("drive verification failed")}
