@@ -26,7 +26,11 @@ final class TileBuilder {
         if let lots=atlas.tiles[tile] {
             for lot in lots {
                 if !medium && lot.size.y<11 {continue}
-                mesh.decorate(lot)
+                var placed=lot
+                if lot.kind == .tree || lot.kind == .oak || lot.kind == .pine {
+                    placed.height=atlas.groundMesh(lot.p,Float(4 << atlas.terrainLOD(tile,lod)))
+                }
+                mesh.decorate(placed)
             }
         }
         furniture()
@@ -34,7 +38,7 @@ final class TileBuilder {
         return mesh
     }
     func landscape(){
-        let steps=detail ? 32:medium ? 16:8
+        let steps=32 >> atlas.terrainLOD(tile,lod)
         let pitch=Tile.side/Float(steps)
         let lo=tile.lo
         var nodes=[TerrainPoint]()
@@ -42,7 +46,7 @@ final class TileBuilder {
         var wet=false
         for j in 0...steps {for i in 0...steps {
             let pos=lo+V2(Float(i),Float(j))*pitch
-            let e=w.edgeDistance(pos),h=w.terrain(pos,edge:e)
+            let e=w.edgeDistance(pos),h=atlas.ground(pos,e)
             let color=w.terrainTint(pos,h,e)
             nodes.append(TerrainPoint(p:v3(pos,h),color:color))
             if h<1.2 {wet=true}
@@ -213,12 +217,13 @@ final class TileBuilder {
                     }
                 }
             }
-            if detail && !intersection && !urban && !bridge && segment>1 && !LizardYard.contains(mid,6) {
+            if detail && !road.ring && !intersection && !urban && !bridge && segment>1 && !LizardYard.contains(mid,6) {
                 let seed=Float((i/12+road.id*17)%7)
                 let side:Float=road.id%2==0 ? 1:-1
                 let sidePos=half+2.95
                 let pa=w.asphalt(a.p+r0*side*sidePos,0.22)
                 let pb=w.asphalt(b.p+r1*side*sidePos,0.22)
+                guard w.vergeClear(xz(pa),xz(pb)) else {continue}
                 if seed<3 && style != .motorway {
                     let stone=a.p.y>13000 || a.p.y<2930
                     let color=stone ? rgb(0x868273):rgb(0x547333)
@@ -440,7 +445,7 @@ final class TileBuilder {
             let pos=tile.lo+V2(t.f(),t.f())*Tile.side
             let height=t.range(5,14),style=t.f(),color=t.f()
             if w.edgeDistance(pos)<15 || atlas.busy(pos,4.2) || inlet(pos)<21 || LizardYard.contains(pos,3) {continue}
-            let y=w.terrain(pos)
+            let y=atlas.ground(pos,w.edgeDistance(pos))
             let base=v3(pos,y-0.3)
             if y>142 || (pos.y>28160 && pos.y<28700 && abs(pos.x-1160)<120) {continue}
             let tint=lerp(rgb(north ? 0x19463d:0x3e692e),rgb(north ? 0x517843:0x7c9533),color)
@@ -457,12 +462,15 @@ final class TileBuilder {
             let p=tile.lo+V2(rng.f(),rng.f())*Tile.side
             let e=w.edgeDistance(p)
             if e<1 || (city && e<3) || LizardYard.contains(p,0.7) || atlas.busy(p,0.35) {continue}
-            let h=w.terrain(p,edge:e)
+            let h=atlas.ground(p,e)
             if h<0 {continue}
             let base=v3(p,h-0.13)
             let size=rng.range(0.23,0.62)
             if rng.chance(north ? 0.12:0.034) {
-                mesh.crown(base,V3(1.3,0.75,1.1)*size*2.5,rgb(0x827f6b)*rng.range(0.82,1.22),5,.stone)
+                let rock=rgb(0x827f6b)*rng.range(0.82,1.22)
+                if !atlas.busy(p,2.66+size) && e>2.6 {
+                    mesh.crown(base,V3(1.3,0.75,1.1)*size*2.5,rock,5,.stone)
+                }
             } else {
                 let color=rgb(region.grass)*rng.range(0.58,1.09)
                 for i in 0..<3 {

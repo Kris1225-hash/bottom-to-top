@@ -75,6 +75,8 @@ final class Catalog {
     var tiles=[Tile:[Lot]]()
     var aprons=[Tile:[Forecourt]]()
     private var walkSurfaces=[Tile:[Forecourt]]()
+    private var terraces=[Tile:[SiteLevel]]()
+    private var contourLimit=[Tile:Int]()
     var walls=[Tile:[Wall]]()
     var markers=[Site]()
     var lookup=[String:Int]()
@@ -94,6 +96,7 @@ final class Catalog {
         offshore()
         populate()
         districtMotors()
+        protectFoundations()
         // Rails and the boarding line share the rendered ramp trajectory.
         for span in w.linkspans {
             var d=Linkspan.toe
@@ -170,7 +173,7 @@ final class Catalog {
     func lot(_ kind:Feature,_ p:V2,_ yaw:Float,_ dimensions:V3,_ sign:String="",solid:Bool=true,special:Bool=true,ground:Float?=nil) {
         sequence+=1
         let size=Catalog.envelope(kind,p,dimensions,sequence,special)
-        let h=ground ?? world.terrain(p)
+        let h=ground ?? siteDatum(kind,p,size,yaw)
         let obj=Lot(kind:kind,p:p,yaw:yaw,size:size,seed:sequence,sign:sign,height:h)
         let body=obj.body
         let key=Tile(p)
@@ -183,6 +186,7 @@ final class Catalog {
             return
         }
         tiles[key,default:[]].append(obj)
+        if kind.hasFoundation {gradeSite(obj)}
         if !special || kind == .station || kind == .garage {connectPavement(obj,key)}
         if solid {
             let tree = kind == .tree || kind == .pine || kind == .oak
@@ -513,7 +517,8 @@ struct Forecourt {
 }
 extension Catalog {
     func contactY(_ p:V2)->Float {
-        var y=world.contactY(p)
+        let edge=world.edgeDistance(p)
+        var y=edge>2.62 && !LizardYard.contains(p) && world.span(p)==nil ? ground(p,edge):world.contactY(p)
         if let slabs=walkSurfaces[Tile(p,32)] {
             for slab in slabs {if let top=slab.height(at:p) {y=max(top,y)}}
         }
@@ -532,7 +537,7 @@ extension Catalog {
         guard centre.id>=0 && centre.edge>2.73 && centre.edge<11.3 &&
                 world.surface(world.roads[centre.id],centre.section).walk &&
                 !LizardYard.contains(front,1) else {return}
-        let span=full ? lot.size.x+0.26:min(lot.size.x*0.71,6.4)
+        let span=full || lot.kind == .cottage ? lot.size.x+0.26:min(lot.size.x*0.71,6.4)
         let segments=Int(ceil(span/5.5)),width=span/Float(segments)
         let ink=lot.p.y<4100 ? [0xb5ad99,0xa9a396,0xc0b8aa]:[0xa69f95,0x979791,0xa1a299]
         let color=ink[lot.seed%ink.count]
@@ -548,7 +553,7 @@ extension Catalog {
             guard e.id==hit.id,e.edge>=1.96,e.edge<2.61,
                   world.surface(world.roads[e.id],e.section).walk else {return nil}
             let endY=grade(end.y)+0.155+world.roads[e.id].surfaceLift
-            let startY=max(lot.height+0.039,world.terrain(point)+0.095)
+            let startY=max(lot.height+0.079,grade(point.y)+0.09)
             if abs(endY-startY)>0.13+stretch*0.21 {return nil}
             return (v3(point,startY),v3(end,endY),stretch)
         }
@@ -566,5 +571,106 @@ extension Catalog {
             let hi=Tile(xz(simd_max(simd_max(a,b),simd_max(c,d))),32)
             for x in lo.x...hi.x {for z in lo.z...hi.z {walkSurfaces[Tile(x,z),default:[]].append(patch)}}
         }
+    }
+}
+
+extension Feature {
+    var hasFoundation:Bool {
+        switch self {
+        case .cottage,.croft,.office,.city,.pub,.garage,.warehouse,.mill,.works,.station,.lighthouse,.shed,.chapel:return true
+        default:return false
+        }
+    }
+}
+private struct SiteLevel {
+    let footprint:OBB
+    let level:Float
+}
+extension Catalog {
+    // The atlas chooses plots using natural terrain. Only after placement
+    // do we cut a terrace for the footprint, preserving the road network,
+    // plot seeds, collision extents and the contents of old save files.
+    private func siteDatum(_ kind:Feature,_ p:V2,_ size:V3,_ yaw:Float)->Float {
+        let natural=world.terrain(p)
+        if !kind.hasFoundation {return natural}
+        let doorstep=p+dir(yaw)*(size.z*0.5)
+        let rise=clamp((world.edgeDistance(doorstep)-3.2)*0.095,0.04,2.4)
+        let datum=grade(doorstep.y)
+        return clamp(mix(natural,world.terrain(doorstep),0.68),datum-rise,datum+rise)
+    }
+    private func gradeSite(_ lot:Lot) {
+        let span=length(lot.body.half)+16
+        let lo=Tile(lot.p-span,32),hi=Tile(lot.p+span,32)
+        let entry=SiteLevel(footprint:lot.body,level:lot.height)
+        for z in lo.z...hi.z {for x in lo.x...hi.x {terraces[Tile(x,z),default:[]].append(entry)}}
+    }
+    func ground(_ p:V2,_ edge:Float)->Float {
+        let terrain=world.terrain(p,edge:edge)
+        guard edge>2.65,let candidates=terraces[Tile(p,32)],
+              !LizardYard.contains(p),world.span(p,margin:1.5)==nil,(!isBridge(p) || edge>6) else {return terrain}
+        var range:Float=15,target:Float=0,strength:Float=0
+        for site in candidates {
+            let d=site.footprint.distanceTo(p)
+            if d>15 {continue}
+            range=min(range,d)
+            let weight=sq(max(0,1-d/15))/max(0.1,sq(max(0,d)))
+            target+=site.level*weight
+            strength+=weight
+        }
+        if strength==0 {return terrain}
+        let mixAmount=(1-ease(3.1,15,range))*ease(2.65,4.9,edge)
+        return mix(terrain,target/strength-0.028,mixAmount)
+    }
+    // Reserve fine terrain only on cells where a coarser approximation
+    // can break the building plinth or cover a door. Sample the same grid
+    // vertices that the streaming workers use and share the answers across
+    // neighbouring plots. Each mixed-resolution boundary keeps its skirt.
+    private func protectFoundations() {
+        var heights=[Tile:Float]()
+        func sample(_ p:V2)->Float {
+            let key=Tile(p,4)
+            if let h=heights[key] {return h}
+            let h=ground(p,world.edgeDistance(p))
+            heights[key]=h
+            return h
+        }
+        for list in tiles.values {
+            for site in list where site.kind.hasFoundation {
+                let body=site.body
+                let half=abs(body.r*body.half.x)+abs(right(body.r)*body.half.y)
+                let lo=Tile(site.p-half,8),hi=Tile(site.p+half,8)
+                // A diagonal footprint can clip a fourth tile without any
+                // corner inside it. Visit every intersected 8 m square.
+                for i in lo.x...hi.x {for j in lo.z...hi.z {
+                    let p=V2(Float(i)*8+4,Float(j)*8+4)
+                    if body.distanceTo(p)>5.66 {continue}
+                    let key=Tile(p)
+                    var limit=contourLimit[key] ?? 2
+                    while limit>0 {
+                        let pitch:Float=limit==2 ? 16:8
+                        let base=floor(p/pitch)*pitch
+                        let samples=[sample(base),sample(base+pitch),sample(base+V2(pitch,0)),sample(base+V2(0,pitch))]
+                        if samples.allSatisfy({abs($0-site.height)<0.85}) {break}
+                        limit-=1
+                    }
+                    if limit<2 {contourLimit[key]=limit}
+                }}
+            }
+        }
+    }
+    func terrainLOD(_ key:Tile,_ lod:Int)->Int {min(lod,contourLimit[key] ?? 2)}
+    // At a four metre pitch the diagonal runs from the lower left to upper
+    // right. Match that exact plane for trunks, shrubs and diagnostic probes.
+    func groundMesh(_ p:V2,_ pitch:Float=4)->Float {
+        let origin=floor(p/pitch)*pitch
+        let t=(p-origin)/pitch
+        func sample(_ q:V2)->Float {ground(q,world.edgeDistance(q))}
+        let a=sample(origin),c=sample(origin+pitch)
+        if t.y>=t.x {
+            let b=sample(origin+V2(0,pitch))
+            return a+(b-a)*t.y+(c-b)*t.x
+        }
+        let d=sample(origin+V2(pitch,0))
+        return a+(d-a)*t.x+(c-d)*t.y
     }
 }

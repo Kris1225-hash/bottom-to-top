@@ -101,7 +101,7 @@ final class Camera {
                     eye=lerp(origin,eye,max(0.17,t-0.08));break
                 }
             }
-            eye.y=max(eye.y,g.world.floorY(xz(eye))+0.49)
+            eye.y=max(eye.y,g.catalog.contactY(xz(eye))+0.49)
         }
         let fov:Float=drive ? (close ? 1.22:1.022+moving*0.14):(cam==2 ? 1.12:1.003)
         if g.camShake>0 {
@@ -114,7 +114,7 @@ final class Camera {
         let p=g.world.groundPoint(g.state.pos,g.state.car.map{max(0.72,$0.model.height*0.54)} ?? 1.07+g.state.lift)
         let f=dir(photoYaw)
         var eye=p+v3(f*photoDist*cos(photoLift),photoDist*sin(photoLift))
-        eye.y=max(eye.y,g.world.floorY(xz(eye))+0.25)
+        eye.y=max(eye.y,g.catalog.contactY(xz(eye))+0.25)
         return Viewpoint(eye:eye,target:p,fov:photoLens)
     }
 }

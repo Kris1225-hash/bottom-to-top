@@ -204,3 +204,16 @@ extension Network {
         return c
     }
 }
+
+extension Network {
+    // A wall with the correct offset from one road can still cut straight
+    // through a different one, particularly on the diverging slip roads.
+    func vergeClear(_ a:V2,_ b:V2)->Bool {
+        let n=max(2,Int(ceil(distance(a,b)/1.6)))
+        for i in 0...n {
+            let p=lerp(a,b,Float(i)/Float(n))
+            if edgeDistance(p)<1.62 || span(p,margin:1.4) != nil {return false}
+        }
+        return true
+    }
+}

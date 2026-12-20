@@ -3,8 +3,12 @@ Northern Ireland 43 nodes / 16124 m of roads
 Orkney 34 nodes / 9624 m of roads
 all nodes connected; primary route max seam 3.8146973e-06
 lots 14057 parked 458 sites 76
+Foundation LOD 0 • 5026 plots, 246274 probes, offsets -1.0420761 to 0.7358742 m
+Foundation LOD 1 • 5026 plots, 246274 probes, offsets -1.0420761 to 0.7358742 m
+Foundation LOD 2 • 5026 plots, 246274 probes, offsets -1.0420761 to 0.7358742 m
+Roadside walls • 18463 candidate spans clear, 37 conflicting spans omitted • no roundabout fencing
 Contact probes • 35380 road and 23795 raised paving sections • car clear of A3083
-Shop entrances • 17316 paving triangles • sites clear of the carriageway
+Shop entrances • 18866 paving triangles • sites clear of the carriageway
 Truro 75 commercial plots up to 8.842 m • MK 15 roundabouts • northern firth bank 8 low buildings
 4 ferry approaches 1638 surface and clearance samples
 checked lane metres 313354

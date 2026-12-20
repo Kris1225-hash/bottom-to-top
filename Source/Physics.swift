@@ -84,7 +84,7 @@ extension Game {
         for e in state.parked where abs(e.p.y-p.y)<5 && distance_squared(e.p,p)<25 {
             p+=e.box.push(p,radius:0.39)
         }
-        if world.floorY(p)-world.floorY(old)>0.52 && state.lift<0.5 {p=old}
+        if catalog.contactY(p)-catalog.contactY(old)>0.52 && state.lift<0.5 {p=old}
         state.pos=p
         state.stepPhase+=Gait(length(state.velocity)).advance(distance(p,old),1.02)
         state.speed=0;drift=0;lean=0;pitch=0

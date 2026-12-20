@@ -26,6 +26,43 @@ import simd
         }
         let catalog=Catalog(w)
         print("lots",catalog.tiles.values.reduce(0){$0+$1.count},"parked",catalog.vehicles.count,"sites",catalog.markers.count)
+        let plots=catalog.tiles.values.flatMap{$0}.filter{$0.kind.hasFoundation}
+        for requested in 0...2 {
+            var low:Float=0,high:Float=0,probes=0
+            for lot in plots {
+                let body=lot.body,across=body.r*body.half.x,along = -right(body.r)*body.half.y
+                for i in -6...6 {for j in -6...6 where abs(i)==6 || abs(j)==6 || (i==0 && j==0) {
+                    let p=lot.p+across*(Float(i)/6)+along*(Float(j)/6)
+                    let pitch=Float(4 << catalog.terrainLOD(Tile(p),requested))
+                    let height=catalog.groundMesh(p,pitch)-lot.height
+                    low=min(low,height)
+                    high=max(high,height)
+                    if height < -1.18 || height>1 {
+                        print("Ground mismatch near",lot.seed,lot.kind,lot.p,"sample",p,"offset",height,"resolution",pitch)
+                        exit(1)
+                    }
+                    probes+=1
+                }}
+            }
+            print("Foundation LOD \(requested) • \(plots.count) plots, \(probes) probes, offsets \(low) to \(high) m")
+        }
+        var verges=0,omitted=0
+        for road in w.roads where !road.ring {
+            for i in 0..<(road.points.count-1) {
+                let s=w.surface(road,i)
+                if s.urban || s.bridge || s.intersection {continue}
+                let a=road.points[i],b=road.points[i+1]
+                let dx=(road.style.width/2+2.95)*(road.id%2==0 ? 1:-1)
+                let p=a.p+right(a.f)*dx,q=b.p+right(b.f)*dx
+                if !w.vergeClear(p,q) {omitted+=1;continue}
+                let n=max(4,Int(ceil(distance(p,q)*3)))
+                for k in 0...n {
+                    precondition(w.edgeDistance(lerp(p,q,Float(k)/Float(n)))>0.79,"fence in traffic")
+                }
+                verges+=1
+            }
+        }
+        print("Roadside walls • \(verges) candidate spans clear, \(omitted) conflicting spans omitted • no roundabout fencing")
         let bay=catalog.vehicles[0].p
         precondition(LizardYard.contains(bay) && w.nearest(bay).edge>catalog.vehicles[0].model.width*0.5)
         precondition(abs(w.contactY(bay)-grade(bay.y)-0.084)<0.001)
