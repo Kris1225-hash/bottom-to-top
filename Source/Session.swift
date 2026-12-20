@@ -8,6 +8,32 @@ final class Session {
     let camera=Camera()
     var ui=Panels()
     var held=Set<String>()
+    var padRouter=PadRouter()
+    var pad=PadInput()
+    var padContext:PadContext {
+        switch ui.page {
+        case .title,.pause,.confirm:return .menu
+        case .help:return .help
+        case .photo:return .photo
+        case .atlas:return .atlas
+        case .play:
+            switch game.mode {
+            case .street:return .street
+            case .shop:return .workshop
+            case .relay:return .relay
+            default:return .dialog
+            }
+        }
+    }
+    func pollPad(_ hardware:PadSample?,_ delta:Double) {
+        let context=padContext
+        pad=padRouter.decode(hardware,context,Float(clamp(delta,0,0.1)))
+        if let key=pad.press {
+            press(key)
+            if context != .help && ui.page == .help {ui.padGuide=true}
+            if padContext != context {pad=PadInput()}
+        }
+    }
     var time:Double=0
     var quit:(()->Void)?
     var photoRequested=false
@@ -131,7 +157,9 @@ final class Session {
             else if back && ui.page == .pause {show(.play)}
             else if key=="left" || key=="right" {ui.cycleQuality(key=="left" ? -1:1);quality(ui.quality)}
             else if key=="m" && ui.page == .pause {openMap()}
-        case .help:if back || forward {show(ui.previous)}
+        case .help:
+            if key=="tab" {ui.padGuide.toggle()}
+            else if back || forward {show(ui.previous);ui.padGuide=false}
         case .confirm:
             if forward {start()}
             else if back {show(.title)}
@@ -250,13 +278,14 @@ final class Session {
                     camera.recenter(g);lastDriving=driving
                 }
                 if !driving && (h != 0 || v != 0) {camera.spin(h*dt*2.55,-v*dt*0.87,false)}
-                camera.back=held.contains("x")
+                if pad.right != .zero {camera.spin(pad.right.x*dt*2.85,-pad.right.y*dt*1.23,driving)}
+                camera.back=held.contains("x") || pad.rear
                 var input=Control()
-                input.gas=clamp(y+(driving ? v:0),-1,1)
-                input.steer=clamp(x+(driving ? h:0),-1,1)
-                input.brake=held.contains("space")
-                input.horn=held.contains("b")
-                input.run=held.contains("shift")
+                input.gas=clamp(y+(driving ? v+pad.gas:pad.left.y),-1,1)
+                input.steer=clamp(x+pad.left.x+(driving ? h:0),-1,1)
+                input.brake=held.contains("space") || pad.brake
+                input.horn=held.contains("b") || pad.horn
+                input.run=held.contains("shift") || pad.run
                 input.camera=camera.yaw
                 time+=Double(dt)
                 while time>=1.0/60 {
@@ -267,13 +296,15 @@ final class Session {
                 interpolate(time)
                 view=camera.update(g,dt)
             }
-        case .atlas:ui.pan+=V2(x,y)*dt*610/ui.zoom
+        case .atlas:
+            ui.pan+=(V2(x,y)+pad.left)*dt*610/ui.zoom
+            if pad.right.y != 0 {ui.zoom=clamp(ui.zoom*exp(pad.right.y*dt*2.4),0.035,7)}
         case .photo:
             camera.previewLight(g)
-            camera.photoLens=clamp(camera.photoLens+axis("q","e")*dt*0.72,0.24,1.32)
-            camera.photoYaw-=dt*(x+h)*1.83
-            camera.photoLift=clamp(camera.photoLift+dt*v*0.68,-0.15,1.37)
-            camera.photoDist=clamp(camera.photoDist-y*dt*12,2,48)
+            camera.photoLens=clamp(camera.photoLens+(axis("q","e")+pad.left.x)*dt*0.72,0.24,1.32)
+            camera.photoYaw-=dt*(x+h+pad.right.x)*1.83
+            camera.photoLift=clamp(camera.photoLift+dt*(v+pad.right.y)*0.68,-0.15,1.37)
+            camera.photoDist=clamp(camera.photoDist-(y+pad.left.y)*dt*12,2,48)
             view=camera.orbitView(g)
         default:break
         }

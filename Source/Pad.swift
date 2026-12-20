@@ -1,0 +1,128 @@
+import GameController
+import simd
+
+// A frame snapshot keeps analogue readings separate from one-shot menu
+// actions. No pairing request, controller discovery or input synthesis.
+enum PadButton:CaseIterable {
+    case south,east,west,north,up,down,left,right,l1,r1,l3,r3,menu,view
+}
+enum PadContext {case street,menu,help,atlas,photo,relay,workshop,dialog}
+struct PadSample {
+    var left=V2.zero,right=V2.zero
+    var throttle:Float=0,reverse:Float=0
+    var held=Set<PadButton>()
+    static func read()->PadSample? {
+        guard let pad=GCController.current?.extendedGamepad ?? GCController.controllers().first(where:{$0.extendedGamepad != nil})?.extendedGamepad else {return nil}
+        var frame=PadSample()
+        frame.left=V2(pad.leftThumbstick.xAxis.value,pad.leftThumbstick.yAxis.value)
+        frame.right=V2(pad.rightThumbstick.xAxis.value,pad.rightThumbstick.yAxis.value)
+        frame.throttle=pad.rightTrigger.value
+        frame.reverse=pad.leftTrigger.value
+        func sample(_ key:PadButton,_ input:GCControllerButtonInput?) {
+            if input?.isPressed == true {frame.held.insert(key)}
+        }
+        sample(.south,pad.buttonA);sample(.east,pad.buttonB)
+        sample(.west,pad.buttonX);sample(.north,pad.buttonY)
+        sample(.l1,pad.leftShoulder);sample(.r1,pad.rightShoulder)
+        sample(.l3,pad.leftThumbstickButton);sample(.r3,pad.rightThumbstickButton)
+        sample(.menu,pad.buttonMenu);sample(.view,pad.buttonOptions)
+        sample(.up,pad.dpad.up);sample(.down,pad.dpad.down)
+        sample(.left,pad.dpad.left);sample(.right,pad.dpad.right)
+        return frame
+    }
+}
+struct PadInput {
+    var left=V2.zero,right=V2.zero
+    var gas:Float=0
+    var run=false,brake=false,horn=false,rear=false
+    var press:String?
+}
+struct PadRouter {
+    private var previous=Set<PadButton>()
+    private var last:PadContext?
+    private var waitForNeutral=false
+    private var repeating:PadButton?
+    private var repeatIn:Float=0
+    static func stick(_ raw:V2)->V2 {
+        let magnitude=length(raw)
+        if magnitude<0.145 {return .zero}
+        let extent=sat((magnitude-0.145)/0.855)
+        return unit(raw)*(extent*(0.73+0.27*extent))
+    }
+    mutating func decode(_ pad:PadSample?,_ context:PadContext,_ dt:Float)->PadInput {
+        guard let pad else {self=PadRouter();return PadInput()}
+        var output=PadInput()
+        let changed=context != last
+        let fresh=pad.held.subtracting(previous)
+        previous=pad.held
+        last=context
+        output.left=Self.stick(pad.left)
+        output.right=Self.stick(pad.right)
+        let difference=pad.throttle-pad.reverse
+        output.gas=abs(difference)<0.035 ? 0:clamp(difference,-1,1)
+        if changed {
+            repeating=nil
+            waitForNeutral=context == .street
+        }
+        if waitForNeutral {
+            if output.left == .zero && output.gas==0 && pad.held.isEmpty {waitForNeutral=false}
+            else {return PadInput()}
+        }
+        if context == .street {
+            output.brake=pad.held.contains(.west)
+            output.horn=pad.held.contains(.l1) || pad.held.contains(.l3)
+            output.rear=pad.held.contains(.east)
+            output.run=pad.held.contains(.r1) || output.gas>0.56
+            if fresh.contains(.menu) {output.press="escape"}
+            else if fresh.contains(.up) {output.press="m"}
+            else if fresh.contains(.south) {output.press="e"}
+            else if fresh.contains(.north) {output.press="f"}
+            else if fresh.contains(.west) {output.press="space"}
+            else if fresh.contains(.right) {output.press="g"}
+            else if fresh.contains(.down) {output.press="c"}
+            else if fresh.contains(.left) {output.press="t"}
+            else if !fresh.isDisjoint(with:[.view,.r3]) {output.press="p"}
+            return output
+        }
+        // Back wins if two buttons land in the same display interval.
+        if !fresh.isDisjoint(with:[.menu,.east]) {output.press="escape";return output}
+        if fresh.contains(.south) {output.press="return";return output}
+        switch context {
+        case .atlas:
+            if fresh.contains(.west) {output.press="j"}
+            else if fresh.contains(.north) {output.press="space"}
+            else if fresh.contains(.l1) {output.press="-"}
+            else if fresh.contains(.r1) {output.press="="}
+        case .photo:
+            if fresh.contains(.up) {output.press="t"}
+            else if fresh.contains(.down) {output.press="r"}
+            else if fresh.contains(.west) {output.press="h"}
+            else if fresh.contains(.north) {output.press="0"}
+            return output
+        case .relay:
+            if fresh.contains(.l1) {output.press="q"}
+            else if fresh.contains(.r1) {output.press="e"}
+        case .workshop:
+            if fresh.contains(.west) {output.press="u"}
+            else if fresh.contains(.north) {output.press="y"}
+            return output
+        case .help:
+            if fresh.contains(.west) {output.press="tab"}
+            return output
+        case .dialog,.street:return output
+        case .menu:break
+        }
+        if output.press==nil {
+            let arrows:[(PadButton,String)]=[(.up,"up"),(.down,"down"),(.left,"left"),(.right,"right")]
+            if let direction=arrows.first(where:{pad.held.contains($0.0)}) {
+                if fresh.contains(direction.0) {
+                    repeating=direction.0;repeatIn=0.375;output.press=direction.1
+                } else if repeating==direction.0 {
+                    repeatIn-=dt
+                    if repeatIn<=0 {repeatIn=0.128;output.press=direction.1}
+                }
+            } else {repeating=nil}
+        }
+        return output
+    }
+}

@@ -201,7 +201,10 @@ final class MacGame:NSObject,NSApplicationDelegate,NSWindowDelegate,MTKViewDeleg
                 session.interpolate(simBank)
                 session.view=session.camera.update(session.game,Float(measured))
                 session.ui.seconds+=Float(measured)
-            } else {session.update(first ? 0.016667:delta)}
+            } else {
+                session.pollPad(window.isKeyWindow ? PadSample.read():nil,delta)
+                session.update(first ? 0.016667:delta)
+            }
             audio.update(session.game,session.ui)
             let (gpu,error)=timing.latest()
             if !error.isEmpty {throw GameError.message(error)}

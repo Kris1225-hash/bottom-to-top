@@ -80,8 +80,12 @@ extension Canvas {
     func help(_ ui:Panels) {
         box(0,0,1600,900,tar,0.95)
         text("DRIVER’S HANDBOOK",80,71,51,parchment,.black,.left,1,-1.7,0.12)
-        text("ESC   BACK",1518,83,16,mint,.black,.right,1,1.3)
-        let rows=[
+        text(ui.padGuide ? "X   KEYBOARD       B   BACK":"TAB   CONTROLLER       ESC   BACK",1518,83,16,mint,.black,.right,1,1.3)
+        let rows=ui.padGuide ? [
+            [("LEFT STICK","Walk or steer"),("RT / LT","Accelerate and brake or reverse"),("RB / RT","Sprint on foot"),("X","Jump or handbrake"),("Y","Enter or exit below 7 mph"),("A","Interact, accept or retry"),("LB / L3","Sound the horn"),("B","Look behind or go back")],
+            [("RIGHT STICK","Look around"),("↑","Road atlas and jobs"),("↓","Change camera"),("←","Change radio station"),("→","Cycle job routes"),("D-PAD","Navigate a list or relay"),("MENU","Pause, save or load"),("VIEW / R3","Photo mode")],
+            [("LB / RB","Rotate a relay tile"),("A","Test the relay or repair"),("X / Y","Tune or repaint in workshop"),("L / R STICK","Pan or zoom on atlas"),("X / Y","Pin or centre on atlas"),("L / R STICK","Lens and zoom or orbit photo"),("↑ / ↓","Change sun or rain in photo"),("A / X / Y","Shoot, hide guide or reset")]
+        ] : [
             [("W A S D","Walk or drive"),("SHIFT","Sprint on foot"),("SPACE","Jump or handbrake"),("F","Enter or exit below 7 mph"),("E","Interact, accept or retry"),("R","Return to the road"),("B","Sound the horn"),("X","Look behind")],
             [("DRAG","Look around"),("←  →","Rotate camera while walking"),("C","Change camera"),("M / TAB","Road atlas and jobs"),("G","Cycle job routes"),("T","Change radio station"),("K / L","Manual save / load"),("ESC","Pause or cancel")],
             [("1 – 4","Change quality"),("P","Photo mode"),("H","Hide HUD or photo guide"),("I","Performance overlay"),("V","Toggle sound"),("U","Upgrade in workshop"),("Y","Repaint in workshop"),("⌘ F","Toggle full screen")]
@@ -92,8 +96,9 @@ extension Canvas {
             box(x,219,448,2,0x40535e)
             for (i,row) in section.enumerated() {
                 let y=257+Float(i)*51
-                text(row.0,x,y,14,lemon,.black)
-                text(row.1,x+118,y,15.5,parchment,.plain,.left,1,0,0,325)
+                let gap:Float=ui.padGuide ? 139:118
+                text(row.0,x,y,14,lemon,.black,.left,1,0,0,gap-14)
+                text(row.1,x+gap,y,15.5,parchment,.plain,.left,1,0,0,448-gap)
             }
         }
         panel(78,705,1441,119,10,0x18303a)

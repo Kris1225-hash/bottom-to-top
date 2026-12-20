@@ -69,6 +69,11 @@ final class QA {
             s.ui.quality=prior
         }
         s.show(.help);try snap("06-controls")
+        s.press("tab");try snap("06-pad")
+        s.pollPad(PadSample(held:[.west]),1/60)
+        guard !s.ui.padGuide else {throw GameError.message("Controller guide did not switch back")}
+        s.pollPad(nil,1/60)
+        log(PadSample.read()==nil ? "No physical extended controller detected":"Extended controller detected")
         s.show(.play);s.openMap();try snap("07-atlas")
         s.show(.pause);try snap("08-pause")
         if !opt.has("--short") {
@@ -112,8 +117,40 @@ final class QA {
             guard g.displayed==nil,g.state.wet==wet,g.state.hours==hour else {throw GameError.message("Photo leaked into journey")}
             log("PASS • photo lens, rain, time, reset and journey isolation")
         }
+        try padDrive()
         if r.ray != nil {try reflectProof()}
         try saveLog("gallery.txt")
+    }
+
+    // Same dispatch and fixed-step clock as the window. Drive it with
+    // explicit virtual samples, independent of any physical controller.
+    func padDrive()throws {
+        s.start()
+        func next(_ pad:PadSample=PadSample()) {s.pollPad(pad,1/60);s.update(1/60)}
+        func tap(_ button:PadButton) {next(PadSample(held:[button]));next()}
+        next()
+        let target=g.state.parked[0].p
+        for _ in 0..<240 where g.nearbyCar==nil {
+            let desired=unit(target-g.state.pos)
+            let facing=dir(s.camera.yaw)
+            next(PadSample(left:V2(dot(right(facing),desired),dot(facing,desired))))
+        }
+        tap(.north)
+        guard g.state.car?.id==g.catalog.carID else {throw GameError.message("Gamepad vehicle entry failed")}
+        for i in 0..<82 {next(PadSample(left:V2(i<20 ? -0.32:0,0),throttle:0.74))}
+        let cruising=g.state.speed
+        guard cruising>6 && g.state.yaw < -0.001 else {throw GameError.message("Analogue steering or throttle")}
+        for _ in 0..<64 where g.state.speed>0.6 {next(PadSample(reverse:0.65))}
+        guard g.state.speed<1.5 else {throw GameError.message("Trigger braking")}
+        tap(.up)
+        guard s.ui.page == .atlas else {throw GameError.message("Controller atlas")}
+        tap(.east);tap(.view)
+        guard s.ui.page == .photo else {throw GameError.message("Controller photo")}
+        tap(.east);tap(.menu)
+        guard s.ui.page == .pause else {throw GameError.message("Controller pause")}
+        tap(.east);tap(.north)
+        guard !g.state.driving && s.ui.page == .play else {throw GameError.message("Controller exit")}
+        log("PASS • simulated pad walk, enter, analogue steer, drive, brake, atlas, photo, pause and exit")
     }
 
     func reflectProof() throws {

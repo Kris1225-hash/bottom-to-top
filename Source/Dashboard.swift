@@ -15,6 +15,7 @@ struct Panels {
     var zoom:Float=1
     var pan=V2.zero
     var showHUD=true
+    var padGuide=false
     var timing=false
     var stat=""
     var audio=true

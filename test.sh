@@ -28,7 +28,7 @@ function check_pair {
 }
 check_pair atlas ./check-world.sh import ./test-art.sh
 check_pair jobs ./jobs.sh sailing ./sailing.sh
-check_step trip ./sim.sh
+check_pair trip ./sim.sh controls ./test-pad.sh
 if [[ "${1:-}" == --metal ]]; then
     check_step renderer-build ./test-render.sh
     check_step renderer ./Build/Render
