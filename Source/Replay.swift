@@ -34,7 +34,8 @@ struct Trail {
             let r=w.roads[ref.id],n=max(1,Int(ceil(r.meters)))
             for j in 0...n {
                 let s=r.meters*Float(j)/Float(n)
-                append(r.sample(s,reverse:ref.reverse,offset:-r.style.lane).p)
+                let offset=r.style.lane*mix(0.21,1,ease(1,21,min(s,r.meters-s)))
+                append(r.sample(s,reverse:ref.reverse,offset:-offset).p)
             }
         }
     }
@@ -193,9 +194,9 @@ final class RoadTest {
             if g.state.driving==drove {stop("car action unsuccessful: "+g.notice,g)}
             advance(g)
         case .action:
-            let mode=g.mode,old=g.state.job?.stage
+            let mode=g.mode,old=g.state.job?.stage,oldBits=g.state.job?.bits
             g.action()
-            if g.mode==mode && g.state.job?.stage==old && g.mode == .street {stop("interaction failed: "+g.notice,g)}
+            if g.mode==mode && g.state.job?.stage==old && g.state.job?.bits==oldBits && g.mode == .street {stop("interaction failed: "+g.notice,g)}
             advance(g)
         case .hold(let seconds):
             if elapsedAction>=seconds {advance(g)}
@@ -272,6 +273,9 @@ final class RoadTest {
             input.steer=clamp(desired*1.05+(desired-g.state.steer)*1.28,-1,1)
             if abs(err)>0.53 {speed=min(speed,10)}
             if stalled>0.9 && point+10<path.count {speed=max(speed,3.6)}
+            if abs(err)>0.64 && stalled>1.7 && stalled.truncatingRemainder(dividingBy:3.4)<2.62 && point+8<path.count {
+                input.gas = -1;input.steer = -sign(err)*0.82;return input
+            }
             if point+10<path.count && abs(err)>0.9 {speed=max(speed,3.7)}
             if point+8>=path.count {speed=min(speed,max(0,(remain-1.85)*1.85))}
             if point+4>=path.count && remain<4.6 {speed=0;input.steer=0}

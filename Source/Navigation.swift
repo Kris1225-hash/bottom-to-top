@@ -16,6 +16,10 @@ struct NavPath {
         cooldown-=delta
         if name==choice && length_squared(target-at)<1 && (cooldown>0 || distance_squared(lastStart,from)<7){return}
         choice=name;lastStart=from;target=at;cooldown=0.45;points=[from];next=0;turn=0
+        if simd_distance(from,at)<28 {
+            points.append(at);distance=simd_distance(from,at);next=distance
+            tip="Destination";code="ON SITE";return
+        }
         let a=world.nearest(from,extended:true),b=world.nearest(at,extended:true)
         guard a.id>=0 && b.id>=0 else {points.append(at);return}
         var best=Float.infinity, route=[(LaneRef,Float,Float)]()

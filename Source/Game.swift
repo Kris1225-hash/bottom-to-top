@@ -30,6 +30,8 @@ final class Game {
     let catalog:Catalog
     let saves:SaveBank
     var state:Run
+    var displayed:Run?
+    var visible:Run {displayed ?? state}
     var checkpoint:Run?
     var mode:GameMode = .street
     var traffic=[Traffic]()
@@ -80,7 +82,7 @@ final class Game {
         resetScene()
     }
     func resetScene(){
-        mode = .street;traffic=[];people=[];dust=[]
+        displayed=nil;mode = .street;traffic=[];people=[];dust=[]
         goal=nil;nav=NavPath();crowdClock=0;damageClock=0;flash=0;lean=0;pitch=0;camShake=0
         closest=nil;nearbyCar=nil;noticeClock=0;lastArea="";jobChoice=0
         refresh()

@@ -6,7 +6,9 @@ extension Game {
         guard mode == .street else {return}
         let dt=clamp(d,0.001,1/30)
         state.clock+=dt
-        state.hours=(state.hours+dt/225).truncatingRemainder(dividingBy:24)
+        // A short night keeps a continuous run from spending most of Scotland in darkness.
+        let dayFactor=ease(5.7,7.1,state.hours)*(1-ease(17.9,19.6,state.hours))
+        state.hours=(state.hours+dt/mix(37,205,dayFactor)).truncatingRemainder(dividingBy:24)
         let rainTarget:Float=(state.pos.y>17200 && state.pos.y<18620) || (state.pos.y>21400 && state.pos.y<22900) ? 0.8:0
         state.wet=mix(state.wet,rainTarget,dt*0.22)
         if let t=overrideHour {state.hours=t}

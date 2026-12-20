@@ -302,7 +302,7 @@ final class TileBuilder {
             let p=w.nodes[k+"s"]!-V2(11,46)
             if Tile(p)==tile {sign(p,pi,["V6   ↑   M1",k.uppercased()+"   ↔   CENTRE"],false)}
         }
-        for b in [Float(31355),31468] {
+        for b in [Float(31348),31444] {
             let c=V2(800,b)
             if Tile(c) != tile {continue}
             mesh.t=Basis(w.asphalt(c))
@@ -312,7 +312,10 @@ final class TileBuilder {
                 for k in 1...6 {
                     let y=28-Float(k)*1.18
                     for d:Float in [-1,1] {
-                        mesh.beam(V3(s*6.3,y,0),V3(s*5.42,0,d*Float(k)*8.9),0.12,tint,.metal)
+                        let z=b+d*Float(k)*8.4
+                        let a=w.nearest(V2(c.x,z),extended:true)
+                        let anchor=w.asphalt(a.pos+right(a.f)*(s*5.41),0.14)
+                        mesh.segment(mesh.t.at(V3(s*6.3,y,0)),anchor,0.124,tint,.metal)
                     }
                 }
             }

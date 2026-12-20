@@ -78,9 +78,9 @@ extension Game {
         }
         for _ in 0..<70 where people.count<maxPeople {
             let road=world.roads[random.pick(candidates)]
-            if road.ring || road.style == .motorway || road.style == .trail {continue}
+            if road.ring || road.style == .motorway || road.style == .trail || road.meters<32 {continue}
             let ref=LaneRef(id:road.id,reverse:random.chance(0.5))
-            let s=random.range(3,road.meters-3)
+            let s=random.range(12,road.meters-12)
             let side:Float=(random.chance(0.5) ? -1:1)*(road.style.width*0.5+random.range(0.68,2.15))
             let sample=road.sample(s,reverse:ref.reverse,offset:side)
             let d=distance_squared(sample.p,p)
@@ -154,6 +154,14 @@ extension Game {
                 let wantsStop=state.driving ? Float(6):Float(4.3)
                 wish=min(wish,max(0,(dot(delta,f)-wantsStop)*0.98))
             }
+            // Keep the car you just left solid to passing AI.
+            for parked in state.parked where abs(parked.p.y-car.p.y)<look+5 && abs(parked.p.x-car.p.x)<look+5 {
+                let v=parked.p-car.p,along=dot(f,v)
+                if along>0 && along<look+4 && abs(dot(right(f),v))<0.53*(parked.model.width+car.model.width) {
+                    let clearance=along-(parked.model.length+car.model.length)*0.5
+                    wish=min(wish,max(0,(clearance-1.7)*1.64))
+                }
+            }
             if car.wait>3.1 && dist>64 && r.ring {wish=max(wish,2.1)}
             if car.stun>0 {wish=0}
             car.braking=car.speed>wish+1
@@ -192,12 +200,17 @@ extension Game {
             let d=distance_squared(playerP,w.p)
             let running=state.driving && (abs(state.speed)>5 || hornClock>0)
             if running && d<sq(8) {w.panic=2.2}
-            if running && d<sq(2.1) && w.panic>2 && abs(state.speed)>8 {offences=true}
+            if running && d<sq(1.32) && w.panic>2 && abs(state.speed)>8 {
+                if state.law.grace<=0 {emit("hazard near pedestrian, player \(playerP) ped \(w.p) road \(world.roads[w.ref.id].code) at \(w.s) side \(w.side) actual edge \(world.edgeDistance(w.p))")}
+                offences=true
+                let escape=unit(w.p-playerP)
+                w.p+=escape*1.4
+            }
             let speed:Float=w.panic>0 ? 4.4:w.timer<0 ? 0:w.pace
             if w.timer < -2.5 {w.timer=random.range(4,13)}
             let road=world.roads[w.ref.id]
             w.s+=speed*dt
-            if w.s>road.meters-2 {w.ref=w.ref.flipped;w.s=2.1;w.side*=(-1)}
+            if w.s>road.meters-11 {w.ref=w.ref.flipped;w.s=11.1;w.side*=(-1)}
             let shift=w.panic>0 ? sign(w.side)*2.4:0
             let step=road.sample(w.s,reverse:w.ref.reverse,offset:w.side+shift)
             let dest=w.p+unit(step.p-w.p)*min(speed*dt,distance(step.p,w.p))
@@ -277,11 +290,13 @@ extension Game {
             } else {unitCar.stuck=max(0,unitCar.stuck-dt*0.1)}
             if range<(state.driving ? 4.4:3.6) && abs(state.speed)<4.2 {near=true}
             if range<3.55 && unitCar.lastHit<=0 && state.driving {
-                let bump=clamp(unitCar.speed*0.27,1,7)
+                let relative=unitCar.speed*dir(unitCar.yaw)-f*state.speed
+                let closing=max(0,dot(relative,unit(p-v)))
+                let bump=clamp(closing*0.39,0,8.5)
                 state.slide+=dot(right(f),unit(p-v))*bump
-                state.speed*=0.86
-                if unitCar.speed>9 {impact(bump,"Patrol contact")}
-                unitCar.speed *= -0.3;unitCar.lastHit=2.25
+                state.speed*=max(0.81,1-closing*0.012)
+                if closing>3.9 {impact(bump,"Patrol contact")}
+                unitCar.speed=min(unitCar.speed*0.23,abs(state.speed)*0.36);unitCar.lastHit=2.25
             }
             if range<2.8 {unitCar.p=p+unit(unitCar.p-p)*2.8;unitCar.speed=min(unitCar.speed,3)}
             law.cops[k]=unitCar

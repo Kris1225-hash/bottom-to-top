@@ -205,7 +205,7 @@ final class Network {
             else {node(a.id,a.p)}
         }
         func tangent(_ i:Int)->V2 {
-            if list[i].radius>0 || i==0 || i==list.count-1 {return V2(0,1)}
+            if list[i].radius>0 || i==0 || i==list.count-1 || list[i].id=="kessock" || list[i].id=="inverness" {return V2(0,1)}
             let p=list[i].p
             return unit(unit(p-list[i-1].p)+unit(list[i+1].p-p))
         }

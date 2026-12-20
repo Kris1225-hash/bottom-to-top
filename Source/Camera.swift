@@ -46,7 +46,7 @@ final class Camera {
     }
     func recenter(_ g:Game) {yaw=g.state.yaw;orbit=0;last=nil;lift=0;recent=0}
     @discardableResult func update(_ g:Game,_ dt:Float)->Viewpoint {
-        let s=g.state,p=s.pos,drive=s.driving
+        let s=g.visible,p=s.pos,drive=s.driving
         let jump=last==nil || distance_squared(last ?? p,p)>sq(32)
         let base=g.world.floorY(p)
         if jump {smoothed=base;yaw=s.yaw}
@@ -108,7 +108,7 @@ struct FrameUniforms {
     var eyeTime,lookFov,viewX,viewY:V4
     var sun,weather,car,forward,patrol,info:V4
     init(_ g:Game,_ view:Viewpoint,_ quality:Quality,_ aspect:Float,_ testMode:Float=0){
-        let s=g.state
+        let s=g.visible
         let hour=s.hours
         let sunPitch=sin((hour-6)*pi/12)
         let azimuth=(hour-12)*pi/12
@@ -137,7 +137,7 @@ struct FrameUniforms {
 extension Mesh {
     func animated(_ g:Game,_ cam:Viewpoint) {
         reset()
-        let s=g.state,w=g.world,eye=xz(cam.eye)
+        let s=g.visible,w=g.world,eye=xz(cam.eye)
         let dark=s.hours<7 || s.hours>18
         func drawCar(_ model:Vehicle,_ pos:V2,_ yaw:Float,_ color:Int,_ id:Int,_ owner:Bool,_ brake:Bool,_ hp:Float=100) {
             let d=distance(eye,pos)

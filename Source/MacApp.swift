@@ -55,8 +55,9 @@ final class FrameLog {
     private var gpuTime=0.0
     private var err=""
     var times=[Double](),cpu=[Double](),gpu=[Double]()
+    var record=false
     func add(_ ms:Double,_ msg:String?){
-        lock.lock();gpuTime=ms;gpu.append(ms);if let msg {err=msg};lock.unlock()
+        lock.lock();gpuTime=ms;if record {gpu.append(ms)};if let msg {err=msg};lock.unlock()
     }
     func latest()->(Double,String){lock.lock();defer{lock.unlock()};return (gpuTime,err)}
     func readings()->[Double]{lock.lock();defer{lock.unlock()};return gpu}
@@ -79,9 +80,14 @@ final class MacGame:NSObject,NSApplicationDelegate,NSWindowDelegate,MTKViewDeleg
     private var limit:Int=0
     private var logDir:URL?
     private var autoStart=false
+    private var simBank:Double=0
     private var savedSmoke=false
+    private var hertz=60
+    private var targetHz=60
+    private var requestedHz=0
     init(_ session:Session,flags:Options){
         self.session=session
+        requestedHz=flags.int("--display-hz",0)
         if flags.has("--smoke") {
             limit=max(120,flags.int("--smoke",420));logDir=flags.out
             autoStart=true
@@ -93,6 +99,17 @@ final class MacGame:NSObject,NSApplicationDelegate,NSWindowDelegate,MTKViewDeleg
     }
     func applicationDidFinishLaunching(_ notification:Notification) {
         NSApp.setActivationPolicy(.regular)
+        timing.record=autoStart
+        if autoStart {
+            let seconds=max(15,Double(limit)/20)
+            DispatchQueue.main.asyncAfter(deadline:.now()+seconds){[weak self] in
+                guard let self,!self.recorded,let dir=self.logDir else{return}
+                let report="Display-link test timed out after \(Int(seconds))s. Delivered \(self.submitted) frames. Display asleep: \(CGDisplayIsAsleep(CGMainDisplayID()) != 0). No display FPS result."
+                print(report)
+                try? report.write(to:dir.appendingPathComponent("display-timeout.txt"),atomically:true,encoding:.utf8)
+                NSApp.terminate(nil)
+            }
+        }
         let rect=NSRect(x:0,y:0,width:1280,height:720)
         let mask:NSWindow.StyleMask=[.titled,.closable,.miniaturizable,.resizable]
         window=NSWindow(contentRect:rect,styleMask:mask,backing:.buffered,defer:false)
@@ -106,7 +123,7 @@ final class MacGame:NSObject,NSApplicationDelegate,NSWindowDelegate,MTKViewDeleg
         window.isReleasedWhenClosed=false
         view=PlayView(frame:rect,device:session.composer.d)
         view.host=self
-        view.preferredFramesPerSecond=60
+        paceDisplay()
         view.colorPixelFormat = .bgra8Unorm
         view.framebufferOnly=true
         view.isPaused=false
@@ -142,6 +159,15 @@ final class MacGame:NSObject,NSApplicationDelegate,NSWindowDelegate,MTKViewDeleg
         NSApp.activate(ignoringOtherApps:true)
         last=ProcessInfo.processInfo.systemUptime
     }
+    func paceDisplay(){
+        hertz=max(1,window.screen?.maximumFramesPerSecond ?? 60)
+        // Some fixed-refresh panels round 60 down. Ask for a whole divisor at or above 60.
+        let division=max(1,hertz/60)
+        targetHz=requestedHz>0 ? requestedHz:Int(ceil(Double(hertz)/Double(division)))
+        view.preferredFramesPerSecond=targetHz
+        recentFPS=Double(targetHz)
+    }
+    func windowDidChangeScreen(_ notification:Notification){if view != nil {paceDisplay()}}
     func applicationShouldTerminateAfterLastWindowClosed(_ sender:NSApplication)->Bool {true}
     func applicationWillTerminate(_ notification:Notification){
         if !hasLeft {hasLeft=true;session.leave();audio.end()}
@@ -162,13 +188,18 @@ final class MacGame:NSObject,NSApplicationDelegate,NSWindowDelegate,MTKViewDeleg
         guard let cb=session.composer.renderer.queue.makeCommandBuffer() else {inflight.signal();return}
         do {
             if let tester {
-                if !tester.finished && tester.issue==nil {
+                let measured=min(max(delta,0.0002),0.08)
+                simBank+=measured
+                while simBank>=1.0/60 && !tester.finished && tester.issue==nil {
                     let input=tester.tick(session.game)
+                    session.lastPose=session.game.state
                     session.game.step(1/60,input)
                     if session.lastDriving != session.game.state.driving {session.camera.recenter(session.game);session.lastDriving=session.game.state.driving}
+                    simBank-=1.0/60
                 }
-                session.view=session.camera.update(session.game,1/60)
-                session.ui.seconds+=1/60
+                session.interpolate(simBank)
+                session.view=session.camera.update(session.game,Float(measured))
+                session.ui.seconds+=Float(measured)
             } else {session.update(first ? 0.016667:delta)}
             audio.update(session.game,session.ui)
             let (gpu,error)=timing.latest()
@@ -213,7 +244,7 @@ final class MacGame:NSObject,NSApplicationDelegate,NSWindowDelegate,MTKViewDeleg
                 let details="""
                 MTKView / actual Mac window • \(scene.device.name)
                 \(session.ui.preset.name) • internal \(session.composer.frame.width)x\(session.composer.frame.height) • drawable \(surface.texture.width)x\(surface.texture.height)
-                \(submitted) presented buffers, \(intervals.count) measured after warm-up, target 60 Hz
+                \(submitted) presented buffers, \(intervals.count) measured after warm-up, target \(targetHz) Hz • screen maximum \(hertz) Hz
                 frame interval \(describe(intervals))
                 CPU update + command encode \(describe(Array(timing.cpu[range])))
                 GPU command buffer \(describe(Array(gpu[range])))

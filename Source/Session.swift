@@ -13,6 +13,7 @@ final class Session {
     var photoRequested=false
     var jump=false
     var lastDriving=false
+    var lastPose:Run?
     var view:Viewpoint
     var cameraLock:Viewpoint?
     var latestSave:Archive?
@@ -195,11 +196,25 @@ final class Session {
     }
     func titleView()->Viewpoint {
         let a=ui.seconds*0.069
-        return Viewpoint(eye:V3(-12+sin(a)*5,17.7+cos(a)*1.1,27+cos(a)*4),target:V3(3,16.61,-5),fov:0.84)
+        return Viewpoint(eye:V3(0+sin(a)*3.1,18.6+cos(a)*0.64,33+cos(a)*2.5),target:V3(12,16.8,-6),fov:0.84)
+    }
+    func interpolate(_ elapsed:Double) {
+        let g=game
+        g.displayed=nil
+        if let lastPose,lastPose.car?.id==g.state.car?.id && distance_squared(lastPose.pos,g.state.pos)<2.89 {
+            let ratio=sat(Float(elapsed*60))
+            var drawing=g.state
+            drawing.pos=lerp(lastPose.pos,g.state.pos,ratio)
+            drawing.yaw=lastPose.yaw+angle(g.state.yaw-lastPose.yaw)*ratio
+            drawing.stepPhase=mix(lastPose.stepPhase,g.state.stepPhase,ratio)
+            drawing.lift=mix(lastPose.lift,g.state.lift,ratio)
+            g.displayed=drawing
+        }
     }
     func update(_ delta:Double) {
         let g=game
         let dt=Float(clamp(delta,0,0.10))
+        game.displayed=nil
         ui.seconds+=dt;ui.statusSeconds-=dt;ui.modalTime+=dt
         func axis(_ pos:String,_ neg:String)->Float {(held.contains(pos) ? 1:0)-(held.contains(neg) ? 1:0)}
         let x=axis("d","a"),y=axis("w","s"),h=axis("right","left"),v=axis("up","down")
@@ -224,8 +239,10 @@ final class Session {
                 time+=Double(dt)
                 while time>=1.0/60 {
                     input.jump=jump;jump=false
+                    lastPose=g.state
                     g.step(1/60,input);time-=1.0/60
                 }
+                interpolate(time)
                 view=camera.update(g,dt)
             }
         case .atlas:ui.pan+=V2(x,y)*dt*610/ui.zoom
