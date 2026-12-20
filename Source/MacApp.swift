@@ -18,6 +18,7 @@ final class PlayView:MTKView {
         case 49:return "space"
         case 53:return "escape"
         case 96:return "f5"
+        case 100:return "f8"
         case 101:return "f9"
         default:return ev.charactersIgnoringModifiers?.lowercased() ?? ""
         }
@@ -30,6 +31,7 @@ final class PlayView:MTKView {
             if key=="q" {NSApp.terminate(nil)}
             return
         }
+        session.ui.padActive=false
         session.held.insert(key)
         if !e.isARepeat || (session.ui.page != .play && ["up","down","left","right"].contains(key)){session.press(key)}
     }
@@ -95,6 +97,11 @@ final class MacGame:NSObject,NSApplicationDelegate,NSWindowDelegate,MTKViewDeleg
         }
         if flags.has("--benchmark-window") {limit=max(240,flags.int("--benchmark-window",1200));logDir=flags.out;autoStart=true}
         super.init()
+        if flags.has("--controller-check") {
+            session.start();session.game.automatic=false
+            session.padPanel.visible=true
+            session.padPanel.report=flags.out
+        }
         if flags.has("--mute") {session.ui.audio=false}
         session.ui.quality=clamp(flags.int("--quality",1),0,session.ui.supportsRT ? 3:2)
     }
@@ -175,7 +182,7 @@ final class MacGame:NSObject,NSApplicationDelegate,NSWindowDelegate,MTKViewDeleg
     }
     func windowDidResignKey(_ notification:Notification) {
         session.held.removeAll()
-        if !autoStart && session.ui.page == .play && session.game.mode == .street {session.show(.pause)}
+        if !autoStart && !session.padPanel.visible && session.ui.page == .play && session.game.mode == .street {session.show(.pause)}
     }
     func mtkView(_ view:MTKView,drawableSizeWillChange size:CGSize){}
     func draw(in view:MTKView) {
@@ -202,6 +209,7 @@ final class MacGame:NSObject,NSApplicationDelegate,NSWindowDelegate,MTKViewDeleg
                 session.view=session.camera.update(session.game,Float(measured))
                 session.ui.seconds+=Float(measured)
             } else {
+                session.padPanel.focused=window.isKeyWindow
                 session.pollPad(window.isKeyWindow ? PadSample.read():nil,delta)
                 session.update(first ? 0.016667:delta)
             }
@@ -226,6 +234,12 @@ final class MacGame:NSObject,NSApplicationDelegate,NSWindowDelegate,MTKViewDeleg
             if limit>0 {timing.times.append(delta*1000);timing.cpu.append(lastCPU)}
             submitted+=1
             cb.commit()
+            if session.padPanel.saveFrame,let directory=session.padPanel.report {
+                session.padPanel.saveFrame=false
+                cb.waitUntilCompleted()
+                let output=session.composer.frame
+                try? writePNG(pixels(output),output.width,output.height,directory.appendingPathComponent("controller.png"))
+            }
             let take=session.photoRequested
             if take || (limit>0 && submitted==limit-15 && !savedSmoke) {
                 cb.waitUntilCompleted()

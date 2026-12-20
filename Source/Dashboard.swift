@@ -16,6 +16,30 @@ struct Panels {
     var pan=V2.zero
     var showHUD=true
     var padGuide=false
+    var sony=false
+    var padActive=false
+    // The on-screen prompts follow the last deliberate input. A connected
+    // controller sitting on a table must not override a keyboard player.
+    func padName(_ control:String)->String {
+        guard sony else {return control}
+        switch control {
+        case "A":return "CROSS"
+        case "B":return "CIRCLE"
+        case "X":return "SQUARE"
+        case "Y":return "TRIANGLE"
+        case "LB":return "L1"
+        case "RB":return "R1"
+        case "LT":return "L2"
+        case "RT":return "R2"
+        case "MENU":return "OPTIONS"
+        case "VIEW":return "CREATE"
+        default:return control
+        }
+    }
+    func hint(_ keyboard:String,_ control:String)->String {padActive ? padName(control):keyboard}
+    func legend(_ labels:String)->String {
+        labels.components(separatedBy:" / ").map(padName).joined(separator:" / ")
+    }
     var timing=false
     var stat=""
     var audio=true
@@ -31,7 +55,7 @@ struct Panels {
     func pauseItems(_ g:Game)->[String] {
         var choices=["Resume","Road atlas","Save journey","Load manual save"]
         if g.state.job != nil {choices+=["Restart job","Abandon job"]}
-        return choices+["Controls","Quality","Audio","Title screen"]
+        return choices+["Return to road","Controls","Quality","Audio","Title screen"]
     }
     func atlasItems(_ g:Game)->[Site] {
         let c=g.catalog, w=g.world, p=g.state.pos
@@ -90,13 +114,18 @@ extension Canvas {
                 let sky=at.wet>0.76 ? "RAIN":at.wet>0.24 ? "DRIZZLE":"CLEAR"
                 text("PHOTO MODE",45,816,16,mint,.black,.left,1,1.5)
                 text(clockString(at.hours)+"   /   "+sky+"   /   "+String(Int(view.fov*180/pi))+"°",45,844,15,parchment,.mono)
+                if ui.padActive {
+                    text("RIGHT STICK  Orbit      LEFT STICK  Distance and lens      ↑  Hour      ↓  Weather      "+ui.padName("Y")+"  Reset",1548,816,15,parchment,.bold,.right)
+                    text(ui.padName("X")+"  Hide guide      "+ui.padName("A")+"  Save PNG      "+ui.padName("B")+"  Back to journey",1548,844,15,mint,.bold,.right)
+                } else {
                 text("DRAG  Orbit      W S  Distance      Q E  Lens      T  Hour      R  Weather      0  Reset",1548,816,15,parchment,.bold,.right)
                 text("H  Hide guide      P  Save PNG      ESC  Back to journey",1548,844,15,mint,.bold,.right)
+                }
             }
         case .play:
             if ui.showHUD && g.mode == .street {street(g,view,ui)}
-            if let board=g.relay,let j=g.state.job {circuit(board,j,ui.seconds)}
-            else if let v=g.passage {if ui.showHUD {crossingCard(v)}}
+            if let board=g.relay,let j=g.state.job {circuit(board,j,ui)}
+            else if let v=g.passage {if ui.showHUD {crossingCard(v,ui)}}
             else if g.mode != .street {dialog(g,ui)}
         }
         if ui.timing && ui.page != .title {
@@ -307,7 +336,7 @@ extension Canvas {
             if s.integrity<44 {text("CONDITION   \(Int(s.integrity))%",p.x,637,13,coral,.black,.center)}
         } else {
             panel(1303,814,259,49,8,tar,0.8)
-            text("SHIFT   Sprint      M   Map",1432,830,13,parchment,.bold,.center)
+            text(ui.hint("SHIFT","RB") + "   Sprint      "+ui.hint("M","↑")+"   Map",1432,830,13,parchment,.bold,.center)
         }
         var prompt="",keyName="E"
         if let m=g.closest {
@@ -328,6 +357,15 @@ extension Canvas {
         } else if g.showIntro>0 && !s.driving {
             keyName="WASD";prompt="Move to the tape case or a car"
         } else if g.showIntro>0 {keyName="WASD";prompt="Drive   •   Space to handbrake"}
+        if ui.padActive {
+            switch keyName {
+            case "WASD":
+                keyName=s.driving ? ui.padName("RT"):"LEFT STICK"
+                if s.driving {prompt="Drive    •    "+ui.padName("X")+" to handbrake"}
+            case "F":keyName=ui.padName("Y")
+            default:keyName=ui.padName("A")
+            }
+        }
         if !prompt.isEmpty {
             let size=font.width(prompt,16,.bold)+max(30,font.width(keyName,13,.black)+16)+53
             let left=800-size*0.5
@@ -336,9 +374,14 @@ extension Canvas {
             text(prompt,left+gap+26,747,16,parchment,.bold)
         }
         if g.noticeClock>0 && !g.notice.isEmpty {
-            let width=min(660,font.width(g.notice,15,.bold)+50)
+            var notice=g.notice
+            if ui.padActive {
+                if notice=="Get out on foot  /  F" {notice="Get out on foot  /  "+ui.padName("Y")}
+                if notice=="Use F to drive the Kestrel" {notice="Use "+ui.padName("Y")+" to drive the Kestrel"}
+            }
+            let width=min(660,font.width(notice,15,.bold)+50)
             panel(800-width*0.5,809,width,43,7,tar,0.89)
-            text(g.notice,800,822,15,parchment,.bold,.center,1,0,0,641)
+            text(notice,800,822,15,parchment,.bold,.center,1,0,0,641)
         }
     }
 }

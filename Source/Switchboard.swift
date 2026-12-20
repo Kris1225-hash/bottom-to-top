@@ -2,7 +2,8 @@ import Foundation
 import simd
 
 extension Canvas {
-    func circuit(_ board:Relay,_ j:ActiveJob,_ seconds:Float) {
+    func circuit(_ board:Relay,_ j:ActiveJob,_ ui:Panels) {
+        let seconds=ui.seconds
         box(0,0,1600,900,0x061421,0.6)
         panel(252,129,1096,642,22,tar,0.98)
         let west=board.id=="gridWest",active=board.active,solved=board.complete
@@ -58,6 +59,8 @@ extension Canvas {
             if selected {disc(p-V2(44,44),4,lemon)}
         }
         box(293,664,1009,1,0x37505a)
-        text("WASD   Move         Q E   Rotate         SPACE   Test         ESC   Step away",799,701,17,parchment,.bold,.center,1,0.45)
+        let turn=ui.padActive ? ui.legend("LB / RB"):"Q E"
+        let guide=ui.hint("WASD","D-PAD")+"   Move         "+turn+"   Rotate         "+ui.hint("SPACE","A")+"   Test         "+ui.hint("ESC","B")+"   Step away"
+        text(guide,799,701,17,parchment,.bold,.center,1,0.45,0,1024)
     }
 }

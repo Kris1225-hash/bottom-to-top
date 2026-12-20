@@ -42,7 +42,7 @@ extension Canvas {
             text("LAST STOP    /    "+whereAt.uppercased()+"    /    "+money(a.run.cash),89,781,13,mint,.bold,.left,1,1.2)
         }
         box(83,818,1436,1.4,parchment,0.47)
-        text("↑ ↓   Select      RETURN   Choose      ← →   Quality",86,846,14,parchment,.bold,.left,1,0.4)
+        text("↑ ↓   Select      "+ui.hint("RETURN","A")+"   Choose      ← →   Quality",86,846,14,parchment,.bold,.left,1,0.4)
         text("44.5 KM   /   MAINLAND",1517,845,14,parchment,.black,.right,1,1.6)
     }
     func pause(_ g:Game,_ ui:Panels) {
@@ -52,14 +52,14 @@ extension Canvas {
         text("ON HOLD",110,102,50,parchment,.black,.left,1,-1.5,0.14)
         text(g.world.area(g.state.pos).uppercased()+"    /    "+clockString(g.state.hours),113,179,14,mint,.black,.left,1,1.66)
         for (i,item) in choices.enumerated() {
-            let y=233+Float(i)*51
+            let y=233+Float(i)*48
             let on=ui.cursor==i
             if on {box(108,y,482,45,lemon,1,6)}
             text(item,126,y+13,18,on ? tar:parchment,.bold)
-            let value=item=="Quality" ? ui.preset.name:item=="Audio" ? (ui.audio ? "On":"Off"):item=="Road atlas" ? "M":item=="Save journey" ? "K":item=="Load manual save" ? "L":""
+            let value=item=="Quality" ? ui.preset.name:item=="Audio" ? (ui.audio ? "On":"Off"):item=="Return to road" && g.state.job != nil ? "−8 sec":ui.padActive ? "":item=="Road atlas" ? "M":item=="Save journey" ? "K":item=="Load manual save" ? "L":item=="Return to road" ? "R":""
             text(value,565,y+15,14,on ? tar:mint,.bold,.right)
         }
-        text("ESC  Back      ↑ ↓  Select      RETURN  Choose",110,796,13,grayText,.bold)
+        text(ui.hint("ESC","B")+"  Back      ↑ ↓  Select      "+ui.hint("RETURN","A")+"  Choose",110,796,13,grayText,.bold)
         let right:Float=1485
         text("COAST LOG",right,131,15,mint,.black,.right,1,2.5)
         text(String(format:"%.1f MI",g.state.miles),right,163,45,parchment,.black,.right,1,-1.7,0.12)
@@ -74,16 +74,17 @@ extension Canvas {
             panel(475,298,650,290,19,0x142839)
             text("New journey?",800,348,34,parchment,.black,.center)
             text("The next autosave replaces your last stop.",800,421,17,grayText,.plain,.center)
-            text("RETURN   Start over          ESC   Keep driving",800,513,16,lemon,.black,.center)
+            text(ui.hint("RETURN","A")+"   Start over          "+ui.hint("ESC","B")+"   Keep driving",800,513,16,lemon,.black,.center)
         }
     }
     func help(_ ui:Panels) {
         box(0,0,1600,900,tar,0.95)
         text("DRIVER’S HANDBOOK",80,71,51,parchment,.black,.left,1,-1.7,0.12)
-        text(ui.padGuide ? "X   KEYBOARD       B   BACK":"TAB   CONTROLLER       ESC   BACK",1518,83,16,mint,.black,.right,1,1.3)
+        let switchTo=ui.padGuide ? "KEYBOARD":"CONTROLLER"
+        text(ui.hint("TAB","X")+"   "+switchTo+"       "+ui.hint("ESC","B")+"   BACK",1518,83,16,mint,.black,.right,1,1.3)
         let rows=ui.padGuide ? [
             [("LEFT STICK","Walk or steer"),("RT / LT","Accelerate and brake or reverse"),("RB / RT","Sprint on foot"),("X","Jump or handbrake"),("Y","Enter or exit below 7 mph"),("A","Interact, accept or retry"),("LB / L3","Sound the horn"),("B","Look behind or go back")],
-            [("RIGHT STICK","Look around"),("↑","Road atlas and jobs"),("↓","Change camera"),("←","Change radio station"),("→","Cycle job routes"),("D-PAD","Navigate a list or relay"),("MENU","Pause, save or load"),("VIEW / R3","Photo mode")],
+            [("RIGHT STICK","Look around"),(ui.sony ? "TOUCHPAD / ↑":"↑","Road atlas and jobs"),("↓","Change camera"),("←","Change radio station"),("→","Cycle job routes"),("D-PAD","Navigate a list or relay"),("MENU","Pause, save or load"),("VIEW / R3","Photo mode")],
             [("LB / RB","Rotate a relay tile"),("A","Test the relay or repair"),("X / Y","Tune or repaint in workshop"),("L / R STICK","Pan or zoom on atlas"),("X / Y","Pin or centre on atlas"),("L / R STICK","Lens and zoom or orbit photo"),("↑ / ↓","Change sun or rain in photo"),("A / X / Y","Shoot, hide guide or reset")]
         ] : [
             [("W A S D","Walk or drive"),("SHIFT","Sprint on foot"),("SPACE","Jump or handbrake"),("F","Enter or exit below 7 mph"),("E","Interact, accept or retry"),("R","Return to the road"),("B","Sound the horn"),("X","Look behind")],
@@ -96,8 +97,9 @@ extension Canvas {
             box(x,219,448,2,0x40535e)
             for (i,row) in section.enumerated() {
                 let y=257+Float(i)*51
-                let gap:Float=ui.padGuide ? 139:118
-                text(row.0,x,y,14,lemon,.black,.left,1,0,0,gap-14)
+                let gap:Float=ui.padGuide ? (ui.sony ? 172:139):118
+                let keys=ui.padGuide ? ui.legend(row.0):row.0
+                text(keys,x,y,14,lemon,.black,.left,1,0,0,gap-14)
                 text(row.1,x+gap,y,15.5,parchment,.plain,.left,1,0,0,448-gap)
             }
         }
@@ -139,6 +141,14 @@ extension Canvas {
             amount="E   Repair "+money(max(10,Int((100-g.state.integrity)*1.5)))+"     Y   Paint £40     U   Tune £350"
             footer="ESC   Leave workshop";height=399;color=skyBlue
         default:return
+        }
+        if ui.padActive {
+            if footer.hasPrefix("E   ") {footer=ui.padName("A")+footer.dropFirst()}
+            footer=footer.replacingOccurrences(of:"ESC   ",with:ui.padName("B")+"   ")
+            if g.mode == .shop {
+                let cost=money(max(10,Int((100-g.state.integrity)*1.5)))
+                amount=ui.padName("A")+"  Repair "+cost+"     "+ui.padName("Y")+"  Paint £40     "+ui.padName("X")+"  Tune £350"
+            }
         }
         let y=(900-height)/2
         panel(382,y,836,height,18,tar,0.975)
@@ -247,7 +257,11 @@ extension Canvas {
         compass(V2(970,76),18,0,parchment)
         text("N",970,103,12,parchment,.black,.center)
         box(0,820,1055,80,tar,0.93)
-        text("WASD   Pan     + −   Zoom     SPACE   Centre     J / RIGHT CLICK   Pin     M   Back",38,850,14,parchment,.bold)
+        if ui.padActive {
+            text("LEFT STICK   Pan     RIGHT STICK   Zoom     "+ui.padName("Y")+"   Centre     "+ui.padName("X")+"   Pin     "+ui.padName("B")+"   Back",38,850,14,parchment,.bold)
+        } else {
+            text("WASD   Pan     + −   Zoom     SPACE   Centre     J / RIGHT CLICK   Pin     M   Back",38,850,14,parchment,.bold)
+        }
         box(1040,0,560,900,tar)
         box(1040,0,4,900,lemon)
         text("DESTINATIONS",1084,53,31,parchment,.black,.left,1,-0.65,0.09)
@@ -271,7 +285,8 @@ extension Canvas {
         text("← →  Group       ↑ ↓  Destination",1084,756,14,grayText,.bold)
         let active=g.state.job != nil
         let closed=selected.type == .port && w.crossing(selected.id) == nil
-        let prompt=closed ? "FERRY ROUTE CLOSED":(s.job?.goals.contains(selected.id) ?? false) ? "RETURN    FOLLOW OBJECTIVE":active ? "G   CYCLE JOB ROUTES":"RETURN    SET WAYPOINT"
+        let accept=ui.hint("RETURN","A")
+        let prompt=closed ? "FERRY ROUTE CLOSED":(s.job?.goals.contains(selected.id) ?? false) ? accept+"    FOLLOW OBJECTIVE":active ? ui.hint("G","R3")+"   CYCLE JOB ROUTES":accept+"    SET WAYPOINT"
         panel(1084,803,471,54,7,closed ? grayText:lemon)
         text(prompt,1319,821,16,tar,.black,.center,1,0.45)
     }

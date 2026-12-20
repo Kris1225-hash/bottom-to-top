@@ -11,6 +11,10 @@ import simd
             precondition(value>=last && value<=1)
             last=value
         }
+        precondition(!PadSample(left:V2(0.08,0.04)).active)
+        precondition(PadSample(kind:"DualSense",right:V2(0,-0.90)).active)
+        precondition(PadSample(kind:"DualShock 4").sony && !PadSample().sony)
+        precondition(PadSample(throttle:0.2).active && PadSample(held:[.up]).active)
         var map=PadRouter()
         func send(_ buttons:Set<PadButton>,_ whereTo:PadContext,_ dt:Float=0.016)->PadInput {
             map.decode(PadSample(held:buttons),whereTo,dt)
@@ -31,6 +35,7 @@ import simd
             (.street,.south,"e"),(.street,.north,"f"),(.street,.west,"space"),(.street,.up,"m"),
             (.street,.right,"g"),(.street,.down,"c"),(.street,.left,"t"),(.street,.menu,"escape"),
             (.street,.view,"p"),(.street,.r3,"p"),(.menu,.south,"return"),(.menu,.east,"escape"),
+            (.street,.touch,"m"),(.atlas,.touch,"m"),(.atlas,.r3,"g"),
             (.atlas,.north,"space"),(.atlas,.west,"j"),(.atlas,.l1,"-"),(.atlas,.r1,"="),
             (.workshop,.west,"u"),(.workshop,.north,"y"),(.help,.west,"tab"),
             (.relay,.l1,"q"),(.relay,.r1,"e"),(.relay,.south,"return"),(.relay,.right,"right"),

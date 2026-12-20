@@ -59,23 +59,25 @@ Mainland driving streams continuously. Use **E** at the mainland terminal or fol
 | Radio and mute | T and V |
 | Timing overlay and graphics preset | I and 1–4 |
 
-An already connected extended gamepad can control the game. In Controls, press **Tab** on a keyboard or **X** on the pad for the other layout. Button names use the Xbox positions. For a PlayStation layout, A is cross, B is circle, X is square and Y is triangle.
+The game reads extended controllers through GameController. Prompts adapt to the most recent input. **Tab** or **Square** (X on Xbox) switches the Controls page between keyboard and controller. Press **F8** or **fn F8** for a live input test. Hold Options or Menu, or press Return, to continue.
 
-| Gamepad | Action |
-| --- | --- |
-| Left stick, right stick | Move or steer, look around |
-| RT, LT | Accelerate, brake and reverse. RT or RB sprints on foot. |
-| A, B | Interact or confirm, look back or cancel |
-| X, Y | Jump or handbrake, enter or leave a vehicle |
-| LB or L3, View or R3 | Honk, photo mode |
-| D-pad up, right, down, left | Atlas, route, camera, radio |
-| D-pad, A, Menu | Navigate lists, accept, pause |
-| LB, RB, A at a relay | Turn left, turn right, test |
-| X, Y in workshop | Tune, repaint |
-| Left stick, right stick, X, Y in atlas | Pan, zoom, drop a pin, centre |
-| Left stick, right stick, D-pad up or down, A in photo mode | Lens and zoom, orbit, change time or rain, capture |
+| DualSense | Xbox | Action |
+| --- | --- | --- |
+| Left and right sticks | Left and right sticks | Move or steer, look around |
+| R2 and L2 | RT and LT | Accelerate, brake and reverse. R2 or R1 sprints on foot. |
+| Cross and Circle | A and B | Interact or confirm, look back or cancel |
+| Square and Triangle | X and Y | Jump or handbrake, enter or leave a vehicle |
+| L1 or L3, Create or R3 | LB or L3, View or R3 | Sound horn, enter photo mode |
+| D-pad up, right, down, left | Same | Atlas, route, camera, radio |
+| D-pad, Cross, Options | D-pad, A, Menu | Navigate lists, accept, pause |
+| L1, R1, Cross at a relay | LB, RB, A | Turn left, turn right, test |
+| Square, Triangle in workshop | X, Y | Tune, repaint |
+| Left stick, right stick, Square, Triangle, R3 in atlas | Left stick, right stick, X, Y, R3 | Pan, zoom, drop a pin, centre, cycle job routes |
+| Left stick, right stick, D-pad up or down, Cross in photo mode | Same sticks and D-pad, A | Lens and zoom, orbit, change time or rain, capture |
 
-Release the triggers and centre the left stick before resuming. This interlock prevents an accidental launch out of a menu.
+Release the triggers and buttons and centre the left stick before resuming. This interlock prevents an accidental launch out of a menu. Loss of the active controller pauses street play. **Return to road** in the pause menu costs 8 seconds during a job.
+
+A [physical DualSense test](Reports/controls/dualsense.png) on this Mac measured [full stick and trigger ranges and 14 buttons](Reports/controls/dualsense.txt). The additional touchpad click shortcut to open or close the atlas has a simulated test. The game does not need touchpad input to play. Only the special launch option `--controller-check --out Build/Input` writes an aggregate input report and screen capture. Normal play and F8 keep readings in memory.
 
 Autosaves and manual saves use separate slots under `~/Library/Application Support/Bottom to Top/Journeys/`. Continue uses the latest readable slot. **Load manual save** explicitly selects the manual slot. Backups protect the previous write. The first preview's road books are readable from their original directory. Test runs use separate profiles. Photo mode writes PNGs to the Journeys/Photos folder.
 

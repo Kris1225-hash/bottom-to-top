@@ -118,7 +118,7 @@ extension Mesh {
     }
 }
 extension Canvas {
-    func crossingCard(_ trip:Passage) {
+    func crossingCard(_ trip:Passage,_ ui:Panels) {
         let u=trip.elapsed/trip.total
         let cut=1-ease(0.002,0.036,abs(trip.progress-0.5))
         if cut>0 {box(0,0,1600,900,tar,cut)}
@@ -127,7 +127,7 @@ extension Canvas {
         text(trip.destination,79,744,31,parchment,.black,.left,1,-0.42,0,447)
         box(80,798,457,4,0x34525b)
         box(80,798,457*u,4,lemon)
-        text("E   Skip crossing",80,812,13,grayText,.bold)
+        text(ui.hint("E","A")+"   Skip crossing",80,812,13,grayText,.bold)
         text(String(format:"%02d s",Int(ceil(trip.total-trip.elapsed))),537,812,13,parchment,.mono,.right)
     }
 }

@@ -72,7 +72,12 @@ final class QA {
         s.press("tab");try snap("06-pad")
         s.pollPad(PadSample(held:[.west]),1/60)
         guard !s.ui.padGuide else {throw GameError.message("Controller guide did not switch back")}
+        s.pollPad(PadSample(kind:"DualSense"),1/60)
+        s.pollPad(PadSample(kind:"DualSense",held:[.west]),1/60)
+        guard s.ui.padGuide && s.ui.sony && s.ui.padActive && s.ui.hint("E","A")=="CROSS" else {throw GameError.message("DualSense prompts")}
+        try snap("06-dualsense")
         s.pollPad(nil,1/60)
+        s.ui.padGuide=false
         log(PadSample.read()==nil ? "No physical extended controller detected":"Extended controller detected")
         s.show(.play);s.openMap();try snap("07-atlas")
         s.show(.pause);try snap("08-pause")
@@ -135,6 +140,8 @@ final class QA {
             let facing=dir(s.camera.yaw)
             next(PadSample(left:V2(dot(right(facing),desired),dot(facing,desired))))
         }
+        next(PadSample(kind:"DualSense"))
+        try snap("14-pad-entry")
         tap(.north)
         guard g.state.car?.id==g.catalog.carID else {throw GameError.message("Gamepad vehicle entry failed")}
         for i in 0..<82 {next(PadSample(left:V2(i<20 ? -0.32:0,0),throttle:0.74))}
@@ -146,11 +153,19 @@ final class QA {
         guard s.ui.page == .atlas else {throw GameError.message("Controller atlas")}
         tap(.east);tap(.view)
         guard s.ui.page == .photo else {throw GameError.message("Controller photo")}
-        tap(.east);tap(.menu)
+        tap(.east);tap(.touch)
+        guard s.ui.page == .atlas else {throw GameError.message("Touchpad atlas")}
+        tap(.touch)
+        guard s.ui.page == .play else {throw GameError.message("Touchpad close")}
+        s.pollPad(nil,1/60)
+        guard s.ui.page == .pause && s.pad.gas==0 else {throw GameError.message("Auto-pause on disconnect")}
+        next();tap(.east);tap(.menu)
         guard s.ui.page == .pause else {throw GameError.message("Controller pause")}
         tap(.east);tap(.north)
         guard !g.state.driving && s.ui.page == .play else {throw GameError.message("Controller exit")}
-        log("PASS • simulated pad walk, enter, analogue steer, drive, brake, atlas, photo, pause and exit")
+        s.show(.pause)
+        s.pollPad(nil,1/60)
+        log("PASS • simulated pad walk, enter, analogue steer, drive, brake, atlas, photo, touchpad, disconnect, pause and exit")
     }
 
     func reflectProof() throws {

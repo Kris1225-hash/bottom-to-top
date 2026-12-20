@@ -4,16 +4,23 @@ import simd
 // A frame snapshot keeps analogue readings separate from one-shot menu
 // actions. No pairing request, controller discovery or input synthesis.
 enum PadButton:CaseIterable {
-    case south,east,west,north,up,down,left,right,l1,r1,l3,r3,menu,view
+    case south,east,west,north,up,down,left,right,l1,r1,l3,r3,menu,view,touch
 }
 enum PadContext {case street,menu,help,atlas,photo,relay,workshop,dialog}
 struct PadSample {
+    var kind="Gamepad"
+    var sony:Bool {kind=="DualSense" || kind=="DualShock 4"}
+    var active:Bool {
+        !held.isEmpty || max(throttle,reverse)>0.04 || max(length_squared(left),length_squared(right)) > 0.145*0.145
+    }
     var left=V2.zero,right=V2.zero
     var throttle:Float=0,reverse:Float=0
     var held=Set<PadButton>()
     static func read()->PadSample? {
         guard let pad=GCController.current?.extendedGamepad ?? GCController.controllers().first(where:{$0.extendedGamepad != nil})?.extendedGamepad else {return nil}
         var frame=PadSample()
+        if pad is GCDualSenseGamepad {frame.kind="DualSense"}
+        else if pad is GCDualShockGamepad {frame.kind="DualShock 4"}
         frame.left=V2(pad.leftThumbstick.xAxis.value,pad.leftThumbstick.yAxis.value)
         frame.right=V2(pad.rightThumbstick.xAxis.value,pad.rightThumbstick.yAxis.value)
         frame.throttle=pad.rightTrigger.value
@@ -26,6 +33,8 @@ struct PadSample {
         sample(.l1,pad.leftShoulder);sample(.r1,pad.rightShoulder)
         sample(.l3,pad.leftThumbstickButton);sample(.r3,pad.rightThumbstickButton)
         sample(.menu,pad.buttonMenu);sample(.view,pad.buttonOptions)
+        if let ds=pad as? GCDualSenseGamepad {sample(.touch,ds.touchpadButton)}
+        if let ds=pad as? GCDualShockGamepad {sample(.touch,ds.touchpadButton)}
         sample(.up,pad.dpad.up);sample(.down,pad.dpad.down)
         sample(.left,pad.dpad.left);sample(.right,pad.dpad.right)
         return frame
@@ -74,7 +83,7 @@ struct PadRouter {
             output.rear=pad.held.contains(.east)
             output.run=pad.held.contains(.r1) || output.gas>0.56
             if fresh.contains(.menu) {output.press="escape"}
-            else if fresh.contains(.up) {output.press="m"}
+            else if !fresh.isDisjoint(with:[.up,.touch]) {output.press="m"}
             else if fresh.contains(.south) {output.press="e"}
             else if fresh.contains(.north) {output.press="f"}
             else if fresh.contains(.west) {output.press="space"}
@@ -89,7 +98,9 @@ struct PadRouter {
         if fresh.contains(.south) {output.press="return";return output}
         switch context {
         case .atlas:
-            if fresh.contains(.west) {output.press="j"}
+            if fresh.contains(.touch) {output.press="m"}
+            else if fresh.contains(.r3) {output.press="g"}
+            else if fresh.contains(.west) {output.press="j"}
             else if fresh.contains(.north) {output.press="space"}
             else if fresh.contains(.l1) {output.press="-"}
             else if fresh.contains(.r1) {output.press="="}

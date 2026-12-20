@@ -8,6 +8,7 @@ final class Session {
     let camera=Camera()
     var ui=Panels()
     var held=Set<String>()
+    let padPanel=PadPanel()
     var padRouter=PadRouter()
     var pad=PadInput()
     var padContext:PadContext {
@@ -26,6 +27,21 @@ final class Session {
         }
     }
     func pollPad(_ hardware:PadSample?,_ delta:Double) {
+        if let hardware {
+            ui.sony=hardware.sony
+            if hardware.active {ui.padActive=true}
+        } else if ui.padActive {
+            ui.padActive=false
+            if !padPanel.visible && padContext == .street {
+                show(.pause)
+                toast("Controller disconnected. Reconnect or use the keyboard.")
+            }
+        }
+        if padPanel.visible {
+            padPanel.sample(hardware,Float(clamp(delta,0,0.10)))
+            if padPanel.hold>0.92 {press("return")}
+            return
+        }
         let context=padContext
         pad=padRouter.decode(hardware,context,Float(clamp(delta,0,0.1)))
         if let key=pad.press {
@@ -100,6 +116,7 @@ final class Session {
         case "Quit":quit?()
         case "Audio":ui.audio.toggle()
         case "Road atlas":openMap()
+        case "Return to road":game.recover();camera.recenter(game);show(.play)
         case "Restart job":game.retry();show(.play);camera.recenter(game)
         case "Abandon job":game.abandon();show(.play);camera.recenter(game)
         case "Title screen":
@@ -114,6 +131,8 @@ final class Session {
         show(.atlas)
     }
     func hover(_ p:V2,_ down:Bool=false){
+        guard !padPanel.visible else {return}
+        if down {ui.padActive=false}
         if ui.page == .play && game.mode == .relay {
             let x=Int(floor((p.x-821.5)/129)),y=Int(floor((p.y-221.5)/129))
             if (0..<3).contains(x) && (0..<3).contains(y) {
@@ -122,7 +141,7 @@ final class Session {
             } else if down && p.x>=294 && p.x<=707 && p.y>548 && p.y<622 {game.relayInput("space")}
         } else if ui.page == .title || ui.page == .pause {
             let isTitle=ui.page == .title
-            let row=Int(floor((p.y-(isTitle ? 468:233))/(isTitle ? 58:51)))
+            let row=Int(floor((p.y-(isTitle ? 468:233))/(isTitle ? 58:48)))
             let choices=isTitle ? ui.titleItems:ui.pauseItems(game)
             if p.x>77 && p.x<(isTitle ? 444:590) && choices.indices.contains(row) {
                 ui.cursor=row
@@ -141,6 +160,14 @@ final class Session {
         }
     }
     func press(_ key:String) {
+        if key=="f8" || padPanel.visible {
+            if key=="f8" || key=="escape" || key=="return" {
+                padPanel.visible.toggle()
+                padPanel.hold=0;pad=PadInput();padRouter=PadRouter()
+                held.removeAll();jump=false
+            }
+            return
+        }
         let g=game
         let forward=key=="return" || key=="e" || key=="space"
         let back=key=="escape"
@@ -185,7 +212,7 @@ final class Session {
             else if key=="g" && g.state.job != nil {g.target(nil);show(.play)}
             else if (key=="return" || key=="e") && (items[ui.atlasRow].type != .port || g.world.crossing(items[ui.atlasRow].id) != nil) {
                 let id=items[ui.atlasRow].id
-                if let j=g.state.job,!j.goals.contains(id) {toast("Choose a current objective or press G to cycle");return}
+                if let j=g.state.job,!j.goals.contains(id) {toast("Choose a current objective or press "+ui.hint("G","R3")+" to cycle");return}
                 g.target(id);show(.play)
             }
         case .play:
@@ -228,6 +255,8 @@ final class Session {
         }
     }
     func drag(_ x:Float,_ y:Float) {
+        guard !padPanel.visible else {return}
+        ui.padActive=false
         switch ui.page {
         case .photo:camera.photoYaw-=x*0.008;camera.photoLift=clamp(camera.photoLift+y*0.005,-0.15,1.42)
         case .atlas:ui.pan+=V2(-x,y)/(ui.zoom*0.54)
@@ -236,6 +265,8 @@ final class Session {
         }
     }
     func scroll(_ amount:Float){
+        guard !padPanel.visible else {return}
+        ui.padActive=false
         if ui.page == .atlas {ui.zoom=clamp(ui.zoom*exp(amount*0.048),0.035,7)}
         else if ui.page == .photo {camera.photoDist=clamp(camera.photoDist-amount*0.26,2,42)}
     }
@@ -257,6 +288,7 @@ final class Session {
         }
     }
     func update(_ delta:Double) {
+        if padPanel.visible {return}
         let g=game
         let dt=Float(clamp(delta,0,0.10))
         game.displayed=nil
@@ -314,13 +346,15 @@ final class Session {
         let q=ui.preset
         try composer.fit(forceWidth ?? q.width,forceHeight ?? q.height)
         try composer.render(game,view,q,cb,slot,sync:sync,test:test) {canvas in
-            if !self.photoRequested {canvas.draw(self.game,self.view,self.ui)}
+            if self.padPanel.visible {canvas.livePad(self.padPanel)}
+            else if !self.photoRequested {canvas.draw(self.game,self.view,self.ui)}
         }
     }
 }
 
 extension Session {
     func dropPin(_ screen:V2) {
+        guard !padPanel.visible else {return}
         guard ui.page == .atlas, screen.x>0 && screen.x<1040 && screen.y>0 && screen.y<820 else {return}
         if game.state.job != nil {toast("Finish or drop the job before placing a pin");return}
         let items=ui.atlasItems(game)
