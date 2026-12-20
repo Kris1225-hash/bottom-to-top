@@ -17,6 +17,7 @@ import simd
         try Assemblies.streets(c)
         try Assemblies.coast(c)
         try Assemblies.monuments(c)
+        try Assemblies.industrial(c)
         try Assemblies.radio()
         let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/TestSaves")))
         let r=try Renderer(c)

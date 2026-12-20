@@ -70,3 +70,50 @@ extension Assemblies {
         print("PASS • \(contacts) lintel contacts • \(poses) hand poses including both faces and midnight • kilometre markers")
     }
 }
+
+extension Assemblies {
+    static func industrial(_ catalog:Catalog)throws {
+        let all=catalog.tiles.values.flatMap{$0}
+        let shapes:[Feature]=[.tower,.crane,.chimney,.dish,.windmill,.silo]
+        var plants=0,turbines=0,sweeps=0
+        var clearance:Float=100
+        for lot in all where shapes.contains(lot.kind) {
+            plants+=1
+            let turning=lot.kind == .windmill
+            if turning {turbines+=1}
+            let root=Basis(v3(lot.p,lot.height),lot.yaw)
+            let ratio=lot.size.y/53
+            var phases=[V3]()
+            for level in 0...2 {
+                let m=Mesh()
+                m.lod=level
+                m.decorate(lot)
+                guard m.count>0 && m.fittings.count==(turning ? 1:0) else {
+                    throw GameError.message("Missing \(lot.kind) or loose fitting at \(lot.p)")
+                }
+                guard let rotor=m.fittings.first else {continue}
+                let pivot=root.at(V3(0,lot.size.y,ratio*4))
+                let tips=Set(rotor.part.pieces.flatMap{$0.faces}.flatMap{[$0.a,$0.b,$0.c]}.filter{length($0)>21})
+                guard !tips.isEmpty && rotor.radiansPerSecond>0 else {throw GameError.message("Static turbine")}
+                phases.append(rotor.pose(14,119.56).y)
+                for turn in 0..<24 {
+                    let time=Float(turn)*tau/24/rotor.radiansPerSecond
+                    let pose=rotor.pose(14,time)
+                    guard distance(pose.p,pivot)<0.006 && abs(dot(pose.y,pose.x))<0.001 &&
+                        abs(length(pose.y)-ratio)<0.001 else {throw GameError.message("Off-centre rotor")}
+                    for point in tips {
+                        let tip=pose.at(point)
+                        let above=tip.y-catalog.world.terrain(xz(tip))
+                        clearance=min(clearance,above)
+                        guard above>15 && abs(length(tip-pivot)-22*ratio)<0.5 &&
+                            dot(tip-root.p,root.z)>3.9*ratio else {throw GameError.message("Blade clearance at \(tip)")}
+                    }
+                    sweeps+=1
+                }
+            }
+            if turning && Set(phases).count != 1 {throw GameError.message("Turbine jumps at LOD boundary")}
+        }
+        guard turbines==13 else {throw GameError.message("Missing wind farm")}
+        print("PASS • \(plants) industrial landmarks • \(turbines) turbines • \(sweeps) poses • \(Int(clearance)) m minimum tip clearance")
+    }
+}

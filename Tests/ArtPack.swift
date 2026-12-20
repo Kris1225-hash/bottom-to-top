@@ -8,6 +8,7 @@ import simd
     static func run() throws {
         let path=CommandLine.arguments.dropFirst().first ?? "art/Packs/verges.btm"
         try Canopies.check(URL(fileURLWithPath:path))
+        try Canopies.rotorJoints(URL(fileURLWithPath:CommandLine.arguments.dropFirst(2).first ?? "art/Packs/skyline.btm"))
         let url=URL(fileURLWithPath:"Build/Studio/Studio.btm")
         let file=try Data(contentsOf:url)
         let pack=try ArtPack(file)

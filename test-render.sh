@@ -3,4 +3,4 @@ set -euo pipefail
 cd "${0:A:h}"
 mkdir -p Build
 export CLANG_MODULE_CACHE_PATH="$PWD/Build/Modules"
-swiftc -O -whole-module-optimization -num-threads 10 -swift-version 5 -target arm64-apple-macosx14.0 Source/{Math,MetalSupport,District,Offshore,Roads,Mainland,Land,Catalog,Navigation,Contracts,Game,Relay,Radio,Crossings,Street,Physics,Replay,Geometry,Art,Rigs,Tiles,Frontages,Coast,Roadside,Woodlands,Heritage,Architecture,Motors,Ink,Audio,Dashboard,Menus,Chart,Switchboard,Ship,Camera,Streaming,Renderer}.swift Tests/{Assemblies,Canopies,Silhouettes,Render}.swift -o Build/Render
+swiftc -O -whole-module-optimization -num-threads 10 -swift-version 5 -target arm64-apple-macosx14.0 Source/{Math,MetalSupport,District,Offshore,Roads,Mainland,Land,Catalog,Navigation,Contracts,Game,Relay,Radio,Crossings,Street,Physics,Replay,Geometry,Art,Rigs,Tiles,Frontages,Coast,Roadside,Woodlands,Heritage,Skyline,Architecture,Motors,Ink,Audio,Dashboard,Menus,Chart,Switchboard,Ship,Camera,Streaming,Renderer}.swift Tests/{Assemblies,Canopies,Silhouettes,Render}.swift -o Build/Render

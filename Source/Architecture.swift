@@ -9,7 +9,8 @@ extension Mesh {
         let x=width*0.5,z=depth*0.5
         let kind=lot.kind
         let root=Basis(v3(lot.p,lot.height),lot.yaw)
-        if frontage(lot,root) || coastalBuilding(lot,root) || roadsideBuilding(lot,root) || heritage(lot,root) {return}
+        if frontage(lot,root) || coastalBuilding(lot,root) || roadsideBuilding(lot,root) ||
+            heritage(lot,root) || skyline(lot,root) {return}
         t=root
         let slate=rgb(0x364653),cream=rgb(0xf1e3c9),white=rgb(0xf8f0da),trim=rgb(0x293942)
         let dark=rgb(0x182933),rust=rgb(0xbd4e2f),metal=rgb(0x68777c)
@@ -185,40 +186,23 @@ extension Mesh {
                 let dy=Float(j)*3.7
                 box(V3(0,1.5+dy,x-0.38*Float(j)),V3(j==0 ? 1.83:0.91,j==0 ? 3:1.26,0.23),trim,.window)
             }
-        case .windmill:
-            cylinder(V3(0,height*0.5,0),1.82,height,cream,10,.metal,top:0.86)
-            box(V3(0,height,0),V3(3.5,3.2,6),white,.metal)
-            for i in 0..<3 {
-                t=root.moved(V3(0,height,3.35),0,0,Float(i)*tau/3+Float(lot.seed%11)*0.2)
-                let len=height*0.42
-                beam(.zero,V3(0,len,0),1.03,cream,.metal,0.63)
-                box(V3(0,len*0.93,0),V3(1.06,len*0.069,0.67),red)
-            }
-        case .tower,.pylon,.crane:
-            let tint=kind == .crane ? yellow:red
-            let width:Float=kind == .crane ? 3.45:2.31
+        case .pylon:
+            let width:Float=2.31
             let sections=max(3,Int(height/4.6))
             for j in 0..<sections {
                 let y=Float(j)*height/Float(sections),h=height/Float(sections)
                 for k in 0..<4 {
                     t=root.moved(V3(0,y,0),Float(k)*pi/2)
                     let x=width*0.5
-                    let c=j%2==0 || kind == .crane ? tint:white
+                    let c=j%2==0 ? red:white
                     beam(V3(-x,0,x),V3(-x,h,x),0.21,c,.metal)
                     beam(V3(-x,0,x),V3(x,h,x),0.13,c,.metal)
                     if mid {beam(V3(-x,0,x),V3(x,0,x),0.15,c,.metal)}
                 }
             }
             t=root
-            if kind == .crane {
-                box(V3(10,height,0),V3(44,1.38,1.78),yellow,.metal)
-                box(V3(-9,height-0.9,0),V3(5.3,2.3,3.2),stone)
-                box(V3(2,height-1.43,0),V3(3.34,2.6,2.9),blue,.window)
-                beam(V3(25,height,0),V3(25,height*0.44,0),0.11,trim)
-            } else {
-                cylinder(V3(0,height+1.7,0),0.15,4.7,white,6)
-                cylinder(V3(0,height+4.1,0),0.35,0.54,red,7,.tail)
-            }
+            cylinder(V3(0,height+1.7,0),0.15,4.7,white,6)
+            cylinder(V3(0,height+4.1,0),0.35,0.54,red,7,.tail)
         default:
             accessory(lot,root,&rng)
         }
@@ -240,30 +224,10 @@ extension Mesh {
 extension Mesh {
     func accessory(_ lot:Lot,_ root:Basis,_ rng:inout RNG) {
         let size=lot.size,x=size.x/2,z=size.z/2,h=size.y
-        let cream=rgb(0xebe2c4),trim=rgb(0x263842),metal=rgb(0x667a7c),stone=rgb(0x858578),red=rgb(0xd33a2d)
-        let n=lod==0 ? 14:8
+        let cream=rgb(0xebe2c4),trim=rgb(0x263842),stone=rgb(0x858578),red=rgb(0xd33a2d)
         switch lot.kind {
-        case .dish:
-            cylinder(V3(0,h*0.34,0),0.5,h*0.8,metal,8,.metal)
-            t=root.moved(V3(0,h*0.7,0),0,1.08)
-            cylinder(.zero,0.69,1.33,cream,n,.metal,top:x)
-            cylinder(V3(0,0.68,0),x,0.1,rgb(0xb6c5bc),n,.metal)
-            for a:Float in [0,2.09,4.18] {beam(v3(dir(a)*x*0.93,0.7),V3(0,3.3,0),0.12,trim)}
-            cylinder(V3(0,3.18,0),0.46,0.59,red,6,.tail)
-        case .silo:
-            let tower=h>40
-            let tint=tower ? rgb(0x989389):rgb(0xb0b8b0)
-            cylinder(V3(0,h*0.3,0),x,h*0.66,tint,n,.stone,top:x*(tower ? 0.7:1))
-            cylinder(V3(0,h*0.79,0),x*(tower ? 0.7:1),h*0.38,tint,n,.stone,top:x*(tower ? 0.81:1))
-            cylinder(V3(0,h,0),x*(tower ? 0.823:1.06),0.9,metal,n,.metal)
-            if tower {cylinder(V3(0,h+0.5,0),x*0.775,0.28,trim,n)}
-            else {cylinder(V3(0,h+1.73,0),x,3.54,metal,n,.metal,top:0.24)}
         case .rock:
             crown(V3(0,h*0.27,0),size*0.58,stone,7,.crag)
-        case .chimney:
-            cylinder(V3(0,h*0.47,0),x,h*1.06,rgb(0xa1583e),n,.stone,top:x*0.57)
-            cylinder(V3(0,h*0.93,0),x*0.67,0.6,trim,n,.stone)
-            cylinder(V3(0,h,0),x*0.67,0.83,rgb(0x834637),n,.stone)
         case .stadium:
             let r=min(x,z)
             cylinder(V3(0,h*0.43,0),r,h,trim,24,.office,top:r*1.1)

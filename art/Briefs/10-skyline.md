@@ -1,0 +1,15 @@
+# The view through the windscreen
+
+One last original group of exterior landmarks in art/Submissions/skyline.py only. Read art/STYLE.md. Use Read, Write and Edit only. Please don't run commands or edit any other files. I run Blender, profile, place lights, assign numbers and set up the animation. Save as you go. Keep it focused. No need to compute precise counts. Our renderer draws both sides and I will measure triangle counts.
+
+These are rare landmarks seen in silhouette, rain, night and reflected in the water. Strong negative spaces. Warm enamel, zinc, cream and patches of rust. Use a dark 'door' channel, 'stone' for foundations, 'wall' for light concrete, 'accent' and 'trim' for painted parts as needed. Use the 'metal', 'matte', 'auto', 'paint', 'tail', 'trim', 'window' and 'stone' materials where appropriate. Readable close, mid and far levels for all. +Z front as usual, metre templates at y=0 with a 1.6 m buried base. Single body except the turning rotor. Original geometry and no text.
+
+* turbine. 53 m to the central hub, footprint 5 m square. Slightly tapering ivory mast, sunken concrete collar, access door with steps, slim service hoist, shaped nacelle with a tiny red beacon and vents. Three elegant scimitar-tapered blades, different width at root, shoulder and tip, scarlet end bands. All three blades and spinner must be a single separate part 'rotor' with pivot (0,53,4), spin about Z, radius 22 m, hub nose towards +Z. At every detail level. Use absolute coordinates as usual then a.part('body'). Target 980 / 290 / 82 triangles total, of which at most 230 / 95 / 27 in the rotor.
+* mast. UK radio relay lattice, 32 m to the beacon, 5 m square footprint. Red and cream bands, wide splayed footings, tapered triangular structure open against sky, cross-braces, a work platform and a few white microwave drums along the top. Target 1440 / 480 / 140.
+* receiver. Ground station for the Grid Failure mission. A raked concave satellite dish on a blue-grey yoke facing +Z and tilted upward. 15 m overall, 8 m diameter dish. Open frame and radial stiffeners behind, small red feed in front. 1190 / 310 / 94.
+* dockcrane. Yellow shore crane with lattice jib and stays visible against the Clyde, angular glazed cabin, counterweight, red and white end markings and an actual hook on a cable. 48 m tall, mast 5 m square. Long arm towards +X about 30 m horizontally at y=40. Counterweight about x=-10. Lower tip of hook at least 17 m high. 1740 / 520 / 170.
+* stack. Red brick and blue engineering brick fluted industrial chimney with real open lip, stone string courses, iron bands, climbing rungs and dark soot towards the top. 36 m high, 6 m across. 850 / 240 / 85.
+* cooling. North Midlands concrete cooling tower, 41 m base diameter, 55 m high, open deep waist and rim, repeating foot struts. 1120 / 365 / 128.
+* grain. Sheffield silo, steel spiral or corrugated bands, cone, crown vent, external pipe, ladder, tiny gallery, 17 m across and 22 m high. 830 / 270 / 80.
+
+Please finish at the first complete pass. I will test and send any specific adjustments. End with only notes on pivots, paint and lights.
