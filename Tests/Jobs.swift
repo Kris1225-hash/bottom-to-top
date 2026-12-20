@@ -15,8 +15,8 @@ enum JobTestError:Error {case fail(String)}
             let g=Game(c,bank)
             g.automatic=false
             let p=c.site(contracts[id].start).p
-            let s=w.progress(p)
-            let frame=w.sample(w.main,s)
+            let hit=w.nearest(p,extended:true)
+            let frame=w.district(p)==nil ? w.sample(w.main,w.progress(p)):w.roads[hit.id].sample(hit.along,offset:-w.roads[hit.id].style.lane)
             let model:Vehicle = [2,5,6].contains(id) ? .rally:.hatch
             g.state.parked.removeAll{distance_squared($0.p,frame.p)<16}
             g.state.parked.removeAll{$0.id==0}
@@ -129,6 +129,20 @@ enum JobTestError:Error {case fail(String)}
         try Data("{".utf8).write(to:bank.manual)
         next.load()
         check(next.state.cash==801,"recover readable backup on invalid primary")
+        let testFolder=bank.dir.appendingPathComponent("migration-"+UUID().uuidString)
+        let previous=SaveBank(testFolder)
+        var preview=Run(c)
+        preview.parked.removeAll{$0.p.x < -3500}
+        preview.revision=3;preview.cash=772
+        try previous.save(preview,preview)
+        let bytes=try Data(contentsOf:previous.manual)
+        let migrated=Game(c,SaveBank(testFolder.appendingPathComponent("Journeys"),previous:testFolder))
+        migrated.load()
+        check(migrated.state.revision==4 && migrated.state.parked.count==c.vehicles.count && migrated.checkpoint?.parked.count==c.vehicles.count && migrated.state.cash==772,"preview read migrates parked vehicles and checkpoint")
+        migrated.state.cash=333;migrated.store()
+        let untouched=try Data(contentsOf:previous.manual)
+        check(bytes==untouched && previous.manual != migrated.saves.manual,"new version leaves preview save untouched")
+        migrated.load();check(migrated.state.cash==333,"native save takes precedence over imported preview")
         print("\(passes) passed • \(failed) failed")
         if failed != 0 {exit(1)}
     }

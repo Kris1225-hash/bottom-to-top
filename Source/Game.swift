@@ -99,7 +99,17 @@ final class Game {
         } catch {say("Could not save • \(error.localizedDescription)",6)}
     }
     func restore(_ a:Archive){
-        state=a.run;checkpoint=a.checkpoint;resetScene();showIntro=0
+        func upgraded(_ original:Run)->Run {
+            var run=original
+            if run.revision==3 {
+                let known=Set(run.parked.map{$0.id})
+                let extra=catalog.vehicles.filter{$0.p.x < -3500 && $0.id != original.car?.id && !known.contains($0.id)}
+                run.parked+=extra
+                run.revision=4
+            }
+            return run
+        }
+        state=upgraded(a.run);checkpoint=a.checkpoint.map(upgraded);resetScene();showIntro=0
         say("Back on the road");emit("resumed")
     }
     func load(){

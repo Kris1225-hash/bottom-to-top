@@ -90,7 +90,7 @@ struct Law:Codable {
     var rewardable:Bool=false
 }
 struct Run:Codable {
-    var revision=3
+    var revision=4
     var pos:V2
     var yaw:Float=0
     var car:Parked?
@@ -142,10 +142,15 @@ struct Archive:Codable {
 }
 final class SaveBank {
     let dir:URL
+    let preview:URL?
     var manual:URL {dir.appendingPathComponent("coast-run.json")}
     var autosave:URL {dir.appendingPathComponent("last-stop.json")}
-    init(_ override:URL?=nil){
-        dir=override ?? FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent("Bottom to Top",isDirectory:true)
+    init(_ override:URL?=nil,previous:URL?=nil){
+        // The first preview may still be open. Read it for migration but never
+        // let older executables consume a new district or unfamiliar mission.
+        let base=FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent("Bottom to Top",isDirectory:true)
+        dir=override ?? base.appendingPathComponent("Journeys",isDirectory:true)
+        preview=override==nil ? base:previous
     }
     func save(_ state:Run,_ checkpoint:Run?,auto:Bool=false) throws {
         let fm=FileManager.default
@@ -159,7 +164,7 @@ final class SaveBank {
     private func decode(_ data:Data)throws->Archive {
         let a=try JSONDecoder().decode(Archive.self,from:data)
         for r in [a.run,a.checkpoint].compactMap({$0}) {
-            guard r.revision==3,abs(r.pos.x)<50000,abs(r.pos.y)<50000,r.law.level>=0,r.law.level<=3,
+            guard (3...4).contains(r.revision),abs(r.pos.x)<50000,abs(r.pos.y)<50000,r.law.level>=0,r.law.level<=3,
                   r.job.map({contracts.indices.contains($0.id)}) ?? true, (0...3).contains(r.station),
                   r.parked.count<4000,r.parked.allSatisfy({abs($0.p.x)<50000 && abs($0.p.y)<50000}) else {
                 throw GameError.message("Incompatible road book")
@@ -169,8 +174,15 @@ final class SaveBank {
     }
     func load(auto:Bool=false)throws->Archive {
         let file=auto ? autosave:manual
-        do {return try decode(Data(contentsOf:file))}
-        catch {return try decode(Data(contentsOf:file.appendingPathExtension("bak")))}
+        var candidates=[file,file.appendingPathExtension("bak")]
+        if let preview {
+            let old=preview.appendingPathComponent(file.lastPathComponent)
+            candidates += [old,old.appendingPathExtension("bak")]
+        }
+        for url in candidates {
+            if let data=try? Data(contentsOf:url),let archive=try? decode(data) {return archive}
+        }
+        throw GameError.message("No readable road book")
     }
     func latest()->Archive? {
         let a=try? load(), b=try? load(auto:true)
