@@ -16,7 +16,7 @@ let contracts:[Contract]=[
     .init(id:0,name:"Dead air",sender:"NEL / TIDE FM",brief:"Our last master is on tape. Get it to either transmitter, then hand it over on foot. The cliff studio pays extra. Keep the case intact.",start:"reel",seconds:122,payment:480,zone:"THE LIZARD",tint:0x5ce2bd),
     .init(id:1,name:"Borrowed time",sender:"FINN / NIGHT SHIFT",brief:"The tape exposed a little tax scam. Take these ledgers to the lock-up beyond Bodmin. Shake the patrol first. The lanes west of the A30 give cover.",start:"toll",seconds:150,payment:1250,zone:"TRURO",tint:0xff9b4b),
     .init(id:2,name:"Chalk run",sender:"KIT / SPLIT CLUB",brief:"Choose the Marlborough or forest timing gate and beat the clock to the Vale. The forest pays more. Stay in one car.",start:"dash",seconds:104,payment:900,zone:"AMESBURY",tint:0xffc94c),
-    .init(id:3,name:"Grid failure",sender:"NEL / TIDE FM",brief:"Our Milton Keynes link is down. Reset both street cabinets on foot in either order. Then deliver the signal meter north of H4.",start:"wire",seconds:202,payment:1550,zone:"MILTON KEYNES",tint:0x68d3fa),
+    .init(id:3,name:"Grid failure",sender:"NEL / TIDE FM",brief:"Our Milton Keynes link is down. Rewire both street cabinets on foot in either order. You have three fuses. Bring the meter north of H4.",start:"wire",seconds:265,payment:1550,zone:"MILTON KEYNES",tint:0x68d3fa),
     .init(id:4,name:"Hot metal",sender:"ASH / FOUNDRY",brief:"Take the keys from the forge office on foot. Lift the orange Kestrel and drive it to the Leeds breakers. Lose the law and keep it in one piece.",start:"metal",seconds:225,payment:2200,zone:"SHEFFIELD",tint:0xff754d),
     .init(id:5,name:"High water",sender:"SOL / MOUNTAIN RESCUE",brief:"Get a generator to Eden. Cross the A66 summit or the rough ridge for a bigger fee. A heavy hit ruins the coils.",start:"passJob",seconds:163,payment:1475,zone:"SCOTCH CORNER",tint:0xf3cd69),
     .init(id:6,name:"The quiet mile",sender:"IONA / FORESTRY",brief:"Take the receiver through Blair. Past the gate, keep the needle below 52 mph to avoid spooking the herd. Stop at the summit and wire it in.",start:"listen",seconds:205,payment:1800,zone:"PITLOCHRY",tint:0x9ae28a),
@@ -29,6 +29,7 @@ struct ActiveJob:Codable {
     var time:Float
     var stage:Int=0
     var bits:Int=0
+    var fuses:Int?
     var quality:Float=100
     var bonus:Int=0
     var over:Float=0

@@ -83,6 +83,12 @@ enum JobTestError:Error {case fail(String)}
                 a+=[drive(t),.car,walk("passDrop"),.action]
             }
         }
+        run(0,"east studio detour"){g,a in
+            var t=Trail("Cliff studio",23)
+            t.follow(w,main("lizard",12),main("field"))
+            t.roads(w,["field","east0","east1"])
+            a += [drive(t),.car,walk("eastTape"),.action]
+        }
         run(6,"quiet mile"){g,a in
             var t=Trail("forest",21.7)
             t.follow(w,w.progress(c.site("listen").p),w.progress(c.site("ridgeLine").p))
@@ -93,15 +99,32 @@ enum JobTestError:Error {case fail(String)}
             t.follow(w,main("h8n",55),main("h7s"))
             t.roads(w,["h7s","h7w","v5h7e","v5h7s","v5h7w","v5h7n"])
             t.append(V2(5185,8554))
-            a += [drive(t),.car,walk("gridWest"),.action,.walk(V2(repeating:.infinity),2.64),.car]
+            a += [drive(t),.car,walk("gridWest"),.action,.keys(["e","w","q","s","d","e","e","s","a","e","space"]),.walk(V2(repeating:.infinity),2.64),.car]
             t=Trail("east",23)
             t.append(V2(5185,8554));t.append(V2(5185,8600))
             t.roads(w,["v5h6s","v5h6w","v5h6n","v5h6e","h6w","h6n","h6e","v7h6w","v7h6n"])
             t.append(V2(5665,8771))
-            a += [drive(t),.car,walk("gridEast"),.action,.walk(V2(repeating:.infinity),2.64),.car]
+            a += [drive(t),.car,walk("gridEast"),.action,.keys(["w","e","d","e","a","s","a","e","e","s","d","e","space"]),.walk(V2(repeating:.infinity),2.64),.car]
             t=Trail("finish",23);t.append(V2(5665,8771));t.append(V2(5665,8810))
             t.roads(w,["v7h5s","v7h5w","h5e","h5s","h5w","h5n"])
             t.follow(w,main("h5n"),main("h4n",55));a += [drive(t),.car,walk("gridFinish"),.action]
+        }
+        run(3,"grid east first"){g,a in
+            var t=Trail("first east",20)
+            t.follow(w,main("h8n",55),main("h6s"))
+            t.roads(w,["h6s","h6w","h6n","h6e","v7h6w","v7h6n"])
+            t.append(V2(5665,8771))
+            a += [drive(t),.car,walk("gridEast"),.action,.keys(["w","e","d","e","a","s","a","e","e","s","d","e","space"]),.walk(V2(repeating:.infinity),2.64),.car]
+            t=Trail("down the west",20)
+            t.append(V2(5665,8771));t.append(V2(5665,8810))
+            t.roads(w,["v7h5s","v7h5w","h5e","h5s","h5w","v5h5e","v5h5s","v5h6n","v5h6e","v5h6s"])
+            t.append(V2(5195,8554))
+            a += [drive(t),.car,walk("gridWest"),.action,.keys(["e","w","q","s","d","e","e","s","a","e","space"]),.walk(V2(repeating:.infinity),2.64),.car]
+            t=Trail("around H7",21)
+            t.append(V2(5195,8554))
+            t.roads(w,["v5h7n","v5h7e","v5h7s","v5h7w","v5h7n","v5h6s","v5h6w","v5h6n","v5h5s","v5h5w","v5h5n","v5h4s","v5h4w","v5h4n","v5h4e","h4w","h4n"])
+            t.follow(w,main("h4n"),main("h4n",55))
+            a += [drive(t),.car,walk("gridFinish"),.action]
         }
         run(4,"foundry theft"){g,a in
             var t=Trail("forge",19)
@@ -115,6 +138,33 @@ enum JobTestError:Error {case fail(String)}
             t.append(c.site("buyer").p)
             a += [drive(t),.action]
         }
+        let faults=fixture(3)
+        faults.action();faults.action()
+        faults.state.pos=c.site("gridEast").p;faults.action()
+        check(faults.mode == .relay && faults.relay?.complete==false,"east relay opens unsolved")
+        faults.relayInput("space");faults.relayInput("escape");faults.action()
+        check(faults.state.job?.fuses==1 && faults.mode == .relay,"a blown fuse persists across backing out")
+        faults.relayInput("return");faults.relayInput("return")
+        check(faults.mode == .failed("Three blown fuses"),"third bad test fails the job")
+        faults.retry()
+        check(faults.state.job?.fuses==nil && faults.state.job?.bits==0,"retry resets switches and spares")
+        faults.state.pos=c.site("gridWest").p;faults.action()
+        faults.state.job?.time=0.001;faults.step(1/60,Control())
+        check(faults.mode == .failed("Out of time at the relay"),"clock runs while patching")
+        let arrested=fixture(1)
+        arrested.action();arrested.action()
+        for _ in 0..<1200 where arrested.mode == .street {arrested.step(1/60,Control())}
+        check(arrested.mode == .failed("Caught by the patrol"),"standing still during a pursuit leads to arrest")
+        arrested.retry()
+        check(arrested.state.law.level==1 && arrested.state.job?.id==1 && arrested.mode == .street,"arrest retry restores alarm and ledger")
+        let fragile=fixture(0)
+        fragile.action();fragile.action()
+        fragile.enter(fragile.state.parked.removeLast())
+        fragile.impact(48,"Test crash");fragile.step(1/60,Control())
+        check(fragile.mode == .failed("Cargo damaged beyond repair"),"fragile cargo fails before total vehicle loss")
+        let racer=fixture(2)
+        racer.action();racer.action();racer.toggleVehicle();racer.step(1/60,Control())
+        check(racer.mode == .failed("You left the race car"),"race fails when abandoning the car")
         let temp=fixture(1)
         temp.action();temp.action()
         temp.state.speed=6

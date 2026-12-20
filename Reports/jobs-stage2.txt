@@ -1,0 +1,75 @@
+ok    0 interaction reaches brief
+ok    0 accept
+ok    0 timeout
+ok    0 retry restores vehicle, cash, timer and position
+ok    0 abandon returns clean state
+ok    1 interaction reaches brief
+ok    1 accept
+ok    1 timeout
+ok    1 retry restores vehicle, cash, timer and position
+ok    1 abandon returns clean state
+ok    2 interaction reaches brief
+ok    2 accept
+ok    2 timeout
+ok    2 retry restores vehicle, cash, timer and position
+ok    2 abandon returns clean state
+ok    3 interaction reaches brief
+ok    3 accept
+ok    3 timeout
+ok    3 retry restores vehicle, cash, timer and position
+ok    3 abandon returns clean state
+ok    4 interaction reaches brief
+ok    4 accept
+ok    4 timeout
+ok    4 retry restores vehicle, cash, timer and position
+ok    4 abandon returns clean state
+ok    5 interaction reaches brief
+ok    5 accept
+ok    5 timeout
+ok    5 retry restores vehicle, cash, timer and position
+ok    5 abandon returns clean state
+ok    6 interaction reaches brief
+ok    6 accept
+ok    6 timeout
+ok    6 retry restores vehicle, cash, timer and position
+ok    6 abandon returns clean state
+ok    7 interaction reaches brief
+ok    7 accept
+ok    7 timeout
+ok    7 retry restores vehicle, cash, timer and position
+ok    7 abandon returns clean state
+ok    8 interaction reaches brief
+ok    8 accept
+ok    8 timeout
+ok    8 retry restores vehicle, cash, timer and position
+ok    8 abandon returns clean state
+ok    9 interaction reaches brief
+ok    9 accept
+ok    9 timeout
+ok    9 retry restores vehicle, cash, timer and position
+ok    9 abandon returns clean state
+ok    2 river split 49s • £900
+ok    5 summit split 70s • £1675
+ok    2 forest split 64s • £1400
+ok    5 ridge split 97s • £2254
+ok    0 east studio detour 30s • £720
+ok    6 quiet mile 97s • £2100
+ok    3 grid west first 149s • £1850
+ok    3 grid east first 206s • £1850
+ok    4 foundry theft 80s • £2592
+ok    east relay opens unsolved
+ok    a blown fuse persists across backing out
+ok    third bad test fails the job
+ok    retry resets switches and spares
+ok    clock runs while patching
+ok    standing still during a pursuit leads to arrest
+ok    arrest retry restores alarm and ledger
+ok    fragile cargo fails before total vehicle loss
+ok    race fails when abandoning the car
+ok    load with wanted level and checkpoint
+ok    retry after load
+ok    recover readable backup on invalid primary
+ok    preview read migrates parked vehicles and checkpoint
+ok    new version leaves preview save untouched
+ok    native save takes precedence over imported preview
+74 passed • 0 failed

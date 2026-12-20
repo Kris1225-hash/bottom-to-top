@@ -89,7 +89,8 @@ extension Canvas {
             }
         case .play:
             if ui.showHUD && g.mode == .street {street(g,view,ui)}
-            if let v=g.passage {if ui.showHUD {crossingCard(v)}}
+            if let board=g.relay,let j=g.state.job {circuit(board,j,ui.seconds)}
+            else if let v=g.passage {if ui.showHUD {crossingCard(v)}}
             else if g.mode != .street {dialog(g,ui)}
         }
         if ui.timing && ui.page != .title {

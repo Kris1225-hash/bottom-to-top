@@ -34,7 +34,9 @@ struct Trail {
             let r=w.roads[ref.id],n=max(1,Int(ceil(r.meters)))
             for j in 0...n {
                 let s=r.meters*Float(j)/Float(n)
-                let offset=r.style.lane*mix(0.21,1,ease(1,21,min(s,r.meters-s)))
+                // Match follow() on dual carriageways so passing left never targets a pavement.
+                let lane=r.style.dual ? r.style.width*0.139:r.style.lane
+                let offset=lane*mix(0.21,1,ease(1,21,min(s,r.meters-s)))
                 append(r.sample(s,reverse:ref.reverse,offset:-offset).p)
             }
         }
@@ -58,7 +60,7 @@ struct Trail {
     }
 }
 enum DriveAction {
-    case walk(V2,Float),car,action,drive(Trail),hold(Float),save,load
+    case walk(V2,Float),car,action,keys([String]),drive(Trail),hold(Float),save,load
 }
 final class RoadTest {
     var actions=[DriveAction]()
@@ -198,6 +200,10 @@ final class RoadTest {
             g.action()
             if g.mode==mode && g.state.job?.stage==old && g.state.job?.bits==oldBits && g.mode == .street {stop("interaction failed: "+g.notice,g)}
             advance(g)
+        case .keys(let keys):
+            let i=Int(elapsedAction*4)
+            if point<keys.count && i>=point {g.relayInput(keys[point]);point+=1}
+            if point==keys.count {advance(g)}
         case .hold(let seconds):
             if elapsedAction>=seconds {advance(g)}
         case .save:

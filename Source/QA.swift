@@ -83,6 +83,20 @@ final class QA {
                 try snap("\(idx+10)-"+spot.0)
             }
         }
+        if !opt.has("--short") {
+            // Exercise the same keyboard dispatch path as AppKit.
+            s.start()
+            g.state.pos=g.catalog.site("wire").p;g.refresh()
+            s.press("e");s.press("e")
+            g.state.pos=g.catalog.site("gridWest").p;g.refresh();s.camera.recenter(g);s.view=s.camera.update(g,1/60)
+            s.press("e");s.update(1/60)
+            guard g.mode == .relay else {throw GameError.message("Missing relay board")}
+            try snap("18-relay")
+            for k in ["e","w","q","s","d","e","e","s","a","e"] {s.press(k)}
+            s.update(1/60);try snap("19-wired")
+            s.press("space")
+            guard g.state.job?.bits==1 && g.mode == .street else {throw GameError.message("Failed relay input dispatch")}
+        }
         if r.ray != nil {try reflectProof()}
         try saveLog("gallery.txt")
     }

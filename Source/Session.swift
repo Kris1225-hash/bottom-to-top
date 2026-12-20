@@ -87,7 +87,13 @@ final class Session {
         show(.atlas)
     }
     func hover(_ p:V2,_ down:Bool=false){
-        if ui.page == .title || ui.page == .pause {
+        if ui.page == .play && game.mode == .relay {
+            let x=Int(floor((p.x-821.5)/129)),y=Int(floor((p.y-221.5)/129))
+            if (0..<3).contains(x) && (0..<3).contains(y) {
+                game.relay?.selected=y*3+x
+                if down {game.relayInput("e")}
+            } else if down && p.x>=294 && p.x<=707 && p.y>548 && p.y<622 {game.relayInput("space")}
+        } else if ui.page == .title || ui.page == .pause {
             let isTitle=ui.page == .title
             let row=Int(floor((p.y-(isTitle ? 468:233))/(isTitle ? 58:51)))
             let choices=isTitle ? ui.titleItems:ui.pauseItems(game)
@@ -145,6 +151,7 @@ final class Session {
                 g.target(items[ui.atlasRow].id);show(.play)
             }
         case .play:
+            if g.mode == .relay {g.relayInput(key);held.removeAll();return}
             if g.mode != .street {
                 if back {
                     switch g.mode {
@@ -222,7 +229,8 @@ final class Session {
         case .title:
             view=titleView()
         case .play:
-            if g.mode == .sailing {
+            if g.mode == .relay {g.tickRelay(dt)}
+            else if g.mode == .sailing {
                 g.advancePassage(dt)
                 if g.passage==nil {lastPose=nil;camera.recenter(g);time=0}
                 view=camera.update(g,dt)

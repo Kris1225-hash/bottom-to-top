@@ -20,7 +20,7 @@ struct Fleck {
     var size:Float
 }
 enum GameMode:Equatable {
-    case street, sailing, brief(Int), failed(String), shop, arrived, busted, wrecked, summary(Int,Int)
+    case street, relay, sailing, brief(Int), failed(String), shop, arrived, busted, wrecked, summary(Int,Int)
 }
 enum Sound:Int {
     case accept,wrong,success,door,crash,scan,beep,pickup,shift,brake,blip
@@ -34,6 +34,7 @@ final class Game {
     var visible:Run {displayed ?? state}
     var checkpoint:Run?
     var mode:GameMode = .street
+    var relay:Relay?
     var passage:Passage?
     var traffic=[Traffic]()
     var people=[Walker]()
@@ -83,7 +84,7 @@ final class Game {
         resetScene()
     }
     func resetScene(){
-        displayed=nil;passage=nil;mode = .street;traffic=[];people=[];dust=[]
+        displayed=nil;passage=nil;relay=nil;mode = .street;traffic=[];people=[];dust=[]
         goal=nil;nav=NavPath();crowdClock=0;damageClock=0;flash=0;lean=0;pitch=0;camShake=0
         closest=nil;nearbyCar=nil;noticeClock=0;lastArea="";jobChoice=0
         refresh()
@@ -214,6 +215,7 @@ final class Game {
     func action(){
         switch mode {
         case .sailing:disembark();return
+        case .relay:relayInput("e");return
         case .brief(let n):startJob(n);return
         case .failed,.busted,.wrecked:retry();return
         case .summary,.arrived:mode = .street;store(true);return
@@ -272,9 +274,7 @@ final class Game {
         case "safe":
             if state.law.level>0 {say("Lock-up watched • lose your tail");return}
         case "gridWest","gridEast":
-            j.bits|=(site.id=="gridWest" ? 1:2)
-            state.job=j;say(j.bits==3 ? "Both relays online • get the meter back":"Relay live • one to go")
-            emit("reconnected "+site.id);sound?(.scan);return
+            openRelay(site.id);return
         case "yardKey","fuse","dial":
             j.stage+=1;state.job=j;say(site.id=="yardKey" ? "Keys lifted • take the orange Kestrel":"Signal locked • next station ready")
             emit("activated "+site.id);sound?(.pickup);return
