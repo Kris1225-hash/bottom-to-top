@@ -1,7 +1,7 @@
 import Foundation
 import simd
 
-enum Page:Equatable {case title,play,pause,atlas,help,photo,confirm}
+enum Page:Equatable {case title,play,pause,atlas,album,help,photo,confirm}
 struct Panels {
     var page:Page = .title
     var previous:Page = .title
@@ -10,6 +10,7 @@ struct Panels {
     var quality=1
     var hasSave=false
     var latest:Archive?
+    var album=Album()
     var atlasRow=0
     var atlasGroup=0
     var zoom:Float=1
@@ -53,10 +54,11 @@ struct Panels {
     var preset:Quality {Quality.all[quality]}
     var titleItems:[String] {hasSave ? ["Continue","New journey","Controls","Quality","Quit"]:["Start journey","Controls","Quality","Quit"]}
     func pauseItems(_ g:Game)->[String] {
-        var choices=["Resume","Road atlas","Save journey","Load manual save"]
+        var choices=["Resume","Road atlas","Postcards","Save journey","Load manual save"]
         if g.state.job != nil {choices+=["Restart job","Abandon job"]}
         return choices+["Return to road","Controls","Quality","Audio","Title screen"]
     }
+    func rowHeight(_ g:Game)->Float {pauseItems(g).count>11 ? 45:48}
     func atlasItems(_ g:Game)->[Site] {
         let c=g.catalog, w=g.world, p=g.state.pos
         let available:[Site]
@@ -109,6 +111,7 @@ extension Canvas {
         case .pause,.confirm:pause(g,ui)
         case .help:help(ui)
         case .atlas:atlas(g,ui)
+        case .album:postcards(g,ui)
         case .photo:
             if ui.photoGuide {
                 fade(0,752,1600,148,tar,0,0.93)

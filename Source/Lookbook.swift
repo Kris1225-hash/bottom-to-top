@@ -166,6 +166,7 @@ extension QA {
         let p=g.passage!.boat
         try shot("ship","ferry",v3(p+f*19-side*26,4.26),v3(p,3.24),0.769)
         try shot("ship","stern",v3(p-f*23+side*18.5,11.4),v3(p-f*2.61,3.92),0.784)
+        try postcardViews(wanted,setup,shot)
         guard captures>0 else {throw GameError.message("Unknown lookbook selection")}
         try positions.write(to:out.appendingPathComponent("cameras.csv"),atomically:true,encoding:.utf8)
         try saveLog("lookbook.txt")

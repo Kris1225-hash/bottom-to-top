@@ -1,5 +1,6 @@
 import Foundation
 import Metal
+import MetalKit
 import simd
 
 final class Composer {
@@ -10,6 +11,33 @@ final class Composer {
     let typePS,signPS,postPS,copyPS:MTLRenderPipelineState
     let signDepth:MTLDepthStencilState
     let signRing=UploadRing(),hudRing=UploadRing()
+    // Keep one photo resident. A committed command buffer retains its
+    // previous texture until that page has finished on the GPU.
+    private var lastPrint:(name:String,texture:MTLTexture)?
+    private var missingPrints=Set<String>()
+    private func picture(_ name:String?)->MTLTexture {
+        guard let name else {lastPrint=nil;return letterpress.texture}
+        if let lastPrint,lastPrint.name==name {return lastPrint.texture}
+        if missingPrints.contains(name) {return letterpress.texture}
+        let root=Bundle.main.resourceURL ?? Bundle.main.bundleURL
+        let url=root.appendingPathComponent("Postcards/\(name).jpg")
+        do {
+            let image=try MTKTextureLoader(device:d).newTexture(URL:url,options:[
+                .SRGB:false,.generateMipmaps:false,.origin:MTKTextureLoader.Origin.topLeft
+            ])
+            image.label="Postcard • "+name
+            lastPrint=(name,image)
+            return image
+        } catch {
+            print("Could not load postcard \(name) • \(error.localizedDescription)")
+            missingPrints.insert(name)
+            return letterpress.texture
+        }
+    }
+    func printReady(_ name:String)->Bool {
+        guard let p=lastPrint else {return false}
+        return p.name==name && p.texture.width==1024 && p.texture.height==576
+    }
     var color:MTLTexture
     var frame:MTLTexture
     init(_ atlas:Catalog)throws {
@@ -45,11 +73,13 @@ final class Composer {
             sign.setRenderPipelineState(signPS);sign.setDepthStencilState(signDepth)
             sign.setVertexBuffer(buffer,offset:0,index:0);sign.setVertexBytes(&vp,length:MemoryLayout<simd_float4x4>.stride,index:1)
             sign.setFragmentTexture(letterpress.texture,index:0)
+            sign.setFragmentTexture(letterpress.texture,index:1)
             sign.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:signs.v.count)
             sign.endEncoding()
         }
         hud.clear()
         overlay?(hud)
+        let paper=picture(hud.printName)
         let pass=MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture=frame;pass.colorAttachments[0].loadAction = .dontCare;pass.colorAttachments[0].storeAction = .store
         let final=try require(cb.makeRenderCommandEncoder(descriptor:pass),"no colour pass")
@@ -67,6 +97,7 @@ final class Composer {
             final.setRenderPipelineState(typePS)
             final.setVertexBuffer(text,offset:0,index:0)
             final.setFragmentTexture(letterpress.texture,index:0)
+            final.setFragmentTexture(paper,index:1)
             final.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:hud.v.count)
         }
         final.endEncoding()

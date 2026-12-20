@@ -52,11 +52,11 @@ extension Canvas {
         text("ON HOLD",110,102,50,parchment,.black,.left,1,-1.5,0.14)
         text(g.world.area(g.state.pos).uppercased()+"    /    "+clockString(g.state.hours),113,179,14,mint,.black,.left,1,1.66)
         for (i,item) in choices.enumerated() {
-            let y=233+Float(i)*48
+            let y=233+Float(i)*ui.rowHeight(g)
             let on=ui.cursor==i
             if on {box(108,y,482,45,lemon,1,6)}
             text(item,126,y+13,18,on ? tar:parchment,.bold)
-            let value=item=="Quality" ? ui.preset.name:item=="Audio" ? (ui.audio ? "On":"Off"):item=="Return to road" && g.state.job != nil ? "−8 sec":ui.padActive ? "":item=="Road atlas" ? "M":item=="Save journey" ? "K":item=="Load manual save" ? "L":item=="Return to road" ? "R":""
+            let value=item=="Quality" ? ui.preset.name:item=="Audio" ? (ui.audio ? "On":"Off"):item=="Return to road" && g.state.job != nil ? "−8 sec":ui.padActive ? "":item=="Road atlas" ? "M":item=="Postcards" ? "O":item=="Save journey" ? "K":item=="Load manual save" ? "L":item=="Return to road" ? "R":""
             text(value,565,y+15,14,on ? tar:mint,.bold,.right)
         }
         text(ui.hint("ESC","B")+"  Back      ↑ ↓  Select      "+ui.hint("RETURN","A")+"  Choose",110,796,13,grayText,.bold)
@@ -282,11 +282,15 @@ extension Canvas {
             text(hint,1135,y+28,10,grayText,.bold,.left,1,1.1)
             text(metric(distance(m.p,s.pos)),1545,y+13,12,grayText,.mono,.right)
         }
-        text("← →  Group       ↑ ↓  Destination",1084,756,14,grayText,.bold)
+        if selected.type == .postcard {
+            panel(1084,729,471,52,7,0x25434b)
+            text(ui.hint("O","L3")+"    OPEN POSTCARD ALBUM",1319,747,14,mint,.black,.center,1,0.71)
+        } else {text("← →  Group       ↑ ↓  Destination",1084,756,14,grayText,.bold)}
         let active=g.state.job != nil
         let closed=selected.type == .port && w.crossing(selected.id) == nil
         let accept=ui.hint("RETURN","A")
-        let prompt=closed ? "FERRY ROUTE CLOSED":(s.job?.goals.contains(selected.id) ?? false) ? accept+"    FOLLOW OBJECTIVE":active ? ui.hint("G","R3")+"   CYCLE JOB ROUTES":accept+"    SET WAYPOINT"
+        let collected=selected.type == .postcard && s.collected.contains(selected.id)
+        let prompt=collected ? accept+"    VIEW POSTCARD":closed ? "FERRY ROUTE CLOSED":(s.job?.goals.contains(selected.id) ?? false) ? accept+"    FOLLOW OBJECTIVE":active ? ui.hint("G","R3")+"   CYCLE JOB ROUTES":accept+"    SET WAYPOINT"
         panel(1084,803,471,54,7,closed ? grayText:lemon)
         text(prompt,1319,821,16,tar,.black,.center,1,0.45)
     }

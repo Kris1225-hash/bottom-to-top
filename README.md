@@ -52,6 +52,15 @@ Open the atlas and choose **Services**. Southwave is beside the starting car par
 
 Change at least one step and keep two or more tracks active. Your first broadcast earns £250. The current mix goes into your road book, plays on 95.7 FM and can be edited again in either studio. **T** or D-pad left cycles the stations.
 
+## Postcards to Nel
+
+Press **O** or choose **Postcards** in the pause menu. Each empty slot has a [local map](Reports/album/album-chart.jpg) and a clue. Choose one to route to the enamel plate or the next ferry. Get out, walk to the plate and press **E** or **Cross**. Each pays £150 once. The album shows the [view](Reports/album/first-print.jpg) and a [note to Tide FM](Reports/album/first-message.jpg) for each of the 21 stops. It uses the same collection saved by earlier builds.
+
+* **Left and right** or **L1 and R1** browse. Up and down skip a row. Click any numbered slot to go straight there.
+* **Return** or **Cross** flips a collected card. On a missing card it sets a waypoint when you have no active job.
+* **J** or **Square** selects the next missing print. Use **M** or the touchpad to open its location in the atlas. From the Cards tab press **O** or **L3** to open the selected print.
+* **Esc** or **Circle** goes back.
+
 ## Controls
 
 | Action | Keys |
@@ -117,6 +126,7 @@ The game scales the internal image to the drawable. Metal RT checks device suppo
 ./run.sh --verify save --quality 1 --trace --out Build/Drive
 ./run.sh --verify resume --quality 1 --trace --out Build/Drive
 ./run.sh --crossings --quality 1 --out Build/Ferries
+./run.sh --album --quality 3 --out Build/AlbumProof
 ./run.sh --studio --quality 1 --out Build/StudioRaster
 ./run.sh --studio --quality 3 --out Build/StudioRT
 ./run.sh --bench --tour --frames 540 --out Build/Tour
@@ -130,5 +140,6 @@ To regenerate the movies with the optional Homebrew FFmpeg executable, use `./ru
 ## Where to work
 
 * [Art and Blender](art/STYLE.md) describes scale, silhouette, materials and pivots. Run `./models.sh` to rebuild all the Blender studios and the runtime packs, then `./build.sh`. This step needs Blender 5.1 with Metal available. Set `BLENDER` for a custom executable path. See [the workshop](art/WORKSHOP.md) to edit geometry in Blender and compare frames.
+* The album uses photos from this game's Metal renderer. To reprint, run `./run.sh --lookbook --only postcards --quality 3 --out Build/Prints`, then `swift Tools/PrintCards.swift Build/Prints Artwork/Postcards` and `./build.sh`. The camera positions live in [PostViews](Source/PostViews.swift).
 * [Mainland](Source/Mainland.swift) defines the spine, towns and branches. [District files](World/Districts) store origin-relative road graphs, lots, ports and vehicles. Register a corresponding mainland port to connect a new one. The bake verifies connectivity.
 * [Credits](ATTRIBUTION.md) cover the original geometry, map, music, typography and capture tools.

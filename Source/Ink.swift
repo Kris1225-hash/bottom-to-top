@@ -75,8 +75,18 @@ final class Canvas {
     let font:Letterpress
     var v=[Ink]()
     var clip:Float=0
+    var printName:String?
     init(_ font:Letterpress){self.font=font;v.reserveCapacity(35000)}
-    func clear(){v.removeAll(keepingCapacity:true);clip=0}
+    func clear(){v.removeAll(keepingCapacity:true);clip=0;printName=nil}
+    func photo(_ name:String,_ x:Float,_ y:Float,_ w:Float,_ h:Float){
+        printName=name
+        let start=v.count
+        box(x,y,w,h,0xffffff)
+        for i in start..<v.count {
+            let p=v[i].pos
+            v[i].st=V4((p.x-x)/w,(p.y-y)/h,0,1)
+        }
+    }
     func tri(_ a:V2,_ b:V2,_ c:V2,_ color:Int,_ opacity:Float=1) {
         let tint=V4(rgb(color),opacity)
         v.append(Ink(a,tint,noUV,clip));v.append(Ink(b,tint,noUV,clip));v.append(Ink(c,tint,noUV,clip))

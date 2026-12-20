@@ -6,7 +6,7 @@ import simd
 enum PadButton:CaseIterable {
     case south,east,west,north,up,down,left,right,l1,r1,l3,r3,menu,view,touch
 }
-enum PadContext {case street,menu,help,atlas,photo,relay,desk,workshop,dialog}
+enum PadContext {case street,menu,help,atlas,album,photo,relay,desk,workshop,dialog}
 struct PadSample {
     var kind="Gamepad"
     var sony:Bool {kind=="DualSense" || kind=="DualShock 4"}
@@ -97,8 +97,14 @@ struct PadRouter {
         if !fresh.isDisjoint(with:[.menu,.east]) {output.press="escape";return output}
         if fresh.contains(.south) {output.press=context == .desk ? "space":"return";return output}
         switch context {
+        case .album:
+            if fresh.contains(.l1) {output.press="left"}
+            else if fresh.contains(.r1) {output.press="right"}
+            else if fresh.contains(.west) {output.press="j"}
+            else if fresh.contains(.touch) {output.press="m"}
         case .atlas:
-            if fresh.contains(.touch) {output.press="m"}
+            if fresh.contains(.l3) {output.press="o"}
+            else if fresh.contains(.touch) {output.press="m"}
             else if fresh.contains(.r3) {output.press="g"}
             else if fresh.contains(.west) {output.press="j"}
             else if fresh.contains(.north) {output.press="space"}

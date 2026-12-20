@@ -17,6 +17,7 @@ final class Session {
         case .help:return .help
         case .photo:return .photo
         case .atlas:return .atlas
+        case .album:return .album
         case .play:
             switch game.mode {
             case .street:return .street
@@ -117,6 +118,7 @@ final class Session {
         case "Quit":quit?()
         case "Audio":ui.audio.toggle()
         case "Road atlas":openMap()
+        case "Postcards":openAlbum()
         case "Return to road":game.recover();camera.recenter(game);show(.play)
         case "Restart job":game.retry();show(.play);camera.recenter(game)
         case "Abandon job":game.abandon();show(.play);camera.recenter(game)
@@ -134,6 +136,7 @@ final class Session {
     func hover(_ p:V2,_ down:Bool=false){
         guard !padPanel.visible else {return}
         if down {ui.padActive=false}
+        if ui.page == .album {if down {albumPoint(p)};return}
         if ui.page == .play && game.mode == .desk {
             if game.desk?.hover(p)==true {
                 if down {game.deskInput("space")}
@@ -148,7 +151,7 @@ final class Session {
             } else if down && p.x>=294 && p.x<=707 && p.y>548 && p.y<622 {game.relayInput("space")}
         } else if ui.page == .title || ui.page == .pause {
             let isTitle=ui.page == .title
-            let row=Int(floor((p.y-(isTitle ? 468:233))/(isTitle ? 58:48)))
+            let row=Int(floor((p.y-(isTitle ? 468:233))/(isTitle ? 58:ui.rowHeight(game))))
             let choices=isTitle ? ui.titleItems:ui.pauseItems(game)
             if p.x>77 && p.x<(isTitle ? 444:590) && choices.indices.contains(row) {
                 ui.cursor=row
@@ -163,7 +166,8 @@ final class Session {
                 let start=max(0,min(ui.atlasRow-3,items.count-9))
                 let row=start+Int((p.y-179)/59.5)
                 if items.indices.contains(row){ui.atlasRow=row;ui.pan = .zero}
-            } else if p.x>=1084 && p.y>800 {press("return")}
+            } else if p.x>=1084 && p.y>728 && p.y<784 && ui.atlasGroup==2 {press("o")}
+            else if p.x>=1084 && p.y>800 {press("return")}
         }
     }
     func press(_ key:String) {
@@ -191,6 +195,8 @@ final class Session {
             else if back && ui.page == .pause {show(.play)}
             else if key=="left" || key=="right" {ui.cycleQuality(key=="left" ? -1:1);quality(ui.quality)}
             else if key=="m" && ui.page == .pause {openMap()}
+            else if key=="o" && ui.page == .pause {openAlbum()}
+        case .album:albumPress(key)
         case .help:
             if key=="tab" {ui.padGuide.toggle()}
             else if back || forward {show(ui.previous);ui.padGuide=false}
@@ -215,10 +221,12 @@ final class Session {
             else if key=="=" || key=="+" {ui.zoom=min(7,ui.zoom*1.35)}
             else if key=="-" {ui.zoom=max(0.035,ui.zoom/1.35)}
             else if key=="space" {ui.pan=g.state.pos-items[ui.atlasRow].p}
+            else if key=="o" && ui.atlasGroup==2 {openAlbum(items[ui.atlasRow].id)}
             else if key=="j" {dropPin(V2(519,455))}
             else if key=="g" && g.state.job != nil {g.target(nil);show(.play)}
             else if (key=="return" || key=="e") && (items[ui.atlasRow].type != .port || g.world.crossing(items[ui.atlasRow].id) != nil) {
                 let id=items[ui.atlasRow].id
+                if ui.atlasGroup==2 && g.state.collected.contains(id) {openAlbum(id);return}
                 if let j=g.state.job,!j.goals.contains(id) {toast("Choose a current objective or press "+ui.hint("G","R3")+" to cycle");return}
                 g.target(id);show(.play)
             }
@@ -250,6 +258,7 @@ final class Session {
             case "k","f5":g.store()
             case "l","f9":g.load();camera.recenter(g)
             case "m","tab":openMap()
+            case "o":openAlbum()
             case "g":
                 if g.state.job != nil || g.state.goal != nil {g.target(nil)}
                 else {g.target(g.world.district(g.state.pos)?.localPier ?? "end")}

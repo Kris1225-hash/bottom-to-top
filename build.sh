@@ -13,6 +13,13 @@ mkdir -p "$resources/Models"
 for pack in art/Packs/*.btm(N); do
     cp "$pack" "$resources/Models/"
 done
+photos=(Artwork/Postcards/*.jpg(N))
+if (( ${#photos} != 21 )); then
+    echo "Incomplete postcard album. Restore Artwork/Postcards and rebuild." >&2
+    exit 1
+fi
+mkdir -p "$resources/Postcards"
+cp "${photos[@]}" "$resources/Postcards/"
 cp Info.plist "$app/Contents/Info.plist"
 cp Shaders/World.metal Shaders/Finish.metal "$resources/"
 if [[ -f Artwork/Coast.icns ]]; then cp Artwork/Coast.icns "$resources/"; fi
