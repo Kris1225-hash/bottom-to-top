@@ -4,7 +4,7 @@ import simd
 extension Canvas {
     // A paper chart fills each empty space. Local survey lines come from
     // the same roads and crossings the player can actually reach.
-    func cardMap(_ g:Game,_ site:Site) {
+    func cardMap(_ g:Game,_ site:Site,_ found:Bool=false) {
         let center=V2(570,426),scale:Float=0.998
         let edge=V2(480,270)
         let low=center-edge,high=center+edge
@@ -53,7 +53,7 @@ extension Canvas {
         fade(90,156,960,106,tar,0.58,0)
         fade(90,556,960,140,tar,0,0.6)
         box(118,186,184,42,tar,0.93,5)
-        text("MISSING PRINT",212,199,13,lemon,.black,.center,1,1.2)
+        text(found ? "LOCATION":"MISSING PRINT",212,199,13,lemon,.black,.center,1,1.2)
         let n=V2(989,233)
         text("N",n.x,n.y-44,14,parchment,.mono,.center)
         tri(n-V2(0,20),n+V2(0,10),n+V2(-12,18),parchment)
@@ -62,8 +62,8 @@ extension Canvas {
         ring(center,37,3.6,tar,0.76)
         ring(center,35,2.1,parchment)
         disc(center,24,coral)
-        text("?",center.x,414,23,tar,.black,.center)
-        text("FIND THE ENAMEL PLATE ON FOOT",570,630,18,parchment,.black,.center,1,1.25)
+        text(found ? "✓":"?",center.x,414,23,tar,.black,.center)
+        text(found ? "PRINT UNAVAILABLE     /     PLATE COLLECTED":"FIND THE ENAMEL PLATE ON FOOT",570,630,18,parchment,.black,.center,1,1.25)
         box(942,651,80,3,parchment)
         box(942,645,3,9,parchment);box(1019,645,3,9,parchment)
         text("80 M",982,620,12,parchment,.mono,.center)
@@ -141,9 +141,9 @@ extension Canvas {
         panel(70,136,1000,642,6,parchment)
         if back {letter(card,n)}
         else {
-            if known {photo(card.photo,90,156,960,540)}
+            if known && !unavailable.contains(card.photo) {photo(card.photo,90,156,960,540)}
             else {
-                cardMap(g,site)
+                cardMap(g,site,known)
                 box(70,145,20,562,parchment);box(1050,145,20,562,parchment)
                 box(78,136,980,20,parchment);box(78,696,980,21,parchment)
             }
@@ -196,6 +196,6 @@ extension Canvas {
         text(ui.hint("ESC","B")+"   Back",77,844,15,parchment,.bold)
         text(ui.padActive ? ui.legend("LB / RB")+"    Browse":"←  →    Browse",443,844,15,parchment,.bold,.center)
         if have<count {text(ui.hint("J","X")+"   Next missing",871,844,15,parchment,.bold,.center)}
-        text(ui.hint("M",ui.sony ? "TOUCHPAD":"M")+"   Show on atlas",1519,844,15,parchment,.bold,.right)
+        text(ui.hint("M",ui.sony ? "TOUCHPAD":"VIEW")+"   Show on atlas",1519,844,15,parchment,.bold,.right)
     }
 }

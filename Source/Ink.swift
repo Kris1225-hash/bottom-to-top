@@ -76,6 +76,7 @@ final class Canvas {
     var v=[Ink]()
     var clip:Float=0
     var printName:String?
+    var unavailable=Set<String>()
     init(_ font:Letterpress){self.font=font;v.reserveCapacity(35000)}
     func clear(){v.removeAll(keepingCapacity:true);clip=0;printName=nil}
     func photo(_ name:String,_ x:Float,_ y:Float,_ w:Float,_ h:Float){

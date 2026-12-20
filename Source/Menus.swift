@@ -133,7 +133,8 @@ extension Canvas {
             footer="E   Continue";height=386
         case .arrived:
             title="Dunnet Head";kicker="NORTH COAST    /    JOURNEY LOG"
-            detail=String(format:"%.1f miles driven   •   %d jobs   •   %d escapes   •   %d postcards",g.state.miles,g.state.deliveries,g.state.escapes,g.state.collected.count)
+            func count(_ n:Int,_ noun:String)->String {"\(n) \(noun)"+(n==1 ? "":"s")}
+            detail=String(format:"%.1f miles driven",g.state.miles)+"   •   "+count(g.state.deliveries,"job")+"   •   "+count(g.state.escapes,"escape")+"   •   "+count(g.state.collected.count,"postcard")
             amount="Coast book signed";footer="E   Keep exploring";height=392;color=lemon
         case .shop:
             kicker="WORKSHOP     /     "+money(g.state.cash);title=g.state.car?.model.name ?? "Garage"

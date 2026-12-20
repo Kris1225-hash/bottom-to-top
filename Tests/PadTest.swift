@@ -37,7 +37,7 @@ import simd
             (.street,.view,"p"),(.street,.r3,"p"),(.menu,.south,"return"),(.menu,.east,"escape"),
             (.street,.touch,"m"),(.atlas,.touch,"m"),(.atlas,.r3,"g"),
             (.album,.l1,"left"),(.album,.r1,"right"),(.album,.west,"j"),(.album,.south,"return"),
-            (.album,.east,"escape"),(.album,.touch,"m"),(.atlas,.l3,"o"),(.album,.down,"down"),
+            (.album,.east,"escape"),(.album,.touch,"m"),(.album,.view,"m"),(.atlas,.view,"m"),(.atlas,.l3,"o"),(.album,.down,"down"),
             (.atlas,.north,"space"),(.atlas,.west,"j"),(.atlas,.l1,"-"),(.atlas,.r1,"="),
             (.workshop,.west,"u"),(.workshop,.north,"y"),(.help,.west,"tab"),
             (.relay,.l1,"q"),(.relay,.r1,"e"),(.relay,.south,"return"),(.relay,.right,"right"),

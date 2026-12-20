@@ -14,11 +14,10 @@ final class Composer {
     // Keep one photo resident. A committed command buffer retains its
     // previous texture until that page has finished on the GPU.
     private var lastPrint:(name:String,texture:MTLTexture)?
-    private var missingPrints=Set<String>()
     private func picture(_ name:String?)->MTLTexture {
-        guard let name else {lastPrint=nil;return letterpress.texture}
+        guard let name else {return letterpress.texture}
         if let lastPrint,lastPrint.name==name {return lastPrint.texture}
-        if missingPrints.contains(name) {return letterpress.texture}
+        if hud.unavailable.contains(name) {return letterpress.texture}
         let root=Bundle.main.resourceURL ?? Bundle.main.bundleURL
         let url=root.appendingPathComponent("Postcards/\(name).jpg")
         do {
@@ -30,7 +29,7 @@ final class Composer {
             return image
         } catch {
             print("Could not load postcard \(name) • \(error.localizedDescription)")
-            missingPrints.insert(name)
+            hud.unavailable.insert(name)
             return letterpress.texture
         }
     }
@@ -80,6 +79,12 @@ final class Composer {
         hud.clear()
         overlay?(hud)
         let paper=picture(hud.printName)
+        if let name=hud.printName,hud.unavailable.contains(name) {
+            // The first failing decode must also show the map. Never
+            // display a sample of the font atlas in the photograph slot.
+            hud.clear()
+            overlay?(hud)
+        }
         let pass=MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture=frame;pass.colorAttachments[0].loadAction = .dontCare;pass.colorAttachments[0].storeAction = .store
         let final=try require(cb.makeRenderCommandEncoder(descriptor:pass),"no colour pass")

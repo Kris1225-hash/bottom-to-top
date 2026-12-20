@@ -83,7 +83,11 @@ extension QA {
             let base=w.groundPoint(p)
             try shot("landmarks",name,base+e,base+up*h,fov)
         }
-        try landmark("lizard-light",V2(17,-13),V3(-17,5.6,32),11.8,0.864)
+        // This camera looked across the old grade transition. Keep the
+        // pre-art world-space pose after smoothing the town boundary.
+        setup(16.19)
+        g.state.pos=V2(17,-20)
+        try shot("landmarks","lizard-light",V3(0,16.874578,19),V3(17,23.074577,-13),0.864)
         try landmark("dunnet-light",V2(1417,36325),V3(-19,3.4,-32),11.9,0.86)
         try landmark("tide-fm",w.nodes["surf1"]!+V2(0,23),V3(8,3.3,-18),3.2,0.664)
         // Fixed street-level studies also work in the pre-art executable.

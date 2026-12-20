@@ -101,10 +101,10 @@ struct PadRouter {
             if fresh.contains(.l1) {output.press="left"}
             else if fresh.contains(.r1) {output.press="right"}
             else if fresh.contains(.west) {output.press="j"}
-            else if fresh.contains(.touch) {output.press="m"}
+            else if !fresh.isDisjoint(with:[.touch,.view]) {output.press="m"}
         case .atlas:
             if fresh.contains(.l3) {output.press="o"}
-            else if fresh.contains(.touch) {output.press="m"}
+            else if !fresh.isDisjoint(with:[.touch,.view]) {output.press="m"}
             else if fresh.contains(.r3) {output.press="g"}
             else if fresh.contains(.west) {output.press="j"}
             else if fresh.contains(.north) {output.press="space"}

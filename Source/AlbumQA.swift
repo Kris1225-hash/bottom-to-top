@@ -26,7 +26,7 @@ extension QA {
         tap(.l1)
         try verify(s.ui.album.index==book.count-1,"backwards wrap")
         tap(.south)
-        try verify(s.ui.page == .play && g.state.goal==g.world.districts.first(where:{$0.id=="orkney"})?.port,"route to Scrabster")
+        try verify(s.ui.page == .play && g.state.goal==g.world.districts.first(where:{$0.id=="orkney"})?.port,"route to North Coast pier")
         try verify(g.state.clock<=t+0.05,"clock advanced under menu")
         let initial=g.state.cash
         for i in book.indices {
@@ -56,6 +56,10 @@ extension QA {
                 s.press("o")
                 try snap("first-print")
                 try verify(s.composer.printReady(card.photo),"no first print")
+                s.composer.hud.unavailable.insert(card.photo)
+                try snap("collected-map")
+                try verify(s.composer.hud.printName==nil,"unavailable photograph did not fall back to a map")
+                s.composer.hud.unavailable.remove(card.photo)
                 tap(.west)
                 try verify(s.ui.album.index==1,"next missing")
                 tap(.touch)
