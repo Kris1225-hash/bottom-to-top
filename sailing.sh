@@ -3,5 +3,5 @@ set -euo pipefail
 cd "${0:A:h}"
 mkdir -p Build
 export CLANG_MODULE_CACHE_PATH="$PWD/Build/Modules"
-swiftc -O -whole-module-optimization -num-threads 10 -swift-version 5 Source/{Math,MetalSupport,District,Offshore,Roads,Mainland,Land,HighStreet,Catalog,Navigation,Contracts,Game,Relay,Radio,Crossings,Street,Physics,Replay}.swift Tests/Sailing.swift -o Build/Sailing
+swiftc -O -whole-module-optimization -num-threads 10 -swift-version 5 Source/{Math,MetalSupport,District,Offshore,Roads,Mainland,Land,Pastures,HighStreet,Catalog,Navigation,Contracts,Game,Relay,Radio,Crossings,Street,Physics,Replay}.swift Tests/Sailing.swift -o Build/Sailing
 Build/Sailing "$@"

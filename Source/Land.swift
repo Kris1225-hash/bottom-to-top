@@ -159,7 +159,14 @@ extension Network {
         let local=2.3*(medium-0.42)+0.82*(fine-0.5)
         let mountain=(0.06+sq(broad)*1.55+0.21*(medium-0.5))*relief
         let ramp=ease(4,28,edge)
-        let flatten=town(p,margin:30) != nil ? 0.18:Float(1)
+        // A binary town-radius test makes an abrupt escarpment where a
+        // hillside meets the last terrace. Ease back to the open slope.
+        var townEdge:Float=94
+        for place in towns where abs(place.p.y-z)<place.radius+townEdge {
+            townEdge=min(townEdge,distance(p,place.p)-place.radius)
+            if townEdge<=23 {break}
+        }
+        let flatten=mix(0.18,1,ease(23,94,townEdge))
         let away=ease(35,415,flank)
         let swell=ramp*local+mountain*(0.07*ramp+away*ease(5,32,edge))
         var ground=h+flatten*swell
@@ -200,6 +207,14 @@ extension Network {
         var c=lerp(cool,sun,ease(0.16,0.81,meadow+patches*0.32-0.16))*(0.768+patches*0.271+n*0.159)
         if p.x > -3500 && (k==12 || k==7 || k==8 || k==14) {
             c=lerp(c,rgb(0x885f73),0.57*ease(0.54,0.84,noise(p*0.036)))
+        }
+        if e>4 && height>1.5 && height<139 && inlet(p)>14 && town(p,margin:6)==nil {
+            let uv=Holding.survey(p),plot=Holding(uv)
+            if !Holding.high(p) || plot.crop<=2 {
+                let flat=1-ease(12,46,height-grade(p.y))
+                let mask=flat*ease(4,15,e)*ease(14,36,inlet(p))
+                c=plot.tone(p,uv,c,mask)
+            }
         }
         let rock=rgb(k>10 ? 0x797671:0x857f6b)
         c=lerp(c,rock,ease(14,65,height-grade(p.y)))

@@ -190,7 +190,7 @@ final class Game {
             var dest:V2?
             for q in [r,-r,-f,f] {
                 let pos=car.p+q*(abs(dot(q,f))>0.5 ? car.model.length*0.5+0.88:car.model.width*0.5+0.85)
-                if catalog.studio(pos)?.inside(pos) != true && length(catalog.obstruction(pos,0.4))<0.05 && world.floorY(pos)>0 && !state.parked.contains(where:{$0.box.distanceTo(pos)<0.48}) {dest=pos;break}
+                if catalog.studio(pos)?.inside(pos) != true && length(catalog.obstruction(pos,0.4))+length(catalog.countryCollision(pos,0.4))<0.05 && world.floorY(pos)>0 && !state.parked.contains(where:{$0.box.distanceTo(pos)<0.48}) {dest=pos;break}
             }
             guard let dest else {say("Both doors blocked");return}
             state.parked.append(car);state.car=nil

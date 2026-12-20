@@ -24,6 +24,7 @@ final class Batch {
     let labels:[Label3D]
     let lamps:[V3]
     let fittings:[TurningPart]
+    let flock:[PastureAnimal]
     let origin:V3
     // Anchor each group to a nearby whole 32 m cell. Power-of-two
     // translations keep local vertices small even near Dunnet Head.
@@ -33,10 +34,10 @@ final class Batch {
     var blas:MTLAccelerationStructure?
     init?(_ d:MTLDevice,_ m:Mesh) {
         guard m.count>0,let b=d.makeBuffer(bytes:m.v,length:m.count*MemoryLayout<Vertex>.stride,options:.storageModeShared) else {return nil}
-        count=m.count;buffer=b;labels=m.labels;lamps=m.lamps;fittings=m.fittings;origin=Self.anchor(m.v[0].pos)
+        count=m.count;buffer=b;labels=m.labels;lamps=m.lamps;fittings=m.fittings;flock=m.flock;origin=Self.anchor(m.v[0].pos)
     }
     init(_ b:MTLBuffer,_ n:Int,_ l:[Label3D],_ first:V3){
-        buffer=b;count=n;labels=l;lamps=[];fittings=[];origin=Self.anchor(first)
+        buffer=b;count=n;labels=l;lamps=[];fittings=[];flock=[];origin=Self.anchor(first)
     }
     func geometry(_ transforms:MTLBuffer,_ offset:Int)->MTLPrimitiveAccelerationStructureDescriptor {
         let triangles=MTLAccelerationStructureTriangleGeometryDescriptor()
@@ -141,8 +142,8 @@ final class WorldStream {
         seenFrames+=1
         if live[Tile(p)]==nil {missingCentre+=1}
     }
-    func batches(_ cam:Viewpoint,_ q:Quality)->(world:[Batch],casters:[Batch],fittings:[TurningPart]){
-        var fittings=[TurningPart]()
+    func batches(_ cam:Viewpoint,_ q:Quality)->(world:[Batch],casters:[Batch],fittings:[TurningPart],flock:[PastureAnimal]){
+        var fittings=[TurningPart](),flock=[PastureAnimal]()
         var visible=[(Float,Batch)](),casters=[Batch]()
         let origin=xz(cam.eye),f=unit(xz(cam.forward))
         for (tile,item) in live {
@@ -153,10 +154,11 @@ final class WorldStream {
             if seen {visible.append((dist,item.batch))}
             if casts {casters.append(item.batch)}
             if (seen || casts) && !item.batch.fittings.isEmpty {fittings+=item.batch.fittings}
+            if (seen || casts) && !item.batch.flock.isEmpty {flock+=item.batch.flock}
             if !q.ray {item.batch.blas=nil}
         }
         visible.sort{$0.0<$1.0}
-        return (visible.map{$0.1},casters,fittings)
+        return (visible.map{$0.1},casters,fittings,flock)
     }
 }
 struct ShadowSet {

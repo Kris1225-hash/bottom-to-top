@@ -478,7 +478,7 @@ extension Game {
             unitCar.yaw+=clamp(turn,-dt*2.17,dt*2.17)
             unitCar.lastHit-=dt
             let probe=v+dir(unitCar.yaw)*unitCar.speed*dt
-            let collision=catalog.obstruction(probe,1.06)
+            let collision=catalog.obstruction(probe,1.06)+catalog.countryCollision(probe,1.06)
             unitCar.p=probe+collision
             if length_squared(collision)>0.00001 || floorHazard(probe) {
                 unitCar.speed*=0.78;unitCar.stuck+=dt

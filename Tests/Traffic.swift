@@ -88,6 +88,27 @@ enum TrafficTest {
             for _ in 0..<660 {g.updateTraffic(dt);if g.traffic[0].ref==exit {crossed=true;break}}
             expect(crossed,"resume at \(b)")
         }
+        // Walk normally, then jump the same stile from a real running
+        // approach. No invulnerability or collision exclusions.
+        var jumps=0
+        for tile in w.drawing.keys.sorted() {
+            for q in c.fields(tile).pieces where q.kind == .stile {
+                for sign:Float in [-1,1] {
+                    g.state.car=nil;g.state.velocity = .zero
+                    g.state.lift=0;g.state.airborne=0
+                    let across=dir(q.yaw)*sign
+                    g.state.pos=q.center-across*1.65
+                    for _ in 0..<28 {g.walk(dt,Control(movement:across))}
+                    expect(dot(g.state.pos-q.center,across)<0,"stile blocks straight walking")
+                    for tick in 0..<46 {
+                        g.walk(dt,Control(run:true,jump:tick==0,movement:across))
+                    }
+                    expect(dot(g.state.pos-q.center,across)>0.75,"crossing stile at "+String(describing:q.center))
+                    jumps+=1
+                }
+            }
+        }
+        print("Stiles • "+String(jumps)+" running jumps from both directions")
         // All legal exit pairs including both ferry districts. A join
         // must start and finish at the exact lane pose with finite tangents.
         var junctions=0,samples=0,maxOffset:Float=0

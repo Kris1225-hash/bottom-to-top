@@ -40,7 +40,7 @@ final class TileBuilder {
         }
         furniture()
         firth()
-        if medium {vegetation()}
+        if medium {countryside();vegetation()}
         return mesh
     }
     func landscape(){
@@ -440,6 +440,7 @@ final class TileBuilder {
         let count=Int((city ? 8:42)*region.forest*(mid.x < -11000 ? 0.16:1))
         heathland(city)
         let pitch=Float(4 << atlas.terrainLOD(tile,lod))
+        let patch=atlas.fields(tile)
         let dense=noise(mid*0.007)
         var t=RNG(tile.seed+555)
         mesh.t = .identity
@@ -447,6 +448,11 @@ final class TileBuilder {
             let pos=tile.lo+V2(t.f(),t.f())*Tile.side
             let height=t.range(5,14),style=t.f(),color=t.f()
             if w.edgeDistance(pos)<15 || atlas.driveway(pos) || atlas.busy(pos,4.2) || inlet(pos)<21 || LizardYard.contains(pos,3) {continue}
+            if patch.covered(pos,1.95) {continue}
+            let plot=Holding(Holding.survey(pos))
+            // Keep tree belts and copses. Save the centre of a cut
+            // meadow for the flock, instead of a uniform scatter.
+            if !city && !Holding.high(pos) && (plot.grain(pos) || (dense<0.61 && (plot.crop%3 != 0 || style<0.55))) {continue}
             let y=atlas.groundMesh(pos,pitch)
             if y>142 || y<1.35 || (pos.y>28160 && pos.y<28700 && abs(pos.x-1160)<120) {continue}
             let needle=style<0.36 ? "spruce":"pine"
@@ -458,7 +464,7 @@ final class TileBuilder {
         for _ in 0..<(city ? 64:380) {
             let p=tile.lo+V2(rng.f(),rng.f())*Tile.side
             let e=w.edgeDistance(p)
-            if e<1 || (city && e<3) || LizardYard.contains(p,0.7) || atlas.busy(p,0.35) {continue}
+            if e<1 || (city && e<3) || LizardYard.contains(p,0.7) || atlas.busy(p,0.35) || patch.covered(p,0.62) {continue}
             let h=atlas.ground(p,e)
             if h<0 || atlas.paved(p) {continue}
             let base=v3(p,h-0.13)

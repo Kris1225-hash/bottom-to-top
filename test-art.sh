@@ -9,5 +9,5 @@ if [[ "${1:-}" == --round-trip ]]; then
     PACKS=Build/Studio/Reopened ./models.sh Build/Studio/Studio.blend
     cmp Build/Studio/Studio.btm Build/Studio/Reopened/Studio.btm
 fi
-swiftc -swift-version 5 Source/{Math,MetalSupport,Geometry,Art}.swift Tests/{Canopies,Rotors,ArtPack}.swift -o Build/ArtTest
+swiftc -swift-version 5 Source/{Math,MetalSupport,Geometry,Art}.swift Tests/{Canopies,Rotors,Flock,ArtPack}.swift -o Build/ArtTest
 Build/ArtTest

@@ -54,6 +54,8 @@ Count rendered triangles, including caps. Boxes normally cost 12, a capped cylin
 | Terrace, croft or shop per lot | 450–1,050 | 120–290 | 35–85 |
 | Larger town or office block | 600–1,450 | 140–370 | 50–115 |
 | Walk-up street prop | 350–1,350 | 90–285 | cull |
+| Sheep, per grazing pose | 300–410 | 70–96 | cull |
+| Gate, bale or stile | 135–300 | 40–110 | cull |
 | Roadside tree | 135–280 | 40–78 | 18–32 |
 | Standing stones and lintels | 85–150 | 26–40 | cull |
 | Moorland clump or weathered stone | 42–100 | 12–27 | cull |
@@ -63,6 +65,8 @@ Count rendered triangles, including caps. Boxes normally cost 12, a capped cylin
 Prioritise the vehicle in the chase camera and facades on the pavement. Cull fine details at distance. Preserve the existing detail flags and culling. On the M5 Pro, the pre-upgrade eight-scene Metal RT benchmark at 1920×1080 averaged 2.64 ms of GPU work and 6.07 ms at p99. Aim to stay within roughly 20% on the same scenes. Integration will measure the frame cost.
 
 ## Field checks
+
+Use five-bar gates with both ends inside a continuous boundary. Set hinged posts into the ground at both terrain resolutions. Stiles span a pedestrian opening with room to jump from either side. Keep sheep legs planted and both grazing poses in the same paint and triangle order. The engine blends the neck and head between exported positions. A round bale shows its rolled ends along the local X axis.
 
 Keep the centre of each trunk over the origin for the first 1.8 m. Sink roots 750 mm into the slope. Touch every foliage mass to a branch or an overlapping crown. Run `./test-art.sh` to check the actual exported surfaces at all distances. Set broad crest trees against asymmetric groups of conical spruce. The far silhouette sets the proportions of the near version. Treat the Y extent as the height above ground and allow a small buried section underneath.
 

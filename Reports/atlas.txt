@@ -2,19 +2,19 @@ main 44519 m, all 139315 m, 604 edges, 485 nodes, 25 circles, 54 detours
 Northern Ireland 43 nodes / 16124 m of roads
 Orkney 34 nodes / 9624 m of roads
 all nodes connected; primary route max seam 3.8146973e-06
-lots 14056 parked 458 sites 78
-Footprints • 1689 nearby pairs tested across tile boundaries
-Foundation LOD 0 • 5041 plots, 247009 probes, offsets -1.0032997 to 0.89507484 m
-Foundation LOD 1 • 5041 plots, 247009 probes, offsets -1.0032997 to 0.89507484 m
-Foundation LOD 2 • 5041 plots, 247009 probes, offsets -1.0032997 to 0.89507484 m
-Roadside walls • 18370 candidate spans clear, 130 conflicting spans omitted • no roundabout fencing
+lots 14075 parked 458 sites 78
+Footprints • 1719 nearby pairs tested across tile boundaries
+Foundation LOD 0 • 5078 plots, 248822 probes, offsets -1.0032997 to 0.89507484 m
+Foundation LOD 1 • 5078 plots, 248822 probes, offsets -1.0032997 to 0.89507484 m
+Foundation LOD 2 • 5078 plots, 248822 probes, offsets -1.0032997 to 0.89507484 m
+Roadside walls • 18373 candidate spans clear, 127 conflicting spans omitted • no roundabout fencing
 Contact probes • 35380 road and 23795 raised paving sections • car clear of A3083
-Tide FM • 12961 footway probes • minimum clearance 0.045942307 at SIMD2<Float>(-7.6, 4.6)
-Shop entrances • 21328 paving triangles • sites clear of the carriageway
+Tide FM • 12961 footway probes • minimum clearance 0.0459404 at SIMD2<Float>(-7.6, 4.6)
+Shop entrances • 21420 paving triangles • sites clear of the carriageway
 Truro 75 commercial plots up to 8.842 m • MK 15 roundabouts • northern firth bank 8 low buildings
 26 solid fixtures • unobstructed interaction target within reach
 13 repair drives • 2859 clearance samples • largest step 0.09235573
-Street furniture 1343 across 54 towns • 12087 paving probes • 2210 shelter entry probes
+Street furniture 1361 across 52 towns • 12249 paving probes • 2363 shelter entry probes
 4 ferry approaches 1638 surface and clearance samples
 checked lane metres 313354
 main blocked 0 [] conflicts 0
@@ -29,4 +29,7 @@ scotchs SIMD2<Float>(4720.0, 16904.0) 20606.166
 pass SIMD2<Float>(1140.0, 27620.0) 33779.375
 groats SIMD2<Float>(2450.0, 35150.0) 42548.35
 head SIMD2<Float>(1400.0, 36310.0) 44519.26
+road tiles 1183 • 466 gates • 220 stiles • 635 bales • 2039 sheep
+14194 dry-stone spans • 11122 hedge spans • 186459 road probes • minimum clearance 4.512554 m
+field inverse map error 0.008343753 m • peak seat gap 0.085336685 m • 0 uneven bases • 0 open ends • 0 lane overlaps
 PASS

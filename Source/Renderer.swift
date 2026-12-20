@@ -125,6 +125,12 @@ final class Renderer {
         for part in map.fittings {
             current.drawPart(part.part,part.pose(time.hours,time.clock),part.paint)
         }
+        for sheep in map.flock {
+            let eye=distance(sheep.root.p,view.eye)
+            let near=distance(xz(sheep.root.p),time.pos)
+            let focus=1-ease(7,14,near)
+            current.browse(sheep,eye,focus,time.clock)
+        }
         var dynamicBatch:Batch?
         if let b=dynamic.upload(device,slot,current.v) {dynamicBatch=Batch(b,current.count,current.labels,current.v[0].pos)}
         let visible=map.world+(dynamicBatch.map{[$0]} ?? [])

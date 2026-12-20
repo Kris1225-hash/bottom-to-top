@@ -52,11 +52,17 @@ struct Label3D {
 let ringTables:[[V2]] = (0...40).map {n in
     (0...max(2,n)).map{dir(Float($0)*tau/Float(max(2,n)))}
 }
+struct PastureAnimal {
+    let root:Basis
+    let phase:Float
+    let paint:Int
+}
 final class Mesh {
     var v=[Vertex]()
     var labels=[Label3D]()
     var lamps=[V3]()
     var fittings=[TurningPart]()
+    var flock=[PastureAnimal]()
     var t=Basis.identity
     var lod=0
     var count:Int {v.count}
@@ -146,5 +152,5 @@ final class Mesh {
         if s.isEmpty {return}
         labels.append(Label3D(text:s,pos:t.at(at),f:unit(t.z)*(back ? -1:1),top:unit(t.y),size:size,color:color,bg:bg))
     }
-    func reset() {v.removeAll(keepingCapacity:true);labels.removeAll(keepingCapacity:true);lamps.removeAll(keepingCapacity:true);fittings.removeAll(keepingCapacity:true);t = .identity}
+    func reset() {v.removeAll(keepingCapacity:true);labels.removeAll(keepingCapacity:true);lamps.removeAll(keepingCapacity:true);fittings.removeAll(keepingCapacity:true);flock.removeAll(keepingCapacity:true);t = .identity}
 }

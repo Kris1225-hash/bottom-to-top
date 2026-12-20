@@ -1,4 +1,4 @@
-"""Bottom to Top · group 12 · upland pasture: ewe, cropping, fivebar, stile, bale.
+"""Bottom to Top · group 12 · upland pasture: ewe, grazer, fivebar, stile, bale.
 
 Game axes: +X right, +Y up, +Z front. Origin on the ground at the footprint
 centre. One static 'body' each, two LODs. The renderer draws both sides of
@@ -89,24 +89,29 @@ def loft(a, st, n, tone, cap0=None, cap1=None, jit=None):
             w = ry * j * sin(t)
             ring.append((c[0] + rx*j*cos(t), c[1] + w*d[2], c[2] - w*d[1]))
         rings.append(ring)
+    # Fixed winding (no geometric test), so two poses built by the same calls always match face for face.
     for l in range(len(st) - 1):
-        m = tuple((st[l][0][i] + st[l + 1][0][i]) / 2 for i in range(3))
         r0, r1 = rings[l], rings[l + 1]
         for k in range(n):
             j = (k + 1) % n
-            out(a, [r0[k], r0[j], r1[j]], m, *tone(l, k))
-            out(a, [r0[k], r1[j], r1[k]], m, *tone(l, k))
-    for cap, l, sg in ((cap0, 0, 1), (cap1, len(st) - 1, -1)):
-        if cap:
-            c, d = st[l][0], st[l][1]
-            ref = (c[0], c[1] + sg*0.2*d[1], c[2] + sg*0.2*d[2])
-            for k in range(n):
-                out(a, [rings[l][k], rings[l][(k + 1) % n], cap[0]], ref, *cap[1])
+            a.face([r0[k], r0[j], r1[j]], *tone(l, k))
+            a.face([r0[k], r1[j], r1[k]], *tone(l, k))
+    if cap0:
+        for k in range(n):
+            a.face([rings[0][(k + 1) % n], rings[0][k], cap0[0]], *cap0[1])
+    if cap1:
+        for k in range(n):
+            a.face([rings[-1][k], rings[-1][(k + 1) % n], cap1[0]], *cap1[1])
+
+
+def leg(a, x, st, tones):
+    """Square-section leg from the hoof up: st is (y, z, half thickness), tones one (colour, material) per band."""
+    loft(a, [((x, y, z), (0.0, 1.0, 0.0), r*1.414, r*1.414) for y, z, r in st], 4, lambda l, k: tones[l])
 
 
 # ----------------------------------------------------------------------------
-# ewe / cropping · 0.57 wide x 1.21 long, fleece 0.76 at the shoulder, facing +Z
-# ewe holds her head up (top of head 0.97); cropping has its nose at y 0.04.
+# ewe / grazer · 0.57 wide x 1.21 long, fleece 0.76 at the shoulder, facing +Z
+# ewe holds her head up (top of head 0.97); grazer has its nose at y 0.04.
 # ----------------------------------------------------------------------------
 FWD = (0.0, 0.0, 1.0)
 
@@ -139,13 +144,17 @@ def sheep(a, lod, graze):
              lambda l, k: F if l == 0 else K, cap1=(H(0, L, 0), (NOSE, 'matte')))
         for x in (-0.15, 0.15):
             for z in (-0.33, 0.27):
-                (qr if x > 0 else ql)(a, x, -0.05, 0.47, z - 0.04, z + 0.04, CHAR)
+                block(a, x - 0.04, x + 0.04, -0.05, 0.47, z - 0.04, z + 0.04, CHAR, skip='tu')
         return
-    # fleece: ten-sided faceted barrel, shoulders and rump closed, oat belly, accent mark on the right flank
+    # fleece: ten-sided faceted barrel with an oat belly and the accent mark on the right flank; a broad six-sided
+    # rump and shoulder mass stand out of it as big woolly planes and close both ends
     loft(a, [((0, 0.57, -0.50), FWD, 0.15, 0.13), ((0, 0.565, -0.40), FWD, 0.25, 0.185), ((0, 0.56, -0.15), FWD, 0.272, 0.20),
              ((0, 0.56, 0.12), FWD, 0.265, 0.195), ((0, 0.575, 0.32), FWD, 0.24, 0.185), ((0, 0.60, 0.42), FWD, 0.16, 0.14)],
-         10, fleece(2, 10), cap0=((0, 0.57, -0.56), F), cap1=((0, 0.61, 0.47), F),
-         jit=lambda l, k: 1 + 0.045 * sin(1.7*l + 2.9*k))
+         10, fleece(2, 10), jit=lambda l, k: 1 + 0.045 * sin(1.7*l + 2.9*k))
+    loft(a, [((0, 0.56, -0.52), FWD, 0.17, 0.14), ((0, 0.565, -0.33), FWD, 0.32, 0.20), ((0, 0.56, -0.10), FWD, 0.22, 0.17)],
+         6, fleece(-1, 6), cap0=((0, 0.57, -0.57), F))
+    loft(a, [((0, 0.565, 0.06), FWD, 0.22, 0.17), ((0, 0.57, 0.27), FWD, 0.32, 0.195), ((0, 0.60, 0.45), FWD, 0.17, 0.16)],
+         6, fleece(-1, 6), cap1=((0, 0.61, 0.49), F))
     # woolly neck from inside the shoulders to the back of the head
     loft(a, [(P0, dn, 0.15, 0.15), (P1, dn, 0.115, 0.12), (B, dn, 0.09, 0.10)], 6, lambda l, k: (CREAM if k % 2 else CREAM2, 'matte'))
     # charcoal head tapering to the nose
@@ -158,14 +167,20 @@ def sheep(a, lod, graze):
         tip = H(s*0.086, 0.06, 0.03)
         for k in range(4):
             out(a, [base[k], base[(k + 1) % 4], tip], c, EYE, 'window')
-        # angled ear, rooted inside the head
-        ra, rb, rc, et = H(s*0.045, -0.01, 0.05), H(s*0.045, 0.035, 0.045), H(s*0.06, -0.01, 0.02), H(s*0.17, -0.03, ear)
-        a.face([ra, rb, et], CHAR, 'matte')
-        a.face([ra, et, rc], NOSE, 'matte')
-    # dark lower legs into the fleece, feet 5 cm under the ground
+        # angled ear with depth: a three-sided leaf rooted inside the head
+        ra, rb, rc, et = H(s*0.045, -0.015, 0.05), H(s*0.045, 0.04, 0.045), H(s*0.06, 0.005, 0.005), H(s*0.17, -0.03, ear)
+        ec = H(s*0.05, 0.01, 0.033)
+        out(a, [ra, rb, et], ec, CHAR)
+        out(a, [rb, rc, et], ec, NOSE)
+        out(a, [rc, ra, et], ec, NOSE)
+    # legs from the hoof up: splayed hoof, narrow dark cannon, oat cuff, fleece tapering down from the body.
+    # Rear legs carry a hock set back behind the hoof. Feet 5 cm under the ground.
+    LT = [(NOSE, 'matte'), (NOSE, 'matte'), K, (OAT, 'matte'), F]
     for x in (-0.15, 0.15):
-        for z in (-0.33, 0.27):
-            block(a, x - 0.035, x + 0.035, -0.05, 0.47, z - 0.035, z + 0.035, CHAR, skip='tu')
+        leg(a, x, [(-0.05, -0.322, 0.046), (0.035, -0.332, 0.040), (0.055, -0.336, 0.030), (0.29, -0.372, 0.040),
+                   (0.345, -0.345, 0.068), (0.52, -0.31, 0.098)], LT)
+        leg(a, x, [(-0.05, 0.280, 0.046), (0.035, 0.272, 0.040), (0.055, 0.270, 0.030), (0.27, 0.268, 0.034),
+                   (0.315, 0.270, 0.066), (0.50, 0.270, 0.095)], LT)
     # tail
     c, tip = (0, 0.55, -0.50), (0, 0.40, -0.555)
     p = [(-0.05, 0.60, -0.46), (0.05, 0.60, -0.46), (0, 0.60, -0.54)]
@@ -251,7 +266,7 @@ def stile(a, lod):
 # bale · round straw bale on its side, axis along X · 1.44 diameter x 1.28 long
 # ----------------------------------------------------------------------------
 def bale(a, lod):
-    cy, n = 0.72, 10
+    cy, n = 0.72, (10 if lod == 0 else 7)
 
     def pt(x, r, k):
         t = tau * k / n
@@ -270,9 +285,10 @@ def bale(a, lod):
     straw = lambda k: STRAW if k % 2 else STRAW2
     if lod == 1:
         band(-0.64, flat(0.72), 0.64, flat(0.72), straw, core)
-        for s in (-1, 1):
-            for k in range(n):
-                out(a, [pt(s*0.64, 0.72, k), pt(s*0.64, 0.72, (k + 1) % n), (s*0.62, cy, 0)], core, PALE if k % 2 else SHADE)
+        for s in (-1, 1):                                                                     # pale ring round a shadowed heart
+            band(s*0.64, flat(0.72), s*0.62, flat(0.40), lambda k: PALE, core)
+            for k in range(1, n - 1):
+                out(a, [pt(s*0.62, 0.40, 0), pt(s*0.62, 0.40, k), pt(s*0.62, 0.40, k + 1)], core, SHADE)
         return
     rim = {s: (lambda k, s=s: 0.72 * (1 + 0.022 * sin(2.3*k + s))) for s in (-1, 1)}
     # rolled side with two twine hoops
@@ -281,12 +297,21 @@ def bale(a, lod):
     band(-0.30, flat(0.72), 0.30, flat(0.72), lambda k: STRAW2 if k % 2 else STRAW, core)
     band(0.30, flat(0.72), 0.36, flat(0.72), lambda k: TWINE, core)
     band(0.36, flat(0.72), 0.60, rim[1], straw, core)
-    # ribbed ends: a pale shoulder, a shadowed dished ring and a bright heart
+    # rolled ends: every ring one continuous tone. Dark turned rim, pale outer coil, shadowed groove, bright heart.
     for s in (-1, 1):
-        band(s*0.60, rim[s], s*0.64, flat(0.52), lambda k: PALE if k % 2 else STRAW, core)
-        band(s*0.64, flat(0.52), s*0.615, flat(0.26), lambda k: SHADE if k % 2 else STRAW2, core)
+        band(s*0.60, rim[s], s*0.64, flat(0.655), lambda k: SHADE, core)
+        band(s*0.64, flat(0.655), s*0.63, flat(0.46), lambda k: PALE, core)
+        band(s*0.63, flat(0.46), s*0.645, flat(0.25), lambda k: 0xB8923E, core)
         for k in range(n):
-            out(a, [pt(s*0.615, 0.26, k), pt(s*0.615, 0.26, (k + 1) % n), (s*0.64, cy, 0)], core, PALE if k % 2 else STRAW)
+            out(a, [pt(s*0.645, 0.25, k), pt(s*0.645, 0.25, (k + 1) % n), (s*0.625, cy, 0)], core, PALE)
+    # the loose end of the roll: a lifted lip along the upper front, and a broken strand off the left hoop
+    for x0, x1 in ((-0.58, 0.58),):
+        s0, s1 = pt(x0, 0.72, 2), pt(x1, 0.72, 2)
+        l0, l1 = pt(x0, 0.752, 1.45), pt(x1, 0.752, 1.45)
+        b0, b1 = pt(x0, 0.68, 1.45), pt(x1, 0.68, 1.45)
+        out(a, [s0, s1, l1, l0], core, PALE)
+        out(a, [l0, l1, b1, b0], core, SHADE)
+    a.beam(pt(-0.33, 0.70, 3.0), pt(-0.27, 0.80, 3.7), 0.014, TWINE, 'matte')
 
 
 MODELS = [('ewe', ewe), ('cropping', cropping), ('fivebar', fivebar), ('stile', stile), ('bale', bale)]

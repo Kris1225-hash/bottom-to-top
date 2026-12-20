@@ -76,6 +76,7 @@ final class Catalog {
     var tiles=[Tile:[Lot]]()
     var aprons=[Tile:[Forecourt]]()
     var stands=[Tile:[StreetStand]]()
+    let pastures=PastureCache()
     private var walkSurfaces=[Tile:[Forecourt]]()
     private var terraces=[Tile:[SiteLevel]]()
     private var contourLimit=[Tile:Int]()

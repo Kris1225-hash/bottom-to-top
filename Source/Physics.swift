@@ -82,6 +82,7 @@ extension Game {
         let old=state.pos
         var p=old+state.velocity*dt
         p+=catalog.obstruction(p,0.37)
+        p+=catalog.countryCollision(p,0.37,state.lift)
         for e in state.parked where abs(e.p.y-p.y)<5 && distance_squared(e.p,p)<25 {
             p+=e.box.push(p,radius:0.39)
         }
@@ -143,7 +144,8 @@ extension Game {
         var push=V2.zero
         for ray:Float in [sign(v),-sign(v),0] {
             let probe=p+yawForward*(span*ray)
-            let contact=catalog.obstruction(probe,radius)
+            var contact=catalog.obstruction(probe,radius)
+            if surface.edge>0 || surface.id<0 {contact+=catalog.countryCollision(probe+contact,radius)}
             p+=contact;push+=contact
             for parked in state.parked where abs(parked.p.y-probe.y)<6 && abs(parked.p.x-probe.x)<6 {
                 let b=parked.box.push(probe+contact,radius:radius)
