@@ -268,46 +268,73 @@ def spike(B, x, z, y0, y1, r, key, lean=(0.0, 0.0)):
 def gorse(a, lod):
     B = Builder()
     rnd = rng(51)
+    main, right, left = (0.05, 0.36, 0.0), (0.45, 0.27, 0.08), (-0.46, 0.25, -0.06)
+    # a crooked brown trunk from the root, forking into the three masses; no wood shows outside the green
+    limb(B, [(0.0, -0.20, 0.0, 0.055), (0.04, 0.10, 0.02, 0.045)] + ([(0.05, 0.30, 0.0, 0.03)] if lod == 0 else []), 3)
     if lod == 0:
-        masses = [((0.05, 0.36, 0.0), 0.62, 0.95, 5, 2), ((0.45, 0.27, 0.08), 0.42, 0.65, 4, 2), ((-0.46, 0.25, -0.06), 0.40, 0.60, 4, 2)]
+        limb(B, [(0.04, 0.10, 0.02, 0.035), (0.42, 0.26, 0.08, 0.02)], 3)
+        limb(B, [(0.04, 0.10, 0.02, 0.035), (-0.43, 0.24, -0.06, 0.02)], 3)
+        masses = [(main, 0.62, 0.95, 5, 2), (right, 0.42, 0.65, 4, 2), (left, 0.40, 0.60, 4, 2),
+                  ((0.12, 0.10, 0.36), 0.40, 0.42, 4, 1), ((-0.10, 0.10, -0.36), 0.40, 0.42, 4, 1)]     # low skirts thicken the base
     else:
-        masses = [((0.02, 0.36, 0.0), 0.72, 0.95, 4, 1), ((0.42, 0.27, 0.08), 0.44, 0.65, 4, 1)]
+        masses = [((0.02, 0.36, 0.0), 0.72, 0.95, 4, 1), ((0.42, 0.27, 0.08), 0.44, 0.65, 4, 1), ((-0.40, 0.18, -0.05), 0.42, 0.5, 4, 1)]
     for c, r, h, k, rings in masses:
         clump(B, c, r, h, k, rnd, rings, lean=(0.12, 0.03), root=-0.20)
-    blooms = [((0.05, 0.36, 0.0), 0.62, 0.95, (0.5, 0.75, 0.4)), ((0.05, 0.36, 0.0), 0.62, 0.95, (-0.5, 0.7, 0.5)),
-              ((0.05, 0.36, 0.0), 0.62, 0.95, (0.2, 0.8, -0.55)), ((0.05, 0.36, 0.0), 0.62, 0.95, (-0.35, 0.85, -0.35)),
-              ((0.05, 0.36, 0.0), 0.62, 0.95, (0.75, 0.5, -0.1)), ((0.05, 0.36, 0.0), 0.62, 0.95, (0.0, 0.6, 0.8)),
-              ((0.45, 0.27, 0.08), 0.42, 0.65, (0.6, 0.7, 0.4)), ((0.45, 0.27, 0.08), 0.42, 0.65, (0.3, 0.75, -0.6)),
-              ((-0.46, 0.25, -0.06), 0.40, 0.60, (-0.6, 0.7, 0.3)), ((-0.46, 0.25, -0.06), 0.40, 0.60, (-0.2, 0.8, -0.55))]
-    for c, r, h, d in (blooms if lod == 0 else blooms[:1] + blooms[6:7]):
+    # flowers gathered in sprays of three near the tips, each tip finished with a short green spine
+    sprays = [(main, 0.62, 0.95, (0.35, 0.85, 0.3)), (main, 0.62, 0.95, (-0.45, 0.8, -0.3)), (main, 0.62, 0.95, (0.1, 0.7, 0.75)),
+              (right, 0.42, 0.65, (0.55, 0.75, 0.2)), (left, 0.40, 0.60, (-0.55, 0.75, 0.2))]
+    for c, r, h, d in (sprays if lod == 0 else sprays[:1]):
         d = unit(d)
-        p = (c[0] + d[0]*r*0.62, c[1] + d[1]*h*0.42, c[2] + d[2]*r*0.62)
-        flower(B, p, d, 0.085 if lod == 0 else 0.14)
-    if lod == 0:                                                                             # bare wind-blown twigs
-        for x, z, dx in ((-0.70, 0.20, -0.16), (0.72, -0.18, 0.14), (0.15, 0.45, 0.10)):
-            B.tri((x, 0.05, z), (x + 0.05, 0.05, z + 0.04), (x + dx, 0.50, z + 0.03), (x, 0.2, z - 1.0), BARK)
+        p = (c[0] + d[0]*r*0.60, c[1] + d[1]*h*0.44, c[2] + d[2]*r*0.60)
+        u = unit(cross(d, (0.0, 1.0, 0.0)))
+        v = cross(u, d)
+        if lod == 0:
+            for s, t, size in ((0.0, 0.0, 0.055), (0.11, 0.03, 0.045), (-0.05, 0.10, 0.04)):
+                flower(B, (p[0] + u[0]*s + v[0]*t, p[1] + u[1]*s + v[1]*t, p[2] + u[2]*s + v[2]*t), d, size)
+            tip = (p[0] - d[0]*0.05 + u[0]*0.04, p[1] - d[1]*0.05, p[2] - d[2]*0.05 + u[2]*0.04)
+            spike(B, tip[0], tip[2], tip[1], tip[1] + 0.17, 0.03, ('trim', 'leaf'), lean=(d[0]*0.08, d[2]*0.08))
+        else:
+            flower(B, p, d, 0.13)
     B.send(a)
 
 
-# heather · 1.28 across, 0.52 high, a low mat with uneven spikes, roots sunk 0.2
+# heather · 1.28 across, 0.52 high: low woody tufts with sprigs of bell heather rising out of them, roots sunk 0.2
+def heath_key(n):
+    return ('door', 'leaf') if n[1] < 0.2 or n[0] + n[2] < -0.6 else ('wall', 'leaf')
+
+
+SPRIGS = [(-0.34, 0.14, 0.44, -0.05, 0.03), (-0.14, -0.18, 0.52, 0.03, -0.04), (0.08, 0.22, 0.47, 0.04, 0.05),
+          (0.30, -0.05, 0.40, 0.06, -0.02), (0.42, 0.20, 0.36, 0.05, 0.04), (-0.05, 0.40, 0.34, -0.03, 0.05)]
+
+
 def heather(a, lod):
     B = Builder()
     rnd = rng(77)
-    bell, tip = ('accent', 'leaf'), ('trim', 'leaf')
-    if lod == 0:
-        clump(B, (0.0, 0.10, 0.0), 0.60, 0.34, 5, rnd, 2, root=-0.20)
-        clump(B, (0.30, 0.08, -0.22), 0.32, 0.30, 4, rnd, 1, root=-0.20)
-        spikes = [(-0.36, 0.10, 0.44, bell), (-0.18, -0.24, 0.52, bell), (0.06, 0.20, 0.47, bell), (0.26, -0.06, 0.40, tip),
-                  (0.40, 0.24, 0.36, bell), (-0.44, -0.20, 0.33, tip), (0.12, -0.38, 0.42, bell), (-0.08, 0.42, 0.34, tip),
-                  (0.46, -0.30, 0.38, bell)]
-        for d, s in (((0.3, 0.9, 0.3), 0.07), ((-0.4, 0.85, -0.2), 0.06), ((0.1, 0.9, -0.5), 0.06), ((-0.2, 0.8, 0.6), 0.055)):
-            d = unit(d)
-            flower(B, (d[0]*0.60*0.6, 0.10 + d[1]*0.34*0.45, d[2]*0.60*0.6), d, s)
-    else:
-        clump(B, (0.0, 0.10, 0.0), 0.62, 0.34, 5, rnd, 1, root=-0.20)
-        spikes = [(-0.30, 0.10, 0.46, bell), (0.06, -0.20, 0.52, bell), (0.34, 0.18, 0.40, bell)]
-    for x, z, y1, key in spikes:
-        spike(B, x, z, 0.10, y1, 0.055 if lod == 0 else 0.09, key, lean=(0.03, 0.01))
+    bell, leaf = ('accent', 'leaf'), ('wall', 'leaf')
+    if lod == 1:
+        # one soft tuft and three short sprigs in the same colour mix
+        clump(B, (0.0, 0.08, 0.0), 0.60, 0.30, 4, rnd, 1, key=heath_key, root=-0.20)
+        for x, z, h, lx, lz in SPRIGS[:3]:
+            top = (x + lx, h, z + lz)
+            limb(B, [(x, 0.06, z, 0.02), (top[0], top[1], top[2], 0.008)], 3)
+            B.tri(top, (top[0] + 0.06, h - 0.07, top[2]), (top[0] - 0.03, h - 0.08, top[2] + 0.05), (x, h - 0.3, z), bell)
+        B.send(a)
+        return
+    for c, r in (((-0.27, 0.08, 0.10), 0.36), ((0.27, 0.07, -0.12), 0.36), ((0.02, 0.07, 0.30), 0.32)):
+        clump(B, c, r, 0.30, 4, rnd, 1, key=heath_key, root=-0.20)
+    for i, (x, z, h, lx, lz) in enumerate(SPRIGS):
+        foot, knee, top = (x, 0.06, z), (x + lx*0.4, h*0.55, z + lz*0.4), (x + lx, h, z + lz)
+        limb(B, [foot + (0.014,), knee + (0.011,), top + (0.006,)], 3)                         # fine stepped stem
+        for j, f in enumerate((0.30, 0.62, 0.92)):                                             # bells, drooping to alternate sides
+            p = mix(knee, top, f)
+            t = tau * (i * 0.37 + j * 0.31)
+            d = (cos(t), -0.3, sin(t))
+            flower(B, (p[0] + d[0]*0.02, p[1], p[2] + d[2]*0.02), d, 0.030 - 0.004 * j, bell)
+        for j, f in enumerate((0.35, 0.75)):                                                   # tiny tapered leaves on the lower stem
+            p = mix(foot, knee, f)
+            t = tau * (i * 0.21 + j * 0.5)
+            B.tri(p, (p[0] + 0.07*cos(t), p[1] + 0.03, p[2] + 0.07*sin(t)), (p[0], p[1] + 0.06, p[2]),
+                  (p[0] - cos(t), p[1] - 1.0, p[2] - sin(t)), leaf)
     B.send(a)
 
 

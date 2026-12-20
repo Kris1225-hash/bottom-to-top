@@ -1,0 +1,10 @@
+PASS • pitch and roll centred on suspension • steered pair • wheel turns with distance
+PASS • 840 solved ankle targets • constant leg lengths and forward knee bend
+PASS • 864 full-body poses • grounded soles and moving bounds
+PASS • 24 vehicle models checked across 3 detail levels
+PASS • three Northline models and 93 ramp positions • vehicle clearance • radar pivot • keel and bow
+PASS • local ray origins and translations at large positive and negative coordinates
+PASS • 11 regional styles • 14775 buildings across three levels • 5334 fascia checks
+PASS • 144 Firth cable fixings over three levels • 4 lanterns • 56 open doorway probes and studio glass
+PASS • 48 lintel contacts • 768 hand poses including both faces and midnight • kilometre markers
+PASS • 648000 stereo audio frames • kick, snare, bass, keys, mix, silence RMS [0.040466115, 0.013416841, 0.030986654, 0.02183194, 0.05852444, 1.3353821e-16]

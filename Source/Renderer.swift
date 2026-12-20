@@ -121,6 +121,10 @@ final class Renderer {
         stream.schedule(game.chartPosition,quality,sync)
         let map=stream.batches(view,quality)
         current.animated(game,view)
+        let time=game.visible
+        for part in map.fittings {
+            current.drawPart(part.part,part.pose(time.hours,time.clock),part.paint)
+        }
         var dynamicBatch:Batch?
         if let b=dynamic.upload(device,slot,current.v) {dynamicBatch=Batch(b,current.count,current.labels,current.v[0].pos)}
         let visible=map.world+(dynamicBatch.map{[$0]} ?? [])

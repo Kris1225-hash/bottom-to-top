@@ -9,7 +9,7 @@ extension Mesh {
         let x=width*0.5,z=depth*0.5
         let kind=lot.kind
         let root=Basis(v3(lot.p,lot.height),lot.yaw)
-        if frontage(lot,root) || coastalBuilding(lot,root) || roadsideBuilding(lot,root) {return}
+        if frontage(lot,root) || coastalBuilding(lot,root) || roadsideBuilding(lot,root) || heritage(lot,root) {return}
         t=root
         let slate=rgb(0x364653),cream=rgb(0xf1e3c9),white=rgb(0xf8f0da),trim=rgb(0x293942)
         let dark=rgb(0x182933),rust=rgb(0xbd4e2f),metal=rgb(0x68777c)
@@ -258,30 +258,12 @@ extension Mesh {
             cylinder(V3(0,h,0),x*(tower ? 0.823:1.06),0.9,metal,n,.metal)
             if tower {cylinder(V3(0,h+0.5,0),x*0.775,0.28,trim,n)}
             else {cylinder(V3(0,h+1.73,0),x,3.54,metal,n,.metal,top:0.24)}
-        case .stone,.rock:
-            if h<7 {box(V3(0,h*0.46,0),size,stone*rng.range(0.88,1.15),.stone)}
-            else {crown(V3(0,h*0.27,0),size*0.58,stone,7,.stone)}
-        case .arch:box(.zero,size,stone,.stone)
+        case .rock:
+            crown(V3(0,h*0.27,0),size*0.58,stone,7,.crag)
         case .chimney:
             cylinder(V3(0,h*0.47,0),x,h*1.06,rgb(0xa1583e),n,.stone,top:x*0.57)
             cylinder(V3(0,h*0.93,0),x*0.67,0.6,trim,n,.stone)
             cylinder(V3(0,h,0),x*0.67,0.83,rgb(0x834637),n,.stone)
-        case .castle,.keepTower:
-            box(V3(0,h*0.31,0),V3(size.x,h*0.82,size.z),stone,.stone)
-            for a:Float in [-1,1] {for b:Float in [-1,1] {
-                let p=V3(a*x*0.83,0,b*z*0.87)
-                let r=min(x,z)*0.25
-                cylinder(p+up*(h*0.5),r,h*1.05,stone*1.09,10,.stone)
-                cylinder(p+up*h,r*1.18,1.7,stone,10,.stone)
-                if lot.kind == .keepTower {cylinder(p+up*(h*1.13),r*1.4,h*0.3,trim,8,.roof,top:0)}
-                for i in 0..<8 {box(p+v3(dir(Float(i)*tau/8)*r*0.92,h+1.09),V3(r*0.45,1.45,r*0.45),stone*1.05)}
-            }}
-            for i in 0..<11 {
-                let dx=x*Float(i-5)*0.18
-                box(V3(dx,h*0.73,z),V3(x*0.092,1.67,1.32),stone)
-                box(V3(dx,h*0.48,z),V3(x*0.052,2.24,0.31),trim,.window)
-            }
-            box(V3(0,2.3,z),V3(3.9,5.86,0.31),trim)
         case .stadium:
             let r=min(x,z)
             cylinder(V3(0,h*0.43,0),r,h,trim,24,.office,top:r*1.1)
@@ -298,18 +280,6 @@ extension Mesh {
             for i in 1..<7 {box(V3(0,Float(i)*0.31+0.15,0),V3(size.x+0.08,0.036,size.z+0.082),red)}
             box(V3(0,h,0),V3(size.x+0.16,0.29,size.z+0.14),red)
             box(V3(0,h-0.16,0),V3(size.x*0.88,0.21,size.z+0.09),cream,.lamp)
-        case .sculpture:
-            box(V3(0,0.96,0.15),V3(0.88,0.92,1.84),stone,.stone)
-            for a:Float in [-1,1] {for b:Float in [-1,1] {
-                box(V3(0.29*a,0.4,0.68*b),V3(0.21,0.98,0.22),stone,.stone)
-            }}
-            box(V3(0,1.32,1.11),V3(0.59,0.66,0.69),stone,.stone)
-            for a:Float in [-1,1] {beam(V3(a*0.2,1.42,1.14),V3(a*0.56,1.66,1.21),0.11,cream)}
-        case .monument:
-            box(V3(0,h/2,0),V3(0.21,h,0.21),cream)
-            box(V3(0,h*0.78,0),V3(3.3,0.58,0.19),trim)
-            label(lot.sign,V3(0,h*0.78,0.108),V2(3.09,0.42))
-            label(lot.sign,V3(0,h*0.78,-0.108),V2(3.09,0.42),back:true)
         case .pier:
             box(.zero,size,rgb(0x7f6445))
             for i in -4...4 {for s:Float in [-1,1] {cylinder(V3(x*s,-2.28,Float(i)*z/4),0.42,7,trim,7)}}

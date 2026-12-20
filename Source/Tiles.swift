@@ -27,6 +27,7 @@ final class TileBuilder {
             for lot in lots {
                 if !medium && lot.size.y<11 && lot.kind != .chapel && lot.kind != .garage && lot.kind != .station {continue}
                 var placed=lot
+                seatLandmark(&placed)
                 if lot.kind == .phone {placed.height=atlas.contactY(lot.p)}
                 if lot.kind == .tree || lot.kind == .oak || lot.kind == .pine {
                     placed.height=atlas.groundMesh(lot.p,Float(4 << atlas.terrainLOD(tile,lod)))

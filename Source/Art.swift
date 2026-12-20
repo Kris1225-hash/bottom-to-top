@@ -136,6 +136,7 @@ struct ArtLibrary {
             (["granite","harbour","inn","brick","grit","harl","croft","linen","island","grid","forge"],3),
             (["lizard","dunnet","tide","firth"],3),
             (["chapel","service"],3),(["callbox","tape","relay","postcard"],2),
+            (["belfry","stronghold"],3),(["megalith","lintel","endpost","grazer"],2),
             (["elm","oak","pine","spruce"],3),(["outcrop","heather","gorse"],2),
             (["courier"],1),(["walker0","walker1","walker2","walker3"],2)
         ]
@@ -226,6 +227,21 @@ struct ArtPaint {
 }
 extension Basis {
     func scaled(_ amount:V3)->Basis {Basis(p:p,x:x*amount.x,y:y*amount.y,z:z*amount.z)}
+}
+// Only moving fittings enter the per-frame mesh. A streamed tile owns
+// the pivot, paint and scale alongside the baked building it attaches to.
+struct TurningPart {
+    let part:ArtPart
+    let base:Basis
+    let paint:ArtPaint
+    let turnsPerHour:Float
+    var radiansPerSecond:Float=0
+    var phase:Float=0
+
+    func pose(_ hour:Float,_ seconds:Float)->Basis {
+        let angle=tau*turnsPerHour*hour+radiansPerSecond*seconds+phase
+        return base.moved(part.pivot,0,0,angle)
+    }
 }
 extension Mesh {
     // This path shares colour and normal packing across each triangle. The
