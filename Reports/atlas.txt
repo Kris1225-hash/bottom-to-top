@@ -1,5 +1,11 @@
-main 44517 m, all 113956 m, 505 edges, 408 nodes, 25 circles, 54 detours
+main 44519 m, all 139315 m, 604 edges, 485 nodes, 25 circles, 54 detours
+Northern Ireland 43 nodes / 16124 m of roads
+Orkney 34 nodes / 9624 m of roads
 all nodes connected; primary route max seam 3.8146973e-06
+lots 14062 parked 458 sites 76
+Truro 75 commercial plots up to 8.842 m • MK 15 roundabouts • northern firth bank 8 low buildings
+checked lane metres 313354
+main blocked 0 [] conflicts 0
 green SIMD2<Float>(0.0, 145.0) 145.28413
 helstons SIMD2<Float>(-34.999996, 926.0) 1026.6031
 truros SIMD2<Float>(382.0, 1299.0) 1644.5778
@@ -9,5 +15,6 @@ h6s SIMD2<Float>(5430.0, 8596.0) 11680.287
 don SIMD2<Float>(4860.0, 13530.0) 16988.408
 scotchs SIMD2<Float>(4720.0, 16904.0) 20606.166
 pass SIMD2<Float>(1140.0, 27620.0) 33779.375
-groats SIMD2<Float>(2450.0, 35150.0) 42546.855
-head SIMD2<Float>(1400.0, 36310.0) 44517.766
+groats SIMD2<Float>(2450.0, 35150.0) 42548.35
+head SIMD2<Float>(1400.0, 36310.0) 44519.26
+PASS

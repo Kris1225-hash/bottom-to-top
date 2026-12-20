@@ -118,8 +118,41 @@ final class Catalog {
         let pad=Int(ceil((length(b.half)+6)/32))
         for j in -pad...pad {for i in -pad...pad {walls[t.offset(i,j),default:[]].append(Wall(shape:b,maxHeight:h,base:base,type:type))}}
     }
-    func lot(_ kind:Feature,_ p:V2,_ yaw:Float,_ size:V3,_ sign:String="",solid:Bool=true,special:Bool=true,ground:Float?=nil) {
+    // Keep the random draws for footprints and neighbours stable. Wall height
+    // is assigned separately, from the built form of the local high street.
+    static func envelope(_ kind:Feature,_ p:V2,_ dims:V3,_ key:Int,_ special:Bool)->V3 {
+        var size=dims
+        let z=p.y
+        let roll=(key &* 17 + 23)%13
+        let trim=Float(key%5)*0.098
+        let two:Float=5.84+trim,three:Float=8.45+trim
+        let house=roll<8 ? two:three
+        if kind == .city || kind == .office {
+            if p.x < -11000 {size.y=two}
+            else if p.x < -3500 {size.y=special ? 17.1:roll<4 ? two:three}
+            else if z<2500 {size.y=house}
+            else if z<7850 {size.y=roll==0 ? 11.3:house}
+            else if z<9430 {
+                if special {size.y=min(dims.y, dims.x>50 ? 23:32)}
+                else {
+                    let centre=abs(p.x-5490)<180 && abs(z-8570)<355
+                    let floors=centre && roll==0 ? 6:(centre ? 3+key%2:2+key%2)
+                    size.y=Float(floors)*3.34+trim
+                }
+            } else if z<12800 {size.y=house}
+            else if z<20250 {size.y=roll<3 ? 11.7+trim:house}
+            else if z<25000 {size.y=roll<3 ? 12.1+trim:three}
+            else if z>31400 {size.y=4.6+trim}
+            else {size.y=house}
+        } else if kind == .croft || kind == .cottage {
+            if p.x < -11000 || (p.x > -3500 && z>25400) {size.y=3.35+Float(roll%4)*0.38}
+            else {size.y=min(6.32,max(4.82,size.y))}
+        }
+        return size
+    }
+    func lot(_ kind:Feature,_ p:V2,_ yaw:Float,_ dimensions:V3,_ sign:String="",solid:Bool=true,special:Bool=true,ground:Float?=nil) {
         sequence+=1
+        let size=Catalog.envelope(kind,p,dimensions,sequence,special)
         let h=ground ?? world.terrain(p)
         let obj=Lot(kind:kind,p:p,yaw:yaw,size:size,seed:sequence,sign:sign,height:h)
         tiles[Tile(p),default:[]].append(obj)

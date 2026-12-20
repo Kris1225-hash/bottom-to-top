@@ -26,6 +26,15 @@ import simd
         }
         let catalog=Catalog(w)
         print("lots",catalog.tiles.values.reduce(0){$0+$1.count},"parked",catalog.vehicles.count,"sites",catalog.markers.count)
+        let streets=catalog.tiles.values.flatMap{$0}.filter{$0.kind == .office || $0.kind == .city}
+        let truro=streets.filter{distance($0.p,V2(382,1320))<248}
+        let northBank=streets.filter{$0.p.y>31400 && $0.p.x>0}
+        let mk=streets.filter{distance($0.p,V2(5430,8620))<750}
+        let grid=w.circles.filter{$0.center.y>7850 && $0.center.y<9430}
+        precondition(!truro.isEmpty && truro.allSatisfy{$0.size.y<=9})
+        precondition(northBank.allSatisfy{$0.size.y<=5})
+        precondition(grid.count==15 && !mk.isEmpty && mk.allSatisfy{$0.size.y<=32})
+        print("Truro",truro.count,"commercial plots up to",truro.map{$0.size.y}.max()!,"m • MK",grid.count,"roundabouts • northern firth bank",northBank.count,"low buildings")
         var hits=0
         for site in catalog.markers {
             if length(catalog.obstruction(site.p,0.41))>0.01 || w.floorY(site.p)<0 {print("site conflict",site.id,site.p);hits+=1}
