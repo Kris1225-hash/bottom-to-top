@@ -7,6 +7,11 @@ import simd
     }
     static func run()throws{
         try Assemblies.check()
+        for p in [V3(4167.3174,59.902092,17349.502),V3(-15431,5.93,35750),V3(1411.54,9.51,36313.90),V3(16,-48,0)] {
+            let local=Batch.anchor(p)
+            precondition(abs(p-local).max()<=16 && (p-local)+local==p)
+        }
+        print("PASS • local ray origins and translations at large positive and negative coordinates")
         let start=ProcessInfo.processInfo.systemUptime
         let w=Network(),c=Catalog(w)
         try Assemblies.streets(c)

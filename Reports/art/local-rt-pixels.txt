@@ -1,0 +1,13 @@
+view,changed_pixels,over_8_in_any_channel,max_delta,mean_abs_delta_rgb
+wet-truro,0,0,0,0.000000
+night-milton-keynes,0,0,0,0.000000
+midlands,0,0,0,0.000000
+yorkshire,0,0,0,0.000000
+scotland,0,0,0,0.000000
+a9-bridge,0,0,0,0.000000
+dunnet-light,0,0,0,0.000000
+tide-fm,12,0,3,0.000005
+orkney-light,0,0,0,0.000000
+endpost,0,0,0,0.000000
+ferry,124,95,120,0.001388
+11 matched views • 9 pixel identical • 136 of 22809600 pixels differ • 95 over 8

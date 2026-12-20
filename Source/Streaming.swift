@@ -23,21 +23,29 @@ final class Batch {
     let count:Int
     let labels:[Label3D]
     let lamps:[V3]
+    let origin:V3
+    // Anchor each group to a nearby whole 32 m cell. Power-of-two
+    // translations keep local vertices small even near Dunnet Head.
+    static func anchor(_ point:V3)->V3 {
+        V3((point.x/32).rounded(),(point.y/32).rounded(),(point.z/32).rounded())*32
+    }
     var blas:MTLAccelerationStructure?
     init?(_ d:MTLDevice,_ m:Mesh) {
         guard m.count>0,let b=d.makeBuffer(bytes:m.v,length:m.count*MemoryLayout<Vertex>.stride,options:.storageModeShared) else {return nil}
-        count=m.count;buffer=b;labels=m.labels;lamps=m.lamps
+        count=m.count;buffer=b;labels=m.labels;lamps=m.lamps;origin=Self.anchor(m.v[0].pos)
     }
-    init(_ b:MTLBuffer,_ n:Int,_ l:[Label3D]){
-        buffer=b;count=n;labels=l;lamps=[]
+    init(_ b:MTLBuffer,_ n:Int,_ l:[Label3D],_ first:V3){
+        buffer=b;count=n;labels=l;lamps=[];origin=Self.anchor(first)
     }
-    func geometry()->MTLPrimitiveAccelerationStructureDescriptor {
+    func geometry(_ transforms:MTLBuffer,_ offset:Int)->MTLPrimitiveAccelerationStructureDescriptor {
         let triangles=MTLAccelerationStructureTriangleGeometryDescriptor()
         triangles.vertexBuffer=buffer
         triangles.vertexFormat = .float3
         triangles.vertexStride=MemoryLayout<Vertex>.stride
         triangles.triangleCount=count/3
         triangles.opaque=true
+        triangles.transformationMatrixBuffer=transforms
+        triangles.transformationMatrixBufferOffset=offset
         let spec=MTLPrimitiveAccelerationStructureDescriptor()
         spec.geometryDescriptors=[triangles]
         return spec
@@ -164,34 +172,58 @@ final class RTBuilder {
         encoder.build(accelerationStructure:dest,descriptor:spec,scratchBuffer:scratch,scratchBufferOffset:0)
         return dest
     }
+    private func translation(_ t:V3)->MTLPackedFloat4x3 {
+        var matrix=MTLPackedFloat4x3()
+        matrix.columns=(MTLPackedFloat3Make(1,0,0),MTLPackedFloat3Make(0,1,0),
+                        MTLPackedFloat3Make(0,0,1),MTLPackedFloat3Make(t.x,t.y,t.z))
+        return matrix
+    }
     func encode(_ cb:MTLCommandBuffer,_ staticTiles:[Batch],_ moving:Batch?)throws->ShadowSet {
+        var inputs=staticTiles
+        if let moving {inputs.append(moving)}
+        guard !inputs.isEmpty else {throw GameError.message("Empty ray scene")}
         var all=[MTLAccelerationStructure](),count=0,buffers=[MTLBuffer]()
-        let encoder=try require(cb.makeAccelerationStructureCommandEncoder(),"no RT encoder")
-        encoder.label="Metal RT • tile BLAS + moving triangles"
-        for b in staticTiles {
-            if b.blas==nil {b.blas=try build(b.geometry(),encoder)}
-            if let scene=b.blas {all.append(scene);count+=b.count/3;buffers.append(b.buffer)}
+        // A single immutable upload for the command buffer. First the
+        // instance records, then the inverse transforms used by BLAS builds.
+        let stride=MemoryLayout<MTLAccelerationStructureInstanceDescriptor>.stride
+        let base=inputs.count*stride
+        let inverseSize=MemoryLayout<MTLPackedFloat4x3>.stride
+        let data=try require(d.makeBuffer(length:base+inputs.count*inverseSize,options:.storageModeShared),"no Metal instances")
+        var pending=[(Batch,Int)]()
+        for (i,b) in inputs.enumerated() {
+            var instance=MTLAccelerationStructureInstanceDescriptor()
+            instance.transformationMatrix=translation(b.origin)
+            instance.options = .opaque;instance.mask=255;instance.accelerationStructureIndex=UInt32(i)
+            data.contents().storeBytes(of:instance,toByteOffset:i*stride,as:MTLAccelerationStructureInstanceDescriptor.self)
+            if b.blas==nil {
+                let offset=base+i*inverseSize
+                data.contents().storeBytes(of:translation(-b.origin),toByteOffset:offset,as:MTLPackedFloat4x3.self)
+                pending.append((b,offset))
+            }
         }
-        if let m=moving {
-            let spec=m.geometry();spec.usage = .preferFastBuild
-            all.append(try build(spec,encoder));count+=m.count/3;buffers.append(m.buffer)
+        // The source vertex buffers retain world-space positions. The GPU
+        // subtracts the batch anchor only when building a local structure.
+        // A translated instance restores the world transform for all rays.
+        // Closest-hit IDs still address the original packed mesh and colours.
+        if !pending.isEmpty {
+            let encoder=try require(cb.makeAccelerationStructureCommandEncoder(),"no RT encoder")
+            encoder.label="Metal RT • local tile and actor BLAS"
+            defer {encoder.endEncoding()}
+            for (b,offset) in pending {
+                let spec=b.geometry(data,offset)
+                if b === moving {spec.usage = .preferFastBuild}
+                b.blas=try build(spec,encoder)
+            }
         }
-        encoder.endEncoding()
-        var descriptors=[MTLAccelerationStructureInstanceDescriptor]()
-        var transform=MTLPackedFloat4x3()
-        transform.columns=(MTLPackedFloat3Make(1,0,0),MTLPackedFloat3Make(0,1,0),MTLPackedFloat3Make(0,0,1),MTLPackedFloat3Make(0,0,0))
-        for i in all.indices {
-            var item=MTLAccelerationStructureInstanceDescriptor()
-            item.transformationMatrix=transform
-            item.options = .opaque;item.mask=255;item.accelerationStructureIndex=UInt32(i)
-            descriptors.append(item)
+        for b in inputs {
+            all.append(try require(b.blas,"missing instance geometry"))
+            count+=b.count/3;buffers.append(b.buffer)
         }
         let tlas=MTLInstanceAccelerationStructureDescriptor()
         tlas.instanceCount=all.count
         tlas.instancedAccelerationStructures=all
         tlas.usage = .preferFastBuild
-        let bytes=descriptors.count*MemoryLayout<MTLAccelerationStructureInstanceDescriptor>.stride
-        tlas.instanceDescriptorBuffer=try require(d.makeBuffer(bytes:descriptors,length:bytes,options:.storageModeShared),"no Metal instances")
+        tlas.instanceDescriptorBuffer=data
         let top=try require(cb.makeAccelerationStructureCommandEncoder(),"no scene encoder")
         top.label="Metal RT • local scene TLAS"
         let asTop=try build(tlas,top)

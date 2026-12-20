@@ -122,7 +122,7 @@ final class Renderer {
         let map=stream.batches(view,quality)
         current.animated(game,view)
         var dynamicBatch:Batch?
-        if let b=dynamic.upload(device,slot,current.v) {dynamicBatch=Batch(b,current.count,current.labels)}
+        if let b=dynamic.upload(device,slot,current.v) {dynamicBatch=Batch(b,current.count,current.labels,current.v[0].pos)}
         let visible=map.world+(dynamicBatch.map{[$0]} ?? [])
         worldLabels=current.labels
         for b in map.world where !b.labels.isEmpty {worldLabels+=b.labels}
