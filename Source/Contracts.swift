@@ -77,6 +77,9 @@ struct Police:Codable {
     var lastHit:Float=0
     var stuck:Float=0
     var lost:Float=0
+    // Optional to keep older road books compatible, even during a chase.
+    var travelled:Float?
+    var wheelTurn:Float?
 }
 struct Law:Codable {
     var level:Int=0

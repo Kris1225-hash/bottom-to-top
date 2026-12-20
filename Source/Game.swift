@@ -86,7 +86,7 @@ final class Game {
     func resetScene(){
         displayed=nil;passage=nil;relay=nil;mode = .street;traffic=[];people=[];dust=[]
         goal=nil;nav=NavPath();crowdClock=0;damageClock=0;flash=0;lean=0;pitch=0;camShake=0
-        closest=nil;nearbyCar=nil;noticeClock=0;lastArea="";jobChoice=0
+        closest=nil;nearbyCar=nil;noticeClock=0;lastArea="";jobChoice=0;tireSpin=0
         refresh()
     }
     func store(_ auto:Bool=false) {

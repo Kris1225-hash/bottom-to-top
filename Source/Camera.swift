@@ -142,7 +142,7 @@ extension Mesh {
         ferries(g,eye)
         if g.passage != nil {return}
         let dark=s.hours<7 || s.hours>18
-        func drawCar(_ model:Vehicle,_ pos:V2,_ yaw:Float,_ color:Int,_ id:Int,_ owner:Bool,_ brake:Bool,_ hp:Float=100) {
+        func drawCar(_ model:Vehicle,_ pos:V2,_ yaw:Float,_ color:Int,_ id:Int,_ owner:Bool,_ brake:Bool,_ hp:Float=100,travel:Float=0,wheelTurn:Float=0) {
             let d=distance(eye,pos)
             if d>219 && !owner {return}
             if !owner && dot(pos-eye,xz(cam.forward)) < -11 {return}
@@ -158,11 +158,11 @@ extension Mesh {
                 roll=clamp(atan((w.floorY(pos+r)-w.floorY(pos-r))*0.5),-0.35,0.35)
             }
             let root=Basis(v3(pos,ground+0.008),yaw,pitch+(owner ? g.pitch:0),roll+(owner ? g.lean:0))
-            motor(model,color,root,detail:owner || d<14 ? 0:d<54 ? 1:2,steer:owner ? s.steer:0,spin:owner ? g.tireSpin:s.clock*6,stop:brake,lights:dark,time:s.clock,hp:hp,number:id)
+            motor(model,color,root,detail:owner || d<14 ? 0:d<54 ? 1:2,steer:owner ? s.steer:wheelTurn,spin:owner ? g.tireSpin:travel/0.35,stop:brake,lights:dark,time:s.clock,hp:hp,number:id)
         }
         for c in s.parked where abs(c.p.y-eye.y)<214 && abs(c.p.x-eye.x)<214 {drawCar(c.model,c.p,c.yaw,c.color,c.id,false,false,c.hp)}
-        for c in g.traffic {drawCar(c.model,c.p,c.yaw,c.color,0,false,c.braking)}
-        for c in s.law.cops {drawCar(.patrol,c.p,c.yaw,0xe3e9e7,0,false,false)}
+        for c in g.traffic {drawCar(c.model,c.p,c.yaw,c.color,0,false,c.braking,travel:c.travelled,wheelTurn:c.wheelTurn)}
+        for c in s.law.cops {drawCar(.patrol,c.p,c.yaw,0xe3e9e7,0,false,false,travel:c.travelled ?? 0,wheelTurn:c.wheelTurn ?? 0)}
         for ped in g.people {
             let d=distance_squared(ped.p,eye)
             if d>sq(86) || dot(ped.p-eye,xz(cam.forward)) < -6 {continue}

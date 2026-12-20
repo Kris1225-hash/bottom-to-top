@@ -1,0 +1,36 @@
+#!/bin/zsh
+# Gameplay and asset tests use isolated save directories. The GPU smoke test
+# is optional so a CPU-only build worker can still check every road and job.
+set -euo pipefail
+unsetopt BGNICE
+cd "${0:A:h}"
+folder="${TEST_OUT:-Build/Checks}"
+mkdir -p "$folder"
+function check_step {
+    local name="$1"; shift
+    if "$@" > "$folder/$name.txt" 2>&1; then
+        echo "PASS $name"
+    else
+        echo "FAIL $name"
+        tail -20 "$folder/$name.txt"
+        return 1
+    fi
+}
+function check_pair {
+    local a=0 b=0
+    check_step "$1" "$2" &
+    local left=$!
+    check_step "$3" "$4" &
+    local right=$!
+    wait "$left" || a=1
+    wait "$right" || b=1
+    (( a+b == 0 ))
+}
+check_pair atlas ./check-world.sh import ./test-art.sh
+check_pair jobs ./jobs.sh sailing ./sailing.sh
+check_step trip ./sim.sh
+if [[ "${1:-}" == --metal ]]; then
+    check_step renderer-build ./test-render.sh
+    check_step renderer ./Build/Render
+fi
+echo "All requested checks passed. Logs in $folder"

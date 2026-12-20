@@ -16,6 +16,8 @@ struct Traffic {
     var stun:Float=0
     var braking=false
     var lastJunction:Float=0
+    var travelled:Float=0
+    var wheelTurn:Float=0
     var box:OBB {OBB(p,V2(model.width,model.length),yaw)}
 }
 struct Walker {
@@ -175,7 +177,11 @@ extension Game {
             }
             car.lastJunction+=dt
             let target=carSample(car.ref,car.s,car.lane)
-            car.yaw+=clamp(angle(yawOf(target.f)-car.yaw),-dt*3.65,dt*3.65)
+            let rotation=clamp(angle(yawOf(target.f)-car.yaw),-dt*3.65,dt*3.65)
+            car.yaw+=rotation
+            let desiredSteer=atan(rotation*car.model.length*0.65/max(0.025,dt*car.speed))
+            car.wheelTurn=mix(car.wheelTurn,clamp(desiredSteer*2.3,-1,1),min(1,dt*9))
+            car.travelled+=car.speed*dt
             car.p+=unit(target.p-car.p)*min(distance(target.p,car.p),dt*(car.speed+4))
             if dist<64 && state.driving && car.stun<=0 && car.wait<25 {
                 let reach=max(0,(state.car!.model.length*0.5)-0.97)
@@ -299,6 +305,8 @@ extension Game {
                 unitCar.speed=min(unitCar.speed*0.23,abs(state.speed)*0.36);unitCar.lastHit=2.25
             }
             if range<2.8 {unitCar.p=p+unit(unitCar.p-p)*2.8;unitCar.speed=min(unitCar.speed,3)}
+            unitCar.travelled=(unitCar.travelled ?? 0)+distance(unitCar.p,v)
+            unitCar.wheelTurn=clamp(turn*2.1,-1,1)
             law.cops[k]=unitCar
         }
         law.cops.removeAll{$0.lost>14 || $0.stuck>6}
