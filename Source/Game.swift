@@ -142,6 +142,9 @@ final class Game {
         if let j=state.job {
             let goals=j.goals
             goal=catalog.site(goals[jobChoice%goals.count])
+        } else if state.goal=="@pin",let at=state.pin,world.sameLand(p,at) {
+            let text=world.area(at)
+            goal=Site(id:"@pin",type:.board,title:"Pin  /  "+text,p:at,yaw:0,story:-1)
         } else if let id=state.goal,let idx=catalog.lookup[id] {
             goal=catalog.markers[idx]
         } else if let d=world.district(p) {
@@ -160,10 +163,11 @@ final class Game {
         }
     }
     func target(_ id:String?) {
-        if state.job != nil {
-            jobChoice+=1
+        if let j=state.job {
+            if let id,let n=j.goals.firstIndex(of:id) {jobChoice=n} else {jobChoice+=1}
             refresh();say("Route • \(goal?.title ?? "North")")
         } else {
+            if id != "@pin" {state.pin=nil}
             state.goal=id;refresh()
             say(id==nil ? (world.district(state.pos) == nil ? "Following the northbound jobs":"Following local jobs"):"Route • \(goal?.title ?? "Dunnet Head")")
         }

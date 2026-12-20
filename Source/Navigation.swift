@@ -88,3 +88,14 @@ func metric(_ dist:Float)->String {
     return dist>=1000 ? String(format:"%.1f km",dist/1000):"\(Int(max(0,dist))) m"
 }
 func duration(_ t:Float)->String {String(format:"%d:%02d",Int(t)/60,Int(t)%60)}
+
+extension Game {
+    func pin(_ p:V2) -> Bool {
+        guard state.job==nil else {return false}
+        let hit=world.nearest(p,extended:true)
+        guard hit.id>=0,world.sameLand(hit.pos,state.pos),hit.dist<1200 else {return false}
+        state.pin=hit.pos
+        target("@pin")
+        return true
+    }
+}

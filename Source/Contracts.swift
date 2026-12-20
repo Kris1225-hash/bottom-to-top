@@ -118,6 +118,7 @@ struct Run:Codable {
     var collected=[String]()
     var pins=[String]()
     var goal:String?
+    var pin:V2?
     var firstCar:Bool=false
     var arrival:Bool=false
     var reached:Bool=false
@@ -167,6 +168,7 @@ final class SaveBank {
         for r in [a.run,a.checkpoint].compactMap({$0}) {
             guard (3...4).contains(r.revision),abs(r.pos.x)<50000,abs(r.pos.y)<50000,r.law.level>=0,r.law.level<=3,
                   r.job.map({contracts.indices.contains($0.id)}) ?? true, (0...3).contains(r.station),
+                  r.pin.map({abs($0.x)<50000 && abs($0.y)<50000}) ?? true,
                   r.parked.count<4000,r.parked.allSatisfy({abs($0.p.x)<50000 && abs($0.p.y)<50000}) else {
                 throw GameError.message("Incompatible road book")
             }

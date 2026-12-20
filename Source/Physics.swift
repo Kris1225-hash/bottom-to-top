@@ -45,6 +45,9 @@ extension Game {
             dust[k].v.y-=dt*1.5
         }
         dust.removeAll{$0.life<0}
+        if state.goal=="@pin",let p=state.pin,distance_squared(p,state.pos)<81 {
+            state.pin=nil;state.goal=nil;say("Pin reached  /  "+world.area(p));sound?(.scan)
+        }
         refresh()
         if let target=goal,routeEnabled {nav.update(world,state.pos,target.p,target.id,dt)}
         let area=world.area(state.pos)

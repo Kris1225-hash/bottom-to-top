@@ -1,0 +1,25 @@
+Bottom to Top  /  offscreen Metal • Apple M5 Pro • actual GPU timestamps / fixed 60Hz input
+
+Cruise   1280x720 • 1800 samples / 120 warmup • 100559 peak world triangles / 0 peak RT triangles
+CPU update + encode  mean 0.272  p50 0.262  p95 0.445  p99 0.612  max 0.905 ms
+GPU commands         mean 0.320  p50 0.317  p95 0.346  p99 0.397  max 0.437 ms
+wall, serial + wait  mean 0.748  p50 0.733  p95 0.942  p99 1.111  max 1.421 ms
+frame wall >16.667 ms: 0 • peak phys_footprint 259736320 B • peak Metal 46792704 B
+
+Touring   1920x1080 • 1800 samples / 120 warmup • 141610 peak world triangles / 0 peak RT triangles
+CPU update + encode  mean 0.307  p50 0.292  p95 0.508  p99 0.755  max 1.046 ms
+GPU commands         mean 0.617  p50 0.613  p95 0.658  p99 0.710  max 0.824 ms
+wall, serial + wait  mean 1.097  p50 1.078  p95 1.328  p99 1.615  max 2.399 ms
+frame wall >16.667 ms: 0 • peak phys_footprint 245383936 B • peak Metal 74940416 B
+
+Grand tour   2560x1440 • 1800 samples / 120 warmup • 168504 peak world triangles / 0 peak RT triangles
+CPU update + encode  mean 0.353  p50 0.317  p95 0.654  p99 0.858  max 2.616 ms
+GPU commands         mean 1.090  p50 1.013  p95 2.007  p99 2.067  max 3.021 ms
+wall, serial + wait  mean 1.623  p50 1.524  p95 2.501  p99 2.713  max 4.263 ms
+frame wall >16.667 ms: 0 • peak phys_footprint 305873688 B • peak Metal 123518976 B
+
+Metal RT   1920x1080 • 1800 samples / 120 warmup • 149890 peak world triangles / 112350 peak RT triangles
+CPU update + encode  mean 0.350  p50 0.329  p95 0.617  p99 0.832  max 1.301 ms
+GPU commands         mean 1.673  p50 1.648  p95 2.403  p99 2.735  max 3.630 ms
+wall, serial + wait  mean 2.239  p50 2.242  p95 2.984  p99 3.409  max 4.479 ms
+frame wall >16.667 ms: 0 • peak phys_footprint 795607880 B • peak Metal 95977472 B

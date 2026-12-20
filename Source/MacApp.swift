@@ -47,6 +47,7 @@ final class PlayView:MTKView {
     override func mouseMoved(with e:NSEvent){host?.session.hover(point(e))}
     override func mouseDown(with e:NSEvent){host?.session.hover(point(e),true)}
     override func mouseDragged(with e:NSEvent){host?.session.drag(Float(e.deltaX),Float(e.deltaY))}
+    override func rightMouseUp(with e:NSEvent){host?.session.dropPin(point(e))}
     override func rightMouseDragged(with e:NSEvent){mouseDragged(with:e)}
     override func scrollWheel(with e:NSEvent){host?.session.scroll(Float(e.scrollingDeltaY))}
 }

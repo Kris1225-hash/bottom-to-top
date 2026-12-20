@@ -70,6 +70,7 @@ func siteCode(_ m:Site)->String {
     case .garage:return "+"
     case .postcard:return "*"
     case .port:return "F"
+    case .board:return "P"
     default:return "!"
     }
 }
@@ -119,6 +120,7 @@ extension Canvas {
         disc(base,radius+8,tar,0.88,96)
         disc(base,radius,0x26383a,0.94,96)
         clip=radius
+        shoreline(base,s.pos,r,f,scale,V2(repeating:radius+1),13,true)
         let span=radius/scale+37
         let t=Tile(s.pos)
         let pad=Int(ceil(span/Tile.side))

@@ -84,6 +84,7 @@ final class Session {
     func openMap(){
         ui.atlasGroup=0;ui.pan = .zero;ui.zoom=1
         ui.atlasRow=ui.atlasItems(game).firstIndex(where:{$0.id==game.goal?.id}) ?? 0
+        if game.state.goal=="@pin",let at=game.state.pin {ui.pan=at-ui.atlasItems(game)[ui.atlasRow].p}
         show(.atlas)
     }
     func hover(_ p:V2,_ down:Bool=false){
@@ -146,9 +147,12 @@ final class Session {
             else if key=="=" || key=="+" {ui.zoom=min(7,ui.zoom*1.35)}
             else if key=="-" {ui.zoom=max(0.035,ui.zoom/1.35)}
             else if key=="space" {ui.pan=g.state.pos-items[ui.atlasRow].p}
+            else if key=="j" {dropPin(V2(519,455))}
             else if key=="g" && g.state.job != nil {g.target(nil);show(.play)}
             else if (key=="return" || key=="e") && (items[ui.atlasRow].type != .port || g.world.crossing(items[ui.atlasRow].id) != nil) {
-                g.target(items[ui.atlasRow].id);show(.play)
+                let id=items[ui.atlasRow].id
+                if let j=g.state.job,!j.goals.contains(id) {toast("Choose a current objective or press G to cycle");return}
+                g.target(id);show(.play)
             }
         case .play:
             if g.mode == .relay {g.relayInput(key);held.removeAll();return}
@@ -273,5 +277,21 @@ final class Session {
         try composer.render(game,view,q,cb,slot,sync:sync,test:test) {canvas in
             if !self.photoRequested {canvas.draw(self.game,self.view,self.ui)}
         }
+    }
+}
+
+extension Session {
+    func dropPin(_ screen:V2) {
+        guard ui.page == .atlas, screen.x>0 && screen.x<1040 && screen.y>0 && screen.y<820 else {return}
+        if game.state.job != nil {toast("Finish or drop the job before placing a pin");return}
+        let items=ui.atlasItems(game)
+        guard items.indices.contains(ui.atlasRow) else {return}
+        let center=items[ui.atlasRow].p+ui.pan
+        let p=center+(screen-V2(519,455))*V2(1,-1)/(ui.zoom*0.54)
+        if let site=game.catalog.markers.filter({game.streetSite($0) && game.world.sameLand($0.p,game.state.pos)}).min(by:{distance_squared($0.p,p)<distance_squared($1.p,p)}),distance(site.p,p)*ui.zoom*0.54<17 {
+            if site.type == .port && game.world.crossing(site.id)==nil {toast("That ferry route is closed");return}
+            game.target(site.id)
+        } else if !game.pin(p) {toast("Pick a road in the district you are visiting");return}
+        show(.play)
     }
 }

@@ -162,9 +162,9 @@ extension Canvas {
             let p=V2(Float(i*40),Float(j*40))
             let c=center+(p-origin+20)*V2(1/scale,-1/scale)
             let n=noise(c*0.00133)
-            let water=inlet(c)<0
-            box(p.x,p.y,40.1,40.1,water ? 0x174b65:n>0.53 ? 0x233f3e:0x27433e,0.92)
+            box(p.x,p.y,40.1,40.1,n>0.53 ? 0x233f3e:0x27433e,0.92)
         }}
+        shoreline(origin,center,V2(1,0),V2(0,1),scale,V2(545,462),17,false)
         for i in 0..<13 {box(Float(i*84),0,1,900,0xf5f2df,0.055);box(0,Float(i*84),1060,1,0xf5f2df,0.055)}
         let rad=770/scale
         func visible(_ p:V2)->Bool {abs(p.x-center.x)<rad && abs(p.y-center.y)<rad}
@@ -182,6 +182,7 @@ extension Canvas {
             }}
         }
         for road in w.roads {
+            if !w.sameLand(road.points[0].p,s.pos) {continue}
             if distance(road.points[0].p,center)>rad*1.45+road.meters {continue}
             let pitch=scale<0.09 ? 15:scale<0.29 ? 4:2
             let a=road.style
@@ -204,18 +205,32 @@ extension Canvas {
                 old=p
             }
         }
-        for place in w.towns where visible(place.p) {
+        var used=[V2]()
+        for place in w.towns where visible(place.p) && w.sameLand(place.p,s.pos) {
             let p=screen(place.p)
-            if distance(p,origin)<58 {continue}
+            if scale<0.09 && place.radius<222 {continue}
+            if distance(p,origin)<58 || used.contains(where:{abs($0.y-p.y)<26 && abs($0.x-p.x)<150}) {continue}
+            used.append(p)
             let word=place.name.uppercased()
             text(word,p.x+1,p.y+2,12.7,tar,.black,.center,0.91,1.5)
             text(word,p.x,p.y,12.7,parchment,.black,.center,0.93,1.5)
         }
-        for m in g.catalog.markers where visible(m.p) && g.streetSite(m) {
+        for m in g.catalog.markers where visible(m.p) && w.sameLand(m.p,s.pos) && g.streetSite(m) {
             let p=screen(m.p),current=m.id==selected.id
             disc(p,current ? 17:11,tar)
             disc(p,current ? 14:9,siteColor(m))
             text(siteCode(m),p.x,p.y-4.6,9.2,tar,.black,.center)
+        }
+        if s.goal=="@pin",let at=s.pin,visible(at) {
+            let p=screen(at)
+            pin(p,orange,13);text("YOUR PIN",p.x,p.y-33,12,parchment,.black,.center)
+        }
+        if s.job==nil {
+            let q=origin
+            for d:Float in [-1,1] {
+                line(q+V2(9*d,0),q+V2(18*d,0),2,parchment)
+                line(q+V2(0,9*d),q+V2(0,18*d),2,parchment)
+            }
         }
         let chosen=screen(selected.p)
         ring(chosen,24+sin(ui.seconds*3)*3,2.5,lemon)
@@ -227,7 +242,7 @@ extension Canvas {
         compass(V2(970,76),18,0,parchment)
         text("N",970,103,12,parchment,.black,.center)
         box(0,820,1055,80,tar,0.93)
-        text("WASD   Pan      + −   Zoom      SPACE   Centre on you      M   Back",38,850,14,parchment,.bold)
+        text("WASD   Pan     + −   Zoom     SPACE   Centre     J / RIGHT CLICK   Pin     M   Back",38,850,14,parchment,.bold)
         box(1040,0,560,900,tar)
         box(1040,0,4,900,lemon)
         text("DESTINATIONS",1084,53,31,parchment,.black,.left,1,-0.65,0.09)
@@ -251,7 +266,7 @@ extension Canvas {
         text("← →  Group       ↑ ↓  Destination",1084,756,14,grayText,.bold)
         let active=g.state.job != nil
         let closed=selected.type == .port && w.crossing(selected.id) == nil
-        let prompt=closed ? "FERRY ROUTE CLOSED":active ? "G   CYCLE JOB ROUTES":"RETURN    SET WAYPOINT"
+        let prompt=closed ? "FERRY ROUTE CLOSED":(s.job?.goals.contains(selected.id) ?? false) ? "RETURN    FOLLOW OBJECTIVE":active ? "G   CYCLE JOB ROUTES":"RETURN    SET WAYPOINT"
         panel(1084,803,471,54,7,closed ? grayText:lemon)
         text(prompt,1319,821,16,tar,.black,.center,1,0.45)
     }
