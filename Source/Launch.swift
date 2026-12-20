@@ -1,4 +1,5 @@
 import AppKit
+import ImageIO
 import Metal
 import Foundation
 import simd
@@ -38,6 +39,23 @@ struct Options {
     }
     static func boot()throws {
         let options=Options()
+        if options.has("--check-bundle") {
+            // Run against the staged app. A duplicate model or a missing
+            // photograph should never replace the last working build.
+            let library=try ArtLibrary.bundled.get()
+            guard let base=Bundle.main.resourceURL else {throw GameError.message("No resource directory")}
+            let keys=Set(CoastCard.book.map(\.photo))
+            guard keys.count==21 else {throw GameError.message("Invalid postcard IDs")}
+            for key in keys.sorted() {
+                let path=base.appendingPathComponent("Postcards/\(key).jpg")
+                guard let file=CGImageSourceCreateWithURL(path as CFURL,nil),
+                      let frame=CGImageSourceCreateImageAtIndex(file,0,[kCGImageSourceShouldCacheImmediately:true] as CFDictionary),
+                      frame.width==1024,frame.height==576,CGImageSourceGetStatus(file) == .statusComplete
+                else {throw GameError.message("Missing or damaged postcard \(key)")}
+            }
+            print("Verified \(library.keys.count) model levels and \(keys.count) postcard prints")
+            return
+        }
         let testing=["--album","--studio","--controller-check","--smoke","--lookbook","--benchmark-window","--gallery","--crossings","--verify","--bench","--clip","--audit","--record"].contains(where:options.has)
         if testing {try FileManager.default.createDirectory(at:options.out,withIntermediateDirectories:true)}
         let bank=SaveBank(testing ? options.out.appendingPathComponent("TestProfile"):nil)

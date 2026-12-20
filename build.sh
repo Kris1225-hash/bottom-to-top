@@ -32,5 +32,6 @@ swiftc -swift-version 5 -O -whole-module-optimization -num-threads 10 -target ar
 wait "$bake_pid"
 codesign --force --sign - --timestamp=none "$app"
 codesign --verify --strict "$app"
+"$bin/BottomToTop" --check-bundle
 "$stage/Bake" --install
 echo "Built $PWD/Build/Bottom to Top.app"
