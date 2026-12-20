@@ -1,0 +1,82 @@
+import Foundation
+import simd
+
+typealias V2 = SIMD2<Float>
+typealias V3 = SIMD3<Float>
+typealias V4 = SIMD4<Float>
+let pi = Float.pi, tau = 2 * Float.pi
+let up = V3(0,1,0)
+@inline(__always) func clamp<T:Comparable>(_ x:T,_ a:T,_ b:T)->T { min(b,max(a,x)) }
+@inline(__always) func sat(_ x:Float)->Float {clamp(x,0,1)}
+@inline(__always) func lerp<T:SIMD>(_ a:T,_ b:T,_ t: Float)->T where T.Scalar == Float { a+(b-a)*t }
+@inline(__always) func mix(_ a:Float,_ b:Float,_ t:Float)->Float {a+(b-a)*t}
+@inline(__always) func ease(_ a:Float,_ b:Float,_ x:Float)->Float {let u=sat((x-a)/(b-a));return u*u*(3-2*u)}
+@inline(__always) func dir(_ yaw:Float)->V2 {V2(sin(yaw),cos(yaw))}
+@inline(__always) func right(_ v:V2)->V2 {V2(v.y,-v.x)}
+@inline(__always) func yawOf(_ v:V2)->Float {atan2(v.x,v.y)}
+@inline(__always) func angle(_ a:Float)->Float {atan2(sin(a),cos(a))}
+@inline(__always) func unit(_ v:V2)->V2 {v/max(length(v),0.00001)}
+@inline(__always) func unit(_ v:V3)->V3 {v/max(length(v),0.00001)}
+@inline(__always) func v3(_ xz:V2,_ y:Float=0)->V3 {V3(xz.x,y,xz.y)}
+@inline(__always) func xz(_ p:V3)->V2 {V2(p.x,p.z)}
+@inline(__always) func sq(_ n: Float)->Float {n*n}
+@inline(__always) func rgb(_ h:Int)->V3 { V3(Float((h>>16)&255),Float((h>>8)&255),Float(h&255))/255 }
+@inline(__always) func cross2(_ a:V2,_ b:V2)->Float {a.x*b.y-a.y*b.x}
+@inline(__always) func nearestT(_ p:V2,_ a:V2,_ b:V2)->Float {let l=b-a;return sat(dot(p-a,l)/max(1e-6,length_squared(l)))}
+func projection(_ fov:Float, _ ratio:Float, _ near:Float, _ far:Float)->simd_float4x4 {
+    let y = 1/tan(fov/2), depth=far/(far-near)
+    return simd_float4x4(V4(y/ratio,0,0,0),V4(0,y,0,0),V4(0,0,depth,1),V4(0,0,-near*depth,0))
+}
+func look(_ from:V3,_ at:V3,_ above:V3=up)->simd_float4x4 {
+    let z=unit(at-from), x=unit(cross(above,z)), y=cross(z,x)
+    return simd_float4x4(V4(x,-dot(x,from)),V4(y,-dot(y,from)),V4(z,-dot(z,from)),V4(0,0,0,1)).transpose
+}
+struct RNG {
+    private var n:UInt64
+    init(_ seed:Int){n=UInt64(truncatingIfNeeded:seed) &+ 0xda3e39cb94b95bdb}
+    mutating func next()->UInt32 {
+        n = n &* 6364136223846793005 &+ 1442695040888963407
+        let x = UInt32(truncatingIfNeeded:((n >> 18) ^ n) >> 27)
+        let r = UInt32(n >> 59)
+        return (x &>> r) | (x &<< ((0 &- r) & 31))
+    }
+    mutating func f()->Float {Float(next() >> 8)*(1/16777216)}
+    mutating func range(_ a:Float,_ b:Float)->Float {mix(a,b,f())}
+    mutating func int(_ top:Int)->Int {Int(next()) % top}
+    mutating func pick<T>(_ a:[T])->T { a[int(a.count)] }
+    mutating func chance(_ p:Float)->Bool {f()<p}
+}
+struct Tile:Hashable,Comparable {
+    let x:Int
+    let z:Int
+    static let side:Float=128
+    init(_ x:Int,_ z:Int){self.x=x;self.z=z}
+    init(_ p:V2, _ side:Float=Tile.side){x=Int(floor(p.x/side));z=Int(floor(p.y/side))}
+    var lo:V2 {V2(Float(x),Float(z))*Tile.side}
+    var mid:V2 {lo+Tile.side*0.5}
+    var seed:Int { x &* 73856093 ^ z &* 19349663 ^ 428903 }
+    static func <(a:Tile,b:Tile)->Bool { a.z == b.z ? a.x < b.x : a.z < b.z }
+    func offset(_ dx:Int,_ dz:Int)->Tile {Tile(x+dx,z+dz)}
+}
+struct OBB {
+    var p:V2
+    var half:V2
+    var r:V2
+    init(_ p:V2,_ size:V2,_ yaw:Float=0){self.p=p;half=size*0.5;r=right(dir(yaw))}
+    func local(_ pos:V2)->V2 {let d=pos-p;return V2(dot(d,r),dot(d,-right(r)))}
+    func distanceTo(_ pos:V2)->Float {
+        let d=abs(local(pos))-half
+        return length(simd_max(d,V2.zero))+min(max(d.x,d.y),0)
+    }
+    func push(_ pos:V2,radius:Float)->V2 {
+        let v=local(pos)
+        let d=abs(v)-half
+        if max(d.x,d.y)>=radius {return .zero}
+        let inner = v - simd_clamp(v,-half,half)
+        var shift:V2
+        if length_squared(inner)>0.000001 {shift=unit(inner)*max(0,radius-length(inner))}
+        else if d.x>d.y {shift=V2((radius-d.x)*(v.x < 0 ? -1:1),0)}
+        else {shift=V2(0,(radius-d.y)*(v.y < 0 ? -1:1))}
+        return shift.x*r-shift.y*right(r)
+    }
+}
