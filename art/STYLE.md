@@ -1,0 +1,74 @@
+# Bottom to Top • Art direction 01
+
+**A coast road in enamel, slate and salt.** A British road trip illustrated like a hand-built model railway photographed at eye level. Give the player a reason to pull over. The visual test is a moving view from seven metres behind a car and two metres above its roof. A second test is the close view from a person on foot.
+
+## Shape and finish
+
+Start with a readable thumbnail. Shape the planes that face the player first. Give each body a distinct stance, generous wheel cutouts and inset glass. Use a strong roofline, a waist and deep eaves. Keep the silhouettes convincing from all four sides, above and in reflection. Use geometry to create real highlights. Every broad flat colour gets a quieter neighbour. Preserve purposeful flat areas between details.
+
+* Use one chamfer ring at a change of plane, two where a roof, shoulder or bow catches a highlight. Favour broad flat facets. On cars, cut corners by 60–160 mm, shoulder edges by 24–65 mm and raised trim by 12–28 mm. Keep lamps about 80–180 mm tall and visibly inset in a darker surround.
+* Building corners and plinths can take a 100–240 mm return. Sills should project 80–160 mm. Vary roof pitch and ridge heights within a terrace. Slate roofs are 80–160 mm thick at the fascia. Chimneys should project cleanly above the silhouette.
+* Character limbs taper from shoulder to wrist and thigh to ankle. Let the cuffs overlap the joints. Use a 20–45 mm bevel at the jaw, hairline, jacket and sole. Aim for about 6½ heads of height. Preserve the mustard courier jacket, navy backpack and red trainers. Use inclusive, varied adult silhouettes for pedestrians.
+* For the ferry, build a curved, flared stem with a real keel, a stern vehicle opening and a hinged loading ramp. Broad painted bollards, working deck marks, rails, wheelhouse and funnel carry more weight than tiny rivets. Preserve the car and the van on deck. Keep the wake separate.
+* Leave 15–35 mm between layered exterior surfaces. Avoid coplanar decals, unsupported faces, missing backs, zero-area triangles and detail that flickers at speed. A visible seam should describe an assembled part. Use a minimum rail thickness of 45 mm at close range.
+
+## Palette
+
+The renderer expects sRGB hexadecimal colours via the existing rgb() helper. The sky and sun apply the lighting. These are starting swatches. Vary stone warmth, paint value and weathering slightly within a street.
+
+| Use | Swatches |
+| --- | --- |
+| Deep ink, tyres, slate, cool trim | #101D28 · #1D232B · #344754 · #647880 |
+| Salt white, cream, granite, ashlar | #F4EFE2 · #E4D7B6 · #8E8C82 · #B09876 |
+| Red brick, oxide, clay, harling | #984F3A · #BC6446 · #AD7052 · #DDDDCF |
+| Harbour blue, racing green, sea glass | #16495D · #1A544B · #398D8A |
+| Warm amber, safety yellow, scarlet | #F4A12C · #FECB4E · #D8422A |
+| Moss, heather, peat, faded sage | #657344 · #965F7B · #654C44 · #849F91 |
+| Cool window glass, weathered zinc, chrome | #234457 · #7F9092 · #B7C8CD |
+
+Reserve the highest saturation for player vehicles, courier kit, signals, signs and doors. British plates use a yellow rear and a pale front. Vehicle paint and workshop resprays must remain live. Keep original names and emblems throughout. Avoid real marques, logos, borrowed models or imitation franchise assets.
+
+## Scale and pivots
+
+One Swift unit equals one metre. Coordinates are right-handed in world space. Local +X goes to the right, +Y up and +Z forward. Yaw zero is north, positive yaw turns towards +X. Rotations use radians. Supply local points to Mesh primitives. tri(), quad() and segment() take already transformed points. Use t.at() for those, or use panel() and beam() with local points. Restore mesh.t on return. Keep supplied pitch, roll and scale.
+
+| Asset | Origin and fit |
+| --- | --- |
+| Vehicles | Ground at the centre of the footprint. Front faces +Z, wheel axles along X, wheels touch y=0. Match Vehicle.width, length and height. Mirrors can project 120 mm. Front wheels steer. All wheels spin. |
+| Pedestrians | Between the soles. Eyes face +Z. Height near 1.75 m before scale. The engine supplies airborne height. Pose with phase, pace and jump. |
+| Ferry | Midships at the waterline. About 29 m long, 11 m beam. +Z bow, stern near z=−14, deck y=2.66. Keep the original waterline motion. |
+| Buildings and towers | Ground at footprint centre. Main door on +Z. Lot.size is width, wall height and depth. Stay within collision bounds except small eaves and trim. Sink plinths about 0.8 m into the terrain. |
+| Bridge | Metres in the existing crossing coordinates. Anchor to the sampled road height. Keep supports clear of both lanes and leave 5.5 m clear above the full carriageway. |
+
+## Geometry budgets
+
+Count rendered triangles, including caps. Boxes normally cost 12, a capped cylinder costs four per side. Keep moving geometry economical because the Metal RT preset rebuilds the moving acceleration structure every frame. Static geometry streams in 128 m tiles. Keep silhouettes consistent between distance levels.
+
+| Asset | Close / hero | Mid | Far |
+| --- | ---: | ---: | ---: |
+| Player car and sports variants | 3,200–5,500 | 650–1,150 | 100–200 |
+| Van, patrol, cab, freight truck | 3,200–5,800 | 700–1,300 | 110–230 |
+| Courier | 1,200–2,200 | 550 | 180 |
+| Pedestrian | 450–850 | 170–310 | cull |
+| Ferry excluding deck vehicles | 5,000–9,000 | 2,200 | 650 |
+| Terrace, croft or shop per lot | 450–1,050 | 120–290 | 35–85 |
+| Larger town or office block | 600–1,450 | 140–370 | 50–115 |
+| Lighthouse, radio station or landmark | 1,600–4,200 | 550–1,250 | 140–300 |
+| Bridge span and both pylons, extra over road | 4,000–7,000 | 1,200–2,600 | 300–700 |
+
+Prioritise the vehicle in the chase camera and facades on the pavement. Cull fine details at distance. Preserve the existing detail flags and culling. On the M5 Pro, the pre-upgrade eight-scene Metal RT benchmark at 1920×1080 averaged 2.64 ms of GPU work and 6.07 ms at p99. Aim to stay within roughly 20% on the same scenes. Integration will measure the frame cost.
+
+## Regional references
+
+* **Cornwall and Truro** — low, close-set terraces with rough warm-grey granite, limewashed render, dark pitched slate, stepping chimneys, pale lintels, bay shop windows, sea-green doors and painted fascia boards. Two or three storeys in Truro. A church spire can break the roofline. Keep the light on the headland and the Tide FM striped canopy legible.
+* **Midlands** — terracotta red brick, blue engineering-brick courses, buff lintels, arched shopfronts, chimney pots and clay ridges. Milton Keynes is the exception. Give its H/V grid low, long commercial blocks, tinted reflective glazing, cream horizontal bands, covered entrances, trees and a few taller offices around the centre. Windows should read amber at night.
+* **Northern England** — honey and soot-grey Yorkshire stone, sandstone surrounds, tightly spaced sash windows, dark slate and stepped gables. Sheffield's industrial yards add sawtooth roofs, red brick mill piers, tall repeated glazing, cranes and soot-stained stacks.
+* **Scotland** — pale roughcast harling, contrasting corner stones, black-grey slate, dormers, deep reveals, narrow two-storey townhouses, white crofts and stone gables inland. Highland scenery should be visible between sparse buildings. Kessock-style crossing with paired pale legs, crossheads and taut cable fans framing the road.
+* **Northern Ireland** — Belfast and Larne red brick terraces, white sash frames, black base courses, shop awnings and dock sheds. Add weathered metal, a warm yellow gantry silhouette and pale rendered rows where the coast opens up.
+* **Orkney** — low, windswept flagstone and harled houses with grey or red sandstone, small porches, muted gable ends, steep slate roofs and stout chimneys. Keep long views over the barriers to the water.
+
+## Handoff format
+
+Author original procedural Swift in the existing mesh pipeline. Deliver one named UTF-8 .swift file per requested group in art/Submissions. No external asset formats, downloads, libraries or shader changes. Use Foundation and simd, the existing Mesh, Basis, Paint, Vehicle and Lot types, and seed-stable RNG. Geometry is non-indexed triangle soup. Each Vertex is 32 bytes containing float3 position, packed short normal/AO, uchar4 colour and UInt32 material. Mesh writes these fields. The same buffer feeds raster and ray-tracing pipelines.
+
+Prefer .auto for painted bodywork, .window for glazing, .metal for reflective parts, .rubber for tyres, .tail, .lamp and .police for lights, .office for procedural multi-pane glass, .stone for masonry and .roof for slate. Letters go through mesh.label(). Keep signage clear of both geometry and traffic. Use existing source signatures as the integration contract. Do not edit engine, tests, builds, shaders or map data, run installers, use the network or make commits. I will integrate, render and test each submission.
