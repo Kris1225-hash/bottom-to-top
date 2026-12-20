@@ -8,3 +8,7 @@ Preview/
 Play/
 
 art/Submissions/
+*.blend1
+*.blend2
+__pycache__/
+art/Studio/
