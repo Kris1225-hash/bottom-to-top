@@ -1,0 +1,7 @@
+Bottom to Top  /  offscreen Metal • Apple M5 Pro • actual GPU timestamps / fixed 60Hz input
+
+Metal RT   1920x1080 • 15000 samples / 120 warmup • 178287 peak world triangles / 148021 peak RT triangles
+CPU update + encode  mean 0.392  p50 0.347  p95 0.733  p99 1.050  max 3.458 ms
+GPU commands         mean 1.964  p50 1.823  p95 2.853  p99 3.534  max 4.934 ms
+wall, serial + wait  mean 2.579  p50 2.465  p95 3.643  p99 4.363  max 6.512 ms
+frame wall >16.667 ms: 0 • peak phys_footprint 802423624 B • peak Metal 108937216 B

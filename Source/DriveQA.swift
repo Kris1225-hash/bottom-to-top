@@ -8,7 +8,7 @@ extension QA {
         let step=max(1,opt.int("--render-every",1))
         let start=ProcessInfo.processInfo.systemUptime
         let w=g.world
-        s.ui.quality=opt.int("--quality",0)
+        s.ui.quality=clamp(opt.int("--quality",0),0,s.ui.supportsRT ? 3:2)
         s.start();g.automatic=false
         let tester=RoadTest(g,part:part)
         log("Bottom to Top • packaged input verification • \(part)")
@@ -22,6 +22,7 @@ extension QA {
         var largest:Float=0
         var previous=g.state.pos
         var peak:UInt64=0,peakMetal=0
+        var usage="tick,northing,footprint_B,metal_B,mesh_count,builds,triangles,rt_triangles,cpu_ms,gpu_ms\n"
         var seen=Set<Int>()
         var path="tick,seconds,x,z,speed_mps,car_id,police_level,escapes,job,hp\n"
         let list:[(Float,String)]=[(0,"lizard"),(52,"tape"),(380,"kynance"),(1424,"wanted"),(1590,"chase"),(2410,"moor"),(4620,"stones"),(8140,"mk"),(8585,"grid"),(13385,"sheffield"),(15272,"leeds"),(17730,"pennines"),(20250,"border"),(23400,"central"),(27530,"highlands"),(31335,"bridge"),(34640,"wick"),(35900,"approach"),(36254,"lighthouse")]
@@ -57,11 +58,16 @@ extension QA {
                     let sample=try frame(key,sync:rendered==0)
                     cpu.append(update+sample.0);gpu.append(sample.1)
                     rendered+=1
-                    if rendered%60==1 {peak=max(peak,footprint());peakMetal=max(peakMetal,r.device.currentAllocatedSize)}
+                    if rendered%60==1 {
+                        let fp=footprint(),size=r.device.currentAllocatedSize
+                        peak=max(peak,fp);peakMetal=max(peakMetal,size)
+                        usage+="\(tester.frames),\(run.pos.y),\(fp),\(size),\(r.stream.active),\(r.stream.generated),\(r.stats.triangles),\(r.stats.rtTriangles),\(cpu.last!),\(gpu.last!)\n"
+                    }
                 }
             }
         }
         if part=="full" || part=="resume" {try snap("99-dunnet-head")}
+        try usage.write(to:out.appendingPathComponent("memory-"+part+".csv"),atomically:true,encoding:.utf8)
         try path.write(to:traceURL,atomically:true,encoding:.utf8)
         let duration=ProcessInfo.processInfo.systemUptime-start
         log("simulated \(tester.frames) ticks / \(String(format:"%.1f",tester.elapsed)) s • \(rendered) rendered • wall \(String(format:"%.2f",duration)) s")
@@ -80,7 +86,9 @@ extension QA {
     }
     func bench()throws {
         log("Bottom to Top  /  offscreen Metal • \(r.device.name) • actual GPU timestamps / fixed 60Hz input")
-        let total=opt.int("--frames",1200)
+        let total=clamp(opt.int("--frames",1200),60,180000)
+        if opt.has("--tour") {try tourBench(min(total,1500));return}
+        var usage="quality,frame,footprint_B,metal_B,rt_triangles,meshes\n"
         for level in Quality.all.indices where (level != 3 || r.ray != nil) && (!opt.has("--quality") || opt.int("--quality",1)==level) {
             let q=Quality.all[level]
             s.ui.quality=level
@@ -100,7 +108,9 @@ extension QA {
                     if i>=120 {
                         cpu.append(pair.0+elapsed);gpu.append(pair.1)
                         blocked.append((ProcessInfo.processInfo.systemUptime-start)*1000)
-                        peak=max(peak,footprint());peakM=max(peakM,r.device.currentAllocatedSize)
+                        let fp=footprint(),size=r.device.currentAllocatedSize
+                        peak=max(peak,fp);peakM=max(peakM,size)
+                        if i%100==0 {usage+="\(level),\(i-119),\(fp),\(size),\(r.stats.rtTriangles),\(r.stream.active)\n"}
                         triangles=max(triangles,r.stats.triangles);casts=max(casts,r.stats.rtTriangles)
                     }
                 }
@@ -112,6 +122,78 @@ extension QA {
             log("frame wall >16.667 ms: \(blocked.filter{$0>1000/60}.count) • peak phys_footprint \(peak) B • peak Metal \(peakM) B")
             if let error=driver.issue {throw GameError.message(error)}
         }
+        try usage.write(to:out.appendingPathComponent("footprint.csv"),atomically:true,encoding:.utf8)
         try saveLog("bench.txt")
+    }
+}
+
+extension QA {
+    // Stress fixtures start on a road, then use normal driving and traffic.
+    // No discontinuities are timed. The continuous run is profiled separately.
+    func tourBench(_ frames:Int)throws {
+        let spots:[(String,String,Float,Float,Float,Float)]=[
+            ("Cornwall coast","lizard",15,16.5,0,21),
+            ("Wet Truro","truron",12,14,1,18),
+            ("MK at night","h8n",16,22.7,0,21),
+            ("Sheffield","sheffieldn",0,17.2,0.4,23),
+            ("Pennine rain","bowes",0,13.2,1,29),
+            ("A9 pass","drum",0,9.5,0,31),
+            ("Kessock Bridge","inverness",23,10.4,0,22),
+            ("Dunnet cliffs","cairn",-185,17,0,18)
+        ]
+        log("Moving road fixtures • \(frames) frames per location • first 90 warm-up ticks excluded at each start")
+        let w=g.world
+        var csv="preset,place,tick,cpu_ms,gpu_ms,wall_ms,footprint_B,metal_B,triangles,rt_triangles\n"
+        for i in Quality.all.indices where (i != 3 || r.ray != nil) && (!opt.has("--quality") || i==opt.int("--quality",1)) {
+            let q=Quality.all[i]
+            s.ui.quality=i
+            var cpu=[Double](),gpu=[Double](),wall=[Double]()
+            var maxResident:UInt64=0,maxGraphics=0
+            log("\n\(q.name) • \(q.width)×\(q.height)")
+            for (name,node,start,clock,rain,speed) in spots {
+                s.start()
+                g.automatic=false
+                let frame0=w.place(node,start).s
+                let loc=w.sample(w.main,frame0)
+                let pilot=RoadTest(g,part:"intro")
+                var t=Trail(name,speed)
+                t.follow(w,frame0,min(w.main.meters,frame0+1240));t.plan()
+                pilot.actions=[.drive(t)]
+                let f=t.path[0]
+                g.state.pos=f;g.state.parked[0].p=f;g.state.parked[0].yaw=yawOf(loc.f)
+                g.resetScene();g.toggleVehicle();g.state.speed=speed*0.69
+                g.state.wet=rain;g.state.hours=clock
+                s.camera.recenter(g)
+                var triangles=0,rays=0
+                for tick in 0..<(frames+90) {
+                    try autoreleasepool {
+                        let begin=ProcessInfo.processInfo.systemUptime
+                        let move=pilot.tick(g)
+                        g.step(1/60,move)
+                        s.view=s.camera.update(g,1/60);s.ui.seconds+=1/60
+                        let setup=(ProcessInfo.processInfo.systemUptime-begin)*1000
+                        let pair=try frame(sync:tick==0)
+                        guard tick>=90 else {return}
+                        let duration=(ProcessInfo.processInfo.systemUptime-begin)*1000
+                        let cost=setup+pair.0
+                        cpu.append(cost);gpu.append(pair.1);wall.append(duration)
+                        let fp=footprint(),bytes=r.device.currentAllocatedSize
+                        maxResident=max(maxResident,fp);maxGraphics=max(maxGraphics,bytes)
+                        triangles=max(triangles,r.stats.triangles);rays=max(rays,r.stats.rtTriangles)
+                        csv+="\(q.name),\(name),\(tick-89),\(cost),\(pair.1),\(duration),\(fp),\(bytes),\(r.stats.triangles),\(r.stats.rtTriangles)\n"
+                    }
+                }
+                if let issue=pilot.issue {throw GameError.message(issue)}
+                let last=Array(gpu.suffix(frames)).sorted()
+                let avg=last.reduce(0,+)/Double(frames)
+                log("  "+name+String(format:" • GPU mean %.3f ms, p99 %.3f ms • peak %d visible / %d RT tris",avg,last[Int(Double(frames-1)*0.99)],triangles,rays))
+            }
+            log("\(cpu.count) samples • CPU incl update + encode  "+describe(cpu))
+            log("GPU command buffers                "+describe(gpu))
+            log("Serial wall incl GPU wait          "+describe(wall))
+            log("Frames over 16.667 ms \(wall.filter{$0>1000/60}.count) • peak footprint \(maxResident) B • peak Metal \(maxGraphics) B")
+        }
+        try csv.write(to:out.appendingPathComponent("tour.csv"),atomically:true,encoding:.utf8)
+        try saveLog("tour.txt")
     }
 }

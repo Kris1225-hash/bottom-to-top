@@ -8,7 +8,7 @@ import simd
         for ref in w.main.lanes {
             let r=w.roads[ref.id]; maxGap=max(maxGap,distance(p,r.points.first!.p))
             p=r.points.last!.p
-            assert(w.head(ref)==r.b)
+            precondition(w.head(ref)==r.b)
         }
         precondition(distance(p,w.nodes["head"]!)<0.01 && maxGap<0.01)
         for d in w.districts {
@@ -39,19 +39,27 @@ import simd
             let n=length(catalog.obstruction(p,1.08))
             if n>0.04 || w.floorY(p)<0 { failed[w.main.index(Float(step))]=Float(step) }
         }
-        for r in w.roads where r.a.contains("/") {
+        var checks=0
+        for r in w.roads {
+            let offsets:[Float]=r.ring ? [0]:r.style.dual ? [-r.style.lane,-r.style.width*0.127,r.style.width*0.127,r.style.lane]:[-r.style.lane,r.style.lane]
+            for offset in offsets {
             for i in 0..<Int(r.meters) {
-                let p=r.sample(Float(i),offset:-r.style.lane).p
+                let p=r.sample(Float(i),offset:offset).p
+                checks+=1
                 if length(catalog.obstruction(p,1.18))>0.03 || w.floorY(p)<0.78 {
-                    print("offshore road obstruction",r.a,r.b,p)
+                    print("road obstruction",r.a,r.b,p,offset,length(catalog.obstruction(p,1.18)),w.floorY(p))
                     hits+=1;break
                 }
             }
         }
+        }
+        print("checked lane metres",checks)
         print("main blocked",failed.count,failed.values.sorted(),"conflicts",hits)
         for key in ["green","helstons","truros","stones","h8s","h6s","don","scotchs","pass","groats","head"] {
             let a=w.place(key)
             print(key,a.p,a.s)
         }
+        if hits>0 || !failed.isEmpty {exit(1)}
+        print("PASS")
     }
 }

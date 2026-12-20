@@ -113,7 +113,10 @@ extension Network {
         branch("bourne","swindon",.primary,"A4",[V2(4380,5320),V2(4460,5590),V2(4270,5820)])
         branch("white","oxfordw",.urban,"BOTLEY RD",[V2(4350,6430),V2(4410,6580),V2(4510,6670)])
         branch("oxforde","bicester",.urban,"A41",[V2(4820,6630),V2(4920,6800),V2(5000,7060)])
-        branch("bucks","h8w",.lane,"B4033",[V2(4900,7830),V2(4920,8090),V2(5100,8200)],name:"bway")
+        // Join the western end of H8. The direct chord used to cross
+        // the planted centre of the V5 circle.
+        node("park0",V2(5000,8200))
+        branch("bucks","park0",.lane,"B4033",[V2(4900,7830),V2(4920,8050),V2(4980,8120)],name:"bway")
     }
     func makeGrid(){
         // H roads run east-west and V roads north-south. All 15 circles
