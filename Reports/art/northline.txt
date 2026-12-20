@@ -1,0 +1,7 @@
+Bottom to Top   /   Apple M5 Pro • Metal RT • 60 Hz fixed input • render every 4 simulation ticks
+CLI test uses a fresh mainland port fixture before each boarding. No warps besides the ferry service.
+PASS  antrim-a • 24190 input ticks, 6053 rendered, largest non-ferry step 2.4625432 m, manual reload true, paid £1800, ports ["belfastHome", "belfast"], car #0
+PASS  antrim-b • 24451 input ticks, 6118 rendered, largest non-ferry step 2.4591584 m, manual reload true, paid £1340, ports ["belfastHome", "belfast"], car #0
+PASS  orkney-a • 36249 input ticks, 9072 rendered, largest non-ferry step 2.429726 m, manual reload true, paid £2107, ports ["orkneyHome", "orkney"], car #0
+PASS  orkney-b • 36312 input ticks, 9086 rendered, largest non-ferry step 2.5492494 m, manual reload true, paid £2588, ports ["orkneyHome", "orkney"], car #0
+PASS • three Northline models and 93 ramp positions • vehicle clearance • radar pivot • keel and bow

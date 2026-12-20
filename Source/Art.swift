@@ -131,7 +131,7 @@ struct ArtLibrary {
         let packaged=Bundle.main.bundleURL.pathExtension=="app"
         let directory=packaged ? Bundle.main.bundleURL.appendingPathComponent("Contents/Resources/Models"):local
         let library=try ArtLibrary(at:directory)
-        for id in ["hatch","coupe","van","rally","taxi","classic","patrol","truck"] {
+        for id in ["hatch","coupe","van","rally","taxi","classic","patrol","truck","northline"] {
             for level in 0...2 where library[id,level]==nil {
                 throw GameError.message("Missing \(id) model at level \(level). Restore art/Packs and rebuild.")
             }

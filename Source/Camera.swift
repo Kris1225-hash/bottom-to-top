@@ -123,6 +123,9 @@ struct FrameUniforms {
     var lightVP:simd_float4x4
     var eyeTime,lookFov,viewX,viewY:V4
     var sun,weather,car,forward,patrol,info:V4
+    // Centre in world XZ, followed by the direction of travel scaled by
+    // the underway blend. This is negative astern when backing into port.
+    var wake=V4.zero
     // Twelve packed positions and fades, matching float4 lamps[12] in Metal.
     var lamps=(V4.zero,V4.zero,V4.zero,V4.zero,V4.zero,V4.zero,
                V4.zero,V4.zero,V4.zero,V4.zero,V4.zero,V4.zero)
@@ -173,6 +176,11 @@ struct FrameUniforms {
         weather=V4(amber,s.wet,hour,testMode)
         car=V4(g.world.groundPoint(s.pos,s.driving ? 0.79:0.16),s.driving ? 1:0)
         forward=V4(v3(s.direction),s.car?.model.length ?? 0)
+        if let trip=g.passage {
+            let motion=trip.direction*trip.underway*(trip.docking ? -1:1)
+            wake=V4(trip.boat.x,trip.boat.y,motion.x,motion.y)
+            car.w=0
+        }
         let c=s.law.cops.first
         patrol=V4(c.map{g.world.groundPoint($0.p,1.66)} ?? .zero,c==nil ? 0:1)
         info=V4(Float(quality.shadows),Float(quality.width),Float(quality.height),s.speed)

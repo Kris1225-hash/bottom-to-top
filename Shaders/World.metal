@@ -11,7 +11,7 @@ struct Vtx {
 };
 struct Frame {
     float4x4 vp,lightVP;
-    float4 eyeTime,lookFov,viewX,viewY,sun,weather,carPos,forward,police,info;
+    float4 eyeTime,lookFov,viewX,viewY,sun,weather,carPos,forward,police,info,wake;
     float4 lamps[12];
 };
 struct Vary {
@@ -104,6 +104,33 @@ float3 ripple(float3 p,constant Frame &fr,thread float &k){
     float3 n=normalize(float3((k-.67)*.28,1.,(smoothNoise(p.xz*float2(.16,1.23)+a*.26)-.5)*.14));
     return n;
 }
+// The bow fronts and propeller wash live on the same reflective water
+// surface as the rest of the sea. Their origin moves with Northline.
+float foamTrail(float2 position,float wave,constant Frame &fr) {
+    float2 motion=fr.wake.zw;
+    float speed=length(motion);
+    if(speed<.002) return 0.;
+    float2 dir=motion/speed;
+    float2 q=position-fr.wake.xy;
+    float behind=-dot(q,dir);
+    float side=abs(dot(q,float2(dir.y,-dir.x)));
+    if(behind< -15. || behind>83. || side>33.) return 0.;
+    float time=fr.eyeTime.w;
+    float2 along=float2(side,behind);
+    float fleck=smoothNoise(position*2.05+dir*time*1.2);
+    float boil=smoothNoise(along*float2(.71,.45)-float2(0,time*1.6));
+    float chop=(wave-.64)*.9+(boil-.52)*1.15;
+    float edge=5.30+behind*.309-min(0.,behind+5.)*-.197+chop;
+    float width=1.02+max(0.,behind)*.060;
+    float outer=1.-smoothstep(.08,width,abs(side-edge));
+    float curl=1.-smoothstep(.15,width*1.9,abs(side-edge+width*1.6));
+    float sweep=(outer+.48*curl)*smoothstep(-15.,-10.,behind)*(1.-smoothstep(6.,68.,behind));
+    float tray=max(0.,behind-13.);
+    float wash=(1.-smoothstep(1.,5.+tray*.116,side+chop));
+    wash*=smoothstep(11.,16.,behind)*(1.-smoothstep(23.,83.,behind));
+    float foam=(sweep*.98+wash*.88)*(.55+.34*boil+.43*fleck+.29*chop);
+    return speed*saturate(smoothstep(.20,1.0,foam)*.76+foam*.16);
+}
 float3 water(float3 p,float3 d,float dist,constant Frame &fr,float4 bounce){
     float k;
     float3 n=ripple(p,fr,k);
@@ -114,6 +141,10 @@ float3 water(float3 p,float3 d,float dist,constant Frame &fr,float4 bounce){
     float3 c=mix(tint,env,.11+.8*fresnel+.26*bounce.w*(1.-fresnel));
     c+=float3(1.,.88,.69)*pow(saturate(dot(reflected,fr.sun.xyz)),190.)*1.3;
     c+=.18*smoothstep(1.05,1.13,k)*(1.-smoothstep(30.,155.,dist));
+    if(any(fr.wake.zw!=float2(0.))) {
+        float foam=foamTrail(p.xz,k,fr);
+        c=mix(c,float3(.82,.959,.945)*(.31+.69*fr.sun.w),foam);
+    }
     return c;
 }
 half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce) {

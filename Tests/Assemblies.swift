@@ -98,5 +98,34 @@ enum Assemblies {
             }
         }
         print("PASS • \(checked) vehicle models checked across 3 detail levels")
+        for level in 0...2 {
+            guard let ship=library["northline",level],let gate=ship.parts.first(where:{$0.name=="ramp"}),
+                  let rotor=ship.parts.first(where:{$0.name=="radar"}),
+                  let hull=ship.parts.first(where:{$0.name=="body"}) else {throw GameError.message("Incomplete ferry")}
+            try expect(ship.triangles <= [9000,2200,650][level],"ferry budget")
+            try expect(distance(gate.pivot,V3(0,2.66,-13.7))<0.005,"ramp hinge")
+            let open=FerryRig(root:.identity,open:1,clock:0)
+            let raised=FerryRig(root:.identity,open:0,clock:pi/8)
+            try expect(dot(open.frame(rotor).x,raised.frame(rotor).x)<0.001,"scanner turning")
+            try expect(distance(open.frame(rotor).p,raised.frame(rotor).p)<0.001,"scanner hub")
+            let plate=gate.pieces.flatMap{$0.faces}.flatMap{[$0.a,$0.b,$0.c]}
+            let lowest=plate.map{$0.z}.min() ?? 0
+            try expect(lowest < -4.28 && lowest > -4.90,"bridge plate extension")
+            let corner=V3(2.48,0,lowest)
+            try expect(abs(open.frame(gate).at(corner).y-2.66)<0.001,"level ramp")
+            try expect(raised.frame(gate).at(corner).y>6.89,"raised ramp")
+            for step in 0...30 {
+                let rig=FerryRig(root:slope,open:Float(step)/30,clock:1)
+                try expect(distance(rig.frame(gate).p,slope.at(gate.pivot))<0.001,"anchored hinge")
+                let frame=FerryRig(root:.identity,open:Float(step)/30,clock:1).frame(gate)
+                try expect(plate.allSatisfy{frame.at($0).z < -10.96},"ramp clears longest car")
+            }
+            let surface=hull.pieces.flatMap{$0.faces}.flatMap{[$0.a,$0.b,$0.c]}
+            try expect((surface.map{$0.y}.min() ?? 0) < -1.5,"keel below water")
+            try expect((surface.map{$0.z}.max() ?? 0) >= 15.19,"bow length")
+            try expect(!surface.contains{$0.z < -13.32 && abs($0.x)<1.35 && $0.y>2.73 && $0.y<5.88},"stern lane blocked")
+            try expect(!surface.contains{$0.z>14.85 && abs($0.x)>1.0},"flared stem")
+        }
+        print("PASS • three Northline models and 93 ramp positions • vehicle clearance • radar pivot • keel and bow")
     }
 }

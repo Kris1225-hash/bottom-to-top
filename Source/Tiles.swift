@@ -469,7 +469,7 @@ extension TileBuilder {
                     mesh.t=Basis(link.point(a,3.98,2.21),yawOf(-link.bow))
                     mesh.box(V3(0,-1.11,0),V3(0.115,2.21,0.115),steel,.metal)
                     mesh.box(.zero,V3(2.25,0.77,0.13),denim,.sign)
-                    mesh.label("BOARD   /   E",V3(0,0,0.082),V2(1.97,0.427))
+                    mesh.label("BOARDING",V3(0,0,0.082),V2(1.97,0.427))
                     mesh.t = .identity
                 }
             }
