@@ -69,13 +69,13 @@ Prioritise the vehicle in the chase camera and facades on the pavement. Cull fin
 
 ## Blender handoff and game format
 
-Author original models for Blender 5.1.2. The source for a group is one UTF-8 Python file with a single entry point \`def create(a):\`. Use math and local helpers. The studio runner supplies a Blender modelling adapter named a. It builds editable, named Blender mesh objects and material slots, applies bevels with Blender's mesh tools, and triangulates evaluated meshes for export. Keep authored pieces in metre coordinates in the **game axes** above. The adapter maps (x,y,z) to (x,−z,y) for Blender. The bake retains the part origin, named pivots, material channels and LOD. The runtime format is still the existing non-indexed triangle stream. Each Vertex is 32 bytes containing float3 position, packed short normal/AO, uchar4 colour and UInt32 material. The same buffer feeds raster and ray-tracing pipelines. The app has no Blender runtime dependency.
+Author original models for Blender 5.1.2. The source for a group is one UTF-8 Python file with a single entry point `def create(a):`. Use math and local helpers. The studio runner supplies a Blender modelling adapter named a. It builds editable, named Blender mesh objects and material slots, applies bevels with Blender's mesh tools, and triangulates evaluated meshes for export. Keep authored pieces in metre coordinates in the **game axes** above. The adapter maps (x,y,z) to (x,−z,y) for Blender. The bake retains the part origin, named pivots, material channels and LOD. The runtime format is still the existing non-indexed triangle stream. Each Vertex is 32 bytes containing float3 position, packed short normal/AO, uchar4 colour and UInt32 material. The same buffer feeds raster and ray-tracing pipelines. The app has no Blender runtime dependency.
 
 ### Modelling adapter
 
 All coordinates are plain numeric triples. Geometry is expressed in asset coordinates, even after selecting a moving part. All polygons use outward winding by the right hand rule. Use convex quads or triangles and avoid crossed or twisted surfaces. Use a.mesh for the important contours, profiles, cutouts and proportion changes. Build believable silhouettes at each detail level. Per-shape bevels below run in Blender, one segment by default. Apply them selectively. Avoid bevels on open faces, already profiled geometry or tiny details.
 
-\`\`\`python
+```python
 def create(a):
     a.asset('name', 0)                    # begin a model at LOD 0 / 1 / 2, selects part 'body' at (0,0,0)
     a.part('body', (0,0,0))               # select a root-relative pivot
@@ -84,7 +84,7 @@ def create(a):
     a.box(center, size, colour, 'trim', bevel=0.0) # size is full (width, height, depth)
     a.beam(start, end, width, colour, 'metal', depth=None) # rectangular beam
     a.tube(start, end, radius, colour, 'metal', sides=10, top=None, cap=True) # optional end radius top
-\`\`\`
+```
 
 Every shape colour is an integer 0xRRGGBB, or a string channel 'paint' for live body colour, 'paintDark', 'paintLight', 'skin', 'hair', 'coat', 'trousers', 'wall', 'stone', 'door', 'slate', 'trim' or 'accent'. Material defaults to 'matte' when omitted. Use 'auto' for painted bodywork, 'window' for glazing, 'metal' for reflective parts, 'rubber' for tyres, 'tail' for rear lamps, 'lamp' for headlamps, 'police' for strobes, 'office' for procedural multi-pane glass, 'stone' for masonry and 'roof' for slate. 'trim', 'mark', 'glow', 'lit', 'paint' and 'sign' are also legal. Runtime switches for illumination and the live colour channels belong to the engine. Fixed details may use an integer colour with any of these materials. Put text in the delivery notes with its local position and dimensions for integration as a game label.
 
