@@ -86,7 +86,7 @@ extension Game {
         }
         if world.floorY(p)-world.floorY(old)>0.52 && state.lift<0.5 {p=old}
         state.pos=p
-        state.stepPhase+=distance(p,old)*(i.run ? 1.71:2.25)
+        state.stepPhase+=Gait(length(state.velocity)).advance(distance(p,old),1.02)
         state.speed=0;drift=0;lean=0;pitch=0
     }
     func drive(_ dt:Float,_ i:Control){

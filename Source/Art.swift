@@ -116,6 +116,18 @@ struct ArtLibrary {
         for result in results {
             for (key,m) in try result.get().models {
                 guard all[key]==nil else {throw GameError.message("Art name clash for \(key.name)")}
+                if key.name=="courier" || key.name.hasPrefix("walker") {
+                    let required=["body","torso","head","armL","armR","forearmL","forearmR",
+                                  "thighL","shinL","shoeL","thighR","shinR","shoeR"]
+                    let joints=Dictionary(uniqueKeysWithValues:m.parts.map{($0.name,$0.pivot)})
+                    guard required.allSatisfy({joints[$0] != nil}) else {throw GameError.message("Incomplete rig for \(key.name)")}
+                    for s in ["L","R"] {
+                        guard let hip=joints["thigh"+s],let knee=joints["shin"+s],let ankle=joints["shoe"+s],
+                              hip.y-knee.y>0.15,knee.y-ankle.y>0.15 else {
+                            throw GameError.message("Short leg joint on \(key.name) side \(s)")
+                        }
+                    }
+                }
                 all[key]=m
             }
         }

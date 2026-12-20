@@ -229,13 +229,20 @@ extension Mesh {
         }
         t = .identity
     }
-    func human(_ p:V3,_ yaw:Float,_ phase:Float,_ pace:Float,_ skin:Int,_ scale:Float=1,hero:Bool=false,jump:Float=0,detail:Bool=true) {
+    func human(_ p:V3,_ yaw:Float,_ phase:Float,_ pace:Float,_ skin:Int,_ scale:Float=1,hero:Bool=false,jump:Float=0,detail:Bool=true,time:Float=0,deck:Basis?=nil) {
         let stride=sin(phase)*sat(pace/2.4),run=sat((pace-2)/4)
         let bob=abs(cos(phase))*sat(pace/5)*0.066
         let tan=rgb([0xa86844,0x844a32,0xe2a276,0xb87d55,0x683727,0xe1b38e][skin%6])
         let hair=rgb([0x211e26,0x3f2b27,0x7a4830,0xc28a4e,0x201e24][skin%5])
         let jacket=hero ? rgb(0xf9a32b):rgb([0x91403e,0x266971,0x456394,0x28384a,0xe6993e,0x735078,0xe4d1a7,0x517b3c,0x424155][skin%9])
         let denim=hero ? rgb(0x203146):rgb([0x303e4b,0x2b3640,0x485979,0x795741][skin%4])
+        let asset=hero ? "courier":"walker"+String(skin%4)
+        if let actor=ArtLibrary.shared?[asset,hero || detail ? 0:1] {
+            let palette=ArtPaint(skin:tan,hair:hair,coat:jacket,trousers:denim)
+            let origin=(deck ?? Basis(p,yaw)).scaled(V3(repeating:scale))
+            pose(actor,origin,phase,pace,jump,palette,time)
+            return
+        }
         let sneaker=rgb(0xf6e9cf),navy=rgb(0x19283b),black=rgb(0x171e26)
         let r=Basis(p+up*bob,yaw)
         let root=Basis(p:r.p,x:r.x*scale,y:r.y*scale,z:r.z*scale)

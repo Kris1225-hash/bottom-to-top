@@ -20,6 +20,23 @@ enum Assemblies {
         let wheel=Chassis(.identity,.zero,0,0.34*pi).wheel(left,front:false)
         precondition(distance(wheel.y,-up)<0.0001)
         print("PASS • pitch and roll centred on suspension • steered pair • wheel turns with distance")
+        var strides=0
+        for speed:Float in [0,0.87,1.2,1.6,3.95,4.4,7.4] {
+            let gait=Gait(speed)
+            for i in 0..<120 {
+                let phase=tau*Float(i)/120
+                let foot=LegTarget(V3(-0.11,0.91,0),V3(-0.11,0.51,0.025),V3(-0.11,0.13,0),gait,phase,0,-1)
+                let drop=max(0.019,foot.minDrop)
+                let root=Basis(V3(0,-drop,0))
+                let (hip,knee,shoe)=foot.solve(root,drop)
+                precondition(distance(shoe.p,foot.foot+V3(0,foot.rise,foot.advance))<0.001)
+                precondition(abs(distance(hip.p,knee.p)-foot.upper)<0.001)
+                precondition(abs(distance(knee.p,shoe.p)-foot.lower)<0.001)
+                precondition(knee.p.z>min(hip.p.z,shoe.p.z))
+                strides+=1
+            }
+        }
+        print("PASS • \(strides) solved ankle targets • constant leg lengths and forward knee bend")
         let mesh=Mesh()
         var checked=0
         for car in Vehicle.allCases {

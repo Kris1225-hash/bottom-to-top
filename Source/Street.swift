@@ -20,6 +20,17 @@ struct Traffic {
     var wheelTurn:Float=0
     var box:OBB {OBB(p,V2(model.width,model.length),yaw)}
 }
+// Run a gait cycle by the distance covered, so a walker who stops at
+// a kerb, or walks uphill, doesn't carry on sliding across the ground.
+struct Gait {
+    let stride,run,moving:Float
+    init(_ speed:Float) {
+        run=ease(1.9,6.1,speed)
+        moving=ease(0,0.83,speed)
+        stride=clamp(1.04+speed*0.41,1.10,3.58)
+    }
+    func advance(_ metres:Float,_ height:Float)->Float {tau*metres/(stride*height)}
+}
 struct Walker {
     var ref:LaneRef
     var s:Float
@@ -224,7 +235,10 @@ extension Game {
             for a in state.parked where abs(a.p.y-dest.y)<5 && abs(a.p.x-dest.x)<4 {correction+=a.box.push(dest,radius:0.34)}
             if length_squared(correction)>0.0001 || world.floorY(dest)<0.5 {
                 w.ref=w.ref.flipped;w.s=road.meters-w.s;w.side*=(-1);w.timer=0
-            } else {w.p=dest;w.phase+=speed*dt*3.3}
+            } else {
+                w.phase+=Gait(speed).advance(distance(w.p,dest),w.height)
+                w.p=dest
+            }
             w.yaw+=clamp(angle(yawOf(step.f)-w.yaw),-dt*5,dt*5)
             people[idx]=w
         }

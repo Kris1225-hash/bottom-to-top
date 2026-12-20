@@ -181,10 +181,10 @@ extension Mesh {
         for ped in g.people {
             let d=distance_squared(ped.p,eye)
             if d>sq(86) || dot(ped.p-eye,xz(cam.forward)) < -6 {continue}
-            human(w.groundPoint(ped.p),ped.yaw,ped.phase,ped.panic>0 ? 5:ped.pace,ped.clothing,ped.height,detail:d<sq(28))
+            human(w.groundPoint(ped.p),ped.yaw,ped.phase,ped.panic>0 ? 4.4:ped.timer<0 ? 0:ped.pace,ped.clothing,ped.height,detail:d<sq(28),time:s.clock)
         }
         if let player=s.car {drawCar(player.model,s.pos,s.yaw,player.color,player.id,true,g.pitch < -0.012,player.hp)}
-        else {human(w.groundPoint(s.pos,s.lift+0.025),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift)}
+        else {human(w.groundPoint(s.pos,s.lift+0.025),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock)}
         t = .identity
         for d in g.dust {crown(d.p,V3(repeating:d.size*min(1,d.life*4)),d.color,4,.matte)}
     }

@@ -97,7 +97,10 @@ extension Mesh {
             } else {
                 let z=mix(-19.36,-7,aboard)
                 let x=1.15+ease(0.51,1,aboard)*2.45
-                human(root.at(V3(x,2.69,z)),yaw+(trip?.docking==true ? pi:0),z*2.11,aboard<0.98 ? 4:0,0,1,hero:true)
+                let returning=trip?.docking==true
+                let deck=root.moved(V3(x,2.675,z),returning ? pi:0)
+                let phase=Gait(4).advance(returning ? -z:z,1)
+                human(deck.p,yaw+(returning ? pi:0),phase,aboard<0.98 ? 4:0,0,1,hero:true,time:time,deck:deck)
             }
             motor(.van,0x80aa98,root.moved(V3(-3.35,2.69,-8.15)),detail:1,number:61)
             if sway<0.05 {t = .identity;return}
