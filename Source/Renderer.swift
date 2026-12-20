@@ -144,7 +144,7 @@ final class Renderer {
         desc.depthAttachment.clearDepth=0
         desc.depthAttachment.loadAction = .clear;desc.depthAttachment.storeAction = .store
         let enc=try require(cb.makeRenderCommandEncoder(descriptor:desc),"no world pass")
-        enc.label=quality.ray ? "Mainland • metal::raytracing sun rays":"Mainland • shadow mapped"
+        enc.label=quality.ray ? "Metal • shadow + reflection rays":"Mainland • shadow mapped"
         enc.setRenderPipelineState(sky)
         enc.setDepthStencilState(always)
         enc.setFragmentBytes(&frame,length:size,index:1)
@@ -155,6 +155,13 @@ final class Renderer {
             enc.setRenderPipelineState(ray)
             enc.setFragmentAccelerationStructure(scene.scene,bufferIndex:2)
             for g in scene.resources {enc.useResource(g,usage:.read,stages:.fragment)}
+            // Same order as TLAS instances. A closest hit fetches three packed
+            // vertices directly from the hit tile (including off-camera tiles).
+            let addresses=scene.buffers.map{$0.gpuAddress}
+            for b in scene.buffers {enc.useResource(b,usage:.read,stages:.fragment)}
+            addresses.withUnsafeBufferPointer {refs in
+                enc.setFragmentBytes(refs.baseAddress!,length:refs.count*MemoryLayout<UInt64>.stride,index:3)
+            }
         } else {enc.setRenderPipelineState(raster);enc.setFragmentTexture(shadowMap,index:0)}
         for b in visible {issue(enc,b)}
         enc.endEncoding()

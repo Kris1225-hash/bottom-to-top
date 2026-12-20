@@ -96,20 +96,26 @@ float mappedShadow(float3 p,float3 n,constant Frame &fr,depth2d<float> sh) {
     float d=sh.sample_compare(smp,uv+float2(radius,radius),z);
     return mix((a+b+c+d)*.25,1.,fade);
 }
-float3 water(float3 p,float3 d,float dist,constant Frame &fr){
+float3 ripple(float3 p,constant Frame &fr,thread float &k){
     float a=fr.eyeTime.w;
     float2 waves=p.xz*float2(.5,2.1)+float2(a*.31,a*.63);
-    float k=smoothNoise(waves)+smoothNoise(waves*float2(1.73,1.51)-a*.63)*.39;
+    k=smoothNoise(waves)+smoothNoise(waves*float2(1.73,1.51)-a*.63)*.39;
     float3 n=normalize(float3((k-.67)*.28,1.,(smoothNoise(p.xz*float2(.16,1.23)+a*.26)-.5)*.14));
+    return n;
+}
+float3 water(float3 p,float3 d,float dist,constant Frame &fr,float4 bounce){
+    float k;
+    float3 n=ripple(p,fr,k);
     float3 reflected=reflect(d,n);
     float fresnel=pow(saturate(1.+dot(d,n)),3.);
     float3 tint=mix(float3(.03,.385,.438),float3(.139,.644,.64),saturate(k*.85))*(.26+.74*fr.sun.w);
-    float3 c=mix(tint,atmosphere(reflected,fr),.11+.8*fresnel);
+    float3 env=mix(atmosphere(reflected,fr),bounce.xyz,bounce.w);
+    float3 c=mix(tint,env,.11+.8*fresnel+.26*bounce.w*(1.-fresnel));
     c+=float3(1.,.88,.69)*pow(saturate(dot(reflected,fr.sun.xyz)),190.)*1.3;
     c+=.18*smoothstep(1.05,1.13,k)*(1.-smoothstep(30.,155.,dist));
     return c;
 }
-half4 shadeSurface(Vary in,constant Frame &fr,float visibility) {
+half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce) {
     const uint m=in.mat;
     float3 p=in.world,c=float3(in.tint),n=float3(in.normal);
     float3 d=p-fr.eyeTime.xyz;
@@ -123,7 +129,7 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility) {
     float rim=pow(saturate(1.+dot(d,n)),3.);
     float3 glow=0.;
     float shine=0.;
-    float3 reflected=atmosphere(r,fr);
+    float3 reflected=mix(atmosphere(r,fr),bounce.rgb,bounce.a);
     float grain=hash2(floor(p.xz*24.0))-.5;
     if(m==1 || m==20){
         float streak=smoothNoise(p.xz*1.4)*.033;
@@ -180,7 +186,7 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility) {
     float spec=pow(saturate(dot(l,r)),m==1 ? 42.:74.);
     shaded+=sunlight*shine*spec*visibility*.7;
     shaded+=glow;
-    if(m==3) shaded=water(p,d,dist,fr);
+    if(m==3) shaded=water(p,d,dist,fr,bounce);
     if(fr.carPos.w>.5) {
         float2 v=p.xz-fr.carPos.xz,f=fr.forward.xz;
         float2 q=float2(dot(v,float2(f.y,-f.x)),dot(v,f));
@@ -205,18 +211,43 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility) {
 fragment half4 raster_fragment(Vary in [[stage_in]],constant Frame &fr [[buffer(1)]],depth2d<float> sh [[texture(0)]]){
     float3 n=float3(in.normal);
     float shade=mappedShadow(in.world,n,fr,sh);
-    return shadeSurface(in,fr,shade);
+    return shadeSurface(in,fr,shade,float4(0.));
 }
 #if ENABLE_RT
+struct MeshRef { device const Vtx *points; };
+float3 reflectedHit(const device Vtx *tri, float2 bary, float3 p, float3 direction, constant Frame &fr) {
+    const float3 w=float3(1.-bary.x-bary.y,bary.xy);
+    const float3 c=(float3(tri[0].color.rgb)*w.x+float3(tri[1].color.rgb)*w.y+float3(tri[2].color.rgb)*w.z)/255.;
+    float3 n=float3(tri[0].normal.xyz)/32000.;
+    if(dot(n,direction)>0.) n=-n;
+    uint material=tri[0].mat;
+    float daylight=fr.sun.w;
+    float3 ambient=mix(float3(.25,.32,.43),float3(.72,.78,.85),daylight);
+    float3 sun=mix(float3(1.13,1.04,.88),float3(1.45,.88,.49),fr.weather.x);
+    float3 albedo=c;
+    if(material==13) {
+        float2 wall=float2(abs(n.x)>.5?p.z:p.x,p.y)*float2(.35,.331);
+        float2 tile=fract(wall);
+        if(tile.x>.072 && tile.x<.948 && tile.y>.147 && tile.y<.91) {
+            albedo=float3(.16,.24,.33);
+            if(hash2(floor(wall))<.28) albedo+=float3(1.,.79,.38)*(1.-daylight)*1.8;
+        }
+    }
+    float3 lit=albedo*(ambient*(.78+.22*max(0.,n.y))+sun*(.14+.43*daylight)*max(0.,dot(n,fr.sun.xyz)));
+    if(material==6 || material==7 || material==14 || material==18 || material>=24) lit+=c*.88;
+    if(material==4 || material==5 || material==10) lit=mix(lit,atmosphere(reflect(direction,n),fr),.16);
+    return saturate(lit);
+}
 fragment half4 ray_fragment(Vary in [[stage_in]], constant Frame &fr [[buffer(1)]],
-                            raytracing::instance_acceleration_structure scene [[buffer(2)]]) {
+                            raytracing::instance_acceleration_structure scene [[buffer(2)]],
+                            constant MeshRef *meshes [[buffer(3)]]) {
     using namespace raytracing;
     float3 v=in.world-fr.eyeTime.xyz;
     float dist=length(v);
     float visibility=1.;
     float3 n=float3(in.normal);
     n=dot(v,n)<0.?n:-n;
-    if(dist<166. && in.mat!=3 && dot(n,fr.sun.xyz)>0. && fr.weather.w<.5) {
+    if(dist<166. && in.mat!=3 && dot(n,fr.sun.xyz)>0. && fr.weather.w!=1.) {
         intersector<triangle_data,instancing> query;
         query.assume_geometry_type(geometry_type::triangle);
         query.accept_any_intersection(true);
@@ -225,6 +256,38 @@ fragment half4 ray_fragment(Vary in [[stage_in]], constant Frame &fr [[buffer(1)
         auto hit=query.intersect(beam,scene,0xff);
         visibility=hit.type==intersection_type::triangle ? smoothstep(130.,166.,dist):1.;
     }
-    return shadeSurface(in,fr,visibility);
+    // One secondary closest-hit ray on glossy surfaces. No history buffer
+    // and no screen-space sampling. A miss falls back to the procedural sky.
+    float4 bounce=0.;
+    const uint m=in.mat;
+    bool glossy=m==3 || m==4 || m==5 || m==10 || m==13 || m==15 || (m==1 && fr.weather.y>.06);
+    if(glossy && dist<126. && fr.weather.w!=2.) {
+        float3 incident=v/max(dist,.001);
+        float3 mirror=n;
+        if(m==3) {
+            float phase;
+            float3 perturbed=ripple(in.world,fr,phase);
+            mirror=normalize(mix(float3(0,1,0),perturbed,.29));
+        }
+        if(m==1) {
+            float2 waves=in.world.xz*2.1;
+            mirror=normalize(n+(float3(smoothNoise(waves),.5,smoothNoise(waves.yx+9.))-.5)*.033);
+        }
+        float3 reflected=reflect(incident,mirror);
+        if(dot(n,reflected)>.001) {
+            intersector<triangle_data,instancing> closest;
+            closest.assume_geometry_type(geometry_type::triangle);
+            closest.accept_any_intersection(false);
+            float3 origin=in.world+n*(.018+.00011*dist);
+            auto hit=closest.intersect(ray(origin,reflected,.009,122.),scene,0xff);
+            if(hit.type==intersection_type::triangle) {
+                const device Vtx *triangle=meshes[hit.instance_id].points+3*hit.primitive_id;
+                float3 albedo=reflectedHit(triangle,hit.triangle_barycentric_coord,origin+reflected*hit.distance,reflected,fr);
+                float weight=(1.-smoothstep(88.,126.,dist))*(1.-smoothstep(79.,122.,hit.distance));
+                bounce=float4(albedo,weight);
+            }
+        }
+    }
+    return shadeSurface(in,fr,visibility,bounce);
 }
 #endif

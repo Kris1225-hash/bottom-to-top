@@ -14,10 +14,10 @@ final class QA {
     }
     func log(_ msg:String){logText+=msg+"\n";print(msg);fflush(stdout)}
     func saveLog(_ path:String)throws{try logText.write(to:out.appendingPathComponent(path),atomically:true,encoding:.utf8)}
-    func frame(_ key:String="",sync:Bool=false,disableRT:Bool=false,save:Bool=true)throws->(Double,Double){
+    func frame(_ key:String="",sync:Bool=false,disableRT:Bool=false,save:Bool=true,skipBounce:Bool=false)throws->(Double,Double){
         let cb=try require(r.queue.makeCommandBuffer(),"no command buffer")
         let start=ProcessInfo.processInfo.systemUptime
-        try s.draw(cb,0,sync:sync,forceWidth:Int(opt.read("--width")),forceHeight:Int(opt.read("--height")),test:disableRT ? 1:0)
+        try s.draw(cb,0,sync:sync,forceWidth:Int(opt.read("--width")),forceHeight:Int(opt.read("--height")),test:disableRT ? 1:skipBounce ? 2:0)
         let cpu=(ProcessInfo.processInfo.systemUptime-start)*1000
         try finish(cb)
         let gpu=(cb.gpuEndTime-cb.gpuStartTime)*1000
@@ -49,9 +49,9 @@ final class QA {
         if r.ray != nil {
             let prior=s.ui.quality
             s.ui.quality=3
-            try snap("04-rays-disabled",true)
+            try snap("04-shadow-rays-off",true)
             let a=pixels(s.composer.frame)
-            try snap("05-rays-enabled")
+            try snap("05-shadow-rays-on")
             let b=pixels(s.composer.frame)
             var changed=0,dark=0
             a.withUnsafeBytes{rawA in
@@ -83,6 +83,49 @@ final class QA {
                 try snap("\(idx+10)-"+spot.0)
             }
         }
+        if r.ray != nil {try reflectProof()}
         try saveLog("gallery.txt")
+    }
+
+    func reflectProof() throws {
+        s.show(.play);s.ui.quality=3;s.ui.showHUD=false;g.automatic=false
+        func pair(_ name:String)throws {
+            _=try frame(name+"-reflection-off",sync:true,skipBounce:true)
+            let off=pixels(s.composer.frame)
+            try snap(name+"-reflection-on")
+            let on=pixels(s.composer.frame)
+            var count=0,peak=0
+            off.withUnsafeBytes {input in
+                on.withUnsafeBytes {output in
+                    let x=input.bindMemory(to:UInt8.self),y=output.bindMemory(to:UInt8.self)
+                    for i in stride(from:0,to:x.count,by:4) {
+                        let d=max(abs(Int(x[i])-Int(y[i])),abs(Int(x[i+1])-Int(y[i+1])),abs(Int(x[i+2])-Int(y[i+2])))
+                        if d>8 {count+=1}
+                        peak=max(peak,d)
+                    }
+                }
+            }
+            log("\(name) • shadow rays active in both frames • only closest-hit reflection rays toggled • \(count) pixels changed >8 in any RGB channel, peak delta \(peak)")
+            guard count>480 else {throw GameError.message("Reflection A/B failed")}
+        }
+        // Fixed, fully streamed camera. The hull, cabins and deck cargo are
+        // dynamic geometry in the final instance of the same acceleration structure.
+        g.fresh()
+        let start=g.catalog.site("belfast").p
+        g.state.pos=start;g.state.parked[0].p=start
+        g.toggleVehicle();g.action()
+        guard var v=g.passage else {throw GameError.message("Belfast boat required for test")}
+        g.advancePassage(v.plan.duration*0.21)
+        v=g.passage!
+        let f=v.direction,side=right(f)
+        s.view=Viewpoint(eye:v3(v.boat+f*19-side*26,4.26),target:v3(v.boat,1.37),fov:0.84)
+        try pair("16-ferry")
+        g.fresh()
+        let m=g.world.place("truron",56,-2.0)
+        g.state.pos=m.p;g.state.parked[0].p=m.p;g.state.parked[0].yaw=yawOf(m.f)
+        g.toggleVehicle()
+        g.state.hours=16.94;g.state.wet=0.94;g.step(1/60,Control())
+        s.view=Viewpoint(eye:g.world.groundPoint(m.p-m.f*8+right(m.f)*2.94,1.22),target:g.world.groundPoint(m.p+m.f*2.4,1.43),fov:0.78)
+        try pair("17-wet-road")
     }
 }

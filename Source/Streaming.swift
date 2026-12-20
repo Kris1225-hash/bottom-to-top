@@ -151,6 +151,7 @@ struct ShadowSet {
     let scene:MTLAccelerationStructure
     let resources:[MTLAccelerationStructure]
     let primitives:Int
+    let buffers:[MTLBuffer]
 }
 final class RTBuilder {
     let d:MTLDevice
@@ -163,16 +164,16 @@ final class RTBuilder {
         return dest
     }
     func encode(_ cb:MTLCommandBuffer,_ staticTiles:[Batch],_ moving:Batch?)throws->ShadowSet {
-        var all=[MTLAccelerationStructure](),count=0
+        var all=[MTLAccelerationStructure](),count=0,buffers=[MTLBuffer]()
         let encoder=try require(cb.makeAccelerationStructureCommandEncoder(),"no RT encoder")
         encoder.label="Metal RT • tile BLAS + moving triangles"
         for b in staticTiles {
             if b.blas==nil {b.blas=try build(b.geometry(),encoder)}
-            if let scene=b.blas {all.append(scene);count+=b.count/3}
+            if let scene=b.blas {all.append(scene);count+=b.count/3;buffers.append(b.buffer)}
         }
         if let m=moving {
             let spec=m.geometry();spec.usage = .preferFastBuild
-            all.append(try build(spec,encoder));count+=m.count/3
+            all.append(try build(spec,encoder));count+=m.count/3;buffers.append(m.buffer)
         }
         encoder.endEncoding()
         var descriptors=[MTLAccelerationStructureInstanceDescriptor]()
@@ -194,6 +195,6 @@ final class RTBuilder {
         top.label="Metal RT • local scene TLAS"
         let asTop=try build(tlas,top)
         top.endEncoding()
-        return ShadowSet(scene:asTop,resources:all,primitives:count)
+        return ShadowSet(scene:asTop,resources:all,primitives:count,buffers:buffers)
     }
 }

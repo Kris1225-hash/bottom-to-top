@@ -1,0 +1,17 @@
+Bottom to Top • Apple M5 Pro • RT from render true • ray pipeline true
+00-title  1920x1080  Touring  71457 tris / 0 RT tris / 0 BLAS  4.148 ms CPU  3.317 ms GPU  65.3 MiB Metal
+01-on-foot  1920x1080  Touring  121332 tris / 0 RT tris / 0 BLAS  0.401 ms CPU  2.660 ms GPU  65.5 MiB Metal
+02-job  1920x1080  Touring  121524 tris / 0 RT tris / 0 BLAS  0.363 ms CPU  3.000 ms GPU  65.5 MiB Metal
+03-cornwall  1920x1080  Touring  127208 tris / 0 RT tris / 0 BLAS  0.553 ms CPU  2.878 ms GPU  67.6 MiB Metal
+04-shadow-rays-off  1920x1080  Metal RT  137671 tris / 84411 RT tris / 13 BLAS  4.661 ms CPU  10.879 ms GPU  82.0 MiB Metal
+05-shadow-rays-on  1920x1080  Metal RT  137671 tris / 84411 RT tris / 13 BLAS  0.704 ms CPU  1.952 ms GPU  82.0 MiB Metal
+Same camera, frame, geometry, sun and shading. Metal triangle visibility enabled vs skipped: 157681 pixels changed, 157407 darkened (G > 8).
+06-controls  1920x1080  Touring  136135 tris / 0 RT tris / 0 BLAS  0.679 ms CPU  1.086 ms GPU  74.9 MiB Metal
+07-atlas  1920x1080  Touring  136135 tris / 0 RT tris / 0 BLAS  0.667 ms CPU  1.476 ms GPU  76.0 MiB Metal
+08-pause  1920x1080  Touring  136135 tris / 0 RT tris / 0 BLAS  0.405 ms CPU  1.297 ms GPU  76.0 MiB Metal
+16-ferry-reflection-off  1920x1080  Metal RT  71643 tris / 44351 RT tris / 13 BLAS  4.235 ms CPU  7.526 ms GPU  75.3 MiB Metal
+16-ferry-reflection-on  1920x1080  Metal RT  71643 tris / 44351 RT tris / 13 BLAS  0.401 ms CPU  1.778 ms GPU  75.3 MiB Metal
+16-ferry • shadow rays active in both frames • only closest-hit reflection rays toggled • 513519 pixels changed >8 in any RGB channel, peak delta 176
+17-wet-road-reflection-off  1920x1080  Metal RT  124825 tris / 99770 RT tris / 13 BLAS  5.246 ms CPU  3.349 ms GPU  91.0 MiB Metal
+17-wet-road-reflection-on  1920x1080  Metal RT  124825 tris / 99770 RT tris / 13 BLAS  0.292 ms CPU  2.541 ms GPU  91.0 MiB Metal
+17-wet-road • shadow rays active in both frames • only closest-hit reflection rays toggled • 788922 pixels changed >8 in any RGB channel, peak delta 95
