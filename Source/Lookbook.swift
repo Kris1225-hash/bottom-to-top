@@ -92,7 +92,9 @@ extension QA {
         g.action()
         guard let v0=g.passage else {throw GameError.message("Missing Northline crossing")}
         let f=v0.direction,side=right(f)
+        g.passage?.elapsed=2.44
         try shot("ship","car-ramp",v3(v0.boat-f*30+side*12.5,7.7),v3(v0.boat-f*6.1,3.3),0.689)
+        g.passage?.elapsed=Passage.terminal
         g.advancePassage(v0.plan.duration*0.21)
         let p=g.passage!.boat
         try shot("ship","ferry",v3(p+f*19-side*26,4.26),v3(p,3.24),0.769)

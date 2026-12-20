@@ -74,3 +74,39 @@ struct DistrictPlan:Codable {
         }
     }
 }
+
+// A vehicle linkspan has one longitudinal coordinate from the ferry's waterline
+// origin inland. Rendering, shoreline cuts and traffic all use this profile.
+struct Linkspan {
+    let site:String
+    let berth:V2
+    let bow:V2
+    let end:Float
+    let offset:Float
+    let shoreHeight:Float
+    static let toe:Float=17.44
+    static let deck:Float=2.62
+    var railEnd:Float {end-22}
+    init(_ id:String,_ boat:V2,_ out:V2,_ shore:V2,_ y:Float) {
+        site=id;berth=boat;bow=unit(out)
+        end=max(47,dot(boat-shore,bow))
+        offset=dot(shore-boat,right(bow))
+        shoreHeight=y
+    }
+    @inline(__always) func lateral(_ d:Float)->Float {
+        offset*ease(32,end-6,d)
+    }
+    @inline(__always) func center(_ d:Float)->V2 {berth-bow*d+right(bow)*lateral(d)}
+    @inline(__always) func height(_ d:Float)->Float {
+        let u=sat((d-32)/(end-38))
+        let ramp=u<0.12 ? u*u/0.24:u>0.88 ? 0.88-sq(1-u)/0.24:u-0.06
+        return mix(Self.deck,shoreHeight,ramp/0.88)
+    }
+    @inline(__always) func point(_ d:Float,_ x:Float=0,_ lift:Float=0)->V3 {
+        v3(center(d)+right(bow)*x,height(d)+lift)
+    }
+    @inline(__always) func coordinates(_ p:V2)->V2 {
+        let delta=p-berth,d = -dot(delta,bow)
+        return V2(dot(delta,right(bow))-lateral(d),d)
+    }
+}

@@ -133,6 +133,9 @@ final class Game {
             let d=distance_squared(p,site.p)
             if d<sq(site.radius) && d<best {best=d;closest=site}
         }
+        if let (link,q)=world.span(p),q.y<29 {
+            closest=catalog.site(link.site)
+        }
         if state.car==nil {
             for i in state.parked.indices where abs(state.parked[i].p.y-p.y)<6 {
                 let d=distance_squared(state.parked[i].p,p)

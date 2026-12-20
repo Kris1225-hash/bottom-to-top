@@ -43,8 +43,10 @@ func inlet(_ p:V2)->Float {
     if z>950 && z<1180 && x>330 && x<610 {
         return length((p-V2(515,990))*V2(0.8,1.1))-74
     }
-    if z>19900 && z<20700 && x<1580 {
-        return x-1120+sin(z*0.023)*30
+    if z>19690 && z<20900 && x<1580 {
+        let west=x-1120+sin(z*0.023)*30
+        let banks=abs(z-20295)-443+sin(x*0.012)*53+sin(x*0.037)*7
+        return max(west,banks)
     }
     if z>=31000 && z<31650 && x>360 {
         return abs(z-31413+sin((x-800)*0.004)*38)-68+max(0,520-x)
@@ -121,9 +123,14 @@ extension Network {
             let fall=isBridge(p) ? Float(1):ease(3,24,edge)
             ground=mix(ground,mix(-8,ground,cliff),fall)
         }
+        if let (ramp,q)=span(p,margin:13) {
+            let mask=(1-ease(5,16,abs(q.x)))*(1-ease(ramp.end-10,ramp.end,q.y))
+            ground=mix(ground,min(ground,ramp.height(q.y)-0.45),mask)
+        }
         return ground
     }
     func floorY(_ p:V2)->Float {
+        if let (link,q)=span(p) {return link.height(q.y)}
         let e=edgeDistance(p)
         if e<0.22 {return grade(p.y)+0.095}
         if isBridge(p) && e<1.5 {return grade(p.y)+0.08}

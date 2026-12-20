@@ -35,7 +35,7 @@ The continuous mainland spine runs for **44.52 game km**. Together the roads cov
 
 There are ten timed jobs with failure and restart conditions, eight vehicle types, traffic, walkers, patrols, workshops and postcard stops. The car models have separate handling, grip, speed and power. A quick getaway still needs a few seconds out of sight. Getting boxed in at low speed risks an arrest. Pull into a workshop when the chase is over. Vehicles you leave in a district stay in the road book.
 
-Mainland driving streams continuously. Ferry passages change districts with a brief fade at sea and can be skipped with **E**. Finish or abandon a job and clear your wanted level before boarding. These are two selected coastal areas. The Scilly service is closed. Most UK streets and islands are outside this map. Buildings have exterior geometry. There is no full interior simulation, multiplayer or weapons system.
+Mainland driving streams continuously. Use **E** at the mainland terminal or follow the marked ramp approach and stop at the yellow boarding line. Loading, ramp closure and unloading are animated once you board. Ferry passages change districts with a brief fade at sea and can be skipped with **E**. Finish or abandon a job and clear your wanted level before boarding. These are two selected coastal areas. The Scilly service is closed. Most UK streets and islands are outside this map. Buildings have exterior geometry. There is no full interior simulation, multiplayer or weapons system.
 
 ## Controls
 

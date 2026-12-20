@@ -115,6 +115,7 @@ extension QA {
                     let z=state.pos.y
                     if island {
                         if let trip=g.passage,!trip.returning {
+                            if trip.elapsed>0.17 && trip.elapsed<1 {record("Loading lane",3.57)}
                             if trip.progress>0.11 && trip.progress<0.38 {record("Outbound",2.5)}
                             if trip.progress>0.62 {record("Deck",2.35)}
                         }

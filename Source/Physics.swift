@@ -95,8 +95,9 @@ extension Game {
         let old=state.pos,f=state.direction
         let surface=world.nearest(old)
         let road=surface.id<0 ? Surface.trail:world.roads[surface.id].style
-        let dirt=surface.edge>0.38 || road == .trail
-        let grass=surface.edge>2.6
+        let pier=world.span(old) != nil
+        let dirt = !pier && (surface.edge>0.38 || road == .trail)
+        let grass = !pier && surface.edge>2.6
         let traction:Float=dirt ? (model == .rally ? 0.91:0.65):(1-state.wet*0.12)
         let tune=state.tuning>0 ? Float(1.14):Float(1)
         let cap=model.maxSpeed*tune*(model == .rally ? (grass ? 0.79:1):(grass ? 0.44:dirt ? 0.78:1))*(car.hp<23 ? 0.72:1)

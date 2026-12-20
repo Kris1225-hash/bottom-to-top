@@ -36,11 +36,14 @@ extension QA {
                         var key=""
                         if let v=g.passage {
                             if !v.returning {
-                                if v.progress>0.70 {key="02-arrival"} else if v.progress>0.21 && v.progress<0.4 {key="01-ferry"}
+                                if v.elapsed>0.9 && v.elapsed<1.33 {key="00-boarding"}
+                                else if v.elapsed>3 && v.elapsed<3.6 {key="00-ramp"}
+                                else if v.docking && v.berthPhase<1.3 {key="02-unloading"}
+                                else if v.progress>0.70 {key="02-arrival"} else if v.progress>0.21 && v.progress<0.4 {key="01-ferry"}
                             }
                         } else if network.district(g.state.pos)?.id==d.id {
                             let z=g.state.pos.y-d.origin.y
-                            if test.elapsed<d.duration+1 {key="03-dock"}
+                            if distance(g.state.pos,d.dock)<18 {key="03-dock"}
                             else if z>500 && z<855 {key="04-coast"}
                             else if z>1520 && z<1620 {key="05-crossing"}
                             else if z>2640 && z<2930 {key="06-town"}

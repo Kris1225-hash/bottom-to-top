@@ -145,7 +145,24 @@ final class Network {
     var drawing=[Tile:[Segment]]()
     var byZ=[Float]()
     static let cell:Float=32
-    init() {createMainland(); createDistricts(); indexNetwork()}
+    var linkspans=[Linkspan]()
+    init() {
+        createMainland();createDistricts();indexNetwork()
+        for d in districts {
+            if let pier=ports.first(where:{$0.scene==d.port}) {
+                let dock=pier.from+V2(0,9)
+                linkspans.append(Linkspan(d.port,d.mainBoat,d.mainOut,dock,grade(dock.y)+0.124))
+            }
+            linkspans.append(Linkspan(d.localPier,d.origin+d.boat,d.outward,d.dock,grade(d.dock.y)+0.124))
+        }
+    }
+    @inline(__always) func span(_ p:V2,margin:Float=0)->(Linkspan,V2)? {
+        for span in linkspans where abs(span.berth.x-p.x)<span.end+62 && abs(span.berth.y-p.y)<span.end+62 {
+            let q=span.coordinates(p)
+            if q.y>=Linkspan.toe && q.y<=span.end && abs(q.x)<4.34+margin {return (span,q)}
+        }
+        return nil
+    }
     func node(_ name:String,_ p:V2) {
         if let old=nodes[name] {precondition(distance(old,p)<0.01,"duplicate junction \(name)")}
         nodes[name]=p

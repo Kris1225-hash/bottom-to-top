@@ -7,6 +7,21 @@ import simd
         var fails=0
         precondition(w.districts.count==2)
         for plan in w.districts {
+            for home in [true,false] {
+                var boat=Passage(plan:plan,returning:home)
+                for i in 0...360 {
+                    boat.elapsed=Float(i)/360*boat.total
+                    if boat.rampOpen>0 {precondition(boat.boat==boat.mooring)}
+                    if boat.rampOpen<1 {precondition(boat.boarded==1)}
+                    if boat.underway>0 {precondition(boat.rampOpen==0)}
+                    if boat.berthPhase<0.05 {
+                        let id=boat.local ? plan.localPier:plan.port
+                        let span=w.linkspans.first{$0.site==id}!
+                        precondition(distance(boat.boat-boat.direction*Linkspan.toe,span.center(Linkspan.toe))<0.002)
+                    }
+                }
+            }
+            print("PASS",plan.id,"boarding before closure, ramp secured at sea, stern-first docking")
             for back in [false,true] {
                 let pilot=RoadTest.fromDock(g,plan,back)
                 pilot.onEvent={print($0)}

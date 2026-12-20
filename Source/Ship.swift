@@ -4,19 +4,22 @@ import simd
 extension Passage {
     var view:Viewpoint {
         let f=direction,side=right(f)
-        let t=docking ? progress*2-1:progress*2
-        let arm:V2
-        if docking {arm=side*mix(13,33,t)-f*mix(36,25,t)}
-        else {arm=f*mix(38,15,t)-side*mix(19,35,t)}
-        let height:Float=docking ? mix(12,19,t):mix(8.8,16,t)
-        return Viewpoint(eye:v3(boat+arm,height),target:v3(boat,3.9),fov:0.81,bank:0)
+        let atSea=ease(2.2,Self.terminal+1.74,berthPhase)
+        let u=docking ? 2-progress*2:progress*2
+        let turn=docking ? mix(2.21,2.69,u):mix(-0.53,-1.18,u)
+        let orbit=mix(docking ? 2.78:-2.78,turn,atSea)
+        let range=mix(33.4,42.2,atSea)
+        let arm=(f*cos(orbit)+side*sin(orbit))*range
+        let height=mix(7.96,docking ? mix(16,10,u):mix(8.8,16,u),atSea)
+        let target=boat-f*mix(14.1,0,atSea)
+        return Viewpoint(eye:v3(boat+arm,height),target:v3(target,mix(3.3,3.9,atSea)),fov:mix(0.75,0.81,atSea),bank:0)
     }
 }
 
 extension Mesh {
     func ferries(_ g:Game,_ eye:V2) {
         if let v=g.passage {
-            ferry(v.boat,yawOf(v.direction),g.state.clock,g.state.car,true)
+            ferry(v.boat,yawOf(v.direction),g.state.clock,g.state.car,true,trip:v)
             return
         }
         for d in g.world.districts {
@@ -25,9 +28,10 @@ extension Mesh {
             if distance_squared(eye,shore)<sq(438) {ferry(shore,yawOf(d.outward),g.state.clock,nil,false)}
         }
     }
-    func ferry(_ p:V2,_ yaw:Float,_ time:Float,_ car:Parked?,_ sailing:Bool) {
+    func ferry(_ p:V2,_ yaw:Float,_ time:Float,_ car:Parked?,_ sailing:Bool,trip:Passage?=nil) {
         let hull=rgb(0x17374b),white=rgb(0xf7efd9),red=rgb(0xe04929),gold=rgb(0xffae37)
-        let root=Basis(v3(p,0.08*sin(time*1.5)),yaw,0.009*sin(time*1.67),0.013*sin(time*1.8))
+        let sway=trip?.underway ?? 0
+        let root=Basis(v3(p,0.08*sin(time*1.5)*sway),yaw,0.009*sin(time*1.67)*sway,0.013*sin(time*1.8)*sway)
         t=root
         let stern:Float = -13.65
         let sections:[(Float,Float)]=[(stern,4.8),(-10.6,5.54),(7.4,5.54),(11,4.2),(14.8,0.38)]
@@ -47,7 +51,10 @@ extension Mesh {
             panel(V3(-a.1,2.66,a.0),V3(-b.1,2.66,b.0),V3(b.1,2.66,b.0),V3(a.1,2.66,a.0),rgb(0x507274),.metal)
         }
         box(V3(0,1.15,stern),V3(9.6,2.99,0.3),hull,.metal)
-        box(V3(0,2.98,stern),V3(7.5,1.6,0.31),gold,.metal)
+        let open=trip?.rampOpen ?? 1
+        t=root.moved(V3(0,2.66,stern),0,-(1-open)*pi*0.49)
+        box(V3(0,-0.107,-2.36),V3(5.5,0.19,4.72),gold,.metal)
+        t=root
         box(V3(0,1.1,14.77),V3(0.8,4.8,0.14),hull,.metal)
         for side:Float in [-1,1] {
             for i in -4...4 {
@@ -83,9 +90,17 @@ extension Mesh {
         box(.zero,V3(3.2,0.31,0.29),white,.metal)
         t=root
         if sailing {
-            if let car {motor(car.model,car.color,root.moved(V3(0,2.69,-5.45)),hp:car.hp,number:car.id)}
-            else {human(root.at(V3(3.7,2.69,-7)),yaw+1.57,0,0,0,1,hero:true)}
-            motor(.van,0x80aa98,root.moved(V3(-3.29,2.69,-8.2)),detail:1,number:61)
+            let aboard=trip?.boarded ?? 1
+            if let car {
+                let z=mix(-25.83,-5.45,aboard)
+                motor(car.model,car.color,root.moved(V3(0,2.69,z)),spin:(z+5.45)/0.35,stop:aboard>=0.97,hp:car.hp,number:car.id)
+            } else {
+                let z=mix(-19.36,-7,aboard)
+                let x=1.15+ease(0.51,1,aboard)*2.45
+                human(root.at(V3(x,2.69,z)),yaw+(trip?.docking==true ? pi:0),z*2.11,aboard<0.98 ? 4:0,0,1,hero:true)
+            }
+            motor(.van,0x80aa98,root.moved(V3(-3.35,2.69,-8.15)),detail:1,number:61)
+            if sway<0.05 {t = .identity;return}
             t=Basis(v3(p,0.1),yaw)
             for side:Float in [-1,1] {
                 for j in 0..<31 {
@@ -101,15 +116,15 @@ extension Mesh {
 }
 extension Canvas {
     func crossingCard(_ trip:Passage) {
-        let u=trip.progress
-        let cut=1-ease(0.002,0.036,abs(u-0.5))
+        let u=trip.elapsed/trip.total
+        let cut=1-ease(0.002,0.036,abs(trip.progress-0.5))
         if cut>0 {box(0,0,1600,900,tar,cut)}
         panel(53,694,518,151,12,tar,0.93)
-        text("NORTHLINE   /   VEHICLE FERRY",80,719,12,mint,.black,.left,1,1.8)
+        text("NORTHLINE   /   "+trip.stage.uppercased(),80,719,12,mint,.black,.left,1,1.8)
         text(trip.destination,79,744,31,parchment,.black,.left,1,-0.42,0,447)
         box(80,798,457,4,0x34525b)
         box(80,798,457*u,4,lemon)
         text("E   Skip crossing",80,812,13,grayText,.bold)
-        text(String(format:"%02d s",Int(ceil(trip.plan.duration-trip.elapsed))),537,812,13,parchment,.mono,.right)
+        text(String(format:"%02d s",Int(ceil(trip.total-trip.elapsed))),537,812,13,parchment,.mono,.right)
     }
 }

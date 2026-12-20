@@ -5,16 +5,30 @@ struct Passage {
     let plan:DistrictPlan
     let returning:Bool
     var elapsed:Float=0
-    var progress:Float {sat(elapsed/plan.duration)}
+    static let terminal:Float=3.8
+    var total:Float {plan.duration+2*Self.terminal}
+    var progress:Float {sat((elapsed-Self.terminal)/plan.duration)}
     var docking:Bool {progress>=0.5}
     var local:Bool {returning != docking}
     var destination:String {returning ? plan.departure:plan.localName}
     var site:String {returning ? plan.port:plan.localPier}
-    var direction:V2 {unit(local ? plan.outward:plan.mainOut)*(docking ? -1:1)}
+    // The ship backs in at the far end so the stern is always on the ramp.
+    var direction:V2 {unit(local ? plan.outward:plan.mainOut)}
     var mooring:V2 {local ? plan.origin+plan.boat:plan.mainBoat}
+    var berthPhase:Float {max(0,min(elapsed,total-elapsed))}
+    var boarded:Float {ease(0.12,2.4,berthPhase)}
+    var rampOpen:Float {1-ease(2.48,3.67,berthPhase)}
+    var underway:Float {ease(Self.terminal,Self.terminal+1.25,berthPhase)}
+    var stage:String {
+        if berthPhase<Self.terminal {
+            if rampOpen<0.98 {return docking ? "Lowering ramp":"Securing ramp"}
+            return docking ? "Unloading":"Boarding"
+        }
+        return docking ? "Approaching port":"Under way"
+    }
     var boat:V2 {
-        let seconds=docking ? plan.duration-elapsed:elapsed
-        return mooring+direction*(docking ? -1:1)*(seconds*(8.4+0.93*seconds))
+        let seconds=max(0,berthPhase-Self.terminal)
+        return mooring+direction*(seconds*(8.4+0.93*seconds)*underway)
     }
 }
 extension Game {
@@ -35,9 +49,9 @@ extension Game {
     }
     func advancePassage(_ dt:Float) {
         guard var trip=passage else {mode = .street;return}
-        trip.elapsed=min(trip.plan.duration,trip.elapsed+dt)
+        trip.elapsed=min(trip.total,trip.elapsed+dt)
         state.clock+=dt;passage=trip
-        if trip.elapsed>=trip.plan.duration {disembark()}
+        if trip.elapsed>=trip.total {disembark()}
     }
     func disembark() {
         guard let v=passage else {mode = .street;return}

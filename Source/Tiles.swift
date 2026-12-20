@@ -22,7 +22,7 @@ final class TileBuilder {
     }
     func build()->Mesh {
         landscape()
-        if medium {pavement()}
+        if medium {pavement();links()}
         if let lots=atlas.tiles[tile] {
             for lot in lots {
                 if !medium && lot.size.y<11 {continue}
@@ -417,6 +417,59 @@ final class TileBuilder {
                 if rng.chance(0.17) {
                     let a=base+up*size
                     mesh.tri(a-V3(0.14,0,0),a+V3(0.15,0,0),a+V3(0,0.18,0.1),rgb(north ? 0xd097af:0xffd566),.grass,normal:up)
+                }
+            }
+        }
+    }
+}
+
+extension TileBuilder {
+    func links() {
+        let steel=rgb(0x466173),mark=rgb(0xffbd34),white=rgb(0xe4e1d6),denim=rgb(0x214353)
+        mesh.t = .identity
+        for link in w.linkspans {
+            let n=Int(ceil((link.end-Linkspan.toe)/3.5))
+            func station(_ i:Int)->Float {mix(Linkspan.toe,link.end,Float(i)/Float(n))}
+            for i in 0..<n {
+                let a=station(i),b=station(i+1),mid=(a+b)*0.5
+                if Tile(link.center(mid)) != tile {continue}
+                func strip(_ x:Float,_ z:Float,_ y:Float,_ c:V3,_ m:Paint) {
+                    mesh.quad(link.point(a,x,y),link.point(a,z,y),link.point(b,z,y),link.point(b,x,y),c,m)
+                }
+                strip(-4.34,4.34,0,rgb(i%2==0 ? 0x516465:0x536867),.gravel)
+                for s:Float in [-1,1] {
+                    strip(2.07*s,2.17*s,0.018,mark,.mark)
+                    strip(3.74*s,3.88*s,0.018,white,.mark)
+                    let p=link.point(a,4.15*s),q=link.point(b,4.15*s)
+                    mesh.segment(p-up*0.39,q-up*0.39,0.4,denim,.metal,0.82)
+                    if b<=link.railEnd {
+                        mesh.segment(p,p+up*1.09,0.124,steel,.metal)
+                        mesh.segment(p+up,q+up,0.117,white,.metal)
+                        if detail {mesh.segment(p+up*0.53,q+up*0.53,0.073,steel,.metal)}
+                    }
+                    if i%4==0 && a<link.end-23 {
+                        let pole=link.point(a,s*3.86,-0.17)
+                        mesh.segment(pole,V3(pole.x,-1,pole.z),0.58,steel,.metal)
+                        if i%8==0 {
+                            mesh.segment(p,p+up*1.34,0.22,mark,.metal)
+                            mesh.segment(p+up*1.34,p+up*1.53,0.185,rgb(0xf9cb65),.glow)
+                        }
+                    }
+                    if detail && i<4 {
+                        mesh.segment(p+up*0.13,q+up*0.13,0.26,i%2==0 ? mark:denim,.metal)
+                    }
+                }
+                if detail && i%3==0 {
+                    mesh.segment(link.point(a,-4.23,-0.6),link.point(a,4.23,-0.6),0.44,steel,.metal)
+                }
+                if i==1 {
+                    strip(-3.83,3.83,0.016,rgb(0x2b4046),.paint)
+                    mesh.segment(link.point(a,-3.85,0.028),link.point(a,3.85,0.028),0.26,mark,.mark,0.03)
+                    mesh.t=Basis(link.point(a,3.98,2.21),yawOf(-link.bow))
+                    mesh.box(V3(0,-1.11,0),V3(0.115,2.21,0.115),steel,.metal)
+                    mesh.box(.zero,V3(2.25,0.77,0.13),denim,.sign)
+                    mesh.label("BOARD   /   E",V3(0,0,0.082),V2(1.97,0.427))
+                    mesh.t = .identity
                 }
             }
         }

@@ -62,6 +62,24 @@ import simd
             }
         }
         }
+        var pierTests=0
+        for span in w.linkspans {
+            var previous=Linkspan.deck
+            for d in stride(from:Float(19),to:span.end,by:1) {
+                for side:Float in [-1.6,0,1.6] {
+                    let p=xz(span.point(d,side))
+                    let floor=w.floorY(p)
+                    if abs(floor-span.height(d))>0.08 || floor<2 || length(catalog.obstruction(p,1.1))>0.04 || abs(floor-previous)>0.48 {
+                        print("Linkspan obstruction",span.site,d,side,"y",floor,"expected",span.height(d),"hit",length(catalog.obstruction(p,1.1)))
+                        hits+=1;break
+                    }
+                    pierTests+=1
+                }
+                previous=span.height(d)
+            }
+        }
+        precondition(w.linkspans.count==2*w.districts.count)
+        print(w.linkspans.count,"ferry approaches",pierTests,"surface and clearance samples")
         print("checked lane metres",checks)
         print("main blocked",failed.count,failed.values.sorted(),"conflicts",hits)
         for key in ["green","helstons","truros","stones","h8s","h6s","don","scotchs","pass","groats","head"] {

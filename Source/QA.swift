@@ -144,6 +144,7 @@ final class QA {
         g.state.pos=start;g.state.parked[0].p=start
         g.toggleVehicle();g.action()
         guard var v=g.passage else {throw GameError.message("Belfast boat required for test")}
+        g.passage?.elapsed=Passage.terminal
         g.advancePassage(v.plan.duration*0.21)
         v=g.passage!
         let f=v.direction,side=right(f)

@@ -92,6 +92,21 @@ final class Catalog {
         offshore()
         populate()
         districtMotors()
+        // Rails and the boarding line share the rendered ramp trajectory.
+        for span in w.linkspans {
+            var d=Linkspan.toe
+            while d<span.railEnd {
+                let next=min(span.railEnd,d+3)
+                let a=span.center(d),b=span.center(next)
+                let length=distance(a,b)
+                for sign:Float in [-1,1] {
+                    let p=(a+b)*0.5+right(span.bow)*(sign*4.15)
+                    addWall(OBB(p,V2(0.21,length+0.05),yawOf(b-a)),1.03,span.height(d))
+                }
+                d=next
+            }
+            addWall(OBB(span.center(Linkspan.toe+0.03),V2(8.26,0.14),yawOf(span.bow)),0.32,Linkspan.deck)
+        }
     }
     func site(_ id:String)->Site { markers[lookup[id]!] }
     func reserve(_ shape:OBB) {
@@ -155,10 +170,17 @@ final class Catalog {
         let size=Catalog.envelope(kind,p,dimensions,sequence,special)
         let h=ground ?? world.terrain(p)
         let obj=Lot(kind:kind,p:p,yaw:yaw,size:size,seed:sequence,sign:sign,height:h)
-        tiles[Tile(p),default:[]].append(obj)
         let body=obj.body
         let key=Tile(p)
         for k in -1...1 {for j in -1...1 {occupied[key.offset(j,k),default:[]].append(body)}}
+        // Retain the lot reservation so a dock change cannot move a later
+        // parked car or reshuffle a player's saved district.
+        if !special && world.span(p,margin:length(body.half)+0.5) != nil {return}
+        if kind == .pier && world.span(p,margin:6) != nil {
+            reserve(OBB(p,V2(size.x+5,size.z+5),yaw))
+            return
+        }
+        tiles[key,default:[]].append(obj)
         if solid {
             let tree = kind == .tree || kind == .pine || kind == .oak
             if tree {addWall(OBB(p,V2(repeating:0.56)),size.y,h,2)}

@@ -1,0 +1,116 @@
+PASS antrim boarding before closure, ramp secured at sea, stern-first docking
+    0.02  northing 20 km • Solway Pier • 0 mph • hp 100 • 0 escapes
+    0.02  entered Midge GT #0
+    0.03  drive • Down the boarding lane
+   11.22  stop • Down the boarding lane • offset 3.3 m
+   11.23  cast off for Belfast docks with vehicle
+   29.83  landed at Belfast docks
+   30.27  drive • Docks to the press
+   54.73  stop • Docks to the press • offset 2.7 m
+   54.75  exited Midge GT
+   57.82  started Press run
+   60.28  entered Midge GT #0
+   60.30  manual save
+   60.32  resumed
+   60.33  drive • Belfast to Larne
+  136.74  checkpoint antrim/A
+  199.53  stop • Belfast to Larne • offset 3.1 m
+  199.55  exited Midge GT
+  201.88  delivered Press run +£1800
+  203.89  entered Midge GT #0
+  203.91  drive • Return across Antrim
+  252.63  car conflict at SIMD2<Float>(-7990.8433, 12420.184), ours SIMD2<Float>(-0.9950003, -0.0998718) speed 13.050096, theirs SIMD2<Float>(-7988.7515, 12417.8) dir SIMD2<Float>(-0.9950003, -0.0998718) v 0.0 S 486.4183 on antrim/islet - antrim/field
+  252.63  Traffic contact  −8  condition 91
+  384.13  stop • Return across Antrim • offset 3.1 m
+  384.15  cast off for Solway freight with vehicle
+  402.75  landed at Solway freight
+PASS antrim false [8] ["belfastHome", "belfast"] 2150
+    0.02  northing 20 km • Solway Pier • 0 mph • hp 100 • 0 escapes
+    0.02  entered Midge GT #0
+    0.03  drive • Down the boarding lane
+   11.22  stop • Down the boarding lane • offset 3.3 m
+   11.23  cast off for Belfast docks with vehicle
+   29.83  landed at Belfast docks
+   30.27  drive • Docks to the press
+   54.73  stop • Docks to the press • offset 2.7 m
+   54.75  exited Midge GT
+   57.82  started Press run
+   60.28  entered Midge GT #0
+   60.30  manual save
+   60.32  resumed
+   60.33  drive • Belfast to Larne
+   92.96  hazard near pedestrian, player SIMD2<Float>(-7903.802, 10927.878) ped SIMD2<Float>(-7903.8237, 10928.827) road SHANKILL RD at 13.760958 side -7.068944 actual edge -3.4875135
+   92.96  wanted 1: Dangerous driving
+  106.42  evaded after 13s
+  142.23  checkpoint antrim/B
+  219.97  stop • Belfast to Larne • offset 3.1 m
+  219.99  exited Midge GT
+  221.32  delivered Press run +£1340
+  222.91  entered Midge GT #0
+  222.92  drive • Return across Antrim
+  388.48  stop • Return across Antrim • offset 3.1 m
+  388.50  cast off for Solway freight with vehicle
+  407.09  landed at Solway freight
+PASS antrim true [8] ["belfastHome", "belfast"] 1690
+PASS antrim foot passenger, skip, island save and return
+PASS orkney boarding before closure, ramp secured at sea, stern-first docking
+    0.02  northing 35 km • North Coast • 0 mph • hp 100 • 0 escapes
+    0.02  entered Midge GT #0
+    0.03  drive • Down the boarding lane
+   13.53  stop • Down the boarding lane • offset 3.2 m
+   13.55  cast off for St Margaret’s Hope with vehicle
+   29.15  landed at St Margaret’s Hope
+   29.58  drive • St Margaret’s Hope
+   37.52  stop • St Margaret’s Hope • offset 3.2 m
+   37.53  exited Midge GT
+   40.75  started Between tides
+   42.10  entered Midge GT #0
+   42.12  drive • Over the Churchill Barriers
+   43.18  car conflict at SIMD2<Float>(-14788.616, 32060.977), ours SIMD2<Float>(-0.92174345, -0.3878002) speed 5.358086, theirs SIMD2<Float>(-14784.27, 32060.826) dir SIMD2<Float>(-0.92174345, -0.3878002) v 0.0 S 118.9975 on orkney/pier - orkney/village
+  113.26  checkpoint orkney/A
+  291.84  northing 36 km • Kirkwall • 31 mph • hp 97 • 0 escapes
+  292.76  stop • Over the Churchill Barriers • offset 3.2 m
+  292.77  manual save
+  292.79  resumed
+  292.81  exited Midge GT
+  296.09  delivered Between tides +£2107
+  298.60  entered Midge GT #0
+  298.62  drive • South Ronaldsay return
+  384.73  car conflict at SIMD2<Float>(-15301.207, 34843.426), ours SIMD2<Float>(0.97871774, -0.20521104) speed 8.796092, theirs SIMD2<Float>(-15298.891, 34840.637) dir SIMD2<Float>(0.98938334, -0.14532939) v 10.903442 S 3.2923388 on orkney/bay - orkney/airport
+  384.73  Traffic contact  −4  condition 93
+  527.70  car conflict at SIMD2<Float>(-14548.684, 32872.652), ours SIMD2<Float>(-0.013658345, 0.9999067) speed 16.20061, theirs SIMD2<Float>(-14550.432, 32869.35) dir SIMD2<Float>(-0.013658345, 0.9999067) v 0.0 S 237.23984 on orkney/sheep - orkney/barrier4
+  527.70  Traffic contact  −6  condition 86
+  588.07  stop • South Ronaldsay return • offset 3.1 m
+  588.08  cast off for North coast pier with vehicle
+  603.68  landed at North coast pier
+PASS orkney false [9] ["orkneyHome", "orkney"] 2457
+    0.02  northing 35 km • North Coast • 0 mph • hp 100 • 0 escapes
+    0.02  entered Midge GT #0
+    0.03  drive • Down the boarding lane
+   13.53  stop • Down the boarding lane • offset 3.2 m
+   13.55  cast off for St Margaret’s Hope with vehicle
+   29.15  landed at St Margaret’s Hope
+   29.58  drive • St Margaret’s Hope
+   37.52  stop • St Margaret’s Hope • offset 3.2 m
+   37.53  exited Midge GT
+   40.75  started Between tides
+   42.10  entered Midge GT #0
+   42.12  drive • Over the Churchill Barriers
+   43.18  car conflict at SIMD2<Float>(-14788.616, 32060.977), ours SIMD2<Float>(-0.92174345, -0.3878002) speed 5.358086, theirs SIMD2<Float>(-14784.27, 32060.826) dir SIMD2<Float>(-0.92174345, -0.3878002) v 0.0 S 118.9975 on orkney/pier - orkney/village
+  121.78  checkpoint orkney/B
+  200.58  car conflict at SIMD2<Float>(-15089.391, 34661.402), ours SIMD2<Float>(0.5674319, -0.82342035) speed 14.11017, theirs SIMD2<Float>(-15089.954, 34665.594) dir SIMD2<Float>(0.5674319, -0.82342035) v 0.0 S 276.37872 on orkney/mary - orkney/bay
+  200.58  Traffic contact  −5  condition 91
+  293.27  northing 36 km • Kirkwall • 37 mph • hp 91 • 0 escapes
+  306.00  stop • Over the Churchill Barriers • offset 3.2 m
+  306.02  manual save
+  306.04  resumed
+  306.05  exited Midge GT
+  308.09  delivered Between tides +£2588
+  310.47  entered Midge GT #0
+  310.48  drive • South Ronaldsay return
+  589.12  stop • South Ronaldsay return • offset 3.1 m
+  589.13  cast off for North coast pier with vehicle
+  604.73  landed at North coast pier
+PASS orkney true [9] ["orkneyHome", "orkney"] 2938
+PASS orkney foot passenger, skip, island save and return
+PASS closed Scilly link

@@ -304,10 +304,17 @@ extension RoadTest {
         g.state.pos=pier.p
         let k=g.state.parked.firstIndex{$0.id==0}!
         g.state.parked[k].p=pier.p
-        g.state.parked[k].yaw=0
+        g.state.parked[k].yaw=yawOf(unit(d.mainOut))
         g.refresh()
         let test=RoadTest(g,part:"intro")
-        var a:[DriveAction]=[.car,.action,.hold(d.duration+0.4)]
+        var a:[DriveAction]=[.car]
+        if let span=w.linkspans.first(where:{$0.site==d.port}) {
+            var path=Trail("Down the boarding lane",11)
+            for s in stride(from:span.end,through:Float(21.9),by:-1) {path.append(span.center(s))}
+            path.plan()
+            a.append(.drive(path))
+        }
+        a += [.action,.hold(d.duration+Passage.terminal*2+0.4)]
         func drive(_ label:String,_ nodes:[String],_ cap:Float=28,_ end:V2?=nil) {
             var t=Trail(label,cap)
             t.roads(w,nodes.map(d.key))
@@ -344,7 +351,7 @@ extension RoadTest {
             let back=["hope","croft","lochan","west","sheep","barrier4","burray"]+(alt ? ["factory"]:["low","beach"])+over+(alt ? north:west)
             drive("South Ronaldsay return",Array(back.reversed()),20)
         }
-        a += [.action,.hold(d.duration+0.35)]
+        a += [.action,.hold(d.duration+Passage.terminal*2+0.35)]
         test.actions=a
         return test
     }
