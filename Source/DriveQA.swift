@@ -114,5 +114,4 @@ extension QA {
         }
         try saveLog("bench.txt")
     }
-    func clip()throws {try verify()}
 }
