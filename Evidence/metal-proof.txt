@@ -1,0 +1,5 @@
+device=Apple M5 Pro supportsRaytracing=true supportsRaytracingFromRender=true apple9+=true
+AS build 336 triangles, 31360 bytes, 0.48462505219504237 ms GPU
+Evidence/probe-unshadowed.png 1280x720 primary triangle rays, shadow rays=0, GPU ms=0.7350000087171793
+Evidence/probe-raytraced.png 1280x720 primary triangle rays, shadow rays=1, GPU ms=0.9431250509805977
+pixels darkened >8 green values by secondary ray occlusion: 56426

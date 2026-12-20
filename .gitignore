@@ -1,0 +1,6 @@
+Build/
+.DS_Store
+*.xcuserstate
+*.swp
+*.tmp
+*.profraw
