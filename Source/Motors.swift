@@ -31,7 +31,14 @@ extension Mesh {
             if cap {tri(t.at(V3(0,b.h,(b.a+b.b)*0.5)),q,w,color,mat,normal:unit(t.y))}
         }
     }
-    func motor(_ model:Vehicle,_ color:Int,_ root:Basis,detail:Int=0,steer:Float=0,spin:Float=0,stop:Bool=false,lights:Bool=false,time:Float=0,hp:Float=100,number:Int=7) {
+    func motor(_ model:Vehicle,_ color:Int,_ root:Basis,detail:Int=0,steer:Float=0,spin:Float=0,stop:Bool=false,lights:Bool=false,time:Float=0,hp:Float=100,number:Int=7,suspension:V2 = .zero) {
+        let rig=Chassis(root,suspension,steer,spin*0.35)
+        if let asset=ArtLibrary.shared?[model.asset,detail] {
+            let tint=ArtPaint(paint:rgb(color)*(hp<30 ? 0.78:1),car:true,lights:lights,stop:stop,clock:time)
+            bodywork(model,asset,rig,tint,detail)
+            return
+        }
+        let root=rig.shell
         t=root
         let hero=detail==0,near=detail<=1
         let tint=rgb(color)

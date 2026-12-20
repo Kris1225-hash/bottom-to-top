@@ -172,8 +172,8 @@ extension Mesh {
                 pitch=clamp(atan((front-back)/(spacing*2)),-0.5,0.5)
                 roll=clamp(atan((w.floorY(pos+r)-w.floorY(pos-r))*0.5),-0.35,0.35)
             }
-            let root=Basis(v3(pos,ground+0.008),yaw,pitch+(owner ? g.pitch:0),roll+(owner ? g.lean:0))
-            motor(model,color,root,detail:owner || d<14 ? 0:d<54 ? 1:2,steer:owner ? s.steer:wheelTurn,spin:owner ? g.tireSpin:travel/0.35,stop:brake,lights:dark,time:s.clock,hp:hp,number:id)
+            let root=Basis(v3(pos,ground+0.008),yaw,pitch,roll)
+            motor(model,color,root,detail:owner || d<14 ? 0:d<54 ? 1:2,steer:owner ? s.steer:wheelTurn,spin:owner ? g.tireSpin:travel/0.35,stop:brake,lights:dark,time:s.clock,hp:hp,number:id,suspension:owner ? V2(g.pitch,g.lean):.zero)
         }
         for c in s.parked where abs(c.p.y-eye.y)<214 && abs(c.p.x-eye.x)<214 {drawCar(c.model,c.p,c.yaw,c.color,c.id,false,false,c.hp)}
         for c in g.traffic {drawCar(c.model,c.p,c.yaw,c.color,0,false,c.braking,travel:c.travelled,wheelTurn:c.wheelTurn)}

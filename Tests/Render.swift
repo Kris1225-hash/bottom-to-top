@@ -6,6 +6,7 @@ import simd
         do {try run()} catch {print(error);exit(1)}
     }
     static func run()throws{
+        try Assemblies.check()
         let start=ProcessInfo.processInfo.systemUptime
         let w=Network(),c=Catalog(w)
         let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/TestSaves")))
