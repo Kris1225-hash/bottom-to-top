@@ -22,13 +22,14 @@ final class Batch {
     let buffer:MTLBuffer
     let count:Int
     let labels:[Label3D]
+    let lamps:[V3]
     var blas:MTLAccelerationStructure?
     init?(_ d:MTLDevice,_ m:Mesh) {
         guard m.count>0,let b=d.makeBuffer(bytes:m.v,length:m.count*MemoryLayout<Vertex>.stride,options:.storageModeShared) else {return nil}
-        count=m.count;buffer=b;labels=m.labels
+        count=m.count;buffer=b;labels=m.labels;lamps=m.lamps
     }
     init(_ b:MTLBuffer,_ n:Int,_ l:[Label3D]){
-        buffer=b;count=n;labels=l
+        buffer=b;count=n;labels=l;lamps=[]
     }
     func geometry()->MTLPrimitiveAccelerationStructureDescriptor {
         let triangles=MTLAccelerationStructureTriangleGeometryDescriptor()

@@ -12,6 +12,7 @@ struct Vtx {
 struct Frame {
     float4x4 vp,lightVP;
     float4 eyeTime,lookFov,viewX,viewY,sun,weather,carPos,forward,police,info;
+    float4 lamps[12];
 };
 struct Vary {
     float4 position [[position]];
@@ -198,6 +199,26 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce) {
             shaded+=float3(.51,.448,.306)*beam*(1.-daylight);
         }
     }
+    // Short-range unshadowed fill from the bulbs attached to streamed
+    // lamp posts. Uniform positions match their physical fixtures.
+    if(fr.lamps[0].w>0. && dist<155.) {
+        float pool=0.;
+        for(int i=0;i<12;i++) {
+            const float4 source=fr.lamps[i];
+            if(source.w==0.)break;
+            float3 delta=source.xyz-p;
+            float d2=dot(delta,delta);
+            if(d2<345. && delta.y>0.) {
+                float3 toLamp=delta*rsqrt(max(.05,d2));
+                float spot=smoothstep(.22,.82,toLamp.y);
+                float att=(1.-smoothstep(112.,345.,d2))*source.w*spot;
+                float diffuse=max(0.,dot(n,toLamp));
+                float specular=pow(saturate(dot(toLamp,r)),36.)*shine;
+                pool+=att*(diffuse*(66./(90.+d2))+specular*.8);
+            }
+        }
+        shaded+=float3(1.,.692,.385)*pool*(.315+c*.69);
+    }
     if(fr.police.w>0.5) {
         float flash=sin(fr.eyeTime.w*19.);
         float falloff=saturate(1.-distance(p,fr.police.xyz)/11.);
@@ -234,8 +255,9 @@ float3 reflectedHit(const device Vtx *tri, float2 bary, float3 p, float3 directi
         }
     }
     float3 lit=albedo*(ambient*(.78+.22*max(0.,n.y))+sun*(.14+.43*daylight)*max(0.,dot(n,fr.sun.xyz)));
-    if(material==6 || material==7 || material==14 || material==18 || material>=24) lit+=c*.88;
-    if(material==4 || material==5 || material==10) lit=mix(lit,atmosphere(reflect(direction,n),fr),.16);
+    if(material==6 || material==7 || material==14 || material==18 || (material>=24 && material<=26)) lit+=c*.88;
+    if(material==4) lit+=float3(.98,.554,.193)*(1.-daylight)*.68;
+    if(material==4 || material==5 || material==10 || material==27) lit=mix(lit,atmosphere(reflect(direction,n),fr),.16);
     return saturate(lit);
 }
 fragment half4 ray_fragment(Vary in [[stage_in]], constant Frame &fr [[buffer(1)]],

@@ -173,7 +173,7 @@ final class Canvas {
         let p=l.pos,f=l.f,toEye=camera.eye-p
         let d=dot(-toEye,camera.forward)
         if d<0.41 || d>137 || dot(toEye,f)<0.04 || l.size.y*900/d<4 {return}
-        let right=unit(cross(f,up))
+        let up=l.top,right=unit(cross(f,l.top))
         let h=min(l.size.y,l.size.x/max(0.01,font.width(l.text,1,.black)))
         let w=font.width(l.text,h,.black)
         let col=V4(rgb(l.color),1)

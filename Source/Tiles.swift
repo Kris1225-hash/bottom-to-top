@@ -157,6 +157,7 @@ final class TileBuilder {
                     mesh.cylinder(V3(0,y/2,0),0.092,y,pole,6,.metal,top:0.053)
                     mesh.beam(V3(0,y-0.61,0),V3(-side*1.34,y,0),0.08,pole,.metal)
                     mesh.box(V3(-side*1.45,y-0.028,0),V3(0.84,0.14,0.31),pole,.metal)
+                    mesh.lamps.append(mesh.t.at(V3(-side*1.45,y-0.19,0)))
                     mesh.box(V3(-side*1.45,y-0.11,0),V3(0.73,0.05,0.26),rgb(0xffda91),.lamp)
                 }
             }

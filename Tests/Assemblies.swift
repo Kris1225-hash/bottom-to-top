@@ -66,6 +66,8 @@ enum Assemblies {
                 precondition(abs(size.x-car.width)<0.43,id+" width")
                 precondition(abs(size.y-car.height)<0.36,id+" roof")
                 if level==0 {
+                    print("  \(car.name) • \(model.triangles) triangles • \(model.plates.count) plates")
+                    if car == .hatch {precondition(mesh.labels.count==2,id+" registration plates")}
                     let paint=mesh.v.map{$0.tint}
                     mesh.reset()
                     mesh.motor(car,0x259fdd,.identity,detail:level)

@@ -17,9 +17,40 @@ struct ArtPart {
     let pivot:V3
     let pieces:[ArtBatch]
 }
+struct Plate {
+    let center:V3
+    let size:V2
+    let back:Bool
+
+    // The plate stock is a rectangular "mark" face. Find the outermost
+    // long, thin patch at each end once, when the Blender pack is read.
+    static func locate(_ body:ArtPart)->[Plate] {
+        var ends=[Bool:Plate]()
+        for piece in body.pieces where piece.material == .mark {
+            for triangle in piece.faces where abs(triangle.n.z)>0.94 {
+                let low=simd_min(triangle.a,simd_min(triangle.b,triangle.c))
+                let high=simd_max(triangle.a,simd_max(triangle.b,triangle.c))
+                let box=high-low,at=(low+high)*0.5+body.pivot
+                guard box.x>0.39 && box.x<0.68 && box.y>0.081 && box.y<0.20,
+                      abs(at.x)<0.5,abs(at.z)>1.61,at.y<1.5 else {continue}
+                let back=at.z<0
+                if let saved=ends[back],abs(saved.center.z)>=abs(at.z) {continue}
+                let size=V2(box.x*0.93,box.y*0.90)
+                ends[back]=Plate(center:at,size:size,back:back)
+            }
+        }
+        return [ends[false],ends[true]].compactMap{$0}
+    }
+}
 struct ArtModel {
     let parts:[ArtPart]
     let triangles:Int
+    let plates:[Plate]
+    init(parts:[ArtPart],triangles:Int) {
+        self.parts=parts
+        self.triangles=triangles
+        plates=parts.first{$0.name=="body"}.map(Plate.locate) ?? []
+    }
 }
 struct ArtKey:Hashable {
     let name:String
@@ -99,7 +130,13 @@ struct ArtLibrary {
         let local=URL(fileURLWithPath:FileManager.default.currentDirectoryPath).appendingPathComponent("art/Packs")
         let packaged=Bundle.main.bundleURL.pathExtension=="app"
         let directory=packaged ? Bundle.main.bundleURL.appendingPathComponent("Contents/Resources/Models"):local
-        return try ArtLibrary(at:directory)
+        let library=try ArtLibrary(at:directory)
+        for id in ["hatch"] {
+            for level in 0...2 where library[id,level]==nil {
+                throw GameError.message("Missing \(id) model at level \(level). Restore art/Packs and rebuild.")
+            }
+        }
+        return library
     }
     static var shared:ArtLibrary? {try? bundled.get()}
     init(at base:URL)throws {

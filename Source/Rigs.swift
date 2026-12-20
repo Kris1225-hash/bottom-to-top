@@ -56,6 +56,12 @@ extension Mesh {
             default:drawPart(part,rig.shell.moved(part.pivot),tint)
             }
         }
+        if detail==0 {
+            t=rig.shell
+            for plate in model.plates {
+                label(vehicle.registration,plate.center,plate.size,0x141919,0,back:plate.back)
+            }
+        }
         t = .identity
     }
 }

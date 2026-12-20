@@ -123,6 +123,34 @@ struct FrameUniforms {
     var lightVP:simd_float4x4
     var eyeTime,lookFov,viewX,viewY:V4
     var sun,weather,car,forward,patrol,info:V4
+    // Twelve packed positions and fades, matching float4 lamps[12] in Metal.
+    var lamps=(V4.zero,V4.zero,V4.zero,V4.zero,V4.zero,V4.zero,
+               V4.zero,V4.zero,V4.zero,V4.zero,V4.zero,V4.zero)
+    mutating func lightStreet(_ tiles:[Batch]){
+        guard sun.w<0.97 else {return}
+        var close=[(Float,V3)]()
+        let eye=V3(eyeTime.x,eyeTime.y,eyeTime.z)
+        let ahead=V3(lookFov.x,lookFov.y,lookFov.z)
+        for tile in tiles where !tile.lamps.isEmpty {
+            for bulb in tile.lamps {
+                let d=bulb-eye
+                let dist=length_squared(d)
+                if dist<sq(144) && dot(d,ahead) > -24 {
+                    close.append((dist,bulb))
+                }
+            }
+        }
+        guard !close.isEmpty else {return}
+        close.sort{$0.0<$1.0}
+        let range=close.count>12 ? sqrt(close[12].0):144
+        withUnsafeMutableBytes(of:&lamps) { storage in
+            let list=storage.bindMemory(to:V4.self)
+            for (index,item) in close.prefix(12).enumerated() {
+                let fade=(1-ease(range*0.69,range,sqrt(item.0)))*(1-sun.w)
+                list[index]=V4(item.1,fade)
+            }
+        }
+    }
     init(_ g:Game,_ view:Viewpoint,_ quality:Quality,_ aspect:Float,_ testMode:Float=0){
         let s=g.visible
         let hour=s.hours

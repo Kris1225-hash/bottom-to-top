@@ -44,7 +44,7 @@ struct Basis {
 struct Label3D {
     let text:String
     let pos:V3
-    let f:V3
+    let f,top:V3
     let size:V2
     let color:Int
     let bg:Int
@@ -55,6 +55,7 @@ let ringTables:[[V2]] = (0...40).map {n in
 final class Mesh {
     var v=[Vertex]()
     var labels=[Label3D]()
+    var lamps=[V3]()
     var t=Basis.identity
     var lod=0
     var count:Int {v.count}
@@ -142,7 +143,7 @@ final class Mesh {
     }
     func label(_ s:String,_ at:V3,_ size:V2,_ color:Int=0xfff3d9,_ bg:Int=0x163238,back:Bool=false){
         if s.isEmpty {return}
-        labels.append(Label3D(text:s,pos:t.at(at),f:t.z*(back ? -1:1),size:size,color:color,bg:bg))
+        labels.append(Label3D(text:s,pos:t.at(at),f:unit(t.z)*(back ? -1:1),top:unit(t.y),size:size,color:color,bg:bg))
     }
-    func reset() {v.removeAll(keepingCapacity:true);labels.removeAll(keepingCapacity:true);t = .identity}
+    func reset() {v.removeAll(keepingCapacity:true);labels.removeAll(keepingCapacity:true);lamps.removeAll(keepingCapacity:true);t = .identity}
 }

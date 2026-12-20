@@ -92,6 +92,6 @@ To regenerate the movies with the optional Homebrew FFmpeg executable, use `./ru
 
 ## Where to work
 
-* [Art and Blender](art/STYLE.md) describes scale, silhouette, materials and pivots. Run `./models.sh` to rebuild all the Blender studios and the runtime packs, then `./build.sh`. This step needs Blender 5.1 with Metal available. Set `BLENDER` for a custom executable path.
+* [Art and Blender](art/STYLE.md) describes scale, silhouette, materials and pivots. Run `./models.sh` to rebuild all the Blender studios and the runtime packs, then `./build.sh`. This step needs Blender 5.1 with Metal available. Set `BLENDER` for a custom executable path. See [the workshop](art/WORKSHOP.md) to edit geometry in Blender and compare frames.
 * [Mainland](Source/Mainland.swift) defines the spine, towns and branches. [District files](World/Districts) store origin-relative road graphs, lots, ports and vehicles. Register a corresponding mainland port to connect a new one. The bake verifies connectivity.
 * [Credits](ATTRIBUTION.md) cover the original geometry, map, music, typography and capture tools.

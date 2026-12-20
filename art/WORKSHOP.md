@@ -1,0 +1,44 @@
+# Blender workshop
+
+The editable scenes in **art/Studio** use one Blender collection per model and distance level. In the Outliner, hide the other collections to isolate one. Select the empty for an axle, limb or ramp to rotate its whole assembly. Every model in the studio shares the same metre scale. The collection racks only position the models for editing. The exporter drops the rack transforms.
+
+## Regenerate an editable scene
+
+From the project directory, using the installed Blender 5.1 executable and a Metal-capable Mac session, run
+
+~~~sh
+./models.sh art/Models/motors.py
+./build.sh
+./run.sh --lookbook --only cars --quality 3 --out Build/CarTests
+~~~
+
+Running ./models.sh with no arguments rebuilds **all** studios and packs with up to three background instances of Blender. The default targets are art/Studio and art/Packs. Save hand-edited projects under a separate filename before regenerating from a recipe. The commands recreate the studio with the recipe's name.
+
+## Export an edited .blend
+
+Keep the root and joint empties, mesh parenting and material slots. The vertices, topology, bevel modifiers, materials and joint positions can all be changed in Blender. Each material carries btt_colour, btt_srgb and btt_material properties which the exporter reads. Copy a project material to make a new one. Colour values in btt_srgb are 24-bit integers. A non-fixed btt_colour is a live paint channel that the game controls.
+
+Before replacing anything, export to an inspection folder and read its triangle and bounds report.
+
+~~~sh
+PACKS=Build/Inspection ./models.sh art/Studio/motors.blend
+cat Build/Inspection/motors.csv
+~~~
+
+The exporter reads evaluated meshes, triangulates each polygon, calculates a flat normal and writes geometry relative to the parent joint. Edit geometry in the mesh rather than changing the root scale. Changing an empty's rotation in a saved file changes the bind pose. Return the rig to rest before exporting. To install an edit, name the source with the existing pack's stem, pass its path to ./models.sh without PACKS, then rebuild the game. Backport hand edits into the source recipe or archive the edited studio separately.
+
+## Check the result
+
+* The CSV for each pack reports parts, emitted triangle count, culled degenerate triangles and axis-aligned bounds in game coordinates. One game metre equals one Blender metre. Compare against [the style sheet](STYLE.md).
+* Run ./test-art.sh --round-trip to check the studio fixture, .blend reopening, native importer, normals, live paint and malformed pack handling. The fixture is independent of production packs. Run ./test.sh --metal to include assembled production meshes, real Metal rendering and gameplay.
+* Each capture group can be selected using --only cars, ship, people, towns or landmarks. Use names from the cameras.csv file to select individual views, separated by commas.
+* To compare two runs with matching camera logs, use the following commands. The tool checks time, weather, lens, eye, target and pixel size before placing the two native captures side by side.
+
+~~~sh
+swiftc -swift-version 5 Tools/Compare.swift -o Build/Compare
+Build/Compare Build/Before Build/CarTests Build/Pairs
+./run.sh --bench --tour --quality 3 --frames 540 --out Build/CarTour
+python3 Tools/performance.py Reports/art/baseline.csv Build/CarTour/tour.csv
+~~~
+
+For a fresh checkout the original camera baseline is revision 95c7d2c. Build it in a separate directory and run its executable with --lookbook --quality 3 and an absolute --out path to the main project's Build/Before directory. Keep the current checkout in place. Timing comparisons require the same eight moving fixtures, pixel dimensions and warm-up policy. Single screenshot times include streaming, pipeline warm-up or acceleration structure creation and should be excluded from performance conclusions.

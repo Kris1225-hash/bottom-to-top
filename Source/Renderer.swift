@@ -116,6 +116,7 @@ final class Renderer {
         stats.batches=visible.count
         stats.loaded=stream.active;stats.uploaded=stream.uploads
         var frame=FrameUniforms(game,view,quality,Float(target.width)/Float(target.height),test)
+        frame.lightStreet(map.casters)
         let size=MemoryLayout<FrameUniforms>.stride
         var scene:ShadowSet?
         if quality.ray {
