@@ -41,6 +41,32 @@ enum Assemblies {
         }
         print("PASS • \(strides) solved ankle targets • constant leg lengths and forward knee bend")
         let mesh=Mesh()
+        var poses=0
+        for id in ["courier","walker0","walker1","walker2","walker3"] {
+            let hero=id=="courier"
+            for detail in 0..<(hero ? 1:2) {
+                guard let model=library[id,detail] else {throw GameError.message(id+" rig missing")}
+                try expect(model.parts.count==13,id+" joint count")
+                try expect(model.triangles <= (hero ? 2200:detail==0 ? 850:310),id+" over budget")
+                for speed:Float in [0,1.26,4.4,7.1] {
+                    for step in 0..<24 {
+                        let phase=tau*Float(step)/24
+                        mesh.reset()
+                        let jump=speed>7 ? 0.72*max(0,sin(phase)):0
+                        mesh.pose(model,.identity,phase,speed,jump,ArtPaint(),0.55,cos(phase)*0.51)
+                        try expect(mesh.count==model.triangles*3,id+" dropped geometry")
+                        let low=mesh.v.reduce(V3(repeating:.infinity)){simd_min($0,$1.pos)}
+                        let high=mesh.v.reduce(V3(repeating:-.infinity)){simd_max($0,$1.pos)}
+                        try expect(low.y > -0.025 && low.y<0.55,id+" sole height "+String(low.y))
+                        try expect(high.y>1.36 && high.y<1.96,id+" head height")
+                        try expect(length(high-low)<3.12 && mesh.v.allSatisfy{length_squared($0.pos)<5},id+" disconnected body")
+                        if speed==0 {try expect(abs(low.y)<0.008,id+" standing height")}
+                        poses+=1
+                    }
+                }
+            }
+        }
+        print("PASS • \(poses) full-body poses • grounded soles and moving bounds")
         var checked=0
         for car in Vehicle.allCases {
             for level in 0...2 {

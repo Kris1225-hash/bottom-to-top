@@ -144,7 +144,7 @@ extension ArtModel {
     }
 }
 extension Mesh {
-    func pose(_ model:ArtModel,_ origin:Basis,_ phase:Float,_ speed:Float,_ jump:Float,_ paint:ArtPaint,_ time:Float) {
+    func pose(_ model:ArtModel,_ origin:Basis,_ phase:Float,_ speed:Float,_ jump:Float,_ paint:ArtPaint,_ time:Float,_ glance:Float=0) {
         let gait=Gait(speed),air=ease(0,0.47,jump)
         let run=gait.run,motion=gait.moving
         let left=LegTarget(model[joint:"thighL"].pivot,model[joint:"shinL"].pivot,model[joint:"shoeL"].pivot,gait,phase,air,-1)
@@ -160,7 +160,7 @@ extension Mesh {
         let lean=0.034+0.19*run+air*0.12+breathing*0.012
         let chest=root.moved(spine.pivot,turn*0.145,-lean,0.053*motion*cos(phase))
         drawPart(spine,chest,paint)
-        drawPart(head,chest.moved(head.pivot-spine.pivot,-turn*0.118+breathing*0.059,lean*0.78),paint)
+        drawPart(head,chest.moved(head.pivot-spine.pivot,-turn*0.118+breathing*0.059+glance,lean*0.78),paint)
         for s:Float in [-1,1] {
             let l=s<0
             let (a,b,c)=(l ? left:right).solve(root,drop)

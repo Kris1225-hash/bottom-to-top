@@ -217,7 +217,18 @@ extension Mesh {
         for ped in g.people {
             let d=distance_squared(ped.p,eye)
             if d>sq(86) || dot(ped.p-eye,xz(cam.forward)) < -6 {continue}
-            human(v3(ped.p,w.contactY(ped.p)+0.006),ped.yaw,ped.phase,ped.panic>0 ? 4.4:ped.timer<0 ? 0:ped.pace,ped.clothing,ped.height,detail:d<sq(28),time:s.clock)
+            // Passing pedestrians glance at the player without changing
+            // their walking direction, gait, collision or navigation.
+            var glance:Float=0
+            let toward=s.pos-ped.p
+            if d<sq(25) && length_squared(toward)<sq(9) {
+                let turn=angle(yawOf(toward)-ped.yaw)
+                let interest=(1-ease(3,9,length(toward)))*(1-ease(1.78,2.46,abs(turn)))
+                let glancePeriod=sin(1.16*s.clock+Float(ped.clothing)*1.415)
+                let attention=ped.panic>0 ? 1:ease(0.52,0.93,glancePeriod)
+                glance=clamp(turn,-0.68,0.68)*interest*attention
+            }
+            human(v3(ped.p,w.contactY(ped.p)+0.006),ped.yaw,ped.phase,ped.panic>0 ? 4.4:ped.timer<0 ? 0:ped.pace,ped.clothing,ped.height,detail:d<sq(28),time:s.clock,glance:glance)
         }
         if let player=s.car {drawCar(player.model,s.pos,s.yaw,player.color,player.id,true,g.pitch < -0.012,player.hp)}
         else {human(v3(s.pos,w.contactY(s.pos)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock)}
