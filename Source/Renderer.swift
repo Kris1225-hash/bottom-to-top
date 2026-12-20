@@ -77,6 +77,7 @@ final class Renderer {
     var warning=""
     var worldLabels=[Label3D]()
     init(_ atlas:Catalog)throws {
+        _=try ArtLibrary.bundled.get()
         let d=try require(MTLCreateSystemDefaultDevice(),"No Metal GPU available")
         device=d
         queue=try require(d.makeCommandQueue(),"no command queue")

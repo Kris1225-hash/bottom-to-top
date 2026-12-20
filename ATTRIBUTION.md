@@ -9,4 +9,4 @@ This local build was made for Kris. All playable assets ship with the project or
 * **Capture** — the gameplay movies use the native renderer and synthesiser. The optional offline capture command calls the installed FFmpeg executable with libx264 and AAC. Neither FFmpeg nor an encoder library is distributed in the application.
 * **Code** — Swift, Metal shaders and shell tools are original to this project. No Unreal Engine, game editor, additional runtime download, subscription or service account is required.
 
-The build, footage and local git history stay on this computer. No publication or redistribution licence is implied.
+The source checkpoints have a private GitHub remote at the owner’s request. The app bundle, player saves and gameplay movies stay outside git. No publication or redistribution licence is implied.

@@ -1,0 +1,190 @@
+import Foundation
+import simd
+
+// Material batches stay contiguous. A joint lives at its real Blender pivot.
+// Local meshes are immutable so all tile jobs can share them without locking.
+struct ArtFace {
+    let a,b,c,n:V3
+}
+struct ArtBatch {
+    let channel:UInt32
+    let material:Paint
+    let color:V3
+    let faces:[ArtFace]
+}
+struct ArtPart {
+    let name:String
+    let pivot:V3
+    let pieces:[ArtBatch]
+}
+struct ArtModel {
+    let parts:[ArtPart]
+    let triangles:Int
+}
+struct ArtKey:Hashable {
+    let name:String
+    let level:Int
+}
+struct ArtPack {
+    let models:[ArtKey:ArtModel]
+    init(_ data:Data) throws {
+        guard data.count<128*1024*1024 else {throw GameError.message("Oversized art pack")}
+        models=try data.withUnsafeBytes { raw in
+            var cursor=0
+            func need(_ n:Int) throws {
+                guard cursor+n<=raw.count else {throw GameError.message("Truncated art pack at byte \(cursor)")}
+            }
+            func word()throws->UInt32 {
+                try need(4)
+                defer{cursor+=4}
+                return UInt32(littleEndian:raw.loadUnaligned(fromByteOffset:cursor,as:UInt32.self))
+            }
+            func name()throws->String {
+                try need(32)
+                defer{cursor+=32}
+                let bytes=raw[cursor..<(cursor+32)].prefix(while:{$0 != 0})
+                guard !bytes.isEmpty,bytes.count<32,let result=String(bytes:bytes,encoding:.ascii) else {throw GameError.message("Invalid Blender name")}
+                return result
+            }
+            func vec()throws->V3 {
+                let xyz=try V3(Float(bitPattern:word()),Float(bitPattern:word()),Float(bitPattern:word()))
+                guard length_squared(xyz)<64e6 else {throw GameError.message("Bad vertex or anchor at \(cursor)")}
+                return xyz
+            }
+            func count(_ cap:Int) throws -> Int {
+                let value=Int(try word())
+                guard value>0 && value<=cap else {throw GameError.message("Bad art pack count \(value) at \(cursor)")}
+                return value
+            }
+            guard try word()==0x324d5442 else {throw GameError.message("Unknown Blender pack version")}
+            var rows=[ArtKey:ArtModel]()
+            for _ in 0..<(try count(4096)) {
+                let key=ArtKey(name:try name(),level:Int(try word()))
+                guard rows[key]==nil && key.level<=2 else {throw GameError.message("Duplicate art or incorrect detail for \(key.name)")}
+                var parts=[ArtPart](), triangles=0
+                for _ in 0..<(try count(256)) {
+                    let id=try name(),p=try vec()
+                    guard !parts.contains(where:{$0.name==id}) else {throw GameError.message("Duplicate joint \(id)")}
+                    var batches=[ArtBatch]()
+                    for _ in 0..<(try count(4096)) {
+                        let slot=try word(),m=try word(),rgb8=try word()
+                        guard slot<=13,let mat=Paint(rawValue:m),rgb8<=0xffffff else {throw GameError.message("Unknown art material")}
+                        let total=try count(200000)
+                        try need(total*48)
+                        var faces=[ArtFace]()
+                        faces.reserveCapacity(total)
+                        for _ in 0..<total {
+                            let a=try vec(),b=try vec(),c=try vec(),n=try vec()
+                            guard abs(length_squared(n)-1)<0.005 else {throw GameError.message("Invalid Blender normal")}
+                            faces.append(ArtFace(a:a,b:b,c:c,n:n))
+                        }
+                        triangles+=total
+                        batches.append(ArtBatch(channel:slot,material:mat,color:rgb(Int(rgb8)),faces:faces))
+                    }
+                    parts.append(ArtPart(name:id,pivot:p,pieces:batches))
+                }
+                rows[key]=ArtModel(parts:parts,triangles:triangles)
+            }
+            guard cursor==raw.count else {throw GameError.message("Unexpected trailing bytes in art pack")}
+            return rows
+        }
+    }
+}
+
+struct ArtLibrary {
+    private let assets:[ArtKey:ArtModel]
+    subscript(_ name:String,_ level:Int)->ArtModel? {assets[ArtKey(name:name,level:level)]}
+    var keys:[ArtKey] {Array(assets.keys)}
+    static let bundled:Result<ArtLibrary,Error>=Result {
+        let local=URL(fileURLWithPath:FileManager.default.currentDirectoryPath).appendingPathComponent("art/Packs")
+        let packaged=Bundle.main.bundleURL.pathExtension=="app"
+        let directory=packaged ? Bundle.main.bundleURL.appendingPathComponent("Contents/Resources/Models"):local
+        return try ArtLibrary(at:directory)
+    }
+    static var shared:ArtLibrary? {try? bundled.get()}
+    init(at base:URL)throws {
+        let files=try FileManager.default.contentsOfDirectory(at:base,includingPropertiesForKeys:nil)
+            .filter{$0.pathExtension=="btm"}.sorted{$0.lastPathComponent<$1.lastPathComponent}
+        // Read and decode disjoint packs in parallel before the first frame.
+        let lock=NSLock()
+        var results=[Result<ArtPack,Error>]()
+        DispatchQueue.concurrentPerform(iterations:files.count) { index in
+            let pack=Result {try ArtPack(Data(contentsOf:files[index],options:.mappedIfSafe))}
+            lock.lock();results.append(pack);lock.unlock()
+        }
+        var all=[ArtKey:ArtModel]()
+        for result in results {
+            for (key,m) in try result.get().models {
+                guard all[key]==nil else {throw GameError.message("Art name clash for \(key.name)")}
+                all[key]=m
+            }
+        }
+        assets=all
+    }
+}
+struct ArtPaint {
+    var paint=V3(repeating:1)
+    var skin=rgb(0xae7150),hair=rgb(0x392b29),coat=rgb(0xf7a426),trousers=rgb(0x233745)
+    var wall=rgb(0xcabf9c),stone=rgb(0xb09876),door=rgb(0x1a544b),slate=rgb(0x344754)
+    var trim=rgb(0xf4efe2),accent=rgb(0xf4a12c)
+    var car=false,lights=false,stop=false
+    var clock:Float=0
+    @inline(__always) func resolve(_ b:ArtBatch)->(V3,Paint) {
+        var tint:V3
+        switch b.channel {
+        case 1:tint=paint
+        case 2:tint=paint*0.664
+        case 3:tint=paint*0.82+V3(repeating:0.18)
+        case 4:tint=skin
+        case 5:tint=hair
+        case 6:tint=coat
+        case 7:tint=trousers
+        case 8:tint=wall
+        case 9:tint=stone
+        case 10:tint=door
+        case 11:tint=slate
+        case 12:tint=trim
+        case 13:tint=accent
+        default:tint=b.color
+        }
+        var material=b.material
+        if car {
+            if material == .window {material = .windscreen}
+            if material == .lamp && !lights {material = .trim}
+            if material == .tail {
+                if !stop && !lights {material = .trim}
+                if stop {tint=rgb(0xff3924)}
+            }
+            if material == .police {
+                let even=Int(clock*7).isMultiple(of:2)
+                if even == (tint.x>tint.z) {material = .trim;tint*=0.67}
+            }
+        }
+        return (tint,material)
+    }
+}
+extension Basis {
+    func scaled(_ amount:V3)->Basis {Basis(p:p,x:x*amount.x,y:y*amount.y,z:z*amount.z)}
+}
+extension Mesh {
+    // This path shares colour and normal packing across each triangle. The
+    // inverse transpose also handles lots with unequal width and depth.
+    func drawPart(_ part:ArtPart,_ root:Basis,_ palette:ArtPaint) {
+        let nx=root.x/max(1e-8,length_squared(root.x)),ny=root.y/max(1e-8,length_squared(root.y)),nz=root.z/max(1e-8,length_squared(root.z))
+        for batch in part.pieces {
+            let (color,paint)=palette.resolve(batch)
+            let proto=Vertex(.zero,up,color,paint.rawValue)
+            for face in batch.faces {
+                let n=unit(nx*face.n.x+ny*face.n.y+nz*face.n.z)*32000
+                var vertex=proto
+                vertex.normal=SIMD4(Int16(n.x),Int16(n.y),Int16(n.z),32000)
+                vertex.pos=root.at(face.a);v.append(vertex)
+                vertex.pos=root.at(face.b);v.append(vertex)
+                vertex.pos=root.at(face.c);v.append(vertex)
+            }
+        }
+    }
+    func drawModel(_ model:ArtModel,_ root:Basis,_ paint:ArtPaint) {
+        for part in model.parts {drawPart(part,root.moved(part.pivot),paint)}
+    }
+}

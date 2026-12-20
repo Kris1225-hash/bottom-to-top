@@ -7,6 +7,10 @@ app="$PWD/Build/Bottom to Top.app"
 bin="$app/Contents/MacOS"
 resources="$app/Contents/Resources"
 mkdir -p "$bin" "$resources" "$CLANG_MODULE_CACHE_PATH"
+mkdir -p "$resources/Models"
+for pack in art/Packs/*.btm(N); do
+    cp "$pack" "$resources/Models/"
+done
 cp Info.plist "$app/Contents/Info.plist"
 cp Shaders/World.metal Shaders/Finish.metal "$resources/"
 if [[ -f Artwork/Coast.icns ]]; then cp Artwork/Coast.icns "$resources/"; fi

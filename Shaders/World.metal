@@ -141,7 +141,7 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce) {
         }
     } else if(m==2 || m==22) {
         c*=.926+.135*smoothNoise(p.xz*1.15)+grain*.049;
-    } else if(m==4 || m==13) {
+    } else if(m==4 || m==13 || m==27) {
         if(m==13) {
             float2 wall=float2(abs(n.x)>.5?p.z:p.x,p.y)*float2(.35,.331);
             float2 tiles=fract(wall);
@@ -154,7 +154,7 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce) {
         } else {
             c=mix(c,reflected,.29+rim*.61);
             c+=float3(.091,.113,.141)*smoothstep(-.17,.1,r.y);
-            glow=float3(.98,.554,.193)*(1.-daylight)*.68;
+            if(m==4) glow=float3(.98,.554,.193)*(1.-daylight)*.68;
         }
         shine=.74;
     } else if(m==5 || m==10 || m==15){
@@ -260,7 +260,7 @@ fragment half4 ray_fragment(Vary in [[stage_in]], constant Frame &fr [[buffer(1)
     // and no screen-space sampling. A miss falls back to the procedural sky.
     float4 bounce=0.;
     const uint m=in.mat;
-    bool glossy=m==3 || m==4 || m==5 || m==10 || m==13 || m==15 || (m==1 && fr.weather.y>.06);
+    bool glossy=m==3 || m==4 || m==27 || m==5 || m==10 || m==13 || m==15 || (m==1 && fr.weather.y>.06);
     if(glossy && dist<126. && fr.weather.w!=2.) {
         float3 incident=v/max(dist,.001);
         float3 mirror=n;

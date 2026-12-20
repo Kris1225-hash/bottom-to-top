@@ -8,6 +8,8 @@ if [[ ! -x "$blender" ]]; then
     exit 1
 fi
 mkdir -p Build/Studio Build/BlenderTmp art/Packs
+export CLANG_MODULE_CACHE_PATH="$PWD/Build/Modules"
+swift Tools/BlenderCheck.swift
 export TMPDIR="$PWD/Build/BlenderTmp"
 export PYTHONDONTWRITEBYTECODE=1
 if (( $# == 0 )); then
