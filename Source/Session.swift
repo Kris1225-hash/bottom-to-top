@@ -141,7 +141,7 @@ final class Session {
             else if key=="-" {ui.zoom=max(0.035,ui.zoom/1.35)}
             else if key=="space" {ui.pan=g.state.pos-items[ui.atlasRow].p}
             else if key=="g" && g.state.job != nil {g.target(nil);show(.play)}
-            else if (key=="return" || key=="e") && items[ui.atlasRow].type != .port {
+            else if (key=="return" || key=="e") && (items[ui.atlasRow].type != .port || g.world.crossing(items[ui.atlasRow].id) != nil) {
                 g.target(items[ui.atlasRow].id);show(.play)
             }
         case .play:
@@ -149,7 +149,7 @@ final class Session {
                 if back {
                     switch g.mode {
                     case .failed:g.abandon();camera.recenter(g)
-                    case .busted,.wrecked,.arrived,.summary:g.action();camera.recenter(g)
+                    case .busted,.wrecked,.arrived,.summary,.sailing:g.action();camera.recenter(g)
                     default:g.mode = .street
                     }
                 } else if forward {
@@ -170,7 +170,7 @@ final class Session {
             case "m","tab":openMap()
             case "g":
                 if g.state.job != nil || g.state.goal != nil {g.target(nil)}
-                else {g.target("end")}
+                else {g.target(g.world.district(g.state.pos)?.localPier ?? "end")}
             case "t":
                 g.state.station=(g.state.station+1)%stations.count
                 g.say(stations[g.state.station]);g.sound?(.blip)
@@ -222,7 +222,11 @@ final class Session {
         case .title:
             view=titleView()
         case .play:
-            if g.mode == .street {
+            if g.mode == .sailing {
+                g.advancePassage(dt)
+                if g.passage==nil {lastPose=nil;camera.recenter(g);time=0}
+                view=camera.update(g,dt)
+            } else if g.mode == .street {
                 let driving=g.state.driving
                 if driving != lastDriving {
                     camera.recenter(g);lastDriving=driving

@@ -122,7 +122,7 @@ extension Canvas {
             footer="E   Call recovery";color=coral
         case .summary(let id,let pay):
             title=contracts[id].name;kicker="DELIVERY COMPLETE";amount="+"+money(pay)
-            detail=["Two studios. One surviving tape. You’re on the air.","The books are safe. The auditor is less thrilled.","Fastest thing on the plain since the last bus.","Both relays are live. You can hear us from the M1.","The Kestrel is home. The foundry has other questions.","The flood pumps have power again.","The herd never saw you coming.","The northern tower is live. Sign the coast book beside the lighthouse."][id]
+            detail=["Two studios. One surviving tape. You’re on the air.","The books are safe. The auditor is less thrilled.","Fastest thing on the plain since the last bus.","Both relays are live. You can hear us from the M1.","The Kestrel is home. The foundry has other questions.","The flood pumps have power again.","The herd never saw you coming.","The northern tower is live. Sign the coast book beside the lighthouse.","The presses are rolling again. You made page three.","The harbour can hear all the way to Hoy."][id]
             footer="E   Continue";height=386
         case .arrived:
             title="Dunnet Head";kicker="NORTH COAST    /    JOURNEY LOG"
@@ -223,7 +223,7 @@ extension Canvas {
         compass(player,16,s.yaw,tar);compass(player,11,s.yaw,mint)
         panel(34,34,306,80,11,tar,0.94)
         text("ROAD ATLAS",56,51,24,parchment,.black,.left,1,-0.6,0.08)
-        text("MAINLAND    /    "+String(format:"%d M",Int(100/scale)),56,88,10.5,mint,.black,.left,1,1.6)
+        text((w.district(s.pos)?.name.uppercased() ?? "MAINLAND")+"    /    "+String(format:"%d M",Int(100/scale)),56,88,10.5,mint,.black,.left,1,1.6)
         compass(V2(970,76),18,0,parchment)
         text("N",970,103,12,parchment,.black,.center)
         box(0,820,1055,80,tar,0.93)
@@ -244,14 +244,15 @@ extension Canvas {
             if chosen {panel(1075,y-6,488,55,7,0x25434b)}
             text(siteCode(m),1091,y+12,15,siteColor(m),.mono)
             text(m.title,1135,y+2,16,chosen ? lemon:parchment,.bold,.left,1,0,0,280)
-            let hint=m.type == .port ? "SERVICE CLOSED":done ? "COMPLETE":w.area(m.p).uppercased()
+            let hint=m.type == .port ? (w.crossing(m.id) == nil ? "SERVICE CLOSED":"CAR + FOOT   /   "+w.area(m.p).uppercased()):done ? "COMPLETE":w.area(m.p).uppercased()
             text(hint,1135,y+28,10,grayText,.bold,.left,1,1.1)
             text(metric(distance(m.p,s.pos)),1545,y+13,12,grayText,.mono,.right)
         }
         text("← →  Group       ↑ ↓  Destination",1084,756,14,grayText,.bold)
         let active=g.state.job != nil
-        let prompt=selected.type == .port ? "FERRY ROUTE CLOSED":active ? "G   CYCLE JOB ROUTES":"RETURN    SET WAYPOINT"
-        panel(1084,803,471,54,7,selected.type == .port ? grayText:lemon)
+        let closed=selected.type == .port && w.crossing(selected.id) == nil
+        let prompt=closed ? "FERRY ROUTE CLOSED":active ? "G   CYCLE JOB ROUTES":"RETURN    SET WAYPOINT"
+        panel(1084,803,471,54,7,closed ? grayText:lemon)
         text(prompt,1319,821,16,tar,.black,.center,1,0.45)
     }
 }

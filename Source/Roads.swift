@@ -138,13 +138,14 @@ final class Network {
     var regions=[Region]()
     var towns=[Town]()
     var ports=[Crossing]()
+    var districts=[DistrictPlan]()
     var anchors=[Junction]()
     var branches=[[String]]()
     var grid=[Tile:[Segment]]()
     var drawing=[Tile:[Segment]]()
     var byZ=[Float]()
     static let cell:Float=32
-    init() {createMainland(); indexNetwork()}
+    init() {createMainland(); createDistricts(); indexNetwork()}
     func node(_ name:String,_ p:V2) {
         if let old=nodes[name] {precondition(distance(old,p)<0.01,"duplicate junction \(name)")}
         nodes[name]=p

@@ -75,6 +75,7 @@ final class WorldStream {
     }
     func schedule(_ p:V2,_ q:Quality,_ sync:Bool=false){
         let snap=Tile(p,32)
+        let jump = last.map {abs(snap.x-$0.x)>10 || abs(snap.z-$0.z)>10} ?? true
         if snap != last || q.far != radius {
             let center=Tile(p)
             let spread=Int(ceil((q.far+140)/Tile.side))
@@ -112,7 +113,7 @@ final class WorldStream {
                 }
             }
         }
-        if sync {pool.waitUntilAllOperationsAreFinished()}
+        if sync || jump {pool.waitUntilAllOperationsAreFinished()}
         lock.lock()
         let list=ready;ready.removeAll(keepingCapacity:true)
         lock.unlock()

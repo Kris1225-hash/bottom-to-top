@@ -11,7 +11,12 @@ import simd
             assert(w.head(ref)==r.b)
         }
         precondition(distance(p,w.nodes["head"]!)<0.01 && maxGap<0.01)
-        for k in w.nodes.keys {precondition(w.route("lizard",k) != nil && w.route(k,"head") != nil,"orphan \(k)")}
+        for d in w.districts {
+            for k in d.nodes.keys {precondition(w.route(d.key(d.berth),d.key(k)) != nil && w.route(d.key(k),d.key(d.berth)) != nil,"orphan district node "+k)}
+            let length=w.roads.filter{$0.a.hasPrefix(d.id+"/")}.reduce(Float(0)){$0+$1.meters}
+            print(d.name,d.nodes.count,"nodes /",Int(length),"m of roads")
+        }
+        for k in w.nodes.keys where !k.contains("/") {precondition(w.route("lizard",k) != nil && w.route(k,"head") != nil,"orphan \(k)")}
         print("all nodes connected; primary route max seam", maxGap)
         for circle in w.circles {
             for id in ["s","w","n","e"] {
@@ -33,6 +38,15 @@ import simd
             let p=w.sample(w.main,Float(step)).p
             let n=length(catalog.obstruction(p,1.08))
             if n>0.04 || w.floorY(p)<0 { failed[w.main.index(Float(step))]=Float(step) }
+        }
+        for r in w.roads where r.a.contains("/") {
+            for i in 0..<Int(r.meters) {
+                let p=r.sample(Float(i),offset:-r.style.lane).p
+                if length(catalog.obstruction(p,1.18))>0.03 || w.floorY(p)<0.78 {
+                    print("offshore road obstruction",r.a,r.b,p)
+                    hits+=1;break
+                }
+            }
         }
         print("main blocked",failed.count,failed.values.sorted(),"conflicts",hits)
         for key in ["green","helstons","truros","stones","h8s","h6s","don","scotchs","pass","groats","head"] {

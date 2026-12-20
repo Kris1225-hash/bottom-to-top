@@ -1,0 +1,99 @@
+    0.02  northing 20 km • Solway Pier • 0 mph • hp 100 • 0 escapes
+    0.02  entered Midge GT #0
+    0.03  cast off for Belfast docks with vehicle
+   11.02  landed at Belfast docks
+   11.47  drive • Docks to the press
+   32.85  stop • Docks to the press • offset 2.7 m
+   32.87  exited Midge GT
+   35.93  started Press run
+   38.40  entered Midge GT #0
+   38.42  manual save
+   38.43  resumed
+   38.45  drive • Belfast to Larne
+  113.26  checkpoint antrim/A
+  175.00  stop • Belfast to Larne • offset 3.1 m
+  175.02  exited Midge GT
+  177.73  delivered Press run +£1800
+  179.77  entered Midge GT #0
+  179.78  drive • Return across Antrim
+  180.65  car conflict at SIMD2<Float>(-7298.9233, 13118.331), ours SIMD2<Float>(0.99961054, -0.027906533) speed 4.0552187, theirs SIMD2<Float>(-7303.0117, 13119.963) dir SIMD2<Float>(0.9996414, -0.026776494) v 9.413197 S 395.5412 on antrim/shops - antrim/ferry
+  180.65  Traffic contact  −8  condition 91
+  376.20  stop • Return across Antrim • offset 3.1 m
+  376.22  cast off for Solway freight with vehicle
+  387.20  landed at Solway freight
+PASS antrim false [8] ["belfastHome", "belfast"] 2150
+    0.02  northing 20 km • Solway Pier • 0 mph • hp 100 • 0 escapes
+    0.02  entered Midge GT #0
+    0.03  cast off for Belfast docks with vehicle
+   11.02  landed at Belfast docks
+   11.47  drive • Docks to the press
+   32.85  stop • Docks to the press • offset 2.7 m
+   32.87  exited Midge GT
+   35.93  started Press run
+   38.40  entered Midge GT #0
+   38.42  manual save
+   38.43  resumed
+   38.45  drive • Belfast to Larne
+  120.69  checkpoint antrim/B
+  201.94  stop • Belfast to Larne • offset 3.1 m
+  201.96  exited Midge GT
+  203.29  delivered Press run +£1340
+  204.88  entered Midge GT #0
+  204.89  drive • Return across Antrim
+  205.51  car conflict at SIMD2<Float>(-7298.1465, 13118.118), ours SIMD2<Float>(-0.13080361, 0.9914083) speed 5.185826, theirs SIMD2<Float>(-7298.448, 13114.771) dir SIMD2<Float>(-0.13117428, 0.99135935) v 4.305631 S 290.93246 on antrim/glen - antrim/ferry
+  356.52  stop • Return across Antrim • offset 3.1 m
+  356.54  cast off for Solway freight with vehicle
+  367.52  landed at Solway freight
+PASS antrim true [8] ["belfastHome", "belfast"] 1690
+PASS antrim foot passenger, skip, island save and return
+    0.02  northing 35 km • North Coast • 0 mph • hp 100 • 0 escapes
+    0.02  entered Midge GT #0
+    0.03  cast off for St Margaret’s Hope with vehicle
+    8.02  landed at St Margaret’s Hope
+    8.45  drive • St Margaret’s Hope
+   16.38  stop • St Margaret’s Hope • offset 3.2 m
+   16.40  exited Midge GT
+   19.62  started Between tides
+   20.97  entered Midge GT #0
+   20.98  drive • Over the Churchill Barriers
+   21.57  car conflict at SIMD2<Float>(-14791.371, 32059.885), ours SIMD2<Float>(-0.92356503, -0.3834419) speed 3.6932726, theirs SIMD2<Float>(-14787.133, 32059.637) dir SIMD2<Float>(-0.92356503, -0.3834419) v 0.0 S 122.08602 on orkney/pier - orkney/village
+   96.32  checkpoint orkney/A
+  296.16  northing 36 km • Kirkwall • 26 mph • hp 98 • 0 escapes
+  297.10  stop • Over the Churchill Barriers • offset 3.2 m
+  297.12  manual save
+  297.14  resumed
+  297.15  exited Midge GT
+  300.45  delivered Between tides +£2112
+  302.97  entered Midge GT #0
+  302.99  drive • South Ronaldsay return
+  304.34  car conflict at SIMD2<Float>(-15349.17, 36011.848), ours SIMD2<Float>(0.9831904, 0.18258305) speed 4.398154, theirs SIMD2<Float>(-15353.0, 36009.65) dir SIMD2<Float>(0.9831904, 0.18258305) v 0.0 S 312.51843 on orkney/hatston - orkney/ferry
+  604.48  stop • South Ronaldsay return • offset 2.9 m
+  604.50  cast off for North coast pier with vehicle
+  612.48  landed at North coast pier
+PASS orkney false [9] ["orkneyHome", "orkney"] 2462
+    0.02  northing 35 km • North Coast • 0 mph • hp 100 • 0 escapes
+    0.02  entered Midge GT #0
+    0.03  cast off for St Margaret’s Hope with vehicle
+    8.02  landed at St Margaret’s Hope
+    8.45  drive • St Margaret’s Hope
+   16.38  stop • St Margaret’s Hope • offset 3.2 m
+   16.40  exited Midge GT
+   19.62  started Between tides
+   20.97  entered Midge GT #0
+   20.98  drive • Over the Churchill Barriers
+   21.57  car conflict at SIMD2<Float>(-14791.371, 32059.885), ours SIMD2<Float>(-0.92356503, -0.3834419) speed 3.6932726, theirs SIMD2<Float>(-14787.133, 32059.637) dir SIMD2<Float>(-0.92356503, -0.3834419) v 0.0 S 122.08602 on orkney/pier - orkney/village
+  112.59  checkpoint orkney/B
+  293.92  northing 36 km • Kirkwall • 73 mph • hp 98 • 0 escapes
+  301.57  stop • Over the Churchill Barriers • offset 3.2 m
+  301.59  manual save
+  301.60  resumed
+  301.62  exited Midge GT
+  303.65  delivered Between tides +£2632
+  306.04  entered Midge GT #0
+  306.05  drive • South Ronaldsay return
+  574.37  stop • South Ronaldsay return • offset 3.0 m
+  574.39  cast off for North coast pier with vehicle
+  582.37  landed at North coast pier
+PASS orkney true [9] ["orkneyHome", "orkney"] 2982
+PASS orkney foot passenger, skip, island save and return
+PASS closed Scilly link

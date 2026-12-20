@@ -1,0 +1,59 @@
+{
+  "id":"antrim", "name":"Northern Ireland", "origin":[-7200,10200],
+  "port":"belfast", "localPier":"belfastHome", "localName":"Belfast docks", "departure":"Solway freight",
+  "berth":"quay", "localOffset":[0,8], "boat":[126,4], "outward":[1,0],
+  "mainBoat":[1054,20230], "mainOut":[-1,0], "duration":11,
+  "nodes":{
+    "quay":[0,0],"bridge":[-202,20],"cathedral":[-393,68],"mill":[-657,54],"falls":[-897,19],
+    "east":[-33,165],"market":[-212,179],"north":[-415,220],"crumlin":[-668,240],"wood":[-905,229],
+    "victoria":[-208,-168],"bank":[-443,-135],"west":[-683,-182],"university":[-925,-197],
+    "coast":[-83,386],"strand":[-190,602],"castle":[-109,886],"harbour":[-72,1071],
+    "bally":[-38,1333],"bend":[178,1510],"head":[285,1733],"chalk":[221,1998],
+    "beach":[31,2190],"rail":[-20,2406],"glen":[-140,2630],"ferry":[-97,2918],
+    "larne":[-181,3090],"town":[-414,3105],"shops":[-475,2918],"green":[-326,2709],
+    "white":[-477,497],"abbey":[-713,741],"hill":[-1001,1091],"bypass":[-1009,1514],
+    "moor":[-810,1810],"field":[-792,2219],"portRd":[-486,2473],
+    "cut":[-337,952],"over":[-600,1146],"moss":[-350,1567],"lea":[-413,1888],
+    "pits":[-612,2104],"islet":[-306,2269]
+  },
+  "ways":[
+    {"code":"DOCK ST","surface":"quay","keys":["quay","bridge","cathedral","mill","falls"]},
+    {"code":"YORK ST","surface":"urban","keys":["east","market","north","crumlin","wood"]},
+    {"code":"VICTORIA ST","surface":"urban","keys":["victoria","bank","west","university"]},
+    {"code":"QUAYSIDE","surface":"quay","keys":["quay","east","coast"]},
+    {"code":"A2","surface":"urban","keys":["victoria","bridge","market","coast"]},
+    {"code":"ROYAL AVE","surface":"urban","keys":["bank","cathedral","north","white"]},
+    {"code":"SHANKILL RD","surface":"urban","keys":["west","mill","crumlin","abbey"]},
+    {"code":"FALLS RD","surface":"urban","keys":["university","falls","wood","abbey"]},
+    {"code":"A2","surface":"primary","keys":["coast","strand","castle","harbour","bally","bend","head","chalk","beach","rail","glen","ferry","larne"]},
+    {"code":"A8","surface":"primary","keys":["white","abbey","hill","bypass","moor","field","portRd","green","shops","ferry"]},
+    {"code":"COAST RD","surface":"urban","keys":["larne","town","shops"]},
+    {"code":"MILL RD","surface":"lane","keys":["glen","green"]},
+    {"code":"B58","surface":"lane","keys":["castle","cut","over","hill"]},
+    {"code":"QUARRY RD","surface":"trail","keys":["bally","moss","lea","pits","field"]},
+    {"code":"B99","surface":"lane","keys":["rail","islet","field"]}
+  ],
+  "towns":[
+    {"key":"north","title":"Belfast","radius":479,"kind":1},
+    {"key":"quay","title":"Titanic Quarter","radius":219,"kind":3},
+    {"key":"falls","title":"West Belfast","radius":285,"kind":3},
+    {"key":"abbey","title":"Newtownabbey","radius":145,"kind":0},
+    {"key":"castle","title":"Carrickfergus","radius":176,"kind":0},
+    {"key":"head","title":"Whitehead","radius":127,"kind":0},
+    {"key":"ferry","title":"Larne","radius":228,"kind":3}
+  ],
+  "lots":[
+    {"kind":"crane","at":[-66,54],"yaw":1.8,"size":[6,55,6]},
+    {"kind":"crane","at":[-117,82],"yaw":1.85,"size":[6,48,6]},
+    {"kind":"works","at":[-92,-36],"yaw":0,"size":[72,12,26],"sign":"HARBOUR WORKS"},
+    {"kind":"city","at":[-321,119],"yaw":3.14,"size":[47,45,39],"sign":"LAGAN"},
+    {"kind":"castle","at":[-41,869],"yaw":-1.3,"size":[46,24,36]},
+    {"kind":"lighthouse","at":[339,1804],"yaw":-0.32,"size":[6,21,6]},
+    {"kind":"tower","at":[-921,1331],"yaw":0,"size":[6,36,6]},
+    {"kind":"tower","at":[-157,2437],"yaw":0,"size":[4,25,4]},
+    {"kind":"warehouse","at":[-150,2882],"yaw":1.38,"size":[35,8,20],"sign":"NORTH SEA PACKERS"}
+  ],
+  "cars":[{"kind":1,"at":[-22,8],"yaw":-1.49},{"kind":2,"at":[-42,11],"yaw":-1.51},{"kind":3,"at":[-122,900],"yaw":0.15}],
+  "cards":[{"title":"Yellow giants","at":[-80,36]},{"title":"Norman shore","at":[-67,876]},{"title":"Antrim light","at":[324,1801]}],
+  "shop":[-166,1037],"jobStart":[-195,165],"jobGateA":"head","jobGateB":"moor","jobEnd":[-111,2918]
+}

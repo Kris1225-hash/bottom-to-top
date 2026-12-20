@@ -282,6 +282,14 @@ final class TileBuilder {
             }
         }
         for town in w.towns where distance_squared(town.p,tile.mid)<sq(town.radius+240) {
+            if town.p.x < -3500 {
+                if let ref=w.links[town.node]?.first(where:{!$0.reverse}) {
+                    let road=w.roads[ref.id]
+                    let m=road.sample(min(road.meters*0.51,town.radius*0.86),offset:road.style.width*0.5+3.5)
+                    if Tile(m.p)==tile {sign(m.p,yawOf(m.f),[road.code+"   ↑",town.name.uppercased()],false)}
+                }
+                continue
+            }
             let main=w.nearest(town.p,extended:true,onlyMain:true)
             if main.dist>town.radius {continue}
             let distance=(w.mainStarts[main.id] ?? 0)+main.along
@@ -338,9 +346,19 @@ final class TileBuilder {
                 mesh.box(V3(0,1.1,0),V3(0.74,0.44,0.08),rgb(0xffce5b),.glow)
                 mesh.box(V3(0,1.11,-0.046),V3(0.62,0.31,0.02),rgb(0x387684))
             case .port:
-                mesh.box(V3(0,1.2,0),V3(0.15,2.8,0.12),rgb(0x596467))
-                mesh.box(V3(0,2.58,0),V3(4.4,1.46,0.2),rgb(0x234975))
-                mesh.label("FERRY  /  CLOSED",V3(0,2.57,-0.12),V2(4,1.2),back:true)
+                let open=w.crossing(m.id) != nil
+                let ink=open ? 0x195766:0x743f39
+                let frame=w.nearest(m.p,extended:true)
+                let yaw=yawOf(frame.f)
+                mesh.t=Basis(w.groundPoint(m.p),yaw)
+                for side:Float in [-1,1] {
+                    mesh.box(V3(side*7.9,3.23,0),V3(0.23,7,0.25),rgb(0x727f81),.metal)
+                    mesh.box(V3(side*4.06,0.13,0),V3(0.18,0.08,7),rgb(0xffc850),.mark)
+                }
+                mesh.box(V3(0,6.2,0),V3(16.1,0.34,0.37),rgb(0x586871),.metal)
+                mesh.box(V3(0,6.22,0),V3(8.9,2.26,0.59),rgb(ink),.sign)
+                let label=open ? "FERRY   /   "+m.title.uppercased():"FERRY   /   CLOSED"
+                for back in [false,true] {mesh.label(label,V3(0,6.21,back ? -0.32:0.32),V2(8.45,1.38),0xfff7e5,ink,back:back)}
             case .job,.vault,.drop:
                 if m.id=="reel" {
                     mesh.box(V3(0,0.48,0),V3(1.1,0.91,0.88),rgb(0x8e5332),.matte)

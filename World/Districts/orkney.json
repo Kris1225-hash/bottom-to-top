@@ -1,0 +1,47 @@
+{
+  "id":"orkney", "name":"Orkney", "origin":[-14900,32040],
+  "port":"orkney", "localPier":"orkneyHome", "localName":"St Margaret’s Hope", "departure":"North coast pier",
+  "berth":"hope", "localOffset":[1,1], "boat":[-192,-24], "outward":[-1,0],
+  "mainBoat":[2390,35526], "mainOut":[0,1], "duration":8,
+  "nodes":{
+    "hope":[0,0],"pier":[110,20],"village":[212,89],"point":[264,240],"hill":[157,421],
+    "sheep":[295,601],"barrier4":[351,831],"burray":[286,1056],"factory":[197,1205],
+    "sand":[264,1403],"barrier3":[227,1595],"glimps":[182,1807],"barrier2":[86,1950],
+    "holm":[-15,2082],"chapel":[-61,2223],"barrier1":[-134,2397],"mary":[-188,2620],
+    "bay":[-397,2798],"airport":[-248,3070],"ridge":[-157,3315],"kirkwall":[-407,3555],
+    "cathedral":[-442,3760],"town":[-256,3797],"east":[-129,3630],"mill":[-660,3704],
+    "hatston":[-744,3900],"ferry":[-443,3970],
+    "croft":[-5,210],"lochan":[-82,405],"west":[71,610],
+    "low":[56,1139],"beach":[100,1372],"cove":[-638,3055],"westKirkwall":[-727,3382]
+  },
+  "ways":[
+    {"code":"A961","surface":"lane","keys":["hope","pier","village","point","hill","sheep","barrier4","burray","factory","sand","barrier3","glimps","barrier2","holm","chapel","barrier1","mary","bay","airport","ridge","kirkwall","cathedral","ferry"]},
+    {"code":"CROFT RD","surface":"trail","keys":["hope","croft","lochan","west","sheep"]},
+    {"code":"BURRAY RD","surface":"lane","keys":["burray","low","beach","sand"]},
+    {"code":"OLD POST RD","surface":"lane","keys":["bay","cove","westKirkwall","mill","hatston","ferry"]},
+    {"code":"A960","surface":"urban","keys":["ridge","east","town","cathedral","mill"]},
+    {"code":"BROAD ST","surface":"urban","keys":["kirkwall","east"]},
+    {"code":"QUAY","surface":"quay","keys":["town","ferry"]},
+    {"code":"A965","surface":"urban","keys":["kirkwall","mill"]}
+  ],
+  "towns":[
+    {"key":"hope","title":"St Margaret’s Hope","radius":209,"kind":4},
+    {"key":"burray","title":"Burray","radius":148,"kind":4},
+    {"key":"mary","title":"St Mary’s","radius":97,"kind":4},
+    {"key":"cathedral","title":"Kirkwall","radius":343,"kind":0}
+  ],
+  "lots":[
+    {"kind":"pier","at":[-79,-3],"yaw":1.57,"size":[12,1,135]},
+    {"kind":"pub","at":[147,-11],"yaw":0,"size":[20,6,12],"sign":"FERRY INN"},
+    {"kind":"lighthouse","at":[335,270],"yaw":0,"size":[6,19,6]},
+    {"kind":"tower","at":[4,474],"yaw":0,"size":[4,28,4]},
+    {"kind":"chapel","at":[-13,2192],"yaw":-1.1,"size":[11,6,19]},
+    {"kind":"chapel","at":[-501,3710],"yaw":0.7,"size":[26,19,49]},
+    {"kind":"keepTower","at":[-520,3701],"yaw":0.7,"size":[11,29,10]},
+    {"kind":"windmill","at":[-614,3331],"yaw":-0.62,"size":[5,51,5]},
+    {"kind":"windmill","at":[-567,3271],"yaw":-0.62,"size":[5,51,5]}
+  ],
+  "cars":[{"kind":3,"at":[39,14],"yaw":1.45},{"kind":5,"at":[62,17],"yaw":1.45},{"kind":0,"at":[-466,3814],"yaw":0}],
+  "cards":[{"title":"South Ronaldsay","at":[332,286]},{"title":"The little chapel","at":[-30,2192]},{"title":"Red sandstone","at":[-471,3704]}],
+  "shop":[-299,3065],"jobStart":[98,29],"jobGateA":"factory","jobGateB":"beach","jobEnd":[-460,3960]
+}

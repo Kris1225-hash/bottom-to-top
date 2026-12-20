@@ -287,3 +287,65 @@ final class RoadTest {
         return input
     }
 }
+
+extension RoadTest {
+    // A dock fixture, followed by ordinary walking, driving, jobs, save/load
+    // and passenger interactions. No position writes after the fixture.
+    static func fromDock(_ g:Game,_ d:DistrictPlan,_ alt:Bool=false)->RoadTest {
+        let c=g.catalog,w=g.world
+        let pier=c.site(d.port)
+        g.fresh();g.automatic=false;g.showIntro=0
+        g.state.pos=pier.p
+        let k=g.state.parked.firstIndex{$0.id==0}!
+        g.state.parked[k].p=pier.p
+        g.state.parked[k].yaw=0
+        g.refresh()
+        let test=RoadTest(g,part:"intro")
+        var a:[DriveAction]=[.car,.action,.hold(d.duration+0.4)]
+        func drive(_ label:String,_ nodes:[String],_ cap:Float=28,_ end:V2?=nil) {
+            var t=Trail(label,cap)
+            t.roads(w,nodes.map(d.key))
+            if let end {t.append(end)}
+            t.plan()
+            a.append(.drive(t))
+        }
+        func contact(_ key:String) {
+            a += [.car,.walk(c.site(d.key(key)).p,1.7),.action,.hold(0.51),.action,.walk(V2(repeating:.infinity),2.63),.car]
+        }
+        if d.id=="antrim" {
+            drive("Docks to the press",["quay","bridge","market"],19)
+            contact("job")
+            a += [.save,.load]
+            let inland=["market","north","white","abbey","hill","bypass","moor","field","portRd","green","shops","ferry"]
+            let coast=["market","coast","strand","castle","harbour","bally","bend","head","chalk","beach","rail","glen","ferry"]
+            drive("Belfast to Larne",alt ? inland:coast,30)
+            contact("end")
+            var back=Array((alt ? coast:inland).reversed())
+            if alt {back.removeLast();back+=["east","quay"]}
+            else {back+=["east","quay"]}
+            drive("Return across Antrim",back,30)
+        } else {
+            drive("St Margaret’s Hope",["hope","pier"],16)
+            contact("job")
+            let south=["pier","village","point","hill","sheep","barrier4","burray"]
+            let over=["sand","barrier3","glimps","barrier2","holm","chapel","barrier1","mary","bay"]
+            let north=["airport","ridge","kirkwall","cathedral","ferry"]
+            let west=["cove","westKirkwall","mill","hatston","ferry"]
+            let way=south+(alt ? ["low","beach"]:["factory"])+over+(alt ? west:north)
+            drive("Over the Churchill Barriers",way,32)
+            a += [.save,.load]
+            contact("end")
+            let back=["hope","croft","lochan","west","sheep","barrier4","burray"]+(alt ? ["factory"]:["low","beach"])+over+(alt ? north:west)
+            drive("South Ronaldsay return",Array(back.reversed()),20)
+        }
+        a += [.action,.hold(d.duration+0.35)]
+        test.actions=a
+        return test
+    }
+    func crossingPassed(_ g:Game,_ d:DistrictPlan)->Bool {
+        finished && issue==nil && g.mode == .street && g.passage==nil &&
+        g.state.ferries.contains(d.localPier) && g.state.ferries.contains(d.port) &&
+        g.state.done.contains(d.id=="antrim" ? 8:9) && reloaded && g.state.car?.id==0 &&
+        distance(g.state.pos,g.catalog.site(d.port).p)<15
+    }
+}

@@ -46,6 +46,7 @@ final class Camera {
     }
     func recenter(_ g:Game) {yaw=g.state.yaw;orbit=0;last=nil;lift=0;recent=0}
     @discardableResult func update(_ g:Game,_ dt:Float)->Viewpoint {
+        if let trip=g.passage {last=nil;return trip.view}
         let s=g.visible,p=s.pos,drive=s.driving
         let jump=last==nil || distance_squared(last ?? p,p)>sq(32)
         let base=g.world.floorY(p)
@@ -138,6 +139,8 @@ extension Mesh {
     func animated(_ g:Game,_ cam:Viewpoint) {
         reset()
         let s=g.visible,w=g.world,eye=xz(cam.eye)
+        ferries(g,eye)
+        if g.passage != nil {return}
         let dark=s.hours<7 || s.hours>18
         func drawCar(_ model:Vehicle,_ pos:V2,_ yaw:Float,_ color:Int,_ id:Int,_ owner:Bool,_ brake:Bool,_ hp:Float=100) {
             let d=distance(eye,pos)

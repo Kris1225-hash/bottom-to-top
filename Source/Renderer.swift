@@ -102,7 +102,7 @@ final class Renderer {
     func draw(_ game:Game,_ view:Viewpoint,_ quality:Quality,_ target:MTLTexture,_ cb:MTLCommandBuffer,slot:Int=0,sync:Bool=false,test:Float=0)throws {
         if target.width != depth.width || target.height != depth.height {depth=try depthTexture(device,target.width,target.height,true)}
         if quality.shadows != shadowMap.width {shadowMap=try depthTexture(device,quality.shadows,quality.shadows,true)}
-        stream.schedule(game.state.pos,quality,sync)
+        stream.schedule(game.chartPosition,quality,sync)
         let map=stream.batches(view,quality)
         current.animated(game,view)
         var dynamicBatch:Batch?

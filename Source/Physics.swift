@@ -3,6 +3,7 @@ import simd
 
 extension Game {
     func step(_ d:Float,_ input:Control) {
+        if mode == .sailing {advancePassage(d);return}
         guard mode == .street else {return}
         let dt=clamp(d,0.001,1/30)
         state.clock+=dt
@@ -20,7 +21,7 @@ extension Game {
         let moved=distance(before,state.pos)
         if state.driving && moved<6 {state.miles+=Double(moved)*0.000621371}
         if !state.driving && moved<1 {state.foot+=moved}
-        state.maxZ=max(state.maxZ,state.pos.y)
+        if state.pos.x > -3500 {state.maxZ=max(state.maxZ,state.pos.y)}
         state.record=max(state.record,abs(state.speed))
         if input.horn && hornClock<0 {hornClock=0.55;sound?(.beep)}
         if floorHazard(state.pos) {
@@ -47,7 +48,7 @@ extension Game {
         if let target=goal,routeEnabled {nav.update(world,state.pos,target.p,target.id,dt)}
         let area=world.area(state.pos)
         if area != lastArea {lastArea=area;regionClock=3.7}
-        if state.pos.y>36290 && !state.arrival {
+        if state.pos.x > -3500 && state.pos.y>36290 && !state.arrival {
             state.arrival=true;emit("reached north coast")
             say("Dunnet Head  /  sign the book on foot",6)
         }
@@ -55,6 +56,7 @@ extension Game {
     }
     func floorHazard(_ p:V2)->Bool {
         if p.y < -120 || p.y>36450 {return true}
+        if p.x < -3500 {return world.district(p)==nil || (inlet(p)<20 && world.floorY(p)<0.78)}
         let x=world.centerX(p.y)
         if abs(p.x-x)>1530 {return true}
         if inlet(p)<20 && world.floorY(p)<0.78 {return true}
@@ -164,7 +166,7 @@ extension Game {
         state.contacts+=1
         let hp=max(0,state.integrity-amount)
         state.car?.hp=hp
-        if let j=state.job,[0,5].contains(j.id) {state.job?.quality=max(0,j.quality-amount*2.2)}
+        if let j=state.job,[0,5,9].contains(j.id) {state.job?.quality=max(0,j.quality-amount*2.2)}
         sound?(.crash)
         for _ in 0..<min(14,Int(amount)) {
             let pos=world.groundPoint(state.pos+state.direction*1.6,0.43)
@@ -192,6 +194,8 @@ extension Game {
                     if id=="timing" {complete(j);return}
                     if id=="gateB" {j.bonus+=500}
                     if id=="passTrail" {j.bonus+=680}
+                    if id=="antrim/A" {j.bonus+=460}
+                    if id=="orkney/B" {j.bonus+=520}
                     j.stage+=1;jobChoice=0
                     say(id=="deer" ? "Wildlife zone  /  keep under 52 mph":(j.bonus>0 ? "Bonus split  •  +£\(j.bonus)":"Split recorded"))
                     sound?(.scan);emit("checkpoint "+id)

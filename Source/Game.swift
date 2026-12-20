@@ -20,7 +20,7 @@ struct Fleck {
     var size:Float
 }
 enum GameMode:Equatable {
-    case street, brief(Int), failed(String), shop, arrived, busted, wrecked, summary(Int,Int)
+    case street, sailing, brief(Int), failed(String), shop, arrived, busted, wrecked, summary(Int,Int)
 }
 enum Sound:Int {
     case accept,wrong,success,door,crash,scan,beep,pickup,shift,brake,blip
@@ -34,6 +34,7 @@ final class Game {
     var visible:Run {displayed ?? state}
     var checkpoint:Run?
     var mode:GameMode = .street
+    var passage:Passage?
     var traffic=[Traffic]()
     var people=[Walker]()
     var dust=[Fleck]()
@@ -78,11 +79,11 @@ final class Game {
     func say(_ s:String,_ seconds:Float=3) {notice=s;noticeClock=seconds}
     func emit(_ s:String) {event?(s)}
     func fresh(){
-        state=Run(catalog);checkpoint=nil;showIntro=14
+        state=Run(catalog);checkpoint=nil;showIntro=14;random=RNG(93587)
         resetScene()
     }
     func resetScene(){
-        displayed=nil;mode = .street;traffic=[];people=[];dust=[]
+        displayed=nil;passage=nil;mode = .street;traffic=[];people=[];dust=[]
         goal=nil;nav=NavPath();crowdClock=0;damageClock=0;flash=0;lean=0;pitch=0;camShake=0
         closest=nil;nearbyCar=nil;noticeClock=0;lastArea="";jobChoice=0
         refresh()
@@ -132,10 +133,15 @@ final class Game {
             goal=catalog.site(goals[jobChoice%goals.count])
         } else if let id=state.goal,let idx=catalog.lookup[id] {
             goal=catalog.markers[idx]
-        } else if !state.firstCar && !state.done.contains(0) {
+        } else if let d=world.district(p) {
+            let job=d.key("job")
+            if let k=catalog.lookup[job],!state.done.contains(catalog.markers[k].story) {goal=catalog.markers[k]}
+            else {goal=catalog.site(d.localPier)}
+        } else if !state.firstCar && !state.done.contains(0) && state.maxZ<300 {
             goal=catalog.site("reel")
         } else {
             let ahead=contracts.filter {c in
+                guard !c.start.contains("/"),catalog.lookup[c.start] != nil else {return false}
                 let m=catalog.site(c.start)
                 return !state.done.contains(c.id) && m.p.y>p.y-60 && m.p.y>=state.maxZ-300
             }
@@ -148,7 +154,7 @@ final class Game {
             refresh();say("Route • \(goal?.title ?? "North")")
         } else {
             state.goal=id;refresh()
-            say(id==nil ? "Following the northbound jobs":"Route • \(goal?.title ?? "Dunnet Head")")
+            say(id==nil ? (world.district(state.pos) == nil ? "Following the northbound jobs":"Following local jobs"):"Route • \(goal?.title ?? "Dunnet Head")")
         }
         nav.choice="";sound?(.beep)
     }
@@ -197,6 +203,7 @@ final class Game {
     }
     func action(){
         switch mode {
+        case .sailing:disembark();return
         case .brief(let n):startJob(n);return
         case .failed,.busted,.wrecked:retry();return
         case .summary,.arrived:mode = .street;store(true);return
@@ -206,7 +213,7 @@ final class Game {
         refresh()
         guard let site=closest else {say("Get closer to a contact");return}
         if abs(state.speed)>2.8 {say("Stop first");return}
-        if site.type != .garage && site.type != .sprint && site.type != .record && site.id != "buyer" && state.driving {
+        if site.type != .port && site.type != .garage && site.type != .sprint && site.type != .record && site.id != "buyer" && state.driving {
             say("Get out on foot  /  F");return
         }
         switch site.type {
@@ -228,7 +235,7 @@ final class Game {
             state.reached=true; state.goal=nil; mode = .arrived
             emit("signed the Dunnet Head coast book");sound?(.success)
             store(true)
-        case .port: say("Ferry to \(site.title) • route not installed",4)
+        case .port:board(site)
         case .cache:say("Use F to drive the Kestrel")
         default:interactJob(site)
         }
@@ -268,7 +275,8 @@ final class Game {
             j.bonus=Int(state.integrity*5)
         case "passDrop":j.bonus+=Int(j.quality*2)
         case "ridgeLine":j.bonus=Int(300*sat(1-j.over/6))
-        case "gridFinish","air":break
+        case "orkney/end":j.bonus+=Int(j.quality*3)
+        case "gridFinish","air","antrim/end":break
         default:return
         }
         complete(j)

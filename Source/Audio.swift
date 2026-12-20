@@ -33,6 +33,10 @@ struct Mix {
         step=s.driving ? 0:length(s.velocity)
         station=ui.page == .title ? 1:s.station
         horn=g.hornClock>0.21 ? 1:0
+        if let trip=g.passage {
+            engine=1;wind=0.92;pitch=39;strain=0.72;step=0;slip=0;speed=0.27
+            running=ui.audio ? 0.92:0;horn=trip.elapsed<0.79 ? 1:0
+        }
     }
 }
 // All oscillators and sequences are original. The capture path uses the same mixer as AVAudioEngine.

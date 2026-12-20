@@ -33,15 +33,19 @@ struct Panels {
         return choices+["Controls","Quality","Audio","Title screen"]
     }
     func atlasItems(_ g:Game)->[Site] {
-        let c=g.catalog
+        let c=g.catalog, w=g.world, p=g.state.pos
+        let available:[Site]
         switch atlasGroup {
-        case 1:return c.markers.filter{$0.type == .garage}
-        case 2:return c.markers.filter{$0.type == .postcard}
-        case 3:return c.markers.filter{$0.type == .port}
+        case 1:available=c.markers.filter{$0.type == .garage}
+        case 2:available=c.markers.filter{$0.type == .postcard}
+        case 3:available=c.markers.filter{$0.type == .port}
         default:
             let active=(g.state.job?.goals ?? []).map{c.site($0)}
-            return active+contracts.map{c.site($0.start)}+[c.site("end")]
+            available=active+c.markers.filter{$0.type == .job || $0.type == .sprint || $0.type == .finish}
         }
+        let local=available.filter{w.sameLand(p,$0.p)}
+        if !local.isEmpty {return local}
+        return [c.site(w.district(p)?.localPier ?? "end")]
     }
     mutating func cycleQuality(_ n:Int=1){let top=supportsRT ? 4:3;quality=(quality+n+top)%top}
 }
@@ -85,7 +89,8 @@ extension Canvas {
             }
         case .play:
             if ui.showHUD && g.mode == .street {street(g,view,ui)}
-            if g.mode != .street {dialog(g,ui)}
+            if let v=g.passage {if ui.showHUD {crossingCard(v)}}
+            else if g.mode != .street {dialog(g,ui)}
         }
         if ui.timing && ui.page != .title {
             panel(542,10,516,29,5,tar,0.85)
@@ -223,7 +228,7 @@ extension Canvas {
         let labelWidth=min(310,font.width(place,23,.black)+20)
         text(place,298,805,23,0x061319,.black,.left,0.92,0,0.08,labelWidth)
         text(place,296,803,23,parchment,.black,.left,1,0,0.08,labelWidth)
-        text(road+"   /   "+w.regions[w.regionID(s.pos.y)].name.uppercased(),298,840,12,mint,.black,.left,1,1.5,0,335)
+        text(road+"   /   "+w.county(s.pos).uppercased(),298,840,12,mint,.black,.left,1,1.5,0,335)
         if let job=s.job {
             let tint=job.contract.tint
             panel(38,36,436,127,11,tar,0.9)
@@ -232,7 +237,7 @@ extension Canvas {
             text(duration(job.time),454,54,18,job.time<=25 ? coral:lemon,.mono,.right)
             text(job.goalText(s.law.level>0),62,92,15,parchment,.plain,.left,1,0,0,390)
             var status=metric(g.nav.distance)+"   "+(g.goal?.title ?? "")
-            if [0,5].contains(job.id) {status+="    /    CASE \(Int(job.quality))%"}
+            if [0,5,9].contains(job.id) {status+="    /    CASE \(Int(job.quality))%"}
             if job.id==6 && job.stage==1 {status="OVER LIMIT   "+String(format:"%.1f / 5.0s",job.over)}
             text(status.uppercased(),62,127,12,tint,.bold,.left,1,0.6,0,381)
             box(58,152,396,3,0x304047)
@@ -298,14 +303,14 @@ extension Canvas {
         }
         var prompt="",keyName="E"
         if let m=g.closest {
-            if s.driving && m.type != .garage && m.type != .record && m.type != .sprint && m.id != "buyer" {keyName="F";prompt="Get out  /  "+m.title}
+            if s.driving && m.type != .port && m.type != .garage && m.type != .record && m.type != .sprint && m.id != "buyer" {keyName="F";prompt="Get out  /  "+m.title}
             else {
                 switch m.type {
                 case .postcard:prompt="Collect  /  "+m.title
                 case .job,.sprint:prompt="Take job  /  "+m.title
                 case .finish:prompt="Sign the coast book"
                 case .garage:prompt="Open workshop"
-                case .port:prompt="Ferry information"
+                case .port:prompt=w.crossing(m.id) == nil ? "Ferry closed":"Sail to "+m.title
                 case .cache:keyName="F";prompt="Enter Kestrel"
                 default:prompt=m.title
                 }

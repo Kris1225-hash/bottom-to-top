@@ -1,0 +1,63 @@
+import Foundation
+import Metal
+import simd
+
+extension QA {
+    func sail()throws {
+        let step=max(1,opt.int("--render-every",12))
+        let network=g.world
+        guard network.districts.count==2 else {throw GameError.message("Expected both baked routes")}
+        s.ui.quality=opt.int("--quality",1)
+        s.start();g.automatic=false
+        log("Bottom to Top   /   \(r.device.name) • \(s.ui.preset.name) • 60 Hz fixed input • render every \(step) simulation ticks")
+        log("CLI test uses a fresh mainland port fixture before each boarding. No warps besides the ferry service.")
+        for d in network.districts {
+            for alt in [false,true] {
+                if opt.has("--first") && alt {continue}
+                let test=RoadTest.fromDock(g,d,alt)
+                test.onEvent={ [weak self] in self?.log($0)}
+                g.event={ [weak test] in test?.note($0)}
+                let label=d.id+(alt ? "-b":"-a")
+                log("\n"+label)
+                var currentMode=g.mode,driving=g.state.driving,seen=Set<String>()
+                var rendered=0
+                var last=g.state.pos,largest:Float=0
+                while !test.finished && test.issue==nil && test.frames<56000 {
+                    try autoreleasepool {
+                        let input=test.tick(g)
+                        if !test.finished && test.issue==nil {g.step(1/60,input)}
+                        if g.state.driving != driving || g.mode != currentMode {
+                            s.camera.recenter(g)
+                            driving=g.state.driving
+                        }
+                        if currentMode != .sailing {largest=max(largest,distance(last,g.state.pos))}
+                        currentMode=g.mode;last=g.state.pos
+                        s.view=s.camera.update(g,1/60);s.ui.seconds+=1/60
+                        var key=""
+                        if let v=g.passage {
+                            if !v.returning {
+                                if v.progress>0.70 {key="02-arrival"} else if v.progress>0.21 && v.progress<0.4 {key="01-ferry"}
+                            }
+                        } else if network.district(g.state.pos)?.id==d.id {
+                            let z=g.state.pos.y-d.origin.y
+                            if test.elapsed<d.duration+1 {key="03-dock"}
+                            else if z>500 && z<855 {key="04-coast"}
+                            else if z>1520 && z<1620 {key="05-crossing"}
+                            else if z>2640 && z<2930 {key="06-town"}
+                            else if case .summary=g.mode {key="07-done"}
+                        }
+                        if !key.isEmpty && !seen.insert(key).inserted {key=""}
+                        if test.frames%step==0 || rendered==0 || !key.isEmpty || test.finished || test.issue != nil {
+                            _=try frame(key.isEmpty ? "":label+"-"+key,sync:rendered==0 || !key.isEmpty)
+                            rendered+=1
+                        }
+                    }
+                }
+                let success=test.crossingPassed(g,d) && largest<6
+                log("\(success ? "PASS":"FAIL")  \(label) • \(test.frames) input ticks, \(rendered) rendered, largest non-ferry step \(largest) m, manual reload \(test.reloaded), paid £\(g.state.cash-350), ports \(g.state.ferries), car #\(g.state.car?.id ?? -1)")
+                try saveLog("crossings.txt")
+                if !success {throw GameError.message(test.issue ?? "crossing failed")}
+            }
+        }
+    }
+}

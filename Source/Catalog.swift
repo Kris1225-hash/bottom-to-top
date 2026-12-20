@@ -30,7 +30,7 @@ enum SiteType:String,Codable {
     case job, drop, switchbox, garage, postcard, finish, tower, port, cache, record, vault, sprint, board
     var range:Float {
         switch self {
-        case .garage,.sprint:return 6
+        case .garage,.sprint,.port:return 6
         case .drop:return 4.5
         case .tower:return 4
         default:return 3.2
@@ -89,7 +89,9 @@ final class Catalog {
     init(_ w:Network) {
         world=w
         configure()
+        offshore()
         populate()
+        districtMotors()
     }
     func site(_ id:String)->Site { markers[lookup[id]!] }
     func reserve(_ shape:OBB) {
@@ -359,7 +361,7 @@ extension Catalog {
                             if rng.chance(0.085) && !city {which = .pub;sign=rng.pick(pubs)}
                             else if city || industry || rng.chance(0.19) {sign=rng.pick(shops)}
                             lot(which,base,yaw,size,sign,special:false)
-                            if style != .motorway && rng.chance(0.16) && vehicles.count<375 {
+                            if style != .motorway && rng.chance(0.16) && vehicles.count<(sample.p.x < -3500 ? 452:375) {
                                 let a=sample.p+lat*(margin+1.9)
                                 if !busy(a,2.2) && w.edgeDistance(a)>1.25 {
                                     park(rng.pick([.van,.coupe,.hatch,.taxi,.classic,.rally]),a,yawOf(f)+(side>0 ? pi:0),rng.pick(paints))

@@ -32,6 +32,7 @@ private let profile:[Float] = {
 }
 @inline(__always) func gradeSlope(_ z:Float)->Float {(grade(z+2)-grade(z-2))*0.25}
 func inlet(_ p:V2)->Float {
+    if p.x < -3500 {return offshoreInlet(p)}
     let x=p.x,z=p.y
     if z<500 {
         let west = x+412+0.17*z+46*sin(z*0.013)
@@ -62,7 +63,8 @@ func inlet(_ p:V2)->Float {
     return 1000
 }
 func isBridge(_ p:V2)->Bool {
-    (p.y>31270 && p.y<31530 && abs(p.x-800)<60) ||
+    if p.x < -3500 {return p.x < -11000 && offshoreInlet(p)<14}
+    return (p.y>31270 && p.y<31530 && abs(p.x-800)<60) ||
     (p.y>32070 && p.y<32290 && abs(p.x-715)<103) ||
     (p.y>32860 && p.y<33090 && abs(p.x-1110)<94)
 }
@@ -87,7 +89,7 @@ extension Network {
         for place in towns where abs(place.p.y-p.y)<place.radius+margin && distance_squared(place.p,p)<sq(place.radius+margin) {return place}
         return nil
     }
-    func area(_ p:V2)->String {town(p)?.name ?? regions[regionID(p.y)].district}
+    func area(_ p:V2)->String {town(p)?.name ?? district(p)?.name ?? regions[regionID(p.y)].district}
     @inline(__always) func centerX(_ z:Float)->Float {
         let k=clamp(z*0.125,0,Float(byZ.count-2))
         return mix(byZ[Int(k)],byZ[Int(k)+1],k-Float(Int(k)))
@@ -97,9 +99,9 @@ extension Network {
         let edge=known ?? edgeDistance(p)
         if edge<=4 && !isBridge(p) {return h}
         let region=regionID(z)
-        let relief=mix(regions[max(0,region-1)].relief,regions[region].relief,ease(0,220,z-regions[region].start))
+        let relief:Float=p.x < -11000 ? 12:p.x < -3500 ? 56:mix(regions[max(0,region-1)].relief,regions[region].relief,ease(0,220,z-regions[region].start))
         let coast=inlet(p)
-        let flank=abs(p.x-centerX(z))
+        let flank=abs(p.x-(p.x < -11000 ? -14900:p.x < -3500 ? -7200:centerX(z)))
         let broad=noise(p*0.0037)
         let medium=noise(p*0.0115)
         let fine=noise(p*0.042)
@@ -132,7 +134,7 @@ extension Network {
     func terrainTint(_ p:V2,_ height:Float,_ e:Float)->V3 {
         let k=regionID(p.y)
         let a=rgb(regions[max(0,k-1)].grass),b=rgb(regions[k].grass)
-        let base=lerp(a,b,ease(0,180,p.y-regions[k].start))
+        let base=p.x < -11000 ? rgb(0x9da057):p.x < -3500 ? rgb(0x6c994f):lerp(a,b,ease(0,180,p.y-regions[k].start))
         let patches=noise(p*0.029), n=noise(p*0.081)
         var c=base*(0.8+patches*0.22+n*0.13)
         if k==12 || k==7 || k==8 || k==14 {
