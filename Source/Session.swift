@@ -1,0 +1,248 @@
+import Metal
+import Foundation
+import simd
+
+final class Session {
+    let game:Game
+    let composer:Composer
+    let camera=Camera()
+    var ui=Panels()
+    var held=Set<String>()
+    var time:Double=0
+    var quit:(()->Void)?
+    var photoRequested=false
+    var jump=false
+    var lastDriving=false
+    var view:Viewpoint
+    var cameraLock:Viewpoint?
+    var latestSave:Archive?
+    var saveQueue=DispatchQueue(label:"Bottom to Top • Road book",qos:.utility)
+    var screenshotSave:URL?
+    init(_ c:Catalog,_ bank:SaveBank)throws {
+        game=Game(c,bank);composer=try Composer(c)
+        ui.latest=bank.latest();ui.hasSave=ui.latest != nil
+        ui.supportsRT=composer.renderer.ray != nil
+        view=Viewpoint(eye:V3(-12,18,24),target:V3(4,17,-8))
+        game.saveRequested={ [weak self] run,checkpoint in
+            self?.saveQueue.async { [weak self] in
+                do {try bank.save(run,checkpoint,auto:true)}
+                catch {
+                    let reason=error.localizedDescription
+                    DispatchQueue.main.async {[weak self] in self?.toast("Autosave failed • "+reason)}
+                }
+            }
+        }
+        game.lastArea=c.world.area(game.state.pos)
+    }
+    func toast(_ s:String){ui.status=s;ui.statusSeconds=2.75}
+    func quality(_ level:Int) {
+        if level==3 && !ui.supportsRT {toast("Metal ray tracing unavailable");return}
+        ui.quality=level
+        let q=ui.preset
+        toast("\(q.name)   /   \(q.width) × \(q.height)")
+    }
+    func show(_ page:Page){
+        ui.page=page;ui.cursor=0;ui.modalTime=0;held.removeAll();jump=false
+    }
+    func start(_ archive:Archive?=nil){
+        if let a=archive {game.restore(a)}
+        else {game.fresh()}
+        show(.play)
+        game.refresh()
+        lastDriving=game.state.driving
+        camera.recenter(game);view=camera.update(game,1/60)
+        game.step(1/60,Control())
+        ui.showHUD=true
+    }
+    func leave(){
+        if ui.page != .title && !(ui.page == .help && ui.previous == .title) && ui.page != .confirm && game.mode == .street {
+            game.store(true)
+        }
+        saveQueue.sync{}
+    }
+    func action(_ what:String){
+        switch what {
+        case "Continue":if let a=ui.latest {start(a)}
+        case "New journey":show(.confirm)
+        case "Start journey":start()
+        case "Resume":show(.play)
+        case "Controls":ui.previous=ui.page;show(.help)
+        case "Save journey":show(.play);game.store()
+        case "Load manual save":show(.play);game.load();camera.recenter(game)
+        case "Quality":ui.cycleQuality();quality(ui.quality)
+        case "Quit":quit?()
+        case "Audio":ui.audio.toggle()
+        case "Road atlas":openMap()
+        case "Restart job":game.retry();show(.play);camera.recenter(game)
+        case "Abandon job":game.abandon();show(.play);camera.recenter(game)
+        case "Title screen":
+            leave();ui.latest=game.saves.latest();ui.hasSave=ui.latest != nil;game.fresh();show(.title)
+        default:break
+        }
+    }
+    func openMap(){
+        ui.atlasGroup=0;ui.pan = .zero;ui.zoom=1
+        ui.atlasRow=ui.atlasItems(game).firstIndex(where:{$0.id==game.goal?.id}) ?? 0
+        show(.atlas)
+    }
+    func hover(_ p:V2,_ down:Bool=false){
+        if ui.page == .title || ui.page == .pause {
+            let isTitle=ui.page == .title
+            let row=Int(floor((p.y-(isTitle ? 468:233))/(isTitle ? 58:51)))
+            let choices=isTitle ? ui.titleItems:ui.pauseItems(game)
+            if p.x>77 && p.x<(isTitle ? 444:590) && choices.indices.contains(row) {
+                ui.cursor=row
+                if down {action(choices[row])}
+            }
+        } else if ui.page == .atlas && down {
+            if p.x>=1075 && p.x<1568 && p.y>117 && p.y<164 {
+                ui.atlasGroup=clamp(Int((p.x-1086)/119),0,3)
+                ui.atlasRow=0;ui.pan = .zero
+            } else if p.x>1070 && p.y>177 && p.y<709 {
+                let items=ui.atlasItems(game)
+                let start=max(0,min(ui.atlasRow-3,items.count-9))
+                let row=start+Int((p.y-179)/59.5)
+                if items.indices.contains(row){ui.atlasRow=row;ui.pan = .zero}
+            } else if p.x>=1084 && p.y>800 {press("return")}
+        }
+    }
+    func press(_ key:String) {
+        let g=game
+        let forward=key=="return" || key=="e" || key=="space"
+        let back=key=="escape"
+        let up=key=="up" || key=="w",dn=key=="down" || key=="s"
+        if ["1","2","3","4"].contains(key) {quality(Int(key)!-1);return}
+        if key=="i" {ui.timing.toggle();return}
+        if key=="v" {ui.audio.toggle();toast(ui.audio ? "Sound on":"Muted");return}
+        switch ui.page {
+        case .title,.pause:
+            let choices=ui.page == .title ? ui.titleItems:ui.pauseItems(g)
+            if up || dn {
+                ui.cursor=(ui.cursor+(dn ? 1:-1)+choices.count)%choices.count;g.sound?(.blip)
+            } else if forward {action(choices[ui.cursor])}
+            else if back && ui.page == .pause {show(.play)}
+            else if key=="left" || key=="right" {ui.cycleQuality(key=="left" ? -1:1);quality(ui.quality)}
+            else if key=="m" && ui.page == .pause {openMap()}
+        case .help:if back || forward {show(ui.previous)}
+        case .confirm:
+            if forward {start()}
+            else if back {show(.title)}
+        case .photo:
+            if back {show(.play)}
+            else if key=="h" {ui.photoGuide.toggle()}
+            else if key=="p" || key=="return" {photoRequested=true}
+        case .atlas:
+            let items=ui.atlasItems(g)
+            if back || key=="m" || key=="tab" {show(.play)}
+            else if key=="up" || key=="down" {ui.atlasRow=(ui.atlasRow+(key=="down" ? 1:-1)+items.count)%items.count;ui.pan = .zero}
+            else if key=="left" || key=="right" {ui.atlasGroup=(ui.atlasGroup+(key=="left" ? -1:1)+4)%4;ui.atlasRow=0;ui.pan = .zero}
+            else if key=="=" || key=="+" {ui.zoom=min(7,ui.zoom*1.35)}
+            else if key=="-" {ui.zoom=max(0.035,ui.zoom/1.35)}
+            else if key=="space" {ui.pan=g.state.pos-items[ui.atlasRow].p}
+            else if key=="g" && g.state.job != nil {g.target(nil);show(.play)}
+            else if (key=="return" || key=="e") && items[ui.atlasRow].type != .port {
+                g.target(items[ui.atlasRow].id);show(.play)
+            }
+        case .play:
+            if g.mode != .street {
+                if back {
+                    switch g.mode {
+                    case .failed:g.abandon();camera.recenter(g)
+                    case .busted,.wrecked,.arrived,.summary:g.action();camera.recenter(g)
+                    default:g.mode = .street
+                    }
+                } else if forward {
+                    g.action()
+                    if g.mode == .street {camera.recenter(g)}
+                } else if key=="u" {g.tune()}
+                else if key=="y" {g.spray()}
+                held.removeAll();return
+            }
+            switch key {
+            case "escape":show(.pause)
+            case "e","return":g.action()
+            case "f":g.toggleVehicle()
+            case "c":camera.cam=(camera.cam+1)%3
+            case "r":g.recover();camera.recenter(g)
+            case "k","f5":g.store()
+            case "l","f9":g.load();camera.recenter(g)
+            case "m","tab":openMap()
+            case "g":
+                if g.state.job != nil || g.state.goal != nil {g.target(nil)}
+                else {g.target("end")}
+            case "t":
+                g.state.station=(g.state.station+1)%stations.count
+                g.say(stations[g.state.station]);g.sound?(.blip)
+            case "p":camera.photoYaw=camera.yaw+pi;camera.photoLift=0.23;camera.photoDist=g.state.driving ? 8:5;ui.photoGuide=true;show(.photo)
+            case "h":ui.showHUD.toggle()
+            case "space":jump=true
+            case "?","/":ui.previous = .play; show(.help)
+            default:break
+            }
+        }
+    }
+    func drag(_ x:Float,_ y:Float) {
+        switch ui.page {
+        case .photo:camera.photoYaw-=x*0.008;camera.photoLift=clamp(camera.photoLift+y*0.005,-0.15,1.42)
+        case .atlas:ui.pan+=V2(-x,y)/(ui.zoom*0.54)
+        case .play:camera.spin(x*0.006,y*0.004,game.state.driving)
+        default:break
+        }
+    }
+    func scroll(_ amount:Float){
+        if ui.page == .atlas {ui.zoom=clamp(ui.zoom*exp(amount*0.048),0.035,7)}
+        else if ui.page == .photo {camera.photoDist=clamp(camera.photoDist-amount*0.26,2,42)}
+    }
+    func titleView()->Viewpoint {
+        let a=ui.seconds*0.069
+        return Viewpoint(eye:V3(-12+sin(a)*5,17.7+cos(a)*1.1,27+cos(a)*4),target:V3(3,16.61,-5),fov:0.84)
+    }
+    func update(_ delta:Double) {
+        let g=game
+        let dt=Float(clamp(delta,0,0.10))
+        ui.seconds+=dt;ui.statusSeconds-=dt;ui.modalTime+=dt
+        func axis(_ pos:String,_ neg:String)->Float {(held.contains(pos) ? 1:0)-(held.contains(neg) ? 1:0)}
+        let x=axis("d","a"),y=axis("w","s"),h=axis("right","left"),v=axis("up","down")
+        switch ui.page {
+        case .title:
+            view=titleView()
+        case .play:
+            if g.mode == .street {
+                let driving=g.state.driving
+                if driving != lastDriving {
+                    camera.recenter(g);lastDriving=driving
+                }
+                if !driving && (h != 0 || v != 0) {camera.spin(h*dt*2.55,-v*dt*0.87,false)}
+                camera.back=held.contains("x")
+                var input=Control()
+                input.gas=clamp(y+(driving ? v:0),-1,1)
+                input.steer=clamp(x+(driving ? h:0),-1,1)
+                input.brake=held.contains("space")
+                input.horn=held.contains("b")
+                input.run=held.contains("shift")
+                input.camera=camera.yaw
+                time+=Double(dt)
+                while time>=1.0/60 {
+                    input.jump=jump;jump=false
+                    g.step(1/60,input);time-=1.0/60
+                }
+                view=camera.update(g,dt)
+            }
+        case .atlas:ui.pan+=V2(x,y)*dt*610/ui.zoom
+        case .photo:
+            camera.photoYaw-=dt*(x+h)*1.83
+            camera.photoLift=clamp(camera.photoLift+dt*v*0.68,-0.15,1.37)
+            camera.photoDist=clamp(camera.photoDist-y*dt*12,2,48)
+            view=camera.orbitView(g)
+        default:break
+        }
+        if let override=cameraLock {view=override}
+    }
+    func draw(_ cb:MTLCommandBuffer,_ slot:Int,sync:Bool=false,forceWidth:Int?=nil,forceHeight:Int?=nil,test:Float=0)throws {
+        let q=ui.preset
+        try composer.fit(forceWidth ?? q.width,forceHeight ?? q.height)
+        try composer.render(game,view,q,cb,slot,sync:sync,test:test) {canvas in
+            if !self.photoRequested {canvas.draw(self.game,self.view,self.ui)}
+        }
+    }
+}

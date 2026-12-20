@@ -1,0 +1,84 @@
+import Foundation
+import Metal
+import simd
+
+final class Composer {
+    let renderer:Renderer
+    let d:MTLDevice
+    let letterpress:Letterpress
+    let signs,hud:Canvas
+    let typePS,signPS,postPS,copyPS:MTLRenderPipelineState
+    let signDepth:MTLDepthStencilState
+    let signRing=UploadRing(),hudRing=UploadRing()
+    var color:MTLTexture
+    var frame:MTLTexture
+    init(_ atlas:Catalog)throws {
+        let r=try Renderer(atlas);renderer=r
+        d=r.device
+        let l=try library(d,"Finish.metal")
+        letterpress=try Letterpress(d,r.queue)
+        signs=Canvas(letterpress);hud=Canvas(letterpress)
+        typePS=try pipeline(d,l,"inkVS","inkFS",depth:false,blend:true)
+        signPS=try pipeline(d,l,"signVS","inkFS",depth:true,blend:true)
+        postPS=try pipeline(d,l,"displayVS","gradeFS",depth:false)
+        copyPS=try pipeline(d,l,"displayVS","copyFS",depth:false)
+        signDepth=depthState(d,.greaterEqual,false)
+        color=try bgraTexture(d,2,2);frame=try bgraTexture(d,2,2)
+    }
+    func fit(_ width:Int,_ height:Int)throws {
+        if color.width==width && color.height==height {return}
+        color=try bgraTexture(d,width,height)
+        frame=try bgraTexture(d,width,height)
+    }
+    func render(_ game:Game,_ cam:Viewpoint,_ quality:Quality,_ cb:MTLCommandBuffer,_ slot:Int=0,sync:Bool=false,test:Float=0,overlay:((Canvas)->Void)?=nil)throws {
+        if color.width==2 {try fit(quality.width,quality.height)}
+        try renderer.draw(game,cam,quality,color,cb,slot:slot,sync:sync,test:test)
+        signs.clear()
+        for tag in renderer.worldLabels {signs.label(tag,cam)}
+        if let buffer=signRing.upload(d,slot,signs.v) {
+            let pass=MTLRenderPassDescriptor()
+            pass.colorAttachments[0].texture=color;pass.colorAttachments[0].loadAction = .load;pass.colorAttachments[0].storeAction = .store
+            pass.depthAttachment.texture=renderer.depth;pass.depthAttachment.loadAction = .load;pass.depthAttachment.storeAction = .store
+            let sign=try require(cb.makeRenderCommandEncoder(descriptor:pass),"no world type")
+            var vp=cam.vp(Float(color.width)/Float(color.height))
+            sign.label="Road signs, storefronts and number plates"
+            sign.setRenderPipelineState(signPS);sign.setDepthStencilState(signDepth)
+            sign.setVertexBuffer(buffer,offset:0,index:0);sign.setVertexBytes(&vp,length:MemoryLayout<simd_float4x4>.stride,index:1)
+            sign.setFragmentTexture(letterpress.texture,index:0)
+            sign.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:signs.v.count)
+            sign.endEncoding()
+        }
+        hud.clear()
+        overlay?(hud)
+        let pass=MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture=frame;pass.colorAttachments[0].loadAction = .dontCare;pass.colorAttachments[0].storeAction = .store
+        let final=try require(cb.makeRenderCommandEncoder(descriptor:pass),"no colour pass")
+        final.label="Colour, contact, anti-aliasing & HUD"
+        final.setRenderPipelineState(postPS)
+        final.setFragmentTexture(color,index:0)
+        final.setFragmentTexture(renderer.depth,index:1)
+        var cfg=V4(game.state.clock,game.state.wet,game.flash,0)
+        final.setFragmentBytes(&cfg,length:MemoryLayout<V4>.stride,index:0)
+        final.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3)
+        if let text=hudRing.upload(d,slot,hud.v) {
+            final.setRenderPipelineState(typePS)
+            final.setVertexBuffer(text,offset:0,index:0)
+            final.setFragmentTexture(letterpress.texture,index:0)
+            final.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:hud.v.count)
+        }
+        final.endEncoding()
+    }
+    func present(_ cb:MTLCommandBuffer,_ display:MTLTexture)throws {
+        let pass=MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture=display
+        pass.colorAttachments[0].loadAction = .clear;pass.colorAttachments[0].clearColor=MTLClearColorMake(0.012,0.024,0.035,1)
+        pass.colorAttachments[0].storeAction = .store
+        let enc=try require(cb.makeRenderCommandEncoder(descriptor:pass),"no display")
+        enc.label="Present"
+        let w=Double(display.width),h=Double(display.height),s=min(w/1600,h/900)
+        enc.setViewport(MTLViewport(originX:(w-1600*s)*0.5,originY:(h-900*s)*0.5,width:1600*s,height:900*s,znear:0,zfar:1))
+        enc.setRenderPipelineState(copyPS);enc.setFragmentTexture(frame,index:0)
+        enc.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3)
+        enc.endEncoding()
+    }
+}

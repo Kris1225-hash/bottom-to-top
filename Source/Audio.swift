@@ -1,0 +1,168 @@
+import Foundation
+import AVFoundation
+import simd
+
+let stations=["Radio off","Tide FM  /  97.4","Moorland  /  103.2","Relay  /  88.6"]
+struct Mix {
+    var running:Float=1
+    var engine:Float=0
+    var pitch:Float=65
+    var strain:Float=0
+    var speed:Float=0
+    var wind:Float=0
+    var siren:Float=0
+    var slip:Float=0
+    var step:Float=0
+    var horn:Float=0
+    var station:Int=0
+    var cue:Sound?
+    init(){}
+    init(_ g:Game,_ ui:Panels) {
+        let s=g.state
+        let moving=ui.page == .play && g.mode == .street
+        running=ui.audio ? (moving ? 1:0.32):0
+        engine=s.driving ? 1:0
+        speed=sat(abs(s.speed)/52)
+        let gear=Float(min(5,s.mph/21)+1)
+        let rpm=abs(s.speed)/(1+0.42*(gear-1))
+        pitch=(38+rpm*5.9)*(s.car?.model.tone ?? 1)
+        strain=sat(abs(g.pitch)*17+speed*0.24)
+        siren=s.law.cops.map{1-ease(6,118,distance($0.p,s.pos))}.max() ?? 0
+        wind=(s.pos.y<500 || s.pos.y>34500 ? 0.67:0.28)+s.wet*0.31
+        slip=g.drift
+        step=s.driving ? 0:length(s.velocity)
+        station=ui.page == .title ? 1:s.station
+        horn=g.hornClock>0.21 ? 1:0
+    }
+}
+// All oscillators and sequences are original. The capture path uses the same mixer as AVAudioEngine.
+final class Synth {
+    var mix=Mix()
+    var sampleRate:Float=48000
+    var gain:Float=0,engine:Float=0,rev:Float=54,siren:Float=0,wind:Float=0
+    var motorPhase:Float=0,sirenPhase:Float=0,lfo:Float=0
+    var pace:Float=0,radio:Float=0,station=0
+    var seed:UInt32=9439
+    var low:Float=0,mid:Float=0
+    var beat:Float=0,bass:Float=0,pad:Float=0,fifth:Float=0,arp:Float=0
+    var cueTime:Float=99,cue=Sound.blip
+    var cuePhase:Float=0,beepPhase:Float=0
+    let scales:[[Float]]=[[110,87.307,130.813,98],[82.407,110,97.999,73.416],[73.416,92.499,82.407,110]]
+    let arpSeq:[Float]=[2,3,4,4.756828,3,4,6,5.33936,2,2.378414,4,3,6,4.756828,4,3]
+    let melodies:[Float]=[1,1.1892,1.4983,2,2.3784,2,1.4983,1.3348]
+    func set(_ m:Mix){
+        mix=m
+        if let note=m.cue {cue=note;cueTime=0;cuePhase=0}
+        if station != m.station {station=m.station;radio=0;beat=0}
+    }
+    @inline(__always) func wave(_ phase:inout Float,_ hz:Float)->Float {
+        phase+=hz/sampleRate
+        if phase>=1 {phase-=1}
+        return sin(tau*phase)
+    }
+    @inline(__always) func sample()->V2 {
+        let dt:Float=1/sampleRate
+        gain+=(mix.running-gain)*0.001
+        rev+=(mix.pitch-rev)*0.002
+        engine+=(mix.engine-engine)*0.00068
+        siren+=(mix.siren-siren)*0.001
+        wind+=(mix.wind-wind)*0.0002
+        seed=seed &* 1664525 &+ 1013904223
+        let noise=Float(seed>>9)*(1/4194304)-1
+        low+=(noise-low)*0.019;mid+=(noise-mid)*0.137
+        let modulation=wave(&lfo,0.723)
+        var a=low*(0.057*wind+mix.speed*0.18)+mid*mix.speed*0.036
+        if engine>0.001 {
+            let fundamental=wave(&motorPhase,rev*(1+low*0.017))
+            let harmonic=sin(tau*(motorPhase*2.01+fundamental*0.07))*0.38+sin(tau*motorPhase*3)*0.18
+            a+=(fundamental+harmonic+0.38*low)*engine*(0.038+mix.strain*0.039)
+            a+=mix.slip*(mid-noise*0.2)*0.17
+        } else if mix.step>0.1 {
+            pace+=mix.step*dt*0.63
+            if pace>1 {pace-=1}
+            a+=low*exp(-pace*20)*0.49
+        }
+        if siren>0.01 {a+=siren*0.072*wave(&sirenPhase,765+287*modulation)}
+        if mix.horn>0 {a+=0.108*wave(&beepPhase,335)+0.047*sin(beepPhase*tau*1.25)}
+        if cueTime<1.7 {
+            cueTime+=dt
+            let t=cueTime
+            switch cue {
+            case .crash:a+=(low*0.78+noise*0.155)*exp(-t*9.7)
+            case .door:a+=(low*0.63+0.09*wave(&cuePhase,107-t*18))*exp(-t*25)
+            case .wrong:a+=0.094*wave(&cuePhase,t<0.16 ? 248:185)*exp(-t*4)
+            case .accept,.pickup,.success,.scan:
+                let n=min(7,Int(t*11))
+                let freq:Float=cue == .success ? 392:cue == .scan ? 523.25:329.63
+                let notes=cue == .success ? 6:3
+                if n<notes {
+                    let env=exp(-(t*11-Float(n))*2.65)
+                    a+=0.099*wave(&cuePhase,freq*melodies[n])*env
+                }
+            default:a+=0.04*wave(&cuePhase,660)*exp(-t*24)
+            }
+        }
+        var stereo:Float=0
+        if station>0 {
+            radio+=(1-radio)*0.00022
+            let bpm:Float=station==1 ? 111:station==2 ? 87:132
+            beat+=dt*bpm/60
+            if beat>=32 {beat-=32}
+            let beatI=Int(beat),u=beat-Float(beatI)
+            let root=scales[station-1][(beatI/4)%4]
+            let lowNote=wave(&bass,root*(beatI%4==3 && u>0.5 ? 0.75:0.5))
+            let chord=wave(&pad,root)+wave(&fifth,root*1.498307)
+            let div=(station==3 ? Float(4):2)
+            let k=Int(beat*div)
+            let arpeggio=wave(&arp,root*arpSeq[k%16])
+            let attack=beat*div-Float(k)
+            let tail=exp(-attack*3.6)*min(1,attack*26)
+            let hat=noise*exp(-attack*19)*0.021
+            let kick=sin(310*u+8*(1-exp(-33*u)))*exp(-u*8)*0.105
+            let snare=(beatI%2==1 ? mid*exp(-u*12)*0.13:0)
+            let lead=arpeggio*tail*(station==2 ? 0.04:0.066)
+            let rhythm=(station==2 ? 0.47:1)*(kick+snare+hat)
+            a+=radio*(lowNote*0.064+chord*0.020+lead+rhythm)
+            stereo=radio*(0.012*modulation*chord+lead*0.24)
+        }
+        return V2(a-stereo,a+stereo)*gain
+    }
+}
+final class AudioBus {
+    private let engine=AVAudioEngine()
+    private var source:AVAudioSourceNode?
+    private let synth=Synth()
+    private var pending=Mix()
+    private var guardLock=NSLock()
+    private var okay=false
+    func begin()throws {
+        let format=AVAudioFormat(standardFormatWithSampleRate:48000,channels:2)!
+        let node=AVAudioSourceNode(format:format){[weak self] _,_,count,list in
+            guard let self else{return noErr}
+            if self.guardLock.try() {
+                self.synth.set(self.pending)
+                self.pending.cue=nil
+                self.guardLock.unlock()
+            }
+            let buffers=UnsafeMutableAudioBufferListPointer(list)
+            let left=buffers[0].mData!.assumingMemoryBound(to:Float.self)
+            let right=buffers[1].mData!.assumingMemoryBound(to:Float.self)
+            for i in 0..<Int(count){
+                let sample=self.synth.sample()
+                left[i]=sample.x;right[i]=sample.y
+            }
+            return noErr
+        }
+        source=node;engine.attach(node)
+        engine.connect(node,to:engine.mainMixerNode,format:format)
+        try engine.start()
+        okay=true
+    }
+    func notify(_ cue:Sound) {guardLock.lock();pending.cue=cue;guardLock.unlock()}
+    func update(_ g:Game,_ ui:Panels) {
+        guard okay else {return}
+        var m=Mix(g,ui)
+        guardLock.lock();m.cue=pending.cue;pending=m;guardLock.unlock()
+    }
+    func end(){engine.stop();okay=false}
+}

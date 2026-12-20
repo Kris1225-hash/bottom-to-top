@@ -1,0 +1,331 @@
+import Foundation
+import simd
+
+enum Page:Equatable {case title,play,pause,atlas,help,photo,confirm}
+struct Panels {
+    var page:Page = .title
+    var previous:Page = .title
+    var seconds:Float=0
+    var cursor=0
+    var quality=1
+    var hasSave=false
+    var latest:Archive?
+    var atlasRow=0
+    var atlasGroup=0
+    var zoom:Float=1
+    var pan=V2.zero
+    var showHUD=true
+    var timing=false
+    var stat=""
+    var audio=true
+    var photoGuide=true
+    var modalTime:Float=0
+    var status=""
+    var statusSeconds:Float=0
+    var supportsRT=true
+    var resumeSec:Float=0
+    var contactClock:Float=0
+    var preset:Quality {Quality.all[quality]}
+    var titleItems:[String] {hasSave ? ["Continue","New journey","Controls","Quality","Quit"]:["Start journey","Controls","Quality","Quit"]}
+    func pauseItems(_ g:Game)->[String] {
+        var choices=["Resume","Road atlas","Save journey","Load manual save"]
+        if g.state.job != nil {choices+=["Restart job","Abandon job"]}
+        return choices+["Controls","Quality","Audio","Title screen"]
+    }
+    func atlasItems(_ g:Game)->[Site] {
+        let c=g.catalog
+        switch atlasGroup {
+        case 1:return c.markers.filter{$0.type == .garage}
+        case 2:return c.markers.filter{$0.type == .postcard}
+        case 3:return c.markers.filter{$0.type == .port}
+        default:
+            let active=(g.state.job?.goals ?? []).map{c.site($0)}
+            return active+contracts.map{c.site($0.start)}+[c.site("end")]
+        }
+    }
+    mutating func cycleQuality(_ n:Int=1){let top=supportsRT ? 4:3;quality=(quality+n+top)%top}
+}
+func money(_ n:Int)->String {
+    let k=n/1000
+    return "£"+(k>0 ? String(k)+String(format:",%03d",n%1000):String(n))
+}
+func siteColor(_ m:Site)->Int {
+    switch m.type {
+    case .finish:return orange
+    case .garage:return skyBlue
+    case .postcard:return lemon
+    case .port:return grayText
+    case .job,.sprint:return mint
+    default:return lemon
+    }
+}
+func siteCode(_ m:Site)->String {
+    switch m.type {
+    case .job,.sprint:return String(format:"%02d",m.story+1)
+    case .finish:return "N"
+    case .garage:return "+"
+    case .postcard:return "*"
+    case .port:return "F"
+    default:return "!"
+    }
+}
+func clockString(_ hours:Float)->String {String(format:"%02d:%02d",Int(hours)%24,Int(hours*60)%60)}
+extension Canvas {
+    func draw(_ g:Game,_ view:Viewpoint,_ ui:Panels) {
+        switch ui.page {
+        case .title:title(g,ui)
+        case .pause,.confirm:pause(g,ui)
+        case .help:help(ui)
+        case .atlas:atlas(g,ui)
+        case .photo:
+            if ui.photoGuide {
+                fade(0,779,1600,121,tar,0,0.75)
+                text("PHOTO MODE",45,840,16,mint,.black,.left,1,1.5)
+                text("DRAG  Orbit      W S  Zoom      H  Hide guide      P  Save PNG      ESC  Back",1548,840,15,parchment,.bold,.right)
+            }
+        case .play:
+            if ui.showHUD && g.mode == .street {street(g,view,ui)}
+            if g.mode != .street {dialog(g,ui)}
+        }
+        if ui.timing && ui.page != .title {
+            panel(542,10,516,29,5,tar,0.85)
+            text(ui.stat,800,18,12,mint,.mono,.center,1,0,0,488)
+        }
+        if ui.statusSeconds>0 {
+            panel(480,789,640,48,8,tar,0.94)
+            text(ui.status,800,804,16,mint,.bold,.center,1,0,0,600)
+        }
+    }
+    func compass(_ p:V2,_ size:Float,_ a:Float,_ c:Int) {
+        let f=V2(sin(a),-cos(a)),r = -right(f)
+        tri(p+f*size,p-r*size*0.72-f*size*0.78,p-f*size*0.46,c)
+        tri(p+f*size,p+r*size*0.72-f*size*0.78,p-f*size*0.46,c)
+    }
+    func mini(_ g:Game,_ view:Viewpoint){
+        let s=g.state,w=g.world
+        let base=V2(158,742),radius:Float=112
+        let f=unit(xz(view.forward)),r=right(f)
+        let scale:Float=s.driving ? mix(1.23,0.67,sat(abs(s.speed)/35)):2.54
+        func map(_ p:V2)->V2 {
+            let d=p-s.pos
+            return base+V2(dot(d,r),-dot(d,f))*scale
+        }
+        disc(base,radius+8,tar,0.88,96)
+        disc(base,radius,0x26383a,0.94,96)
+        clip=radius
+        let span=radius/scale+37
+        let t=Tile(s.pos)
+        let pad=Int(ceil(span/Tile.side))
+        for j in -pad...pad {for i in -pad...pad {
+            let tile=t.offset(i,j)
+            if let lots=g.catalog.tiles[tile] {
+                for lot in lots where lot.size.x>5 && lot.kind != .tree && lot.kind != .pine && lot.kind != .oak {
+                    let a=map(lot.p)
+                    if distance_squared(a,base)>sq(radius+21) {continue}
+                    let along=dir(lot.yaw)
+                    let z=V2(dot(r,along),-dot(f,along))*(lot.size.z*scale*0.5)
+                    let x=V2(dot(r,right(along)),-dot(f,right(along)))*(lot.size.x*scale*0.5)
+                    quad(a-x-z,a+x-z,a+x+z,a-x+z,0x465357)
+                }
+            }
+            if let list=w.drawing[tile] {
+                for seg in list {
+                    let a=map(seg.a),b=map(seg.a+seg.delta)
+                    if distance_squared(a,base)>sq(radius+16) {continue}
+                    let width=max(3.3,seg.half*scale*2)
+                    let d=unit(b-a)*1.28
+                    line(a-d,b+d,width,0x879390)
+                }
+            }
+        }}
+        if g.routeEnabled && g.goal != nil {
+            var prev=map(s.pos)
+            for p in g.nav.points.prefix(130) {
+                let next=map(p)
+                line(prev,next,5.2,lemon)
+                disc(next,2.6,lemon,1,7)
+                prev=next
+                if distance_squared(next,base)>sq(328){break}
+            }
+        }
+        for a in g.traffic {let p=map(a.p);if distance_squared(p,base)<sq(radius) {disc(p,2.45,0x344443)}}
+        for cop in s.law.cops {
+            let p=map(cop.p)
+            disc(p,6,tar);disc(p,4.5,sin(s.clock*16)>0 ? coral:skyBlue)
+        }
+        for m in g.catalog.markers where abs(m.p.y-s.pos.y)<span && g.streetSite(m) {
+            let p=map(m.p)
+            if distance_squared(p,base)<sq(109) && distance_squared(p,base)>sq(14) {
+                disc(p,8.2,tar);disc(p,6.5,siteColor(m))
+                text(siteCode(m),p.x,p.y-3.2,6.4,tar,.black,.center)
+            }
+        }
+        if let m=g.goal {
+            let goal=map(m.p)
+            let v=goal-base
+            if length(v)>92 {pin(base+unit(v)*98,lemon,6.4)}
+        }
+        if !s.driving {
+            for car in s.parked where distance_squared(car.p,s.pos)<sq(50) {
+                let p=map(car.p);disc(p,4.8,tar);disc(p,3.3,parchment)
+            }
+        }
+        compass(base,14,angle(s.yaw-yawOf(f)),tar)
+        compass(base,10.8,angle(s.yaw-yawOf(f)),mint)
+        clip=0
+        ring(base,radius+0.9,2.6,parchment,0.72,97)
+        let north=base+V2(-f.x,-f.y)*111
+        disc(north,12,tar);text("N",north.x,north.y-5.6,11,parchment,.black,.center)
+        if s.driving {
+            let q=sat(s.integrity/100)
+            arc(base,117.5,5,pi*0.24,pi*0.76,0x202e38)
+            arc(base,117.5,5,pi*0.24,pi*(0.24+q*0.52),q<0.3 ? coral:mint)
+        }
+    }
+    func street(_ g:Game,_ view:Viewpoint,_ ui:Panels){
+        let s=g.state
+        let w=g.world
+        fade(0,0,1600,182,0x091624,0.32,0)
+        fade(0,644,1600,256,0x051420,0,0.39)
+        let tags=s.job?.goals.map{g.catalog.site($0)} ?? (g.goal.map{[$0]} ?? [])
+        for m in tags {
+            let d=distance(m.p,s.pos)
+            if d>400 || d<3.5 {continue}
+            let pos=w.groundPoint(m.p,2.65+sin(s.clock*2.5)*0.11)
+            guard let q=view.project(pos),abs(q.x)<0.96,q.y<0.73,q.y>(-0.58) else {continue}
+            let x=800+q.x*800,y=450-q.y*450
+            let color=m.id==g.goal?.id ? lemon:mint
+            let a:Float=clamp(23-d*0.05,10,21)
+            quad(V2(x,y-a),V2(x+a,y),V2(x,y+a),V2(x-a,y),tar,0.92)
+            let r=a*0.77
+            quad(V2(x,y-r),V2(x+r,y),V2(x,y+r),V2(x-r,y),color)
+            text(siteCode(m),x,y-5.5,11,tar,.black,.center)
+            if d>13 {
+                let label=metric(d)
+                let width=font.width(label,12,.bold)+21
+                panel(x-width/2,y-a-31,width,27,5,tar,0.9)
+                text(label,x,y-a-24,12,parchment,.bold,.center)
+            }
+        }
+        if s.job == nil && !s.firstCar,let car=s.parked.first,let q=view.project(w.groundPoint(car.p,2.34)),abs(q.x)<0.96 {
+            let x=800+q.x*800,y=450-q.y*450
+            if y>134 && y<660 && distance_squared(s.pos,car.p)>10 {
+                panel(x-61,y-20,122,34,6,tar,0.87)
+                text("MIDGE GT",x,y-10,13,parchment,.black,.center,1,1)
+                tri(V2(x-7,y+13),V2(x+7,y+13),V2(x,y+20),mint)
+            }
+        }
+        mini(g,view)
+        let code=w.nearest(s.pos)
+        let current=code.id>=0 ? w.roads[code.id].code:"OFF ROAD"
+        let road=code.edge>2 ? "OFF ROAD":current
+        let place=g.lastArea.isEmpty ? w.area(s.pos):g.lastArea
+        let labelWidth=min(310,font.width(place,23,.black)+20)
+        text(place,298,805,23,0x061319,.black,.left,0.92,0,0.08,labelWidth)
+        text(place,296,803,23,parchment,.black,.left,1,0,0.08,labelWidth)
+        text(road+"   /   "+w.regions[w.regionID(s.pos.y)].name.uppercased(),298,840,12,mint,.black,.left,1,1.5,0,335)
+        if let job=s.job {
+            let tint=job.contract.tint
+            panel(38,36,436,127,11,tar,0.9)
+            box(39,49,5,97,tint)
+            text(job.contract.name.uppercased(),62,54,22,parchment,.black,.left,1,0,0.08,276)
+            text(duration(job.time),454,54,18,job.time<=25 ? coral:lemon,.mono,.right)
+            text(job.goalText(s.law.level>0),62,92,15,parchment,.plain,.left,1,0,0,390)
+            var status=metric(g.nav.distance)+"   "+(g.goal?.title ?? "")
+            if [0,5].contains(job.id) {status+="    /    CASE \(Int(job.quality))%"}
+            if job.id==6 && job.stage==1 {status="OVER LIMIT   "+String(format:"%.1f / 5.0s",job.over)}
+            text(status.uppercased(),62,127,12,tint,.bold,.left,1,0.6,0,381)
+            box(58,152,396,3,0x304047)
+            box(58,152,396*sat(job.time/job.contract.seconds),3,tint)
+        } else if let goal=g.goal {
+            let name=goal.title
+            let desc=goal.type == .job || goal.type == .sprint ? "JOB  "+siteCode(goal):goal.type == .finish ? "NORTH COAST":"WAYPOINT"
+            panel(38,36,368,90,11,tar,0.9)
+            box(39,50,5,62,lemon)
+            text(desc+"    /    "+metric(g.nav.distance).uppercased(),60,52,11.5,lemon,.black,.left,1,1.6)
+            text(name,60,79,24,parchment,.black,.left,1,0,0.065,318)
+        }
+        if s.driving && g.nav.distance>22 && g.nav.next>2 && g.nav.next<240 {
+            let y:Float=s.job == nil ? 136:173
+            panel(38,y,329,59,9,tar,0.88)
+            let icon=V2(69,y+29)
+            let a:Float=abs(g.nav.turn)<0.5 ? 0:g.nav.turn>0 ? 1:-1
+            let off=V2(a*11,-6)
+            line(icon+V2(0,15),icon+V2(0,-6),4,mint)
+            line(icon+V2(0,-6),icon+off,4,mint)
+            compass(icon+off,10,a*pi/2,mint)
+            text(g.nav.tip,99,y+10,14.4,parchment,.bold)
+            text(metric(g.nav.next)+"   /   "+g.nav.code,99,y+34,11.4,mint,.bold,.left,1,0.62)
+        }
+        panel(1308,35,254,48,8,tar,0.87)
+        text(clockString(s.hours),1327,50,15,grayText,.mono)
+        box(1407,47,1.3,24,grayText,0.62)
+        text(money(s.cash),1543,49,18,mint,.black,.right)
+        if s.law.level>0 {
+            let police=s.law,col=police.seen ? coral:lemon
+            panel(1235,94,327,98,10,tar,0.94)
+            text(police.arrest>0.18 ? "BUSTING":police.seen ? "WANTED":"SEARCHING",1253,111,19,col,.black,.left,1,0.7)
+            for i in 0..<3 {
+                let x=1457+Float(i)*31
+                box(x,109,20,21,i<police.level ? col:0x3f4d57,1,6)
+            }
+            text(police.seen ? "Break line of sight":"Stay out of view",1254,145,14,parchment,.plain)
+            box(1254,173,286,5,0x405059)
+            let fraction=police.arrest>0.05 ? police.arrest/3.9:police.cold/Float(6+police.level*2)
+            box(1254,173,286*sat(fraction),5,col)
+        }
+        if s.driving {
+            let car=s.car!,p=V2(1443,765)
+            let ratio=sat(abs(s.speed)/(car.model.maxSpeed*(s.tuning>0 ? 1.14:1)))
+            disc(p,103,tar,0.83,88)
+            arc(p,101,5,0.83*pi,2.17*pi,0x4b5c62)
+            arc(p,101,6,0.83*pi,(0.83+1.34*ratio)*pi,ratio>0.84 ? orange:mint)
+            for j in 0...20 {
+                let a=(0.83+1.34*Float(j)/20)*pi
+                let d=V2(cos(a),sin(a))
+                line(p+d*89,p+d*95,j%5==0 ? 2.9:1.2,j>17 ? coral:parchment,0.84)
+            }
+            let speed=String(format:"%03d",s.mph)
+            text(speed,p.x-4,p.y-37,55,parchment,.black,.center,1,-2,0.12,151)
+            text("MPH",p.x+2,p.y+29,12.5,grayText,.black,.center,1,2)
+            let gear=s.speed < -0.5 ? "R":s.mph==0 ? "N":String(1+min(5,s.mph/21))
+            panel(p.x-17,p.y+54,34,29,5,mint)
+            text(gear,p.x,p.y+60,15,tar,.black,.center)
+            if s.integrity<44 {text("CONDITION   \(Int(s.integrity))%",p.x,637,13,coral,.black,.center)}
+        } else {
+            panel(1303,814,259,49,8,tar,0.8)
+            text("SHIFT   Sprint      M   Map",1432,830,13,parchment,.bold,.center)
+        }
+        var prompt="",keyName="E"
+        if let m=g.closest {
+            if s.driving && m.type != .garage && m.type != .record && m.type != .sprint && m.id != "buyer" {keyName="F";prompt="Get out  /  "+m.title}
+            else {
+                switch m.type {
+                case .postcard:prompt="Collect  /  "+m.title
+                case .job,.sprint:prompt="Take job  /  "+m.title
+                case .finish:prompt="Sign the coast book"
+                case .garage:prompt="Open workshop"
+                case .port:prompt="Ferry information"
+                case .cache:keyName="F";prompt="Enter Kestrel"
+                default:prompt=m.title
+                }
+            }
+        } else if !s.driving,let i=g.nearbyCar {
+            keyName="F";prompt="Drive  /  "+s.parked[i].model.name
+        } else if g.showIntro>0 && !s.driving {
+            keyName="WASD";prompt="Move to the tape case or a car"
+        } else if g.showIntro>0 {keyName="WASD";prompt="Drive   •   Space to handbrake"}
+        if !prompt.isEmpty {
+            let size=font.width(prompt,16,.bold)+max(30,font.width(keyName,13,.black)+16)+53
+            let left=800-size*0.5
+            panel(left,729,size,54,9,tar,0.91)
+            let gap=key(keyName,left+13,741,lemon,30)
+            text(prompt,left+gap+26,747,16,parchment,.bold)
+        }
+        if g.noticeClock>0 && !g.notice.isEmpty {
+            let width=min(660,font.width(g.notice,15,.bold)+50)
+            panel(800-width*0.5,809,width,43,7,tar,0.89)
+            text(g.notice,800,822,15,parchment,.bold,.center,1,0,0,641)
+        }
+    }
+}

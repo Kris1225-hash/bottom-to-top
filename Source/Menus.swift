@@ -1,0 +1,257 @@
+import Foundation
+import simd
+
+extension Canvas {
+    func brand(_ x:Float,_ y:Float,_ scale:Float=1) {
+        let a=scale
+        for (i,c) in [Int(0x182c35),0xe96136,0xfff1cc].enumerated() {
+            let d=Float(2-i)*4*a
+            text("BOTTOM",x+d,y+d,92*a,c,.black,.left,1,-3*a,0.17,574*a)
+            text("TOP",x+160*a+d,y+109*a+d,111*a,c,.black,.left,1,-3*a,0.17,395*a)
+        }
+        for i in 0...2 {box(x+Float(i)*4*a,y+(195+Float(2-i)*10)*a,(141-Float(i)*4)*a,5*a,orange,1,a)}
+        box(x+9*a,y+116*a,137*a,66*a,orange,1,12*a)
+        text("TO",x+80*a,y+129*a,40*a,tar,.black,.center,1,-1.1*a,0.17)
+        for i in 0..<3 {box(x+(567+Float(i)*16)*a,y+111*a,9*a,109*a,i==0 ? orange:i==1 ? lemon:mint,1,19*a)}
+    }
+    func title(_ g:Game,_ ui:Panels) {
+        fade(0,0,1200,900,0x06131f,0.91,0,false)
+        fade(0,665,1600,235,0x06131f,0,0.82)
+        let bob=2.4*sin(ui.seconds*1.18)
+        text("C O A S T W I R E     /     0 1",87,72,14,mint,.black,.left,1,1)
+        box(387,78,268,1.4,mint,0.7)
+        brand(78,122+bob,0.94)
+        text("THE LIZARD     ↑     DUNNET HEAD",86,374,15,parchment,.black,.left,1,2.15)
+        let choices=ui.titleItems
+        for (i,item) in choices.enumerated() {
+            let y=468+Float(i)*58
+            let active=ui.cursor==i
+            if active {
+                box(82,y,344,50,lemon,1,9)
+                box(429,y,7,50,lemon,1,9)
+                compass(V2(402,y+25),8.2,pi/2,tar)
+            }
+            let tint=active ? tar:parchment
+            text(item.uppercased(),106,y+15,19,tint,.black,.left,1,0.35,0.076)
+            if item=="Quality" {
+                text(ui.preset.name.uppercased(),377,y+18,12,active ? tar:mint,.black,.right,1,0.6)
+            }
+        }
+        if let a=ui.latest,ui.hasSave {
+            let whereAt=g.world.area(a.run.pos)
+            text("LAST STOP    /    "+whereAt.uppercased()+"    /    "+money(a.run.cash),89,781,13,mint,.bold,.left,1,1.2)
+        }
+        box(83,818,1436,1.4,parchment,0.47)
+        text("↑ ↓   Select      RETURN   Choose      ← →   Quality",86,846,14,parchment,.bold,.left,1,0.4)
+        text("44.5 KM   /   MAINLAND",1517,845,14,parchment,.black,.right,1,1.6)
+    }
+    func pause(_ g:Game,_ ui:Panels) {
+        let choices=ui.pauseItems(g)
+        box(0,0,1600,900,0x06131f,0.51)
+        panel(66,54,585,792,16,tar,0.967)
+        text("ON HOLD",110,102,50,parchment,.black,.left,1,-1.5,0.14)
+        text(g.world.area(g.state.pos).uppercased()+"    /    "+clockString(g.state.hours),113,179,14,mint,.black,.left,1,1.66)
+        for (i,item) in choices.enumerated() {
+            let y=233+Float(i)*51
+            let on=ui.cursor==i
+            if on {box(108,y,482,45,lemon,1,6)}
+            text(item,126,y+13,18,on ? tar:parchment,.bold)
+            let value=item=="Quality" ? ui.preset.name:item=="Audio" ? (ui.audio ? "On":"Off"):item=="Road atlas" ? "M":item=="Save journey" ? "K":item=="Load manual save" ? "L":""
+            text(value,565,y+15,14,on ? tar:mint,.bold,.right)
+        }
+        text("ESC  Back      ↑ ↓  Select      RETURN  Choose",110,796,13,grayText,.bold)
+        let right:Float=1485
+        text("COAST LOG",right,131,15,mint,.black,.right,1,2.5)
+        text(String(format:"%.1f MI",g.state.miles),right,163,45,parchment,.black,.right,1,-1.7,0.12)
+        let items=[("JOBS",g.state.done.count,contracts.count),("POSTCARDS",g.state.collected.count,g.catalog.markers.filter{$0.type == .postcard}.count),("ESCAPES",g.state.escapes,-1)]
+        for (i,row) in items.enumerated() {
+            let y=248+Float(i)*46
+            text(row.0,1233,y,14,parchment,.bold)
+            text(String(row.1)+(row.2>0 ? " / "+String(row.2):""),right,y,15,mint,.mono,.right)
+        }
+        if ui.page == .confirm {
+            box(0,0,1600,900,tar,0.73)
+            panel(475,298,650,290,19,0x142839)
+            text("New journey?",800,348,34,parchment,.black,.center)
+            text("The next autosave replaces your last stop.",800,421,17,grayText,.plain,.center)
+            text("RETURN   Start over          ESC   Keep driving",800,513,16,lemon,.black,.center)
+        }
+    }
+    func help(_ ui:Panels) {
+        box(0,0,1600,900,tar,0.95)
+        text("DRIVER’S HANDBOOK",80,71,51,parchment,.black,.left,1,-1.7,0.12)
+        text("ESC   BACK",1518,83,16,mint,.black,.right,1,1.3)
+        let rows=[
+            [("W A S D","Walk or drive"),("SHIFT","Sprint on foot"),("SPACE","Jump or handbrake"),("F","Enter or exit below 7 mph"),("E","Interact, accept or retry"),("R","Return to the road"),("B","Sound the horn"),("X","Look behind")],
+            [("DRAG","Look around"),("←  →","Rotate camera while walking"),("C","Change camera"),("M / TAB","Road atlas and jobs"),("G","Cycle job routes"),("T","Change radio station"),("K / L","Manual save / load"),("ESC","Pause or cancel")],
+            [("1 – 4","Change quality"),("P","Photo mode"),("H","Hide HUD or photo guide"),("I","Performance overlay"),("V","Toggle sound"),("U","Upgrade in workshop"),("Y","Repaint in workshop"),("⌘ F","Toggle full screen")]
+        ]
+        for (j,section) in rows.enumerated() {
+            let x:Float=80+Float(j)*493
+            text(["THE ROAD","LOOK & LISTEN","THE GARAGE"][j],x,185,15,mint,.black,.left,1,1.4)
+            box(x,219,448,2,0x40535e)
+            for (i,row) in section.enumerated() {
+                let y=257+Float(i)*51
+                text(row.0,x,y,14,lemon,.black)
+                text(row.1,x+118,y,15.5,parchment,.plain,.left,1,0,0,325)
+            }
+        }
+        panel(78,705,1441,119,10,0x18303a)
+        text("KEEP LEFT",109,729,16,lemon,.black,.left,1,0.7)
+        paragraph("The yellow line follows your chosen job. Enter roundabouts clockwise and give way to the right. To shake a patrol, break sight behind buildings or pull away until the search bar fills. Hold still near the police and they can arrest you.",109,766,15.2,1370,parchment)
+    }
+    func dialog(_ g:Game,_ ui:Panels){
+        box(0,0,1600,900,0x06121d,0.44)
+        var title="",kicker="",detail="",footer="",amount="",color=mint
+        var height:Float=364
+        switch g.mode {
+        case .brief(let i):
+            let j=contracts[i]
+            title=j.name;kicker=j.sender+"    /    "+j.zone
+            detail=j.brief;amount=money(j.payment)+"     •     "+duration(j.seconds)
+            footer="E   Accept job                  ESC   Leave";color=j.tint;height=438
+        case .failed(let why):
+            kicker="JOB FAILED";title=g.state.job?.contract.name ?? "Try again"
+            detail=why;footer="E   Retry from checkpoint          ESC   Abandon";color=coral
+        case .busted:
+            kicker="BUSTED";title="Long arm of the law";detail="A £180 fine and a very stern talking-to."
+            footer="E   Return to the road";color=coral
+        case .wrecked:
+            kicker="CAR WRECKED";title="That’ll buff out"
+            detail="Roadside recovery costs £100. Find a workshop for a full repair."
+            footer="E   Call recovery";color=coral
+        case .summary(let id,let pay):
+            title=contracts[id].name;kicker="DELIVERY COMPLETE";amount="+"+money(pay)
+            detail=["Two studios. One surviving tape. You’re on the air.","The books are safe. The auditor is less thrilled.","Fastest thing on the plain since the last bus.","Both relays are live. You can hear us from the M1.","The Kestrel is home. The foundry has other questions.","The flood pumps have power again.","The herd never saw you coming.","The northern tower is live. Sign the coast book beside the lighthouse."][id]
+            footer="E   Continue";height=386
+        case .arrived:
+            title="Dunnet Head";kicker="NORTH COAST    /    JOURNEY LOG"
+            detail=String(format:"%.1f miles driven   •   %d jobs   •   %d escapes   •   %d postcards",g.state.miles,g.state.deliveries,g.state.escapes,g.state.collected.count)
+            amount="Coast book signed";footer="E   Keep exploring";height=392;color=lemon
+        case .shop:
+            kicker="WORKSHOP     /     "+money(g.state.cash);title=g.state.car?.model.name ?? "Garage"
+            detail="Condition \(Int(g.state.integrity))%     •     "+(g.state.tuning>0 ? "Sport intake fitted":"Standard engine")
+            amount="E   Repair "+money(max(10,Int((100-g.state.integrity)*1.5)))+"     Y   Paint £40     U   Tune £350"
+            footer="ESC   Leave workshop";height=399;color=skyBlue
+        default:return
+        }
+        let y=(900-height)/2
+        panel(382,y,836,height,18,tar,0.975)
+        box(416,y+34,6,26,color,1,4)
+        text(kicker,442,y+42,13,color,.black,.left,1,1.47)
+        text(title.uppercased(),419,y+88,46,parchment,.black,.left,1,-0.97,0.1,735)
+        paragraph(detail,423,y+174,18,736,parchment)
+        text(amount,423,y+height-139,22,color,.black,.left,1,0,0.045,750)
+        box(422,y+height-87,751,1.3,0x435155)
+        text(footer,423,y+height-54,17,lemon,.bold,.left,1,0,0,748)
+        if g.mode == .shop && g.noticeClock>0 {text(g.notice,800,y+height+29,17,parchment,.bold,.center)}
+    }
+}
+
+extension Canvas {
+    func atlas(_ g:Game,_ ui:Panels) {
+        let w=g.world,s=g.state
+        let items=ui.atlasItems(g)
+        let row=clamp(ui.atlasRow,0,items.count-1),selected=items[row]
+        let origin=V2(519,455)
+        let center=selected.p+ui.pan
+        let scale=ui.zoom*0.54
+        func screen(_ p:V2)->V2 {origin+(p-center)*V2(scale,-scale)}
+        box(0,0,1600,900,0x162831)
+        for j in 0..<23 {for i in 0..<27 {
+            let p=V2(Float(i*40),Float(j*40))
+            let c=center+(p-origin+20)*V2(1/scale,-1/scale)
+            let n=noise(c*0.00133)
+            let water=inlet(c)<0
+            box(p.x,p.y,40.1,40.1,water ? 0x174b65:n>0.53 ? 0x233f3e:0x27433e,0.92)
+        }}
+        for i in 0..<13 {box(Float(i*84),0,1,900,0xf5f2df,0.055);box(0,Float(i*84),1060,1,0xf5f2df,0.055)}
+        let rad=770/scale
+        func visible(_ p:V2)->Bool {abs(p.x-center.x)<rad && abs(p.y-center.y)<rad}
+        if scale>0.19 {
+            let at=Tile(center),n=Int(ceil(rad/128))
+            for i in -n...n {for j in -n...n {
+                if let lots=g.catalog.tiles[at.offset(i,j)] {
+                    for l in lots where l.size.x>5.5 && ![Feature.tree,.oak,.pine,.rock].contains(l.kind) {
+                        let p=screen(l.p),f=dir(l.yaw)
+                        let x=right(f)*V2(scale,-scale)*(l.size.x/2)
+                        let z=f*V2(scale,-scale)*(l.size.z/2)
+                        quad(p-x-z,p+x-z,p+x+z,p-x+z,0x547067,0.79)
+                    }
+                }
+            }}
+        }
+        for road in w.roads {
+            if distance(road.points[0].p,center)>rad*1.45+road.meters {continue}
+            let pitch=scale<0.09 ? 15:scale<0.29 ? 4:2
+            let a=road.style
+            let color=road.trunk ? 0xb7c8bf:a == .motorway ? 0x849eaf:a == .trail ? 0x73857d:0x80968e
+            var last=road.points[0].p
+            for i in 1..<road.points.count where i%pitch==0 || i==road.points.count-1 {
+                let current=road.points[i].p
+                if visible(last) || visible(current) {
+                    let p=screen(last),q=screen(current),f=unit(q-p)
+                    line(p-f,q+f,max(road.trunk ? 2:1,a.width*scale),color)
+                }
+                last=current
+            }
+        }
+        if g.routeEnabled && !g.nav.points.isEmpty {
+            var old=screen(s.pos)
+            for loc in g.nav.points {
+                let p=screen(loc)
+                if visible(loc) {line(old,p,4.54,lemon);disc(p,2.27,lemon,1,7)}
+                old=p
+            }
+        }
+        for place in w.towns where visible(place.p) {
+            let p=screen(place.p)
+            if distance(p,origin)<58 {continue}
+            let word=place.name.uppercased()
+            text(word,p.x+1,p.y+2,12.7,tar,.black,.center,0.91,1.5)
+            text(word,p.x,p.y,12.7,parchment,.black,.center,0.93,1.5)
+        }
+        for m in g.catalog.markers where visible(m.p) && g.streetSite(m) {
+            let p=screen(m.p),current=m.id==selected.id
+            disc(p,current ? 17:11,tar)
+            disc(p,current ? 14:9,siteColor(m))
+            text(siteCode(m),p.x,p.y-4.6,9.2,tar,.black,.center)
+        }
+        let chosen=screen(selected.p)
+        ring(chosen,24+sin(ui.seconds*3)*3,2.5,lemon)
+        let player=screen(s.pos)
+        compass(player,16,s.yaw,tar);compass(player,11,s.yaw,mint)
+        panel(34,34,306,80,11,tar,0.94)
+        text("ROAD ATLAS",56,51,24,parchment,.black,.left,1,-0.6,0.08)
+        text("MAINLAND    /    "+String(format:"%d M",Int(100/scale)),56,88,10.5,mint,.black,.left,1,1.6)
+        compass(V2(970,76),18,0,parchment)
+        text("N",970,103,12,parchment,.black,.center)
+        box(0,820,1055,80,tar,0.93)
+        text("WASD   Pan      + −   Zoom      SPACE   Centre on you      M   Back",38,850,14,parchment,.bold)
+        box(1040,0,560,900,tar)
+        box(1040,0,4,900,lemon)
+        text("DESTINATIONS",1084,53,31,parchment,.black,.left,1,-0.65,0.09)
+        let groups=["Jobs","Garages","Cards","Ports"]
+        for j in groups.indices {
+            let x=1086+Float(j)*119,sel=ui.atlasGroup==j
+            panel(x,117,106,38,5,sel ? mint:0x21323e)
+            text(groups[j].uppercased(),x+53,130,12,sel ? tar:parchment,.black,.center,1,0.64)
+        }
+        let minRow=max(0,min(row-3,items.count-9)),limit=min(items.count,minRow+9)
+        for j in minRow..<limit {
+            let y=185+Float(j-minRow)*59.5,m=items[j],chosen=j==row
+            let done=g.state.done.contains(m.story) || g.state.collected.contains(m.id)
+            if chosen {panel(1075,y-6,488,55,7,0x25434b)}
+            text(siteCode(m),1091,y+12,15,siteColor(m),.mono)
+            text(m.title,1135,y+2,16,chosen ? lemon:parchment,.bold,.left,1,0,0,280)
+            let hint=m.type == .port ? "SERVICE CLOSED":done ? "COMPLETE":w.area(m.p).uppercased()
+            text(hint,1135,y+28,10,grayText,.bold,.left,1,1.1)
+            text(metric(distance(m.p,s.pos)),1545,y+13,12,grayText,.mono,.right)
+        }
+        text("← →  Group       ↑ ↓  Destination",1084,756,14,grayText,.bold)
+        let active=g.state.job != nil
+        let prompt=selected.type == .port ? "FERRY ROUTE CLOSED":active ? "G   CYCLE JOB ROUTES":"RETURN    SET WAYPOINT"
+        panel(1084,803,471,54,7,selected.type == .port ? grayText:lemon)
+        text(prompt,1319,821,16,tar,.black,.center,1,0.45)
+    }
+}
