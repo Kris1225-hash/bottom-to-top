@@ -226,7 +226,7 @@ final class MacGame:NSObject,NSApplicationDelegate,NSWindowDelegate,MTKViewDeleg
             let take=session.photoRequested
             if take || (limit>0 && submitted==limit-15 && !savedSmoke) {
                 cb.waitUntilCompleted()
-                let name="Roadside-"+String(Int(Date().timeIntervalSince1970))+".png"
+                let name="Roadside-"+String(Int(Date().timeIntervalSince1970*1000))+".png"
                 let dir=take ? session.game.saves.dir.appendingPathComponent("Photos"):logDir!
                 let target=dir.appendingPathComponent(take ? name:"window-frame.png")
                 try FileManager.default.createDirectory(at:dir,withIntermediateDirectories:true)

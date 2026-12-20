@@ -39,6 +39,21 @@ final class Camera {
     var photoYaw:Float=0
     var photoDist:Float=8
     var photoLift:Float=0.28
+    var photoLens:Float=0.83
+    var photoHour:Float?
+    var photoRain:Float?
+    func startPhoto(_ g:Game) {
+        photoYaw=yaw+pi
+        photoDist=g.state.driving ? max(6.5,(g.state.car?.model.length ?? 4)*1.65):4.6
+        photoLift=0.22
+        photoHour=nil;photoRain=nil;photoLens=0.83
+    }
+    func previewLight(_ game:Game) {
+        var pose=game.state
+        if let photoHour {pose.hours=photoHour}
+        if let photoRain {pose.wet=photoRain}
+        game.displayed=pose
+    }
     func spin(_ dx:Float,_ dy:Float,_ driving:Bool){
         if driving {orbit=angle(orbit+dx);recent=1.8}
         else {yaw=angle(yaw+dx)}
@@ -96,11 +111,11 @@ final class Camera {
         return viewpoint
     }
     func orbitView(_ g:Game)->Viewpoint {
-        let p=g.world.groundPoint(g.state.pos,g.state.driving ? 0.92:1.07)
+        let p=g.world.groundPoint(g.state.pos,g.state.car.map{max(0.72,$0.model.height*0.54)} ?? 1.07+g.state.lift)
         let f=dir(photoYaw)
         var eye=p+v3(f*photoDist*cos(photoLift),photoDist*sin(photoLift))
         eye.y=max(eye.y,g.world.floorY(xz(eye))+0.25)
-        return Viewpoint(eye:eye,target:p,fov:0.83)
+        return Viewpoint(eye:eye,target:p,fov:photoLens)
     }
 }
 struct FrameUniforms {

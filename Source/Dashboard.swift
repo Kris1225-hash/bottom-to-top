@@ -84,9 +84,13 @@ extension Canvas {
         case .atlas:atlas(g,ui)
         case .photo:
             if ui.photoGuide {
-                fade(0,779,1600,121,tar,0,0.75)
-                text("PHOTO MODE",45,840,16,mint,.black,.left,1,1.5)
-                text("DRAG  Orbit      W S  Zoom      H  Hide guide      P  Save PNG      ESC  Back",1548,840,15,parchment,.bold,.right)
+                fade(0,752,1600,148,tar,0,0.93)
+                let at=g.visible
+                let sky=at.wet>0.76 ? "RAIN":at.wet>0.24 ? "DRIZZLE":"CLEAR"
+                text("PHOTO MODE",45,816,16,mint,.black,.left,1,1.5)
+                text(clockString(at.hours)+"   /   "+sky+"   /   "+String(Int(view.fov*180/pi))+"°",45,844,15,parchment,.mono)
+                text("DRAG  Orbit      W S  Distance      Q E  Lens      T  Hour      R  Weather      0  Reset",1548,816,15,parchment,.bold,.right)
+                text("H  Hide guide      P  Save PNG      ESC  Back to journey",1548,844,15,mint,.bold,.right)
             }
         case .play:
             if ui.showHUD && g.mode == .street {street(g,view,ui)}

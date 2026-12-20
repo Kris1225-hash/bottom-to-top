@@ -136,7 +136,13 @@ final class Session {
             if forward {start()}
             else if back {show(.title)}
         case .photo:
-            if back {show(.play)}
+            if back {g.displayed=nil;show(.play)}
+            else if key=="t" {camera.photoHour=((camera.photoHour ?? g.state.hours)+1).truncatingRemainder(dividingBy:24)}
+            else if key=="r" {
+                let current=camera.photoRain ?? g.state.wet
+                camera.photoRain=current<0.24 ? 0.53:current<0.76 ? 1:0
+            }
+            else if key=="0" {camera.startPhoto(g)}
             else if key=="h" {ui.photoGuide.toggle()}
             else if key=="p" || key=="return" {photoRequested=true}
         case .atlas:
@@ -185,7 +191,7 @@ final class Session {
             case "t":
                 g.state.station=(g.state.station+1)%stations.count
                 g.say(stations[g.state.station]);g.sound?(.blip)
-            case "p":camera.photoYaw=camera.yaw+pi;camera.photoLift=0.23;camera.photoDist=g.state.driving ? 8:5;ui.photoGuide=true;show(.photo)
+            case "p":camera.startPhoto(g);ui.photoGuide=true;show(.photo)
             case "h":ui.showHUD.toggle()
             case "space":jump=true
             case "?","/":ui.previous = .play; show(.help)
@@ -263,6 +269,8 @@ final class Session {
             }
         case .atlas:ui.pan+=V2(x,y)*dt*610/ui.zoom
         case .photo:
+            camera.previewLight(g)
+            camera.photoLens=clamp(camera.photoLens+axis("q","e")*dt*0.72,0.24,1.32)
             camera.photoYaw-=dt*(x+h)*1.83
             camera.photoLift=clamp(camera.photoLift+dt*v*0.68,-0.15,1.37)
             camera.photoDist=clamp(camera.photoDist-y*dt*12,2,48)

@@ -97,6 +97,21 @@ final class QA {
             s.press("space")
             guard g.state.job?.bits==1 && g.mode == .street else {throw GameError.message("Failed relay input dispatch")}
         }
+        if !opt.has("--short") {
+            s.start();let hour=g.state.hours,wet=g.state.wet
+            s.press("p")
+            for _ in 0..<5 {s.press("t")}
+            s.press("r");s.press("r");s.held.insert("e");s.update(1/12);s.held.remove("e")
+            guard g.visible.hours != hour,g.visible.wet==1,g.state.wet==wet,g.state.hours==hour,s.view.fov<0.82 else {
+                throw GameError.message("Photo lighting or lens change failed")
+            }
+            try snap("20-photo")
+            s.press("0");s.update(1/60)
+            guard g.visible.wet==wet,g.visible.hours==hour else {throw GameError.message("Photo reset")}
+            s.press("escape")
+            guard g.displayed==nil,g.state.wet==wet,g.state.hours==hour else {throw GameError.message("Photo leaked into journey")}
+            log("PASS • photo lens, rain, time, reset and journey isolation")
+        }
         if r.ray != nil {try reflectProof()}
         try saveLog("gallery.txt")
     }

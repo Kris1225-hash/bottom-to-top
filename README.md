@@ -55,7 +55,7 @@ Mainland driving streams continuously. Ferry passages change districts with a br
 | Cycle active objective or toggle direct route | G |
 | Manual save and load | K and L, or F5 and F9 |
 | Pause, help, full screen | Esc, /, Command–F |
-| Photo mode, capture, hide guide | P, Return, H. Drag to orbit and scroll to zoom. |
+| Photo mode, capture, hide guide | P, Return, H. Drag to orbit and scroll to zoom. Q and E change the lens, T moves the sun, R cycles rain and 0 resets. These changes stay in photo mode. |
 | Radio and mute | T and V |
 | Timing overlay and graphics preset | I and 1–4 |
 
