@@ -59,6 +59,7 @@ struct Road {
 }
 struct RoadHit {
     var id:Int = -1
+    var section:Int=0
     var pos=V2.zero
     var f=V2(0,1)
     var along:Float=0
@@ -277,7 +278,7 @@ final class Network {
             let rem=diff-seg.delta*t
             let d=length_squared(rem)
             if d<best {
-                best=d;h.id=seg.id;h.pos=p-rem
+                best=d;h.id=seg.id;h.section=seg.index;h.pos=p-rem
                 let road=roads[seg.id]
                 let a=road.points[seg.index],b=road.points[seg.index+1]
                 h.along=mix(a.s,b.s,t)

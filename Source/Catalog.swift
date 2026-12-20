@@ -216,7 +216,7 @@ final class Catalog {
             let (p,y)=rs(key,s,x);_=mark(id,type,title,p,y,story)
         }
         reserve(OBB(V2(-3,13),V2(25,32)))
-        park(.hatch,V2(-2.05,15.5),0)
+        park(.hatch,V2(-5.38,15.5),0)
         park(.van,V2(7.5,24),-0.14,0x389896)
         park(.classic,V2(8.4,33),-0.2)
         park(.coupe,V2(-12,49),0.45,0xf9b62b)

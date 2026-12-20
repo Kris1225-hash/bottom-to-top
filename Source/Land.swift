@@ -81,7 +81,56 @@ func noise(_ p:V2)->Float {
     let s=ease(0,1,p.x-Float(a)),t=ease(0,1,p.y-Float(b))
     return mix(mix(noiseHash(a,b),noiseHash(a+1,b),s),mix(noiseHash(a,b+1),noiseHash(a+1,b+1),s),t)
 }
+// The start is a pair of paved pull-ins. Their four edges also mask the
+// random grass, fences and rocks, including when terrain tiles change LOD.
+enum LizardYard {
+    static let pub=V4(-14.36,-3.6,3.8,31.2)
+    static let service=V4(3.60,17.15,17.8,57.5)
+    static let coupe=V4(-14.6,-3.60,42.6,55.1)
+    static let forecourts=[pub,service,coupe]
+    static func contains(_ p:V2,_ extra:Float=0)->Bool {
+        guard p.y>=3.8-extra && p.y<=57.5+extra && abs(p.x)<18+extra else {return false}
+        for rect in forecourts where p.x>=rect.x-extra && p.x<=rect.y+extra &&
+            p.y>=rect.z-extra && p.y<=rect.w+extra {return true}
+        return false
+    }
+    static func paving(_ p:V2)->Bool {return p.x < -7.25 && p.y<32}
+    static func lift(_ p:V2)->Float {paving(p) ? 0.138:0.084}
+}
+struct RoadSection {
+    let bridge,urban,intersection,walk:Bool
+    let lift:Float
+}
+extension Road {
+    var surfaceLift:Float {Float(id%7)*0.0018+(ring ? 0.014:0)}
+}
 extension Network {
+    func surface(_ road:Road,_ i:Int)->RoadSection {
+        let a=road.points[i],b=road.points[i+1],mid=(a.p+b.p)*0.5
+        let bridge=isBridge(mid),style=road.style
+        let urban=style == .urban || style == .avenue || style == .quay ||
+            (!road.ring && style != .motorway && town(mid,margin:-17) != nil)
+        let junction=(a.s<8 || road.meters-b.s<8) && !road.ring
+        return RoadSection(bridge:bridge,urban:urban,intersection:junction,
+                           walk:urban && !bridge && !junction && !road.ring,lift:road.surfaceLift)
+    }
+    // A visual contact probe accounts for the actual thickness of rendered
+    // road, kerb and paving. Navigation, captures and saved XY stay stable.
+    func contactY(_ p:V2)->Float {
+        if let (link,q)=span(p) {return link.height(q.y)}
+        if LizardYard.contains(p) {return grade(p.y)+LizardYard.lift(p)}
+        let hit=nearest(p)
+        if hit.id>=0 && hit.edge<=2.62 {
+            let road=roads[hit.id]
+            let top=grade(p.y)+0.095+road.surfaceLift
+            if hit.edge<=0 {return top}
+            let section=surface(road,hit.section)
+            if section.walk {return top+(hit.edge<0.21 ? 0.102:0.072)}
+            if !section.urban && !road.ring && !section.bridge && hit.edge<0.54 {return top-0.042}
+            if section.bridge && hit.edge<1.5 {return top}
+        }
+        return floorY(p)
+    }
     @inline(__always) func regionID(_ z:Float)->Int {
         var lo=0,hi=regions.count
         while lo+1<hi {let k=(lo+hi)>>1;if regions[k].start<=z {lo=k} else {hi=k}}
@@ -99,7 +148,7 @@ extension Network {
     func terrain(_ p:V2,edge known:Float?=nil)->Float {
         let z=p.y,h=grade(z)
         let edge=known ?? edgeDistance(p)
-        if edge<=4 && !isBridge(p) {return h}
+        if (edge<=4 && !isBridge(p)) || LizardYard.contains(p,5.7) {return h}
         let region=regionID(z)
         let relief:Float=p.x < -11000 ? 12:p.x < -3500 ? 56:mix(regions[max(0,region-1)].relief,regions[region].relief,ease(0,220,z-regions[region].start))
         let coast=inlet(p)

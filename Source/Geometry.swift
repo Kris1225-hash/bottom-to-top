@@ -17,7 +17,7 @@ struct Vertex {
     }
 }
 enum Paint:UInt32 {
-    case matte=0,road,field,water,window,auto,lamp,tail,paint,leaf,metal,rubber,roof,office,beacon,trim,contact,mark,glow,sign,gravel,stone,grass,sand,police,lit,screen,windscreen
+    case matte=0,road,field,water,window,auto,lamp,tail,paint,leaf,metal,rubber,roof,office,beacon,trim,contact,mark,glow,sign,gravel,stone,grass,sand,police,lit,screen,windscreen,paving
 }
 struct Basis {
     var p:V3

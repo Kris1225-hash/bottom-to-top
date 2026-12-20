@@ -171,6 +171,18 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce) {
             c=mix(c,reflected,(.045+rim*.06+wet*(.17+.32*rim))*smoothstep(.08,.57,smoothNoise(p.xz*.23)));
             shine=.06+wet*.67;
         }
+    } else if(m==28) {
+        // Staggered, warm granite flags. Thin recessed joints fade before
+        // their spacing becomes smaller than a pixel along the street.
+        float2 flag=p.xz*float2(1.05,1.82);
+        flag.x+=.5*fmod(abs(floor(flag.y)),2.);
+        float2 f=abs(fract(flag)-.5);
+        float crease=smoothstep(.451,.497,max(f.x,f.y));
+        float value=hash2(floor(flag))-.5;
+        c*=1.+(.13*value-.235*crease+.058*grain)*(1.-smoothstep(10.,44.,dist));
+        c*=1.-.29*wet;
+        c=mix(c,reflected,wet*(.05+.22*rim));
+        shine=.01+wet*.21;
     } else if(m==2 || m==22) {
         c*=.926+.135*smoothNoise(p.xz*1.15)+grain*.049;
     } else if(m==4 || m==13 || m==27) {
@@ -222,7 +234,7 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce) {
     if(fr.carPos.w>.5) {
         float2 v=p.xz-fr.carPos.xz,f=fr.forward.xz;
         float2 q=float2(dot(v,float2(f.y,-f.x)),dot(v,f));
-        if((m==1 || m==2 || m==17 || m==20) && abs(p.y-fr.carPos.y)<1.9){
+        if((m==1 || m==2 || m==17 || m==20 || m==28) && abs(p.y-fr.carPos.y)<1.9){
             float ao=1.-smoothstep(.68,1.21,length(q/float2(1.52,fr.forward.w*.664)));
             shaded*=1.-ao*.42;
             float beam=smoothstep(1.,3.,q.y)*(1.-smoothstep(12.,38.,q.y));
@@ -313,7 +325,7 @@ fragment half4 ray_fragment(Vary in [[stage_in]], constant Frame &fr [[buffer(1)
     // and no screen-space sampling. A miss falls back to the procedural sky.
     float4 bounce=0.;
     const uint m=in.mat;
-    bool glossy=m==3 || m==4 || m==27 || m==5 || m==10 || m==13 || m==15 || (m==1 && fr.weather.y>.06);
+    bool glossy=m==3 || m==4 || m==27 || m==5 || m==10 || m==13 || m==15 || ((m==1 || m==28) && fr.weather.y>.06);
     if(glossy && dist<126. && fr.weather.w!=2.) {
         float3 incident=v/max(dist,.001);
         float3 mirror=n;
@@ -322,7 +334,7 @@ fragment half4 ray_fragment(Vary in [[stage_in]], constant Frame &fr [[buffer(1)
             float3 perturbed=ripple(in.world,fr,phase);
             mirror=normalize(mix(float3(0,1,0),perturbed,.29));
         }
-        if(m==1) {
+        if(m==1 || m==28) {
             float2 waves=in.world.xz*2.1;
             mirror=normalize(n+(float3(smoothNoise(waves),.5,smoothNoise(waves.yx+9.))-.5)*.033);
         }

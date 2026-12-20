@@ -64,7 +64,7 @@ final class Camera {
         if let trip=g.passage {last=nil;return trip.view}
         let s=g.visible,p=s.pos,drive=s.driving
         let jump=last==nil || distance_squared(last ?? p,p)>sq(32)
-        let base=g.world.floorY(p)
+        let base=g.world.contactY(p)
         if jump {smoothed=base;yaw=s.yaw}
         smoothed=mix(smoothed,base,1-exp(-dt*15))
         last=p
@@ -198,15 +198,15 @@ extension Mesh {
             if d>219 && !owner {return}
             if !owner && dot(pos-eye,xz(cam.forward)) < -11 {return}
             let f=dir(yaw),r=right(f)
-            var ground=w.floorY(pos)
+            var ground=w.contactY(pos)
             var pitch=atan(gradeSlope(pos.y)*f.y)
             var roll=atan(gradeSlope(pos.y)*r.y)
             if owner || d<42 {
                 let spacing=model.length*0.34
-                let front=w.floorY(pos+f*spacing),back=w.floorY(pos-f*spacing)
+                let front=w.contactY(pos+f*spacing),back=w.contactY(pos-f*spacing)
                 ground=max(ground-0.05,(front+back)*0.5)
                 pitch=clamp(atan((front-back)/(spacing*2)),-0.5,0.5)
-                roll=clamp(atan((w.floorY(pos+r)-w.floorY(pos-r))*0.5),-0.35,0.35)
+                roll=clamp(atan((w.contactY(pos+r)-w.contactY(pos-r))*0.5),-0.35,0.35)
             }
             let root=Basis(v3(pos,ground+0.008),yaw,pitch,roll)
             motor(model,color,root,detail:owner || d<14 ? 0:d<54 ? 1:2,steer:owner ? s.steer:wheelTurn,spin:owner ? g.tireSpin:travel/0.35,stop:brake,lights:dark,time:s.clock,hp:hp,number:id,suspension:owner ? V2(g.pitch,g.lean):.zero)
@@ -217,10 +217,10 @@ extension Mesh {
         for ped in g.people {
             let d=distance_squared(ped.p,eye)
             if d>sq(86) || dot(ped.p-eye,xz(cam.forward)) < -6 {continue}
-            human(w.groundPoint(ped.p),ped.yaw,ped.phase,ped.panic>0 ? 4.4:ped.timer<0 ? 0:ped.pace,ped.clothing,ped.height,detail:d<sq(28),time:s.clock)
+            human(v3(ped.p,w.contactY(ped.p)+0.006),ped.yaw,ped.phase,ped.panic>0 ? 4.4:ped.timer<0 ? 0:ped.pace,ped.clothing,ped.height,detail:d<sq(28),time:s.clock)
         }
         if let player=s.car {drawCar(player.model,s.pos,s.yaw,player.color,player.id,true,g.pitch < -0.012,player.hp)}
-        else {human(w.groundPoint(s.pos,s.lift+0.025),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock)}
+        else {human(v3(s.pos,w.contactY(s.pos)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock)}
         t = .identity
         for d in g.dust {crown(d.p,V3(repeating:d.size*min(1,d.life*4)),d.color,4,.matte)}
     }

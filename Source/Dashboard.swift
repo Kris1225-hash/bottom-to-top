@@ -260,7 +260,7 @@ extension Canvas {
         mini(g,view)
         let code=w.nearest(s.pos)
         let current=code.id>=0 ? w.roads[code.id].code:"OFF ROAD"
-        let road=code.edge>2 ? "OFF ROAD":current
+        let road=LizardYard.contains(s.pos) ? (s.pos.x<0 ? "LAST STOP  /  A3083":"SOUTHWAVE  /  A3083"):code.edge>2 ? "OFF ROAD":current
         let place=g.lastArea.isEmpty ? w.area(s.pos):g.lastArea
         let labelWidth=min(310,font.width(place,23,.black)+20)
         text(place,298,805,23,0x061319,.black,.left,0.92,0,0.08,labelWidth)
@@ -357,6 +357,8 @@ extension Canvas {
         } else if g.showIntro>0 && !s.driving {
             keyName="WASD";prompt="Move to the tape case or a car"
         } else if g.showIntro>0 {keyName="WASD";prompt="Drive   •   Space to handbrake"}
+        var alternative:String?
+        if !s.driving,keyName=="E",let i=g.nearbyCar {alternative="Drive  /  "+s.parked[i].model.name}
         if ui.padActive {
             switch keyName {
             case "WASD":
@@ -367,11 +369,23 @@ extension Canvas {
             }
         }
         if !prompt.isEmpty {
-            let size=font.width(prompt,16,.bold)+max(30,font.width(keyName,13,.black)+16)+53
+            func tipWidth(_ button:String,_ label:String)->Float {
+                font.width(label,16,.bold)+max(30,font.width(button,13,.black)+16)+53
+            }
+            func tip(_ button:String,_ label:String,_ start:Float,_ tint:Int) {
+                let gap=key(button,start+13,741,tint,30)
+                text(label,start+gap+26,747,16,parchment,.bold)
+            }
+            let first=tipWidth(keyName,prompt)
+            let enter=ui.hint("F","Y")
+            let size=first+(alternative.map{tipWidth(enter,$0)} ?? 0)
             let left=800-size*0.5
             panel(left,729,size,54,9,tar,0.91)
-            let gap=key(keyName,left+13,741,lemon,30)
-            text(prompt,left+gap+26,747,16,parchment,.bold)
+            tip(keyName,prompt,left,lemon)
+            if let other=alternative {
+                box(left+first,742,1,28,0x628584)
+                tip(enter,other,left+first,mint)
+            }
         }
         if g.noticeClock>0 && !g.notice.isEmpty {
             var notice=g.notice

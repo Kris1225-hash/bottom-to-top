@@ -26,6 +26,34 @@ import simd
         }
         let catalog=Catalog(w)
         print("lots",catalog.tiles.values.reduce(0){$0+$1.count},"parked",catalog.vehicles.count,"sites",catalog.markers.count)
+        let bay=catalog.vehicles[0].p
+        precondition(LizardYard.contains(bay) && w.nearest(bay).edge>catalog.vehicles[0].model.width*0.5)
+        precondition(abs(w.contactY(bay)-grade(bay.y)-0.084)<0.001)
+        precondition(abs(w.contactY(catalog.start)-grade(catalog.start.y)-0.138)<0.001)
+        var footways=0,hard=0
+        for road in w.roads {
+            for i in 0..<(road.points.count-1) {
+                let a=road.points[i],b=road.points[i+1]
+                let mid=(a.p+b.p)*0.5
+                if w.span(mid) != nil || LizardYard.contains(mid,6) {continue}
+                let profile=w.surface(road,i)
+                let hit=w.nearest(mid)
+                if hit.id==road.id && hit.section==i {
+                    if abs(w.contactY(mid)-grade(mid.y)-0.095-profile.lift)<0.001 {hard+=1}
+                }
+                if !profile.walk {continue}
+                for side:Float in [-1,1] {
+                    let point=mid+right(unit(a.f+b.f))*side*(road.style.width/2+1.45)
+                    let probe=w.nearest(point)
+                    if probe.id != road.id || probe.section != i || w.span(point) != nil || LizardYard.contains(point) {continue}
+                    let expected=grade(point.y)+profile.lift+0.095+0.072
+                    if abs(w.contactY(point)-expected)<0.002 {footways+=1}
+                    else {print("Contact height mismatch at",point);exit(1)}
+                }
+            }
+        }
+        guard footways>80 && hard>1000 else {print("Contact probes missed roads");exit(1)}
+        print("Contact probes •",hard,"road and",footways,"raised paving sections • car clear of A3083")
         let streets=catalog.tiles.values.flatMap{$0}.filter{$0.kind == .office || $0.kind == .city}
         let truro=streets.filter{distance($0.p,V2(382,1320))<248}
         let northBank=streets.filter{$0.p.y>31400 && $0.p.x>0}

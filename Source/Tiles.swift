@@ -22,7 +22,7 @@ final class TileBuilder {
     }
     func build()->Mesh {
         landscape()
-        if medium {pavement();links()}
+        if medium {pavement();links();lizardYards()}
         if let lots=atlas.tiles[tile] {
             for lot in lots {
                 if !medium && lot.size.y<11 {continue}
@@ -88,11 +88,10 @@ final class TileBuilder {
             let mid=(a.p+b.p)*0.5
             let r0=right(a.f),r1=right(b.f)
             let half=style.width*0.5
-            let bridge=isBridge(mid)
-            let urban=(style == .urban || style == .avenue || style == .quay || (!road.ring && w.town(mid,margin:-17) != nil && style != .motorway))
-            let h=Float(road.id%7)*0.0018+(road.ring ? 0.014:0)
+            let section=w.surface(road,i)
+            let bridge=section.bridge,urban=section.urban,h=section.lift
             let segment=b.s-a.s
-            let intersection=(a.s<8 || road.meters-b.s<8) && !road.ring
+            let intersection=section.intersection
             func strip(_ left:Float,_ right:Float,_ lift:Float,_ tint:V3,_ mat:Paint,_ lower:Float=0,_ upper:Float=1) {
                 let start=lerp(a.p,b.p,lower),end=lerp(a.p,b.p,upper)
                 let s=lerp(r0,r1,lower),e=lerp(r0,r1,upper)
@@ -121,9 +120,9 @@ final class TileBuilder {
                         strip(side*0.56,side*0.69,0.018,white,.mark)
                     }
                 }
-                if urban && !bridge && !intersection && !road.ring {
+                if section.walk {
                     let outer=edge+side*2.62
-                    strip(edge,outer,0.072,foot,.stone)
+                    strip(edge,outer,0.072,foot,.paving)
                     strip(edge,edge+side*0.21,0.102,curb,.stone)
                     let p=w.asphalt(a.p+r0*edge,h-0.076),q=w.asphalt(b.p+r1*edge,h-0.076)
                     mesh.quad(p,q,q+up*0.18,p+up*0.18,curb,.stone)
@@ -204,7 +203,7 @@ final class TileBuilder {
                     }
                 }
             }
-            if detail && !intersection && !urban && !bridge && segment>1 {
+            if detail && !intersection && !urban && !bridge && segment>1 && !LizardYard.contains(mid,6) {
                 let seed=Float((i/12+road.id*17)%7)
                 let side:Float=road.id%2==0 ? 1:-1
                 let sidePos=half+2.95
@@ -224,6 +223,52 @@ final class TileBuilder {
             }
         }
         mesh.t = .identity
+    }
+    func lizardYards() {
+        guard tile.z==0 && (tile.x==0 || tile.x == -1) else {return}
+        let chalk=rgb(0xe7dfc7),asphalt=rgb(0x646264)
+        func area(_ x0:Float,_ x1:Float,_ z0:Float,_ z1:Float,_ lift:Float,_ color:V3,_ mat:Paint) {
+            func v(_ x:Float,_ z:Float)->V3 {V3(x,grade(z)+lift,z)}
+            var z=z0
+            repeat {
+                let next=min(z+3,z1)
+                mesh.quad(v(x0,z),v(x0,next),v(x1,next),v(x1,z),color,mat)
+                z=next
+            } while z<z1
+        }
+        func marker(_ x0:Float,_ x1:Float,_ z:Float,_ length:Float=0.09) {
+            area(x0,x1,z,z+length,0.102, chalk,.mark)
+        }
+        for pad in LizardYard.forecourts where Tile(V2(pad.x,pad.z))==tile {
+            let start=pad==LizardYard.pub ? -7.25:pad.x
+            area(start,pad.y,pad.z,pad.w,0.084,asphalt,.road)
+            if pad==LizardYard.pub {
+                area(pad.x,start,pad.z,pad.w,0.138,rgb(0xb8ad99),.paving)
+                // A flush dropped kerb from the phone box to the tape case.
+                area(start-0.20,start,pad.z,pad.w,0.149,rgb(0xc5bea9),.stone)
+                for z in [Float(6),12.25,18.5,24.75] {
+                    marker(start+0.19,-4.10,z)
+                    marker(-4.21,-4.10,z+0.09,0.62)
+                    marker(-4.21,-4.10,z-0.62,0.62)
+                }
+                if detail {
+                    for z in [Float(6.5),20.5,27.9] {
+                        area(start+0.07,start+0.45,z,z+0.74,0.093,rgb(0x293035),.trim)
+                        for i in 0..<7 {
+                            let row=z+Float(i)*0.103
+                            area(start+0.085,start+0.44,row,row+0.048,0.105,rgb(0x626461),.metal)
+                        }
+                    }
+                }
+            } else if pad==LizardYard.service {
+                for z in [Float(20.8),28.4,36.0] {marker(5.4,10,z)}
+                marker(9.94,10.04,20.8,15.2)
+                for x:Float in [5.41,8.21,11.01,13.81,16.61] {marker(x,x+0.09,49.7,5.75)}
+                marker(5.4,16.69,55.45)
+            } else {
+                for z:Float in [45.4,52.55] {marker(-14,-9.46,z)}
+            }
+        }
     }
     func furniture(){
         for circle in w.circles where Tile(circle.center)==tile {
@@ -384,7 +429,7 @@ final class TileBuilder {
         for _ in 0..<(dense>0.56 ? count*2:count) {
             let pos=tile.lo+V2(t.f(),t.f())*Tile.side
             let height=t.range(5,14),style=t.f(),color=t.f()
-            if w.edgeDistance(pos)<15 || atlas.busy(pos,4.2) || inlet(pos)<21 {continue}
+            if w.edgeDistance(pos)<15 || atlas.busy(pos,4.2) || inlet(pos)<21 || LizardYard.contains(pos,3) {continue}
             let y=w.terrain(pos)
             let base=v3(pos,y-0.3)
             if y>142 || (pos.y>28160 && pos.y<28700 && abs(pos.x-1160)<120) {continue}
@@ -401,7 +446,7 @@ final class TileBuilder {
         for _ in 0..<(city ? 64:380) {
             let p=tile.lo+V2(rng.f(),rng.f())*Tile.side
             let e=w.edgeDistance(p)
-            if e<1 || (city && e<3) {continue}
+            if e<1 || (city && e<3) || LizardYard.contains(p,0.7) || atlas.busy(p,0.35) {continue}
             let h=w.terrain(p,edge:e)
             if h<0 {continue}
             let base=v3(p,h-0.13)
