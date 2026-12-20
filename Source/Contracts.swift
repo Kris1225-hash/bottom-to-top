@@ -1,0 +1,174 @@
+import Foundation
+import simd
+
+struct Contract {
+    let id:Int
+    let name:String
+    let sender:String
+    let brief:String
+    let start:String
+    let seconds:Float
+    let payment:Int
+    let zone:String
+    let tint:Int
+}
+let contracts:[Contract]=[
+    .init(id:0,name:"Dead air",sender:"NEL / TIDE FM",brief:"Our last master is on tape. Get it to either transmitter, then hand it over on foot. The cliff studio pays extra. Keep the case intact.",start:"reel",seconds:122,payment:480,zone:"THE LIZARD",tint:0x5ce2bd),
+    .init(id:1,name:"Borrowed time",sender:"FINN / NIGHT SHIFT",brief:"The tape exposed a little tax scam. Take these ledgers to the lock-up beyond Bodmin. Shake the patrol first. The lanes west of the A30 give cover.",start:"toll",seconds:150,payment:1250,zone:"TRURO",tint:0xff9b4b),
+    .init(id:2,name:"Chalk run",sender:"KIT / SPLIT CLUB",brief:"Choose the Marlborough or forest timing gate and beat the clock to the Vale. The forest pays more. Stay in one car.",start:"dash",seconds:104,payment:900,zone:"AMESBURY",tint:0xffc94c),
+    .init(id:3,name:"Grid failure",sender:"NEL / TIDE FM",brief:"Our Milton Keynes link is down. Reset both street cabinets on foot in either order. Then deliver the signal meter north of H4.",start:"wire",seconds:202,payment:1550,zone:"MILTON KEYNES",tint:0x68d3fa),
+    .init(id:4,name:"Hot metal",sender:"ASH / FOUNDRY",brief:"Take the keys from the forge office on foot. Lift the orange Kestrel and drive it to the Leeds breakers. Lose the law and keep it in one piece.",start:"metal",seconds:225,payment:2200,zone:"SHEFFIELD",tint:0xff754d),
+    .init(id:5,name:"High water",sender:"SOL / MOUNTAIN RESCUE",brief:"Get a generator to Eden. Cross the A66 summit or the rough ridge for a bigger fee. A heavy hit ruins the coils.",start:"passJob",seconds:163,payment:1475,zone:"SCOTCH CORNER",tint:0xf3cd69),
+    .init(id:6,name:"The quiet mile",sender:"IONA / FORESTRY",brief:"Take the receiver through Blair. Past the gate, keep the needle below 52 mph to avoid spooking the herd. Stop at the summit and wire it in.",start:"listen",seconds:205,payment:1800,zone:"PITLOCHRY",tint:0x9ae28a),
+    .init(id:7,name:"One last signal",sender:"NEL / TIDE FM",brief:"Fit a fuse at John o’ Groats, tune the dial at Brough, then broadcast from Dunnet Head on foot. One final signal across the firth.",start:"broadcast",seconds:205,payment:2800,zone:"WICK",tint:0xff9073)
+]
+struct ActiveJob:Codable {
+    var id:Int
+    var time:Float
+    var stage:Int=0
+    var bits:Int=0
+    var quality:Float=100
+    var bonus:Int=0
+    var over:Float=0
+    var carID:Int = -1
+    var contract:Contract {contracts[id]}
+    var goals:[String] {
+        switch id {
+        case 0:return ["westTape","eastTape"]
+        case 1:return ["safe"]
+        case 2:return stage==0 ? ["gateA","gateB"]:["timing"]
+        case 3:
+            if bits==3 {return ["gridFinish"]}
+            return [bits&1==0 ? "gridWest":nil,bits&2==0 ? "gridEast":nil].compactMap{$0}
+        case 4:return [stage==0 ? "yardKey":stage==1 ? "getaway":"buyer"]
+        case 5:return stage==0 ? ["passRoad","passTrail"]:["passDrop"]
+        case 6:return stage==0 ? ["deer"]:["ridgeLine"]
+        default:return [stage==0 ? "fuse":stage==1 ? "dial":"air"]
+        }
+    }
+    func goalText(_ hot:Bool)->String {
+        switch id {
+        case 0:return "Hand off on foot at either studio"
+        case 1:return hot ? "Lose the patrol before the handoff":"Take the ledgers to the lock-up"
+        case 2:return stage==0 ? "Race through either timing gate":"Beat the clock to the Vale"
+        case 3:return bits==3 ? "Return the meter north of H4":"Reset the two relays on foot  •  \(bits.nonzeroBitCount)/2"
+        case 4:return stage==0 ? "Take the keys from the forge office":stage==1 ? "Get into the orange Kestrel":hot ? "Lose the patrol in the Kestrel":"Park the Kestrel at the breakers"
+        case 5:return stage==0 ? "Cross the A66 crest or take the ridge":"Unload the generator on foot"
+        case 6:return stage==0 ? "Pass through the forest gate":"Keep under 52 mph to the summit"
+        default:return stage==0 ? "Fit the fuse at John o’ Groats":stage==1 ? "Tune the Brough transmitter":"Broadcast from the lighthouse"
+        }
+    }
+}
+struct TracePoint:Codable {
+    var p:V2
+    var yaw:Float
+}
+struct Police:Codable {
+    var p:V2
+    var yaw:Float
+    var speed:Float
+    var lastHit:Float=0
+    var stuck:Float=0
+    var lost:Float=0
+}
+struct Law:Codable {
+    var level:Int=0
+    var cops=[Police]()
+    var path=[TracePoint]()
+    var cold:Float=0
+    var arrest:Float=0
+    var grace:Float=0
+    var elapsed:Float=0
+    var spawn:Float=0
+    var seen:Bool=false
+    var rewardable:Bool=false
+}
+struct Run:Codable {
+    var revision=3
+    var pos:V2
+    var yaw:Float=0
+    var car:Parked?
+    var parked:[Parked]
+    var speed:Float=0
+    var slide:Float=0
+    var wheel:Float=0
+    var steer:Float=0
+    var stepPhase:Float=0
+    var velocity=V2.zero
+    var airborne:Float=0
+    var lift:Float=0
+    var clock:Float=0
+    var hours:Float=16.5
+    var wet:Float=0
+    var cash:Int=350
+    var miles:Double=0
+    var foot:Float=0
+    var maxZ:Float=0
+    var record:Float=0
+    var law=Law()
+    var job:ActiveJob?
+    var done=[Int]()
+    var collected=[String]()
+    var pins=[String]()
+    var goal:String?
+    var firstCar:Bool=false
+    var arrival:Bool=false
+    var reached:Bool=false
+    var escapes:Int=0
+    var busts:Int=0
+    var contacts:Int=0
+    var deliveries:Int=0
+    var ferries:[String]=[]
+    var vehicleIDs=[Int]()
+    var station:Int=0
+    var tuned=[Int]()
+    var tuning:Int {car.map{tuned.contains($0.id) ? 1:0} ?? 0}
+    var driving:Bool {car != nil}
+    var mph:Int {Int(abs(speed)*2.236936+0.5)}
+    var direction:V2 {dir(yaw)}
+    var integrity:Float {car?.hp ?? 100}
+    init(_ c:Catalog){pos=c.start;parked=c.vehicles}
+}
+struct Archive:Codable {
+    var run:Run
+    var checkpoint:Run?
+    var saved:Date
+}
+final class SaveBank {
+    let dir:URL
+    var manual:URL {dir.appendingPathComponent("coast-run.json")}
+    var autosave:URL {dir.appendingPathComponent("last-stop.json")}
+    init(_ override:URL?=nil){
+        dir=override ?? FileManager.default.urls(for:.applicationSupportDirectory,in:.userDomainMask)[0].appendingPathComponent("Bottom to Top",isDirectory:true)
+    }
+    func save(_ state:Run,_ checkpoint:Run?,auto:Bool=false) throws {
+        let fm=FileManager.default
+        try fm.createDirectory(at:dir,withIntermediateDirectories:true)
+        let file=auto ? autosave:manual
+        let bytes=try JSONEncoder().encode(Archive(run:state,checkpoint:checkpoint,saved:Date()))
+        let backup=file.appendingPathExtension("bak")
+        if let old=try? Data(contentsOf:file), (try? decode(old)) != nil {try old.write(to:backup,options:.atomic)}
+        try bytes.write(to:file,options:.atomic)
+    }
+    private func decode(_ data:Data)throws->Archive {
+        let a=try JSONDecoder().decode(Archive.self,from:data)
+        for r in [a.run,a.checkpoint].compactMap({$0}) {
+            guard r.revision==3,abs(r.pos.x)<50000,abs(r.pos.y)<50000,r.law.level>=0,r.law.level<=3,
+                  r.job.map({contracts.indices.contains($0.id)}) ?? true, (0...3).contains(r.station),
+                  r.parked.count<4000,r.parked.allSatisfy({abs($0.p.x)<50000 && abs($0.p.y)<50000}) else {
+                throw GameError.message("Incompatible road book")
+            }
+        }
+        return a
+    }
+    func load(auto:Bool=false)throws->Archive {
+        let file=auto ? autosave:manual
+        do {return try decode(Data(contentsOf:file))}
+        catch {return try decode(Data(contentsOf:file.appendingPathExtension("bak")))}
+    }
+    func latest()->Archive? {
+        let a=try? load(), b=try? load(auto:true)
+        if let a,let b {return a.saved>b.saved ? a:b}
+        return a ?? b
+    }
+}

@@ -1,0 +1,433 @@
+import Foundation
+import simd
+
+enum Vehicle:Int,CaseIterable,Codable {
+    case hatch, coupe, van, rally, taxi, classic, patrol, truck
+    var name:String {["Midge GT","Vesper S","Parcel 83","Marten RX","Harbour Cab","Kestrel ’71","Division 6","Atlas Freight"][rawValue]}
+    var detail:String {["FRONT DRIVE • HATCH","REAR DRIVE • SPORT","DIESEL • COURIER","ALL WHEEL • RALLY","HYBRID • CAB","REAR DRIVE • CLASSIC","INTERCEPTOR","HAULAGE"][rawValue]}
+    var maxSpeed:Float {[43,66,36,55,44,52,59,31][rawValue]}
+    var power:Float {[10.7,16.9,7.2,14,9.6,12.2,15.4,5.6][rawValue]}
+    var grip:Float {[1.06,1.13,0.85,1.22,1,0.89,1.12,0.78][rawValue]}
+    var turn:Float {[1.1,0.96,0.85,1.12,1,0.92,1,0.74][rawValue]}
+    var mass:Float {[1,1.25,1.9,1.3,1.48,1.6,1.53,2.6][rawValue]}
+    var width:Float {[1.85,2.02,2.08,1.96,1.93,2.02,1.97,2.34][rawValue]}
+    var length:Float {[3.94,4.6,5.35,4.22,4.68,4.92,4.75,7.2][rawValue]}
+    var height:Float {[1.57,1.27,2.45,1.52,1.69,1.42,1.54,3.22][rawValue]}
+    var tone:Float {[1.03,1.24,0.76,1.16,0.92,0.8,1.07,0.62][rawValue]}
+    var paint:Int {[0xef492d,0xffb526,0xe9dfbd,0x38a7bc,0x20333c,0x7bb48d,0xe5edf0,0xc54938][rawValue]}
+}
+let paints=[0xd52e31,0xffb637,0xdee9ec,0xa2bcd4,0x295275,0x43c7bd,0x23423b,0x252732,0xb15a74,0x6b6589,0xf35c36,0x5090bd,0xe8d1a2]
+struct Parked:Codable {
+    var id:Int
+    var p:V2
+    var yaw:Float
+    var model:Vehicle
+    var color:Int
+    var hp:Float=100
+    var box:OBB {OBB(p,V2(model.width,model.length),yaw)}
+}
+enum SiteType:String,Codable {
+    case job, drop, switchbox, garage, postcard, finish, tower, port, cache, record, vault, sprint, board
+    var range:Float {
+        switch self {
+        case .garage,.sprint:return 6
+        case .drop:return 4.5
+        case .tower:return 4
+        default:return 3.2
+        }
+    }
+}
+struct Site {
+    let id:String
+    let type:SiteType
+    let title:String
+    let p:V2
+    let yaw:Float
+    let story:Int
+    var radius:Float {type.range}
+}
+enum Feature:Int {
+    case cottage,city,mill,office,croft,garage,lighthouse,pub,tower,station,windmill,stone,chimney,castle,silo,pylon,arch,works,warehouse,chapel,bridge,stadium,pier,tree,pine,oak,rock,phone,sculpture,crane,monument,dish,beacon,shed,canopy,cliff,keepTower,bandstand,service
+}
+struct Lot {
+    var kind:Feature
+    var p:V2
+    var yaw:Float
+    var size:V3
+    var seed:Int
+    var sign:String=""
+    var height:Float=0
+    var body:OBB {OBB(p,V2(size.x,size.z),yaw)}
+}
+struct Wall {
+    var shape:OBB
+    var maxHeight:Float
+    var base:Float
+    var type:Int // 0 building, 1 island, 2 tree
+}
+struct Landmark {
+    let name:String
+    let p:V2
+    let level:Int
+}
+final class Catalog {
+    let world:Network
+    var tiles=[Tile:[Lot]]()
+    var walls=[Tile:[Wall]]()
+    var markers=[Site]()
+    var lookup=[String:Int]()
+    var vehicles=[Parked]()
+    var landmarks=[Landmark]()
+    var start:V2=V2(-7.9,8)
+    var kiosk:V2=V2.zero
+    let carID=0
+    var theftID=0
+    private var reserved=[OBB]()
+    private var reservedMap=[Tile:[OBB]]()
+    private var occupied=[Tile:[OBB]]()
+    private var sequence=200
+    init(_ w:Network) {
+        world=w
+        configure()
+        populate()
+    }
+    func site(_ id:String)->Site { markers[lookup[id]!] }
+    func reserve(_ shape:OBB) {
+        reserved.append(shape)
+        let t=Tile(shape.p)
+        let pad=Int(ceil((max(shape.half.x,shape.half.y)+24)/Tile.side))
+        for j in -pad...pad {for i in -pad...pad {reservedMap[t.offset(i,j),default:[]].append(shape)}}
+    }
+    func busy(_ p:V2,_ radius:Float)->Bool {
+        let t=Tile(p)
+        if let list=reservedMap[t],list.contains(where:{$0.distanceTo(p)<radius}) {return true}
+        if let list=occupied[t],list.contains(where:{$0.distanceTo(p)<radius}) {return true}
+        return false
+    }
+    @discardableResult func mark(_ id:String,_ type:SiteType,_ title:String,_ p:V2,_ yaw:Float=0,_ story:Int = -1)->V2 {
+        lookup[id]=markers.count
+        markers.append(Site(id:id,type:type,title:title,p:p,yaw:yaw,story:story))
+        let r:Float=type == .garage ? 18:10
+        reserve(OBB(p,V2(r,r),yaw))
+        return p
+    }
+    func addWall(_ b:OBB,_ h:Float,_ base:Float,_ type:Int=0){
+        let t=Tile(b.p,32)
+        let pad=Int(ceil((length(b.half)+6)/32))
+        for j in -pad...pad {for i in -pad...pad {walls[t.offset(i,j),default:[]].append(Wall(shape:b,maxHeight:h,base:base,type:type))}}
+    }
+    func lot(_ kind:Feature,_ p:V2,_ yaw:Float,_ size:V3,_ sign:String="",solid:Bool=true,special:Bool=true,ground:Float?=nil) {
+        sequence+=1
+        let h=ground ?? world.terrain(p)
+        let obj=Lot(kind:kind,p:p,yaw:yaw,size:size,seed:sequence,sign:sign,height:h)
+        tiles[Tile(p),default:[]].append(obj)
+        let body=obj.body
+        let key=Tile(p)
+        for k in -1...1 {for j in -1...1 {occupied[key.offset(j,k),default:[]].append(body)}}
+        if solid {
+            let tree = kind == .tree || kind == .pine || kind == .oak
+            if tree {addWall(OBB(p,V2(repeating:0.56)),size.y,h,2)}
+            else {addWall(body,size.y,h)}
+        }
+        if special {reserve(OBB(p,V2(size.x+5,size.z+5),yaw))}
+    }
+    @discardableResult func park(_ kind:Vehicle,_ p:V2,_ yaw:Float,_ color:Int?=nil)->Int {
+        let id=vehicles.count
+        let car=Parked(id:id,p:p,yaw:yaw,model:kind,color:color ?? kind.paint)
+        vehicles.append(car)
+        reserve(OBB(p,V2(kind.width+2.2,kind.length+2.5),yaw))
+        return id
+    }
+    func roadside(_ key:String,_ along:Float,_ side:Float)->(V2,Float) {
+        let a=world.place(key,along,side)
+        return (a.p,yawOf(a.f))
+    }
+    func configure() {
+        let w=world
+        func rs(_ key:String,_ s:Float,_ x:Float)->(V2,Float){roadside(key,s,x)}
+        func landmark(_ name:String,_ p:V2,_ level:Int=1){landmarks.append(Landmark(name:name,p:p,level:level))}
+        func post(_ key:String,_ s:Float,_ x:Float,_ name:String) {
+            let (p,y)=rs(key,s,x);_=mark("card"+String(markers.filter{$0.type == .postcard}.count),.postcard,name,p,y)
+        }
+        func workshop(_ key:String,_ s:Float,_ x:Float,_ name:String) {
+            let (p,y)=rs(key,s,x)
+            let yaw=y+(x<0 ? pi/2:-pi/2)
+            _=mark("shop"+String(markers.filter{$0.type == .garage}.count),.garage,name,p,yaw)
+            lot(.garage,p-dir(yaw)*10,yaw,V3(15,5,8),name)
+        }
+        func on(_ id:String,_ type:SiteType,_ title:String,_ key:String,_ s:Float,_ x:Float,_ story:Int) {
+            let (p,y)=rs(key,s,x);_=mark(id,type,title,p,y,story)
+        }
+        reserve(OBB(V2(-3,13),V2(25,32)))
+        park(.hatch,V2(-2.05,15.5),0)
+        park(.van,V2(7.5,24),-0.14,0x389896)
+        park(.classic,V2(8.4,33),-0.2)
+        park(.coupe,V2(-12,49),0.45,0xf9b62b)
+        kiosk=mark("reel",.job,"Dead air",V2(-9.9,12),0,0)
+        lot(.pub,V2(-20.2,16),pi/2,V3(17,5.9,13),"THE LAST STOP")
+        lot(.lighthouse,V2(17,-13),-0.25,V3(7,24,7),"LIZARD")
+        lot(.cottage,V2(29,-8),-0.45,V3(12,5,9),"COASTGUARD")
+        lot(.tower,V2(-49,-6),0,V3(5,27,5))
+        lot(.station,V2(22,50),-pi/2,V3(19,5,10),"SOUTHWAVE")
+        lot(.phone,V2(-8,27),pi,V3(1.15,2.5,1.15))
+        lot(.monument,V2(7.6,4),pi,V3(1.2,2.9,1.2),"THE LIZARD")
+        landmark("Lizard Point",V2(17,-13),2)
+        _=mark("westTape",.drop,"Kynance slipway",w.nodes["surf1"]!+V2(1,8),0,0)
+        _=mark("eastTape",.drop,"The cliff studio",w.nodes["east1"]!+V2(-8,2),0,0)
+        lot(.dish,w.nodes["east1"]!+V2(-21,6),2.4,V3(8,12,8))
+        lot(.station,w.nodes["surf1"]!+V2(0,23),pi,V3(15,5,9),"TIDE FM")
+        lot(.pier,V2(-401,257),pi/2,V3(9,1,82),"",solid:false)
+        landmark("Kynance Wharf",w.nodes["jetty1"]!)
+        workshop("downs",60,-10,"TIN CAN")
+        post("lizard",0,-31,"Land’s edge")
+        post("church",62,12,"Serpentine")
+        let (tin,ty)=rs("downs",5,40)
+        lot(.chimney,tin,ty,V3(7,29,7))
+        lot(.works,tin+V2(14,1),ty,V3(17,11,11),"WHEAL SOUTH")
+        let (c,cy)=rs("helstonn",51,-33)
+        lot(.chapel,c,cy,V3(13,10,24))
+        landmark("St Michael’s",c)
+        on("toll",.job,"Borrowed time","truron",80,-8,1)
+        on("safe",.drop,"Moorland lock-up","tamar",38,-9,1)
+        let safe=site("safe")
+        lot(.garage,safe.p-right(dir(safe.yaw))*12,safe.yaw+pi/2,V3(12,5,8),"NO QUESTIONS")
+        let (red,ry)=rs("truron",89,-6.6)
+        park(.rally,red,ry)
+        park(.coupe,w.nodes["quay2"]!+V2(-6,-4),0,0x8e243e)
+        for n in 0..<4 {lot(.windmill,V2(965+Float(n)*80,1690+Float(n%2)*83),0.7,V3(5,53,5))}
+        for (k,s) in [("tamar",Float(36)),("moor",Float(110)),("tor",Float(33))] {let (u,yaw)=rs(k,s,-26);lot(.stone,u,yaw,V3(8,8,6))}
+        post("moor",40,-16,"Dartmoor mist")
+        workshop("exetern",151,-11,"RED SOIL")
+        let (stones,_)=rs("stones",0,-49)
+        landmark("Stone circle",stones,2)
+        for i in 0..<17 {
+            let a=Float(i)*tau/17
+            lot(.stone,stones+dir(a)*14,a,V3(2.6,5.6,1.9))
+            if i%4 != 0 {lot(.arch,stones+dir(a+pi/17)*13.8,a+pi/17,V3(6,1.25,2.1),"",solid:false,ground:w.terrain(stones)+5.2)}
+        }
+        post("stones",0,-24,"Standing room")
+        on("dash",.sprint,"Chalk run","amesburyn",80,-2,2)
+        on("gateA",.record,"River split","marl",0,0,2)
+        _=mark("gateB",.record,"Forest split",V2(4460,5590),0,2)
+        on("timing",.record,"Vale timing line","vale",34,0,2)
+        let (ox,yaw)=rs("oxfordn",67,-46)
+        lot(.chapel,ox,yaw,V3(18,18,32))
+        lot(.keepTower,ox+V2(-17,1),yaw,V3(11,35,11))
+        post("oxfordn",64,-16,"Dreaming spires")
+        workshop("bicester",-67,11,"BICESTER MOTORS")
+        on("wire",.job,"Grid failure","h8n",55,-11,3)
+        _=mark("gridWest",.switchbox,"West relay",V2(5211,8554),pi/2,3)
+        _=mark("gridEast",.switchbox,"East relay",V2(5648,8771),-pi/2,3)
+        on("gridFinish",.drop,"The roof feed","h4n",55,11,3)
+        for (i,p) in [V2(5211,8554),V2(5648,8771)].enumerated(){
+            let s:Float=i==0 ? 1:-1
+            lot(.dish,p+V2(14*s,0),-s*pi/2,V3(8,15,8))
+            lot(.shed,p+V2(6*s,14),pi,V3(11,4,5))
+            reserve(OBB(p-V2(s*9,0),V2(26,13)))
+        }
+        lot(.office,V2(5538,8470),pi,V3(103,12,52),"THE CENTRE")
+        lot(.office,V2(5520,8562),pi,V3(56,52,43),"VOLT")
+        lot(.office,V2(5590,8562),pi,V3(43,69,36),"")
+        lot(.stadium,V2(5310,8310),0,V3(116,19,87),"MK ARENA")
+        landmark("The Centre",V2(5538,8470),2)
+        for k in 0..<5 {let p=V2(5140-Float(k)*8,8680+Float(k%2)*7);lot(.sculpture,p,-0.6+Float(k),V3(1,1.63,3))}
+        _=mark("cows",.postcard,"Concrete herd",V2(5140,8675))
+        workshop("h5n",71,-12,"V6 AUTO")
+        park(.coupe,V2(5442,8370),0.1,0x8bdc80)
+        park(.rally,V2(5418,8896),pi)
+        park(.taxi,V2(5682,8697),pi)
+        post("leicester",92,-18,"Motorway miles")
+        for k in 0..<5 {
+            let (p,y)=rs("soar",Float(k)*72,-126-Float(k%2)*84)
+            lot(.silo,p,y,V3(41,55,41))
+        }
+        workshop("sherwood",-152,-14,"PIT LANE")
+        on("metal",.job,"Hot metal","sheffieldn",66,-9,4)
+        _=mark("yardKey",.vault,"Furnace office",V2(4704,13558),pi,4)
+        lot(.works,V2(4703,13580),pi,V3(30,9,26),"FORGE 06")
+        lot(.chimney,V2(4729,13585),0,V3(5,46,5))
+        lot(.chimney,V2(4738,13585),0,V3(5,52,5))
+        landmark("Kelham Works",V2(4703,13580),2)
+        theftID=park(.classic,V2(4721,13548),pi/2,0xff6e28)
+        _=mark("getaway",.cache,"The copper Kestrel",vehicles[theftID].p,pi/2,4)
+        on("buyer",.drop,"Leeds breakers","leeds",100,-13,4)
+        let buyer=site("buyer")
+        lot(.warehouse,buyer.p-right(dir(buyer.yaw))*15,buyer.yaw+pi/2,V3(22,7,11),"YORK TRADE")
+        for i in 0..<4 {
+            let p=V2(4940+Float(i)*24,13395)
+            lot(.silo,p,0,V3(17,21,17))
+        }
+        lot(.crane,V2(4977,13301),0.52,V3(5,43,5))
+        post("furnace",-56,-12,"Steel sunsets")
+        workshop("wetherby",32,-14,"NORTHBOUND")
+        let (dales,dy)=rs("bowes",-20,-45)
+        lot(.castle,dales,dy,V3(35,18,27))
+        landmark("Bowes Keep",dales)
+        post("bowes",0,-19,"Norman stones")
+        on("passJob",.job,"High water","greta",69,-8,5)
+        _=mark("passTrail",.record,"Smuggler’s ridge",w.nodes["ridge3"]!,0,5)
+        on("passRoad",.record,"The A66 crest","summit",0,0,5)
+        on("passDrop",.drop,"Eden rescue hut","eden",60,-8,5)
+        workshop("penrithn",92,-12,"M6 REPAIRS")
+        post("gretna",80,-16,"Across the line")
+        for n in 0...6 {
+            let (p,y)=rs("beattock",Float(n)*75,-113-Float(n%3)*84)
+            lot(.windmill,p,y,V3(5,64,5))
+        }
+        lot(.crane,V2(833,22739),0,V3(5,56,5))
+        lot(.crane,V2(758,22720),0.6,V3(5,49,5))
+        workshop("glasgow",103,-15,"CLYDE SIDE")
+        let (st,sy)=rs("stirling",29,-80)
+        lot(.castle,st,sy,V3(48,25,30))
+        landmark("Stirling Castle",st,2)
+        post("stirling",32,-29,"The old crown")
+        workshop("perthn",114,-11,"THE BOTHY")
+        on("listen",.job,"The quiet mile","pitlochry",35,-8,6)
+        on("deer",.record,"Forest gate","blair",0,0,6)
+        on("ridgeLine",.drop,"Summit receiver","pass",47,-9,6)
+        let relay=site("ridgeLine")
+        lot(.tower,relay.p-right(dir(relay.yaw))*11,relay.yaw,V3(5,32,5))
+        park(.rally,w.nodes["pitlochry"]!+V2(-7,-7),-0.6,0xec483a)
+        post("pass",3,-18,"Cloud line")
+        post("loch",62,21,"The mirror")
+        workshop("aviemore",43,-11,"SPEY SERVICE")
+        let (cs,csy)=rs("nesss",-60,41)
+        lot(.castle,cs,csy,V3(37,21,24))
+        landmark("Inverness Castle",cs)
+        landmark("Kessock Bridge",V2(800,31400),2)
+        post("black",-31,-22,"Black Isle")
+        workshop("brora",80,-11,"LAST FUEL")
+        on("broadcast",.job,"One last signal","wick",28,-8,7)
+        on("fuse",.switchbox,"North coast fuse","groats",15,10,7)
+        on("dial",.switchbox,"Headland dial","brough",20,-10,7)
+        on("air",.drop,"The lantern","head",8,11,7)
+        post("mey",30,17,"Northern light")
+        let end=w.nodes["head"]!
+        _=mark("end",.finish,"Dunnet Head",end+V2(-2,7),0)
+        lot(.lighthouse,end+V2(17,15),-0.19,V3(8,25,8),"DUNNET HEAD")
+        lot(.cottage,end+V2(30,9),pi,V3(12,5,9))
+        lot(.monument,end+V2(-8,11),pi,V3(2,2.7,2),"DUNNET HEAD")
+        lot(.tower,end+V2(-26,17),0,V3(6,31,6))
+        landmark("Dunnet Head",end,2)
+        reserve(OBB(end,V2(34,40)))
+        for port in w.ports {
+            let p=port.from+V2(0,9)
+            _=mark(port.scene,.port,port.destination,p,0)
+            lot(.crane,p+V2(19,20),0.55,V3(5,26,5))
+            landmark(port.port,p)
+        }
+        for circle in w.circles {
+            // Island collisions are circular and handled separately by the solver.
+            reserve(OBB(circle.center,V2(repeating:2*circle.radius+11)))
+        }
+    }
+}
+
+extension Catalog {
+    func populate(){
+        let w=world
+        var rng=RNG(28474719)
+        let pubs=["THE LANTERN","THE BLACK HARE","HALF WAY","THE SEAGULL","THE SPINDLE","THE ANCHOR","OLD OAK","THE STAG","THE MILL","THE PIT"]
+        let shops=["HARBOUR","MEWS & CO","ARCADE","THE CO-OP","BAKERY","SIX TO TEN","NORTHLINE","GROCER","PENNINE","RECORDS","CAFE","GALLERY","TASTY","OFF LICENCE","COD SHOP","WORKSHOP","LAUNDRY","BOOKS","POST","GROOVE"]
+        for road in w.roads where !road.ring {
+            let style=road.style
+            for side:Float in [-1,1] {
+                var s=rng.range(12,29)
+                while s<road.meters-9 {
+                    let sample=road.sample(s)
+                    let f=sample.f,lat=right(f)*side
+                    let town=w.town(sample.p)
+                    let gap:Float = style == .motorway ? 14:0
+                    let margin=style.width*0.5+gap
+                    let yaw=yawOf(-lat)
+                    let z=sample.p.y
+                    if isBridge(sample.p) {s+=22;continue}
+                    if let t=town {
+                        let kind=t.kind
+                        let city=kind==1 || kind==2
+                        let industry=kind==3
+                        let country=kind==4
+                        let width=rng.range(city ? 12:8,industry ? 27:city ? 21:14)
+                        let depth=rng.range(8,industry ? 21:city ? 17:12)
+                        let height:Float=city ? rng.range(8,kind==2 ? 29:38) : industry ? rng.range(6,15):rng.range(4.5,7.1)
+                        let base=sample.p+lat*(margin+depth/2+rng.range(3.9,city ? 9.2:6.8))
+                        let size=V3(width,height,depth)
+                        let clearance=length(xz(size))*0.47
+                        if !busy(base,clearance) && w.edgeDistance(base)>clearance && inlet(base)>20 && (abs(w.terrain(base)-grade(z))<4) {
+                            var which:Feature=city ? rng.pick([.office,.city,.city]):industry ? rng.pick([.works,.warehouse,.mill,.mill]):country ? .croft:.cottage
+                            var sign=""
+                            if rng.chance(0.085) && !city {which = .pub;sign=rng.pick(pubs)}
+                            else if city || industry || rng.chance(0.19) {sign=rng.pick(shops)}
+                            lot(which,base,yaw,size,sign,special:false)
+                            if style != .motorway && rng.chance(0.16) && vehicles.count<375 {
+                                let a=sample.p+lat*(margin+1.9)
+                                if !busy(a,2.2) && w.edgeDistance(a)>1.25 {
+                                    park(rng.pick([.van,.coupe,.hatch,.taxi,.classic,.rally]),a,yawOf(f)+(side>0 ? pi:0),rng.pick(paints))
+                                }
+                            }
+                            if city && rng.chance(0.69) {
+                                let other=base+lat*(depth+17)
+                                if !busy(other,16) && w.edgeDistance(other)>14 && inlet(other)>34 {
+                                    lot(.office,other,yaw,V3(rng.range(15,26),rng.range(17,61),rng.range(12,24)),"",special:false)
+                                }
+                            }
+                        }
+                        s+=width+rng.range(1,city ? 6:industry ? 9:5)
+                    } else {
+                        let gap=margin+rng.range(13,22)
+                        let base=sample.p+lat*gap
+                        if rng.chance(0.22) && !busy(base,11) && w.edgeDistance(base)>10 && inlet(base)>24 {
+                            let kind:Feature=z>19800 ? .croft:rng.pick([.cottage,.shed,.warehouse])
+                            lot(kind,base,yaw,V3(rng.range(9,16),rng.range(4,7),rng.range(7,12)),"",special:false)
+                        }
+                        s+=rng.range(35,107)
+                    }
+                }
+                // Solid trunks and visible treelines are generated from the same seeds.
+                var t=rng.range(2,11)
+                while t<road.meters {
+                    let frame=road.sample(t)
+                    let r=w.regions[w.regionID(frame.p.y)]
+                    let inTown=w.town(frame.p) != nil
+                    let pitch=inTown ? Float(14):mix(6,16,1-sat(r.forest))
+                    let gap=style.width/2+(inTown ? rng.range(2.3,4.5):rng.range(3.4,18))
+                    let pos=frame.p+right(frame.f)*(gap*side)
+                    let alpine=pos.y>20000 || (pos.y>17000 && pos.y<18600)
+                    if rng.chance(inTown ? 0.37:0.73*r.forest) && !busy(pos,1.75) && w.edgeDistance(pos)>2.5 && inlet(pos)>18 && !isBridge(pos) {
+                        let which:Feature = alpine && rng.chance(0.77) ? .pine:rng.pick([.oak,.tree,.tree])
+                        let h=rng.range(4.5,inTown ? 8:alpine ? 14:10)
+                        let rad=h*(which == .pine ? 0.38:0.57)
+                        lot(which,pos,rng.range(0,tau),V3(rad,h,rad),"",special:false)
+                    }
+                    t+=pitch*rng.range(0.63,1.43)
+                }
+            }
+        }
+    }
+    func clear(_ a:V2,_ b:V2)->Bool {
+        let span=distance(a,b)
+        if span<2 {return true}
+        let f=unit(b-a)
+        var s:Float=1
+        while s<span {
+            let p=a+f*s
+            if let group=walls[Tile(p,32)] {
+                for e in group where e.type==0 && e.shape.distanceTo(p)<0 {return false}
+            }
+            s+=2
+        }
+        return true
+    }
+    func obstruction(_ p:V2,_ radius:Float)->V2 {
+        var offset=V2.zero
+        for c in world.circles where distance_squared(c.center,p)<sq(c.island+radius) {
+            let f=p-c.center
+            let u=length(f)>0.001 ? unit(f):V2(0,-1)
+            offset+=u*(c.island+radius-length(f))
+        }
+        if let group=walls[Tile(p,32)] {
+            for e in group {offset+=e.shape.push(p+offset,radius:radius)}
+        }
+        return offset
+    }
+}

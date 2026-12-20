@@ -1,0 +1,86 @@
+import Foundation
+import simd
+
+struct NavPath {
+    var points:[V2]=[]
+    var distance:Float=0
+    var choice:String=""
+    var target=V2.zero
+    var code:String=""
+    var tip:String=""
+    var turn:Float=0
+    var next:Float=0
+    var lastStart=V2(repeating: .infinity)
+    var cooldown:Float=0
+    mutating func update(_ world:Network,_ from:V2,_ at:V2,_ name:String,_ delta:Float) {
+        cooldown-=delta
+        if name==choice && length_squared(target-at)<1 && (cooldown>0 || distance_squared(lastStart,from)<7){return}
+        choice=name;lastStart=from;target=at;cooldown=0.45;points=[from];next=0;turn=0
+        let a=world.nearest(from,extended:true),b=world.nearest(at,extended:true)
+        guard a.id>=0 && b.id>=0 else {points.append(at);return}
+        var best=Float.infinity, route=[(LaneRef,Float,Float)]()
+        let first=world.roads[a.id],last=world.roads[b.id]
+        if a.id==b.id && (a.along<=b.along || !first.ring) {
+            let rev=b.along<a.along
+            best=abs(b.along-a.along)/first.style.limit
+            route=[(LaneRef(id:a.id,reverse:rev),rev ? first.meters-a.along:a.along,rev ? first.meters-b.along:b.along)]
+        } else {
+            for ra in (first.ring ? [false]:[false,true]) {
+                for rb in (last.ring ? [false]:[false,true]){
+                    let f=LaneRef(id:a.id,reverse:ra),l=LaneRef(id:b.id,reverse:rb)
+                    let fs=ra ? first.meters-a.along:a.along,ls=rb ? last.meters-b.along:b.along
+                    var cost=(first.meters-fs)/first.style.limit+ls/last.style.limit
+                    guard cost<best,let r=world.route(world.head(f),world.tail(l)) else {continue}
+                    var test=[(f,fs,first.meters)]
+                    for edge in r.lanes {
+                        let road=world.roads[edge.id]
+                        cost+=road.meters/road.style.limit
+                        test.append((edge,0,road.meters))
+                    }
+                    test.append((l,0,ls))
+                    if cost<best {best=cost;route=test}
+                }
+            }
+        }
+        code=first.code
+        tip="Continue"
+        distance=a.dist+b.dist
+        var along=a.dist,roundStart:Float?,before:V2?
+        var prev:V2?
+        for (ref,s,e) in route {
+            let road=world.roads[ref.id]
+            if road.ring && roundStart==nil {roundStart=along;before=prev}
+            if !road.ring && next<=0 {
+                let f=road.sample(s,reverse:ref.reverse).f
+                if let start=roundStart {
+                    let a=angle(yawOf(f)-yawOf(before ?? f))
+                    next=max(0.01,start);turn=a
+                    tip=abs(a)<0.69 ? "At circle, straight":a>0 ? "At circle, right":"At circle, left"
+                    code=road.code
+                } else if let prev,along>3 {
+                    let a=angle(yawOf(f)-yawOf(prev))
+                    if abs(a)>0.66 {tip=a>0 ? "Turn right":"Turn left";next=along;turn=a;code=road.code}
+                }
+                prev=road.sample(e,reverse:ref.reverse).f
+            }
+            distance+=max(0,e-s)
+            if along<10000 {
+                let pitch:Float=road.ring ? 3:along<280 ? 6:along<900 ? 14:52
+                let qty=max(1,Int(ceil((e-s)/pitch)))
+                for i in 0...qty {
+                    let t=mix(s,e,Float(i)/Float(qty))
+                    let pt=road.sample(t,reverse:ref.reverse,offset:-road.style.lane).p
+                    if distance_squared(pt,points.last!)>0.3 {points.append(pt)}
+                }
+            }
+            along+=e-s
+        }
+        if distance<10000 {points.append(at)}
+        if next<=0 || distance<next {next=distance;tip="Destination";turn=0}
+    }
+}
+func metric(_ dist:Float)->String {
+    if !dist.isFinite {return "—"}
+    return dist>=1000 ? String(format:"%.1f km",dist/1000):"\(Int(max(0,dist))) m"
+}
+func duration(_ t:Float)->String {String(format:"%d:%02d",Int(t)/60,Int(t)%60)}

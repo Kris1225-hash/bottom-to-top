@@ -1,0 +1,148 @@
+import Foundation
+import simd
+
+// Shared terrain model for driving, contact probes, props, collision and streamed meshes.
+private let heights:[(Float,Float)] = [
+    (-90,10),(0,12),(180,13),(480,21),(880,15),(1090,9),(1460,15),(1800,30),
+    (2150,42),(2430,19),(2800,34),(3090,16),(3400,22),(3720,38),(4030,28),
+    (4490,39),(4810,34),(5120,26),(5360,38),(5900,21),(6400,15),(6720,14),
+    (7320,25),(7660,18),(7970,15),(9490,15),(10000,32),(10570,25),(11100,16),
+    (11800,25),(12120,17),(12600,30),(13090,24),(13330,16),(13700,16),(14200,32),
+    (14600,23),(15140,13),(15570,17),(16010,30),(16400,26),(16800,41),(17250,54),
+    (17770,80),(18200,52),(18600,34),(18990,28),(19400,16),(19920,10),(20300,12),
+    (20850,22),(21400,55),(21720,47),(22300,18),(22750,11),(23100,15),(23600,27),
+    (24100,22),(24490,35),(24900,13),(25220,19),(25800,39),(26300,48),(26830,76),
+    (27300,95),(27670,122),(28100,93),(28660,68),(29250,55),(29600,42),(30020,65),
+    (30400,48),(30780,21),(31120,10),(31540,11),(31810,23),(32090,11),(32480,16),
+    (33040,11),(33450,20),(33750,34),(33960,19),(34270,22),(34550,12),(35200,10),
+    (35500,14),(35700,25),(35890,18),(36100,32),(36340,37)
+]
+private let profile:[Float] = {
+    var j=0
+    return (0..<9400).map {i -> Float in
+        let z=Float(i)*4-160
+        while j+2<heights.count && z>heights[j+1].0 {j+=1}
+        let a=heights[j],b=heights[j+1]
+        return mix(a.1,b.1,ease(a.0,b.0,z))
+    }
+}()
+@inline(__always) func grade(_ z:Float)->Float {
+    let i=clamp((z+160)*0.25,0,Float(profile.count-2))
+    return mix(profile[Int(i)],profile[Int(i)+1],i-Float(Int(i)))
+}
+@inline(__always) func gradeSlope(_ z:Float)->Float {(grade(z+2)-grade(z-2))*0.25}
+func inlet(_ p:V2)->Float {
+    let x=p.x,z=p.y
+    if z<500 {
+        let west = x+412+0.17*z+46*sin(z*0.013)
+        let tip = z+68-abs(x)*0.32+13*sin(x*0.027)
+        let east = 392+z*0.4-x+42*sin(z*0.013)
+        return min(west,tip,east)
+    }
+    if z>950 && z<1180 && x>330 && x<610 {
+        return length((p-V2(515,990))*V2(0.8,1.1))-74
+    }
+    if z>19900 && z<20700 && x<1580 {
+        return x-1120+sin(z*0.023)*30
+    }
+    if z>=31000 && z<31650 && x>360 {
+        return abs(z-31413+sin((x-800)*0.004)*38)-68+max(0,520-x)
+    }
+    if z>31930 && z<32380 && x>520 {
+        return abs(z-32172+sin(x*0.008)*43)-47+max(0,610-x)
+    }
+    if z>32680 && z<33180 && x>740 {
+        return abs(z-32970+sin(x*0.011)*44)-55+max(0,945-x)
+    }
+    if z>33000 {
+        let east:Float = min(2540,1360+0.595*(z-33000))+sin(z*0.014)*42-x
+        let northern:Float = 35432+32*sin(x*0.016)+max(0,1-sq((x-1460)/537))*1010-z
+        return min(east,northern)
+    }
+    return 1000
+}
+func isBridge(_ p:V2)->Bool {
+    (p.y>31270 && p.y<31530 && abs(p.x-800)<60) ||
+    (p.y>32070 && p.y<32290 && abs(p.x-715)<103) ||
+    (p.y>32860 && p.y<33090 && abs(p.x-1110)<94)
+}
+@inline(__always) func noiseHash(_ x:Int,_ y:Int)->Float {
+    var a=UInt32(truncatingIfNeeded:x) &* 1597334677 ^ UInt32(truncatingIfNeeded:y) &* 3812015801
+    a=(a^(a>>16)) &* 0x7feb352d
+    a=(a^(a>>15)) &* 0x846ca68b
+    return Float((a^(a>>16))>>8)/16777216
+}
+func noise(_ p:V2)->Float {
+    let a=Int(floor(p.x)),b=Int(floor(p.y))
+    let s=ease(0,1,p.x-Float(a)),t=ease(0,1,p.y-Float(b))
+    return mix(mix(noiseHash(a,b),noiseHash(a+1,b),s),mix(noiseHash(a,b+1),noiseHash(a+1,b+1),s),t)
+}
+extension Network {
+    @inline(__always) func regionID(_ z:Float)->Int {
+        var lo=0,hi=regions.count
+        while lo+1<hi {let k=(lo+hi)>>1;if regions[k].start<=z {lo=k} else {hi=k}}
+        return lo
+    }
+    func town(_ p:V2,margin:Float=0)->Town? {
+        for place in towns where abs(place.p.y-p.y)<place.radius+margin && distance_squared(place.p,p)<sq(place.radius+margin) {return place}
+        return nil
+    }
+    func area(_ p:V2)->String {town(p)?.name ?? regions[regionID(p.y)].district}
+    @inline(__always) func centerX(_ z:Float)->Float {
+        let k=clamp(z*0.125,0,Float(byZ.count-2))
+        return mix(byZ[Int(k)],byZ[Int(k)+1],k-Float(Int(k)))
+    }
+    func terrain(_ p:V2,edge known:Float?=nil)->Float {
+        let z=p.y,h=grade(z)
+        let edge=known ?? edgeDistance(p)
+        if edge<=4 && !isBridge(p) {return h}
+        let region=regionID(z)
+        let relief=mix(regions[max(0,region-1)].relief,regions[region].relief,ease(0,220,z-regions[region].start))
+        let coast=inlet(p)
+        let flank=abs(p.x-centerX(z))
+        let broad=noise(p*0.0037)
+        let medium=noise(p*0.0115)
+        let fine=noise(p*0.042)
+        let local=2.3*(medium-0.42)+0.82*(fine-0.5)
+        let mountain=(0.06+sq(broad)*1.55+0.21*(medium-0.5))*relief
+        let ramp=ease(4,28,edge)
+        let flatten=town(p,margin:30) != nil ? 0.18:Float(1)
+        let away=ease(35,415,flank)
+        let swell=ramp*local+mountain*(0.07*ramp+away*ease(5,32,edge))
+        var ground=h+flatten*swell
+        if z>27850 && z<28900 {
+            let lake=length((p-V2(1165,28400))*V2(1,0.41))
+            ground=mix(ground,grade(28400)-7+(lake-88)*0.1,ease(122,85,lake)*ramp)
+        }
+        if coast<58 {
+            let cliff=ease(-10,39,coast)
+            let fall=isBridge(p) ? Float(1):ease(3,24,edge)
+            ground=mix(ground,mix(-8,ground,cliff),fall)
+        }
+        return ground
+    }
+    func floorY(_ p:V2)->Float {
+        let e=edgeDistance(p)
+        if e<0.22 {return grade(p.y)+0.095}
+        if isBridge(p) && e<1.5 {return grade(p.y)+0.08}
+        return terrain(p,edge:e)
+    }
+    func groundPoint(_ p:V2,_ lift:Float=0)->V3 {v3(p,floorY(p)+lift)}
+    func asphalt(_ p:V2,_ lift:Float=0)->V3 {v3(p,grade(p.y)+0.095+lift)}
+    func terrainTint(_ p:V2,_ height:Float,_ e:Float)->V3 {
+        let k=regionID(p.y)
+        let a=rgb(regions[max(0,k-1)].grass),b=rgb(regions[k].grass)
+        let base=lerp(a,b,ease(0,180,p.y-regions[k].start))
+        let patches=noise(p*0.029), n=noise(p*0.081)
+        var c=base*(0.8+patches*0.22+n*0.13)
+        if k==12 || k==7 || k==8 || k==14 {
+            c=lerp(c,rgb(0x9a6780),0.53*ease(0.54,0.84,noise(p*0.036)))
+        }
+        let rock=rgb(k>10 ? 0x797671:0x857f6b)
+        c=lerp(c,rock,ease(14,65,height-grade(p.y)))
+        if height>148 {c=lerp(c,rgb(0xe9e4d9),ease(154,197,height+n*25))}
+        if inlet(p)<36 && e>6 {c=lerp(c,rock,1-ease(10,36,inlet(p)))}
+        if height<2.3 {c=rgb(0xe0c58e)*(0.9+n*0.14)}
+        return c
+    }
+}

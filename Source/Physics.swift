@@ -1,0 +1,202 @@
+import Foundation
+import simd
+
+extension Game {
+    func step(_ d:Float,_ input:Control) {
+        guard mode == .street else {return}
+        let dt=clamp(d,0.001,1/30)
+        state.clock+=dt
+        state.hours=(state.hours+dt/225).truncatingRemainder(dividingBy:24)
+        let rainTarget:Float=(state.pos.y>17200 && state.pos.y<18620) || (state.pos.y>21400 && state.pos.y<22900) ? 0.8:0
+        state.wet=mix(state.wet,rainTarget,dt*0.22)
+        if let t=overrideHour {state.hours=t}
+        showIntro-=dt;noticeClock-=dt;regionClock-=dt;saveClock+=dt
+        flash=max(0,flash-dt*2.8);damageClock-=dt;camShake=max(0,camShake-dt*2.4);hornClock-=dt
+        let before=state.pos
+        if state.driving {drive(dt,input)}
+        else {walk(dt,input)}
+        let moved=distance(before,state.pos)
+        if state.driving && moved<6 {state.miles+=Double(moved)*0.000621371}
+        if !state.driving && moved<1 {state.foot+=moved}
+        state.maxZ=max(state.maxZ,state.pos.y)
+        state.record=max(state.record,abs(state.speed))
+        if input.horn && hornClock<0 {hornClock=0.55;sound?(.beep)}
+        if floorHazard(state.pos) {
+            state.pos=before
+            if state.driving {state.speed *= -0.18;state.slide=0;impact(4,"Waterline")}
+            else {state.velocity = .zero}
+            if noticeClock<0 {say("Too deep • turn back")}
+        }
+        if mode != .street {return}
+        updateTraffic(dt)
+        updateLaw(dt)
+        updateJob(dt)
+        if mode != .street {return}
+        if state.car != nil {
+            let p=state.pos,yaw=state.yaw
+            state.car?.p=p;state.car?.yaw=yaw
+        }
+        for k in dust.indices {
+            dust[k].life-=dt;dust[k].p+=dust[k].v*dt
+            dust[k].v.y-=dt*1.5
+        }
+        dust.removeAll{$0.life<0}
+        refresh()
+        if let target=goal,routeEnabled {nav.update(world,state.pos,target.p,target.id,dt)}
+        let area=world.area(state.pos)
+        if area != lastArea {lastArea=area;regionClock=3.7}
+        if state.pos.y>36290 && !state.arrival {
+            state.arrival=true;emit("reached north coast")
+            say("Dunnet Head  /  sign the book on foot",6)
+        }
+        if saveClock>100 && state.law.level==0 && state.integrity>25 {store(true);saveClock=0}
+    }
+    func floorHazard(_ p:V2)->Bool {
+        if p.y < -120 || p.y>36450 {return true}
+        let x=world.centerX(p.y)
+        if abs(p.x-x)>1530 {return true}
+        if inlet(p)<20 && world.floorY(p)<0.78 {return true}
+        return false
+    }
+    func walk(_ dt:Float,_ i:Control){
+        let cam=dir(i.camera)
+        let input=i.movement ?? (cam*i.gas+right(cam)*i.steer)
+        let v=unit(input)*min(1,length(input))*(i.run ? 7.4:3.95)
+        state.velocity=lerp(state.velocity,v,min(1,dt*(state.lift>0 ? 5:15)))
+        if length_squared(v)>0.02 {
+            state.yaw+=angle(yawOf(v)-state.yaw)*min(1,dt*15)
+        }
+        if i.jump && state.lift<=0.001 {state.airborne=5.4}
+        state.airborne-=dt*13.6
+        state.lift=max(0,state.lift+state.airborne*dt)
+        if state.lift==0 {state.airborne=max(0,state.airborne)}
+        let old=state.pos
+        var p=old+state.velocity*dt
+        p+=catalog.obstruction(p,0.37)
+        for e in state.parked where abs(e.p.y-p.y)<5 && distance_squared(e.p,p)<25 {
+            p+=e.box.push(p,radius:0.39)
+        }
+        if world.floorY(p)-world.floorY(old)>0.52 && state.lift<0.5 {p=old}
+        state.pos=p
+        state.stepPhase+=distance(p,old)*(i.run ? 1.71:2.25)
+        state.speed=0;drift=0;lean=0;pitch=0
+    }
+    func drive(_ dt:Float,_ i:Control){
+        guard let car=state.car else{return}
+        let model=car.model
+        let old=state.pos,f=state.direction
+        let surface=world.nearest(old)
+        let road=surface.id<0 ? Surface.trail:world.roads[surface.id].style
+        let dirt=surface.edge>0.38 || road == .trail
+        let grass=surface.edge>2.6
+        let traction:Float=dirt ? (model == .rally ? 0.91:0.65):(1-state.wet*0.12)
+        let tune=state.tuning>0 ? Float(1.14):Float(1)
+        let cap=model.maxSpeed*tune*(model == .rally ? (grass ? 0.79:1):(grass ? 0.44:dirt ? 0.78:1))*(car.hp<23 ? 0.72:1)
+        var v=state.speed
+        var str=i.steer
+        if abs(str)<0.06 {str=0}
+        let response:Float=abs(str)<0.01 ? 10.5:mix(7,4.25,sat(abs(v)/41))
+        state.steer=mix(state.steer,str,min(1,dt*response))
+        let decel=(v>0.5 && i.gas<0)||(v < -0.5 && i.gas>0)
+        let brake:Float=(decel ? 18.5:i.brake ? 12.2:0)
+        let gas:Float=i.brake ? 0:decel ? 0:i.gas
+        var accel=gas*model.power*tune*traction
+        if gas<0 {accel*=0.62}
+        if gas>0 {accel*=max(0.12,1-sq(sat(abs(v)/cap))*0.84)}
+        let resistance:Float=abs(gas)<0.01 ? 3.35:0.5
+        let loss=(brake*max(traction,0.72)+resistance+(dirt ? 1.25:0)+max(abs(v)-cap,0)*2.4)*dt
+        v+=accel*dt
+        v=sign(v)*max(0,abs(v)-loss)
+        v=clamp(v,-12,max(abs(state.speed),cap))
+        if v>cap {v=max(cap,v-dt*4.1)}
+        let av=abs(v)
+        let steerLimit:Float=1.74/(1+0.00079*av*av)+0.11
+        let turnRate=state.steer*model.turn*steerLimit*min(1,av/7.5)*sign(v)*(i.brake ? 1.45:1)*mix(0.84,1,traction)
+        let delta=turnRate*dt
+        state.yaw=angle(state.yaw+delta)
+        let yawForward=state.direction
+        var slip=state.slide-v*sin(delta)
+        let lateralGrip=model.grip*(i.brake ? 2.35:10.7)*traction
+        slip*=exp(-lateralGrip*dt)
+        slip=clamp(slip,-av*0.7,av*0.7)
+        v*=1-min(0.13,abs(delta)*(0.04+abs(slip)*0.003))
+        state.slide=slip
+        state.speed=v
+        lean=mix(lean,clamp(-turnRate*v*0.0036,-0.115,0.115),dt*7)
+        pitch=mix(pitch,clamp((accel-(decel ? 18:0))*0.003,-0.06,0.044),dt*6)
+        drift=sat(abs(slip)*0.24+(i.brake && av>6 ? 0.75:0))
+        tireSpin+=v*dt/0.35
+        var p=old+(yawForward*v+right(yawForward)*slip)*dt
+        let radius=model.width*0.48
+        let span=max(0,model.length*0.46-radius)
+        var push=V2.zero
+        for ray:Float in [sign(v),-sign(v),0] {
+            let probe=p+yawForward*(span*ray)
+            let contact=catalog.obstruction(probe,radius)
+            p+=contact;push+=contact
+            for parked in state.parked where abs(parked.p.y-probe.y)<6 && abs(parked.p.x-probe.x)<6 {
+                let b=parked.box.push(probe+contact,radius:radius)
+                p+=b;push+=b
+            }
+        }
+        if length_squared(push)>0.000002 {
+            let normal=unit(push)
+            let severity=abs(dot(f,normal))*av+abs(slip)*0.65
+            let ratio=abs(dot(f,normal))
+            if ratio>0.69 {state.speed *= -0.19}
+            else {state.speed *= (1-ratio*0.51); state.yaw+=clamp(dot(right(f),normal)*sign(v)*0.064,-0.07,0.07)}
+            state.slide=0
+            if severity>3.0 {impact(severity*0.79/model.mass,"Impact")}
+        }
+        state.pos=p
+        if (drift>0.47 || (dirt && av>6)) && dust.count<96 && random.chance(0.72) {
+            let puff=p-yawForward*span+right(yawForward)*(random.chance(0.5) ? 0.81:-0.81)
+            let position=world.groundPoint(puff,0.22)
+            let vel=v3(-yawForward*1.8,random.range(0.5,1.5))
+            dust.append(Fleck(p:position,v:vel,life:random.range(0.3,0.68),color:rgb(dirt ? 0xb4a78c:0xc9ccd1),size:random.range(0.08,0.23)))
+        }
+    }
+    func impact(_ amount:Float,_ label:String) {
+        guard state.driving && damageClock<=0 else {return}
+        damageClock=0.36;flash=sat(amount*0.045);camShake=sat(amount*0.075)
+        state.contacts+=1
+        let hp=max(0,state.integrity-amount)
+        state.car?.hp=hp
+        if let j=state.job,[0,5].contains(j.id) {state.job?.quality=max(0,j.quality-amount*2.2)}
+        sound?(.crash)
+        for _ in 0..<min(14,Int(amount)) {
+            let pos=world.groundPoint(state.pos+state.direction*1.6,0.43)
+            let vel=V3(random.range(-4,4),random.range(0.6,3.4),random.range(-4,4))
+            dust.append(Fleck(p:pos,v:vel,life:random.range(0.16,0.58),color:rgb(0xffb348),size:0.074))
+        }
+        if amount>=4 {emit("\(label)  −\(Int(amount))  condition \(Int(hp))")}
+        if hp<=0 {if state.job != nil {fail("Vehicle wrecked")} else {mode = .wrecked}}
+    }
+    func updateJob(_ dt:Float) {
+        guard var j=state.job,mode == .street else {return}
+        j.time-=dt
+        if j.time<=0 {fail("The clock ran out");return}
+        if j.quality<=0 {fail("Cargo damaged beyond repair");return}
+        if j.id==2 && (state.car?.id != j.carID) {fail("You left the race car");return}
+        if j.id==4 && j.stage==2 && state.car?.id != catalog.theftID && !(state.parked.contains(where:{$0.id==catalog.theftID && distance_squared($0.p,state.pos)<6400})) {fail("You abandoned the Kestrel");return}
+        if j.id==6 && j.stage==1 && state.mph>52 {
+            j.over+=dt
+            if j.over>5 {fail("You spooked the herd");return}
+        }
+        if state.driving {
+            for id in j.goals {
+                let m=catalog.site(id)
+                if m.type == .record && distance_squared(m.p,state.pos)<sq(16) {
+                    if id=="timing" {complete(j);return}
+                    if id=="gateB" {j.bonus+=500}
+                    if id=="passTrail" {j.bonus+=680}
+                    j.stage+=1;jobChoice=0
+                    say(id=="deer" ? "Wildlife zone  /  keep under 52 mph":(j.bonus>0 ? "Bonus split  •  +£\(j.bonus)":"Split recorded"))
+                    sound?(.scan);emit("checkpoint "+id)
+                    break
+                }
+            }
+        }
+        state.job=j
+    }
+}

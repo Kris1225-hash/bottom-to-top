@@ -19,6 +19,22 @@ import simd
                 precondition(a.count==1 && !a[0].reverse)
             }
         }
+        let catalog=Catalog(w)
+        print("lots",catalog.tiles.values.reduce(0){$0+$1.count},"parked",catalog.vehicles.count,"sites",catalog.markers.count)
+        var hits=0
+        for site in catalog.markers {
+            if length(catalog.obstruction(site.p,0.41))>0.01 || w.floorY(site.p)<0 {print("site conflict",site.id,site.p);hits+=1}
+        }
+        for car in catalog.vehicles {
+            if length(catalog.obstruction(car.p,1.03))>0.1 || w.floorY(car.p)<0 {print("car conflict",car.id,car.p);hits+=1}
+        }
+        var failed = [Int:Float]()
+        for step in 0..<Int(w.main.meters) {
+            let p=w.sample(w.main,Float(step)).p
+            let n=length(catalog.obstruction(p,1.08))
+            if n>0.04 || w.floorY(p)<0 { failed[w.main.index(Float(step))]=Float(step) }
+        }
+        print("main blocked",failed.count,failed.values.sorted(),"conflicts",hits)
         for key in ["green","helstons","truros","stones","h8s","h6s","don","scotchs","pass","groats","head"] {
             let a=w.place(key)
             print(key,a.p,a.s)

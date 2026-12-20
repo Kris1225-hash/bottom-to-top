@@ -1,0 +1,338 @@
+import Foundation
+import simd
+
+struct Control {
+    var gas:Float=0
+    var steer:Float=0
+    var brake=false
+    var run=false
+    var camera:Float=0
+    var jump=false
+    var horn=false
+    var boost=false
+    var movement:V2? // world-space analogue input used by the replay driver
+}
+struct Fleck {
+    var p:V3
+    var v:V3
+    var life:Float
+    var color:V3
+    var size:Float
+}
+enum GameMode:Equatable {
+    case street, brief(Int), failed(String), shop, arrived, busted, wrecked, summary(Int,Int)
+}
+enum Sound:Int {
+    case accept,wrong,success,door,crash,scan,beep,pickup,shift,brake,blip
+}
+final class Game {
+    let world:Network
+    let catalog:Catalog
+    let saves:SaveBank
+    var state:Run
+    var checkpoint:Run?
+    var mode:GameMode = .street
+    var traffic=[Traffic]()
+    var people=[Walker]()
+    var dust=[Fleck]()
+    var random=RNG(93587)
+    var notice=""
+    var noticeClock:Float=0
+    var lawNotice=""
+    var flash:Float=0
+    var damageClock:Float=0
+    var saveClock:Float=0
+    var crowdClock:Float=0
+    var lastArea=""
+    var regionClock:Float=0
+    var closest:Site?
+    var nearbyCar:Int?
+    var nav=NavPath()
+    var goal:Site?
+    var lean:Float=0
+    var pitch:Float=0
+    var drift:Float=0
+    var jam:Float=0
+    var camShake:Float=0
+    var hornClock:Float=0
+    var tireSpin:Float=0
+    var routeEnabled=true
+    var automatic=true
+    var overrideHour:Float?
+    var photoMode=false
+    var sound:((Sound)->Void)?
+    var event:((String)->Void)?
+    var saveRequested:((Run,Run?)->Void)?
+    var jobChoice=0
+    var showIntro:Float=14
+    var lastBlock:Float=0
+    var stuckAt:Float=0
+    var raceCount=0
+    init(_ c:Catalog,_ s:SaveBank) {
+        catalog=c;world=c.world;saves=s
+        state=Run(c)
+        refresh()
+    }
+    func say(_ s:String,_ seconds:Float=3) {notice=s;noticeClock=seconds}
+    func emit(_ s:String) {event?(s)}
+    func fresh(){
+        state=Run(catalog);checkpoint=nil;showIntro=14
+        resetScene()
+    }
+    func resetScene(){
+        mode = .street;traffic=[];people=[];dust=[]
+        goal=nil;nav=NavPath();crowdClock=0;damageClock=0;flash=0;lean=0;pitch=0;camShake=0
+        closest=nil;nearbyCar=nil;noticeClock=0;lastArea="";jobChoice=0
+        refresh()
+    }
+    func store(_ auto:Bool=false) {
+        guard mode == .street || mode == .arrived || {if case .summary=mode{return true};return false}() else {return}
+        if auto && !automatic {return}
+        if auto,let f=saveRequested {f(state,checkpoint);saveClock=0;return}
+        do {
+            try saves.save(state,checkpoint,auto:auto)
+            saveClock=0
+            if !auto {say("Road book saved");sound?(.blip);emit("manual save")}
+        } catch {say("Could not save • \(error.localizedDescription)",6)}
+    }
+    func restore(_ a:Archive){
+        state=a.run;checkpoint=a.checkpoint;resetScene();showIntro=0
+        say("Back on the road");emit("resumed")
+    }
+    func load(){
+        do {restore(try saves.load())} catch {say("No readable manual save")}
+    }
+    func streetSite(_ m:Site)->Bool {
+        switch m.type {
+        case .job,.sprint:return state.job == nil
+        case .finish:return true
+        case .garage,.port:return true
+        case .postcard:return !state.collected.contains(m.id)
+        default:return state.job?.goals.contains(m.id) ?? false
+        }
+    }
+    func refresh() {
+        let p=state.pos
+        var best:Float=100, carBest:Float=25
+        closest=nil;nearbyCar=nil
+        for site in catalog.markers where abs(p.y-site.p.y)<12 && streetSite(site) {
+            let d=distance_squared(p,site.p)
+            if d<sq(site.radius) && d<best {best=d;closest=site}
+        }
+        if state.car==nil {
+            for i in state.parked.indices where abs(state.parked[i].p.y-p.y)<6 {
+                let d=distance_squared(state.parked[i].p,p)
+                if d<carBest && state.parked[i].box.distanceTo(p)<2.4 {carBest=d;nearbyCar=i}
+            }
+        }
+        if let j=state.job {
+            let goals=j.goals
+            goal=catalog.site(goals[jobChoice%goals.count])
+        } else if let id=state.goal,let idx=catalog.lookup[id] {
+            goal=catalog.markers[idx]
+        } else if !state.firstCar && !state.done.contains(0) {
+            goal=catalog.site("reel")
+        } else {
+            let ahead=contracts.filter {c in
+                let m=catalog.site(c.start)
+                return !state.done.contains(c.id) && m.p.y>p.y-60 && m.p.y>=state.maxZ-300
+            }
+            goal=catalog.site(ahead.first?.start ?? "end")
+        }
+    }
+    func target(_ id:String?) {
+        if state.job != nil {
+            jobChoice+=1
+            refresh();say("Route • \(goal?.title ?? "North")")
+        } else {
+            state.goal=id;refresh()
+            say(id==nil ? "Following the northbound jobs":"Route • \(goal?.title ?? "Dunnet Head")")
+        }
+        nav.choice="";sound?(.beep)
+    }
+    func toggleVehicle(){
+        guard mode == .street else {return}
+        if var car=state.car {
+            if abs(state.speed)>3 {say("Slow below 7 mph to get out");return}
+            car.p=state.pos;car.yaw=state.yaw
+            let f=dir(state.yaw),r=right(f)
+            var dest:V2?
+            for q in [r,-r,-f,f] {
+                let pos=car.p+q*(abs(dot(q,f))>0.5 ? car.model.length*0.5+0.88:car.model.width*0.5+0.85)
+                if length(catalog.obstruction(pos,0.4))<0.05 && world.floorY(pos)>0 && !state.parked.contains(where:{$0.box.distanceTo(pos)<0.48}) {dest=pos;break}
+            }
+            guard let dest else {say("Both doors blocked");return}
+            state.parked.append(car);state.car=nil
+            state.pos=dest;state.velocity = .zero;state.speed=0;state.slide=0;state.steer=0;state.lift=0;state.airborne=0
+            sound?(.door);emit("exited \(car.model.name)")
+        } else {
+            refresh()
+            if let idx=nearbyCar {
+                let parked=state.parked[idx]
+                if parked.id==catalog.theftID && state.job?.id != 4 && !state.done.contains(4) {
+                    say("Locked • take Hot metal in Sheffield");sound?(.wrong);return
+                }
+                if parked.id==catalog.theftID && state.job?.id==4 && state.job?.stage==0 {say("Pick up the keys first");return}
+                enter(state.parked.remove(at:idx))
+            } else if let i=traffic.firstIndex(where:{distance_squared($0.p,state.pos)<17 && $0.speed<6}) {
+                let driver=traffic.remove(at:i)
+                let stolen=Parked(id:10000+Int(state.clock*60),p:driver.p,yaw:driver.yaw,model:driver.model,color:driver.color)
+                enter(stolen)
+                wanted(2,"Vehicle theft")
+            } else {say("Move beside a parked car");sound?(.wrong)}
+        }
+        refresh()
+    }
+    func enter(_ car:Parked) {
+        state.car=car;state.pos=car.p;state.yaw=car.yaw;state.speed=0;state.slide=0;state.steer=0;state.velocity = .zero
+        state.airborne=0;state.lift=0;state.firstCar=true
+        if !state.vehicleIDs.contains(car.model.rawValue) {state.vehicleIDs.append(car.model.rawValue)}
+        say(car.model.name+"   /   "+car.model.detail,3.6)
+        if state.job?.id==4 && car.id==catalog.theftID && state.job?.stage==1 {
+            state.job?.stage=2;wanted(2,"Stolen Kestrel");jobChoice=0
+        }
+        sound?(.door);emit("entered \(car.model.name) #\(car.id)")
+    }
+    func action(){
+        switch mode {
+        case .brief(let n):startJob(n);return
+        case .failed,.busted,.wrecked:retry();return
+        case .summary,.arrived:mode = .street;store(true);return
+        case .shop:repair();return
+        case .street:break
+        }
+        refresh()
+        guard let site=closest else {say("Get closer to a contact");return}
+        if abs(state.speed)>2.8 {say("Stop first");return}
+        if site.type != .garage && site.type != .sprint && site.type != .record && site.id != "buyer" && state.driving {
+            say("Get out on foot  /  F");return
+        }
+        switch site.type {
+        case .job,.sprint:
+            if site.type == .sprint && !state.driving {say("Bring a car to the line");return}
+            if state.law.level>0 {say("Lose the patrol first");return}
+            mode = .brief(site.story);sound?(.beep)
+        case .garage:
+            if !state.driving {say("Pull a car into the workshop");return}
+            if state.law.level>0 {say("Workshop shut while the law is watching");return}
+            mode = .shop
+        case .postcard:
+            state.collected.append(site.id); state.cash+=150;sound?(.pickup)
+            say("Postcard  \(state.collected.count) / \(catalog.markers.filter{$0.type == .postcard}.count)   +£150  •  "+site.title,4)
+            if state.goal==site.id {state.goal=nil}
+            store(true)
+        case .finish:
+            if state.law.level>0 {say("Lose the patrol before checking in");return}
+            state.reached=true; state.goal=nil; mode = .arrived
+            emit("signed the Dunnet Head coast book");sound?(.success)
+            store(true)
+        case .port: say("Ferry to \(site.title) • route not installed",4)
+        case .cache:say("Use F to drive the Kestrel")
+        default:interactJob(site)
+        }
+        refresh()
+    }
+    func startJob(_ id:Int){
+        guard state.job==nil,contracts.indices.contains(id) else {return}
+        let c=contracts[id]
+        checkpoint=state
+        state.job=ActiveJob(id:id,time:c.seconds,carID:state.car?.id ?? -1)
+        state.goal=nil;jobChoice=0;mode = .street;showIntro=0
+        say(c.name+"  /  "+c.sender,3)
+        if id==1 {wanted(1,"Ledger alarm")}
+        if id==2 {raceCount=1}
+        emit("started "+c.name);sound?(.accept)
+        refresh()
+        store(true)
+    }
+    func interactJob(_ site:Site){
+        guard var j=state.job,j.goals.contains(site.id) else {return}
+        jobChoice=0
+        switch site.id {
+        case "westTape","eastTape": if site.id=="eastTape" {j.bonus+=240}
+        case "safe":
+            if state.law.level>0 {say("Lock-up watched • lose your tail");return}
+        case "gridWest","gridEast":
+            j.bits|=(site.id=="gridWest" ? 1:2)
+            state.job=j;say(j.bits==3 ? "Both relays online • get the meter back":"Relay live • one to go")
+            emit("reconnected "+site.id);sound?(.scan);return
+        case "yardKey","fuse","dial":
+            j.stage+=1;state.job=j;say(site.id=="yardKey" ? "Keys lifted • take the orange Kestrel":"Signal locked • next station ready")
+            emit("activated "+site.id);sound?(.pickup);return
+        case "buyer":
+            guard state.car?.id==catalog.theftID else {say("Bring the copper Kestrel");return}
+            if state.law.level>0 {say("Lose the patrol before cashing out");return}
+            if state.integrity<35 {fail("Kestrel too badly damaged");return}
+            j.bonus=Int(state.integrity*5)
+        case "passDrop":j.bonus+=Int(j.quality*2)
+        case "ridgeLine":j.bonus=Int(300*sat(1-j.over/6))
+        case "gridFinish","air":break
+        default:return
+        }
+        complete(j)
+    }
+    func complete(_ j:ActiveJob){
+        let pay=j.contract.payment+j.bonus
+        if !state.done.contains(j.id){state.done.append(j.id)}
+        state.deliveries+=1;state.job=nil;state.goal=nil;checkpoint=nil;state.cash+=pay
+        jobChoice=0
+        mode = .summary(j.id,pay);sound?(.success);emit("delivered \(j.contract.name) +£\(pay)")
+        refresh();store(true)
+    }
+    func fail(_ reason:String) {
+        guard state.job != nil,mode == .street else {return}
+        mode = .failed(reason);sound?(.wrong);emit("failed: "+reason)
+    }
+    func retry(){
+        if let start=checkpoint,let id=state.job?.id {
+            state=start;checkpoint=nil;resetScene();startJob(id);say("Fresh attempt • "+contracts[id].name)
+        } else {
+            let busted=(mode == .busted)
+            state.law=Law();state.job=nil;checkpoint=nil
+            state.cash=max(0,state.cash-(busted ? 180:100))
+            if state.car != nil {state.car?.hp=85}
+            resetScene();recover(penalty:false);say(busted ? "Released • £180 fine":"Roadside rescue • £100")
+        }
+    }
+    func abandon(){
+        if let a=checkpoint,state.job != nil {
+            state=a;checkpoint=nil;resetScene();say("Job cancelled • back at the start")
+            store(true)
+        } else {mode = .street}
+    }
+    func repair() {
+        guard let c=state.car else {return}
+        let cost=max(10,Int((100-c.hp)*1.5))
+        if state.cash<cost {say("Need £\(cost) for repairs");return}
+        state.cash-=cost;state.car?.hp=100;mode = .street;say("Back to full health  /  −£\(cost)");sound?(.scan)
+    }
+    func spray() {
+        guard mode == .shop,state.car != nil else {return}
+        guard state.cash>=40 else {say("Need £40");return}
+        state.cash-=40;let old=state.car!.color
+        state.car?.color=paints[((paints.firstIndex(of:old) ?? 0)+1)%paints.count]
+        say("Fresh paint  /  −£40");sound?(.scan)
+    }
+    func tune() {
+        guard mode == .shop,let c=state.car else{return}
+        guard !state.tuned.contains(c.id) else {say("Already tuned");return}
+        guard state.cash>=350 else {say("Need £350");return}
+        state.cash-=350;state.tuned.append(c.id);sound?(.accept);say("Sport intake fitted  /  −£350")
+    }
+    func recover(penalty:Bool=true){
+        let h=world.nearest(state.pos,extended:true)
+        guard h.id>=0 else {return}
+        let road=world.roads[h.id], rev=dot(h.f,state.direction)<0 && !road.ring
+        for s:Float in [0,-7,7,-15,15,-25,25] {
+            let m=road.sample((rev ? road.meters-h.along:h.along)+s,reverse:rev,offset:-road.style.lane)
+            if length(catalog.obstruction(m.p,1.1))<0.01 && !state.parked.contains(where:{$0.box.distanceTo(m.p)<1.4}) {
+                state.pos=m.p;state.yaw=yawOf(m.f);break
+            }
+        }
+        state.speed=0;state.velocity = .zero;state.slide=0;state.steer=0;state.lift=0
+        traffic.removeAll{distance_squared($0.p,state.pos)<100}
+        if penalty && state.job != nil {state.job?.time-=8}
+        if penalty {say(state.job == nil ? "Back on the road":"Roadside rescue  /  −8 seconds")}
+        refresh();emit("roadside recovery")
+    }
+}
