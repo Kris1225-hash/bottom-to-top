@@ -89,3 +89,29 @@ extension Mesh {
         t = .identity
     }
 }
+
+extension Mesh {
+    func streetAsset(_ item:StreetStand) {
+        guard let asset=ArtLibrary.shared?[item.kind.rawValue,lod] else {return}
+        let home=item.p
+        let ink:Int
+        switch item.kind {
+        case .shelter:
+            ink=home.x < -11000 ? 0x9f4339:home.x < -3500 ? 0x288471:home.y<4300 ? 0x1d5e67:
+                home.y<9800 ? 0x286296:home.y<20000 ? 0xaf382b:0x355372
+        case .barrow:
+            let cloth=[0xc84331,0x276783,0x21826b,0xc66121,0x9e3452]
+            ink=cloth[item.seed%cloth.count]
+        default:ink=0xcd362b
+        }
+        let paint=ArtPaint(wall:rgb(0xbaac98),door:rgb(0x172f34),trim:rgb(0xf9edce),accent:rgb(ink))
+        let pose=Basis(v3(home,item.height),item.yaw)
+        drawModel(asset,pose,paint)
+        if item.kind == .shelter && lod==0 {
+            t=pose
+            let route=String(10+(item.seed*13)%87)
+            label(route+"    "+item.town.uppercased(),V3(0,2.392,0.718),V2(3.22,0.166),0xffda72,0)
+        }
+        t = .identity
+    }
+}

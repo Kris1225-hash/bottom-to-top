@@ -14,6 +14,7 @@ Shop entrances • 21328 paving triangles • sites clear of the carriageway
 Truro 75 commercial plots up to 8.842 m • MK 15 roundabouts • northern firth bank 8 low buildings
 26 solid fixtures • unobstructed interaction target within reach
 13 repair drives • 2859 clearance samples • largest step 0.09235573
+Street furniture 1343 across 54 towns • 12087 paving probes • 2210 shelter entry probes
 4 ferry approaches 1638 surface and clearance samples
 checked lane metres 313354
 main blocked 0 [] conflicts 0

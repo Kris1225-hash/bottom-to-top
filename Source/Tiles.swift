@@ -35,6 +35,9 @@ final class TileBuilder {
                 mesh.decorate(placed)
             }
         }
+        if medium,let stands=atlas.stands[tile] {
+            for item in stands {mesh.streetAsset(item)}
+        }
         furniture()
         firth()
         if medium {vegetation()}

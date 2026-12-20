@@ -64,7 +64,7 @@ struct Wall {
     var shape:OBB
     var maxHeight:Float
     var base:Float
-    var type:Int // 0 building, 1 island, 2 tree, 3 vehicle barrier, 4 equipment
+    var type:Int // 0 building, 1 island, 2 tree, 3 vehicle barrier, 4 equipment, 5 street furniture
 }
 struct Landmark {
     let name:String
@@ -75,6 +75,7 @@ final class Catalog {
     let world:Network
     var tiles=[Tile:[Lot]]()
     var aprons=[Tile:[Forecourt]]()
+    var stands=[Tile:[StreetStand]]()
     private var walkSurfaces=[Tile:[Forecourt]]()
     private var terraces=[Tile:[SiteLevel]]()
     private var contourLimit=[Tile:Int]()
@@ -140,6 +141,7 @@ final class Catalog {
             }
             addWall(OBB(span.center(Linkspan.toe+0.03),V2(8.26,0.14),yawOf(span.bow)),0.32,Linkspan.deck)
         }
+        dressStreets()
     }
     func site(_ id:String)->Site { markers[lookup[id]!] }
     func reserve(_ shape:OBB) {

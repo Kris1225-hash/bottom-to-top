@@ -190,6 +190,27 @@ import simd
         }
         print(catalog.driveways.count,"repair drives •",laneSamples,"clearance samples • largest step",worstStep)
         precondition(catalog.driveways.count>=13)
+        let stands=catalog.stands.values.flatMap{$0}
+        let groups=Dictionary(grouping:stands,by:{$0.kind})
+        var passages=0,pads=0
+        for item in stands {
+            for p in item.pads {
+                precondition((LizardYard.contains(p) || catalog.paved(p)) && w.edgeDistance(p)>2.63)
+                precondition(abs(catalog.contactY(p)-item.height)<0.085)
+                pads+=1
+            }
+            guard item.kind == .shelter else {continue}
+            for i in 0...16 {
+                let p=item.point(0.84,1.6-Float(i)*0.11)
+                precondition(length(catalog.obstruction(p,0.37))<0.01,"blocked shelter at \(item.p)")
+                precondition(!catalog.vehicles.contains{$0.box.distanceTo(p)<0.39})
+                passages+=1
+            }
+            precondition(length(catalog.obstruction(item.point(0.84,-0.48),0.37))>0.02)
+            precondition(length(catalog.obstruction(item.point(-0.84,-0.15),0.37))>0.02)
+        }
+        precondition(StreetItem.allCases.allSatisfy{(groups[$0]?.count ?? 0)>24})
+        print("Street furniture",stands.count,"across",Set(stands.map{$0.town}).count,"towns •",pads,"paving probes •",passages,"shelter entry probes")
         for car in catalog.vehicles {
             if length(catalog.obstruction(car.p,1.03))>0.1 || w.floorY(car.p)<0 {print("car conflict",car.id,car.p);hits+=1}
         }

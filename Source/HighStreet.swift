@@ -1,0 +1,129 @@
+import Foundation
+import simd
+
+enum StreetItem:String,CaseIterable {
+    case pillar,bench,bin,shelter,barrow
+
+    // Maximum outside dimensions across both exported detail levels.
+    var size:V3 {
+        switch self {
+        case .pillar:return V3(0.55,1.45,0.60)
+        case .bench:return V3(1.92,0.93,0.68)
+        case .bin:return V3(0.57,1.06,0.57)
+        case .shelter:return V3(3.70,2.68,1.46)
+        case .barrow:return V3(2.20,2.30,1.32)
+        }
+    }
+    var spacing:Float {
+        switch self {
+        case .pillar:return 88
+        case .bench:return 32
+        case .bin:return 43
+        case .shelter:return 135
+        case .barrow:return 58
+        }
+    }
+}
+struct StreetStand {
+    let kind:StreetItem
+    let p:V2
+    let yaw,height:Float
+    let seed:Int
+    let town:String
+    var body:OBB {OBB(p,xz(kind.size),yaw)}
+    func point(_ x:Float,_ z:Float)->V2 {let f=dir(yaw);return p+right(f)*x+f*z}
+    var pads:[V2] {
+        let box=body
+        return [-box.half.x,Float(0),box.half.x].flatMap{x in
+            [-box.half.y,Float(0),box.half.y].map{point(x,$0)}
+        }
+    }
+}
+
+extension Catalog {
+    // Run after generation, with a separate deterministic seed order. The
+    // town plan, traffic RNG, saved cars and existing job IDs stay intact.
+    func dressStreets() {
+        var placed=[StreetItem:[V2]]()
+        @discardableResult
+        func stand(_ kind:StreetItem,_ p:V2,_ yaw:Float,_ seed:Int,_ fixed:Bool=false)->Bool {
+            if let list=placed[kind],list.contains(where:{abs($0.y-p.y)<kind.spacing &&
+                distance_squared($0,p)<sq(kind.spacing)}) {return false}
+            let f=dir(yaw),dims=kind.size
+            let body=OBB(p,xz(dims),yaw)
+            let stop=kind == .shelter
+            guard !driveway(p),!isBridge(p),
+                  world.span(p,margin:8)==nil,
+                  !markers.contains(where:{distance_squared(p,$0.p)<sq(3.2+dims.x/2)}),
+                  !vehicles.contains(where:{abs($0.p.y-p.y)<9 && body.penetration($0.box) > -1.1}),
+                  !driveways.contains(where:{$0.intersects(body)}),
+                  !studios.contains(where:{distance_squared($0.origin,p)<sq(14)})
+            else {return false}
+            if let near=walls[Tile(p,32)] {
+                for w in near where body.penetration(w.shape) > -(w.type==5 ? 1.16:0.54) {return false}
+            }
+            // Require a through footway, including in front of a waiting
+            // passenger, and a level surface under every outside corner.
+            let y=contactY(p)
+            let item=StreetStand(kind:kind,p:p,yaw:yaw,height:y,seed:seed,town:world.area(p))
+            for q in item.pads {
+                guard fixed ? LizardYard.contains(q):paved(q),
+                      world.edgeDistance(q)>2.63,abs(contactY(q)-y)<(kind == .barrow ? 0.038:0.084)
+                else {return false}
+            }
+            guard length_squared(obstruction(p+f*(dims.z/2+0.82),0.57))<0.0001 else {return false}
+            placed[kind,default:[]].append(p)
+            stands[Tile(p),default:[]].append(item)
+            if stop {
+                // Let a person enter through the open front. Collision is
+                // the rear rail, glazing and bench, not the whole canopy.
+                func rail(_ x:Float,_ z:Float,_ w:Float,_ d:Float,_ h:Float){
+                    addWall(OBB(item.point(x,z),V2(w,d),yaw),h,y,5)
+                }
+                rail(0,-0.655,3.6,0.11,2.52)
+                for x:Float in [-1.78,1.78] {rail(x,-0.245,0.095,0.83,2.58)}
+                rail(-0.875,-0.465,1.45,0.28,0.47)
+            } else {addWall(body,dims.y,y,5)}
+            reserve(body)
+            return true
+        }
+        stand(.pillar,V2(-9.37,24.64),pi/2,1,true)
+        stand(.bench,V2(-12.25,19.93),pi/2,2,true)
+        stand(.bin,V2(-11.15,27.85),pi,3,true)
+
+        let lots=tiles.values.flatMap{$0}.filter{
+            !$0.sign.isEmpty && [.pub,.city,.office,.cottage,.croft].contains($0.kind)
+        }.sorted{$0.seed<$1.seed}
+        for lot in lots {
+            let f=dir(lot.yaw),r=right(f)
+            let front=lot.p+f*(lot.size.z*0.5)
+            let hit=world.nearest(front)
+            guard hit.id>=0 && hit.edge>4.34 && hit.edge<10.6 &&
+                    world.roads[hit.id].style != .motorway else {continue}
+            var order=[StreetItem]()
+            switch lot.sign {
+            case "POST":order.append(.pillar)
+            case "GROCER","BAKERY","SIX TO TEN","THE CO-OP","TASTY":order.append(.barrow)
+            default:break
+            }
+            if lot.seed%4==0 || lot.kind == .pub {order.append(.shelter)}
+            if lot.seed%8==3 || lot.kind == .pub {order.append(.pillar)}
+            if lot.seed%2==1 {order.append(.bench)}
+            if lot.seed%3==1 {order.append(.bin)}
+            var total=0
+            for kind in order where total<2 {
+                let d:Float=kind == .shelter ? 4:kind == .barrow ? min(4.94,hit.edge-1.58):3.33
+                let offset:Float=min(lot.size.x*0.29,lot.size.x/2-kind.size.x/2-0.43)
+                guard offset>kind.size.x/2+0.91 else {continue}
+                var side:Float=(lot.seed+total)%2==0 ? 1:-1
+                for _ in 0...1 {
+                    let edge=front+r*offset*side
+                    let q=world.nearest(edge)
+                    let p=edge+f*(q.edge-d)
+                    if q.id==hit.id && stand(kind,p,lot.yaw,lot.seed) {total+=1;break}
+                    side = -side
+                }
+            }
+        }
+    }
+}
