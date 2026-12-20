@@ -37,6 +37,21 @@ There are ten timed jobs with failure and restart conditions, eight vehicle type
 
 Mainland driving streams continuously. Use **E** at the mainland terminal or follow the marked ramp approach and stop at the yellow boarding line. Loading, ramp closure and unloading are animated once you board. Ferry passages change districts with a brief fade at sea and can be skipped with **E**. Finish or abandon a job and clear your wanted level before boarding. These are two selected coastal areas. The Scilly service is closed. Most UK streets and islands are outside this map. Buildings have exterior geometry. There is no full interior simulation, multiplayer or weapons system.
 
+## Record a radio track
+
+Open the atlas and choose **Services**. Southwave is beside the starting car park. Tide FM is on the Kynance route. Finish your active job and lose any patrols first. Walk through the open door, go behind the desk and press **E** or **Cross**. You hear your four tracks looping at 116 BPM as you make changes.
+
+| Action | Keyboard and mouse | DualSense |
+| --- | --- | --- |
+| Choose a channel or step | WASD, arrows or point | D-pad |
+| Flip the step | Space or click | Cross |
+| Rotate a channel by one step | Q or E | L1 or R1 |
+| Clear a channel | X | Square |
+| Broadcast | Return or click Go on air | Triangle |
+| Discard | Esc | Circle |
+
+Change at least one step and keep two or more tracks active. Your first broadcast earns £250. The current mix goes into your road book, plays on 95.7 FM and can be edited again in either studio. **T** or D-pad left cycles the stations.
+
 ## Controls
 
 | Action | Keys |
@@ -102,13 +117,15 @@ The game scales the internal image to the drawable. Metal RT checks device suppo
 ./run.sh --verify save --quality 1 --trace --out Build/Drive
 ./run.sh --verify resume --quality 1 --trace --out Build/Drive
 ./run.sh --crossings --quality 1 --out Build/Ferries
+./run.sh --studio --quality 1 --out Build/StudioRaster
+./run.sh --studio --quality 3 --out Build/StudioRT
 ./run.sh --bench --tour --frames 540 --out Build/Tour
 ./run.sh --benchmark-window 1000 --quality 1 --mute --out Build/Window
 ```
 
 The two drive commands launch separate application processes. Use the same output directory for both. A test driver sends controls into the normal 60 Hz game simulation, takes three jobs, escapes a pursuit, saves near Leeds, and resumes to the north coast. The drive renders every tick by default. The shorter benchmark uses eight independently initialised stretches. The photo comparisons use controlled scenes, independent of the continuous driving test. The window command opens and closes a real game window.
 
-To regenerate the movies with the optional Homebrew FFmpeg executable, use `./run.sh --clip --quality 3 --fps 60 --out Build/Reel` or add `--islands`. Recording uses the game's own frames and stereo mixer. No screen recording is required.
+To regenerate the movies with the optional Homebrew FFmpeg executable, use `./run.sh --clip --quality 3 --fps 60 --out Build/Reel` or add `--islands` for ferries or `--studio` for a continuous recording session. Recording uses the game's own frames and stereo mixer. No screen recording is required.
 
 ## Where to work
 

@@ -61,7 +61,7 @@ struct Panels {
         let c=g.catalog, w=g.world, p=g.state.pos
         let available:[Site]
         switch atlasGroup {
-        case 1:available=c.markers.filter{$0.type == .garage}
+        case 1:available=c.markers.filter{$0.type == .studio}+c.markers.filter{$0.type == .garage}
         case 2:available=c.markers.filter{$0.type == .postcard}
         case 3:available=c.markers.filter{$0.type == .port}
         default:
@@ -81,6 +81,7 @@ func money(_ n:Int)->String {
 func siteColor(_ m:Site)->Int {
     switch m.type {
     case .finish:return orange
+    case .studio:return coral
     case .garage:return skyBlue
     case .postcard:return lemon
     case .port:return grayText
@@ -92,6 +93,7 @@ func siteCode(_ m:Site)->String {
     switch m.type {
     case .job,.sprint:return String(format:"%02d",m.story+1)
     case .finish:return "N"
+    case .studio:return "FM"
     case .garage:return "+"
     case .postcard:return "*"
     case .port:return "F"
@@ -125,6 +127,7 @@ extension Canvas {
         case .play:
             if ui.showHUD && g.mode == .street {street(g,view,ui)}
             if let board=g.relay,let j=g.state.job {circuit(board,j,ui)}
+            else if let desk=g.desk {console(desk,ui)}
             else if let v=g.passage {if ui.showHUD {crossingCard(v,ui)}}
             else if g.mode != .street {dialog(g,ui)}
         }
@@ -230,10 +233,13 @@ extension Canvas {
         fade(0,0,1600,182,0x091624,0.32,0)
         fade(0,644,1600,256,0x051420,0,0.39)
         let tags=s.job?.goals.map{g.catalog.site($0)} ?? (g.goal.map{[$0]} ?? [])
-        for m in tags {
+        let studio=g.catalog.studio(s.pos)
+        let inside=studio?.inside(s.pos)==true
+        for m in tags where !inside || m.id==studio?.id {
             let d=distance(m.p,s.pos)
             if d>400 || d<3.5 {continue}
-            let pos=w.groundPoint(m.p,2.65+sin(s.clock*2.5)*0.11)
+            let sitePosition=m.type == .studio && !inside ? (g.catalog.studio(m.p)?.outside ?? m.p):m.p
+            let pos=v3(sitePosition,g.catalog.contactY(sitePosition)+(m.type == .studio ? 2.14:2.65)+sin(s.clock*2.5)*0.11)
             guard let q=view.project(pos),abs(q.x)<0.96,q.y<0.73,q.y>(-0.58) else {continue}
             let x=800+q.x*800,y=450-q.y*450
             let color=m.id==g.goal?.id ? lemon:mint
@@ -249,7 +255,7 @@ extension Canvas {
                 text(label,x,y-a-24,12,parchment,.bold,.center)
             }
         }
-        if s.job == nil && !s.firstCar,let car=s.parked.first,let q=view.project(w.groundPoint(car.p,2.34)),abs(q.x)<0.96 {
+        if !inside && s.job == nil && !s.firstCar,let car=s.parked.first,distance_squared(car.p,s.pos)<sq(65),let q=view.project(w.groundPoint(car.p,2.34)),abs(q.x)<0.96 {
             let x=800+q.x*800,y=450-q.y*450
             if y>134 && y<660 && distance_squared(s.pos,car.p)>10 {
                 panel(x-61,y-20,122,34,6,tar,0.87)
@@ -260,8 +266,8 @@ extension Canvas {
         mini(g,view)
         let code=w.nearest(s.pos)
         let current=code.id>=0 ? w.roads[code.id].code:"OFF ROAD"
-        let road=LizardYard.contains(s.pos) ? (s.pos.x<0 ? "LAST STOP  /  A3083":"SOUTHWAVE  /  A3083"):code.edge>2 ? "OFF ROAD":current
-        let place=g.lastArea.isEmpty ? w.area(s.pos):g.lastArea
+        let road=inside ? "RECORDING STUDIO":studio?.id=="tideStudio" && g.catalog.paved(s.pos) ? "KYNANCE  /  TIDE FM":LizardYard.contains(s.pos) ? (s.pos.x<0 ? "LAST STOP  /  A3083":"SOUTHWAVE  /  A3083"):code.edge>2 ? "OFF ROAD":current
+        let place=inside ? (studio?.name ?? "Studio"):(g.lastArea.isEmpty ? w.area(s.pos):g.lastArea)
         let labelWidth=min(310,font.width(place,23,.black)+20)
         text(place,298,805,23,0x061319,.black,.left,0.92,0,0.08,labelWidth)
         text(place,296,803,23,parchment,.black,.left,1,0,0.08,labelWidth)
@@ -347,11 +353,16 @@ extension Canvas {
                 case .job,.sprint:prompt="Take job  /  "+m.title
                 case .finish:prompt="Sign the coast book"
                 case .garage:prompt="Open workshop"
+                case .studio:prompt="Record a mix  /  "+m.title
                 case .port:prompt=w.crossing(m.id) == nil ? "Ferry closed":"Sail to "+m.title
                 case .cache:keyName="F";prompt="Enter Kestrel"
                 default:prompt=m.title
                 }
             }
+        } else if !s.driving,let room=g.catalog.studio(s.pos),room.inside(s.pos) {
+            keyName="WASD";prompt="Walk behind the mixing desk"
+        } else if !s.driving,let room=g.catalog.studio(s.pos),distance_squared(s.pos,room.outside)<sq(4),s.job==nil {
+            keyName="WASD";prompt="Enter "+room.name+" to record your own radio track"
         } else if !s.driving,let i=g.nearbyCar {
             keyName="F";prompt="Drive  /  "+s.parked[i].model.name
         } else if g.showIntro>0 && !s.driving {

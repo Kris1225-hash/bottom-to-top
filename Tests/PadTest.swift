@@ -40,6 +40,8 @@ import simd
             (.workshop,.west,"u"),(.workshop,.north,"y"),(.help,.west,"tab"),
             (.relay,.l1,"q"),(.relay,.r1,"e"),(.relay,.south,"return"),(.relay,.right,"right"),
             (.photo,.up,"t"),(.photo,.down,"r"),(.photo,.north,"0"),(.photo,.west,"h"),
+            (.desk,.south,"space"),(.desk,.north,"return"),(.desk,.east,"escape"),(.desk,.west,"x"),
+            (.desk,.l1,"q"),(.desk,.r1,"e"),(.desk,.left,"left"),(.desk,.down,"down"),
             (.dialog,.east,"escape"),(.dialog,.south,"return")]
         for (screen,button,key) in routes {
             _=send([],screen)

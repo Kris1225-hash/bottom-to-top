@@ -53,6 +53,9 @@ Count rendered triangles, including caps. Boxes normally cost 12, a capped cylin
 | Ferry excluding deck vehicles | 5,000–9,000 | 2,200 | 650 |
 | Terrace, croft or shop per lot | 450–1,050 | 120–290 | 35–85 |
 | Larger town or office block | 600–1,450 | 140–370 | 50–115 |
+| Walk-up street prop | 350–1,350 | 90–285 | cull |
+| Roadside tree | 150–265 | 40–76 | 14–25 |
+| Moorland clump or weathered stone | 42–100 | 12–27 | cull |
 | Lighthouse, radio station or landmark | 1,600–4,200 | 550–1,250 | 140–300 |
 | Bridge span and both pylons, extra over road | 4,000–7,000 | 1,200–2,600 | 300–700 |
 

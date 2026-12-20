@@ -27,12 +27,13 @@ struct Parked:Codable {
     var box:OBB {OBB(p,V2(model.width,model.length),yaw)}
 }
 enum SiteType:String,Codable {
-    case job, drop, switchbox, garage, postcard, finish, tower, port, cache, record, vault, sprint, board
+    case job, drop, switchbox, garage, postcard, finish, tower, port, cache, record, vault, sprint, board, studio
     var range:Float {
         switch self {
         case .garage,.sprint,.port:return 6
         case .drop:return 4.5
         case .tower:return 4
+        case .studio:return 1.88
         default:return 3.2
         }
     }
@@ -63,7 +64,7 @@ struct Wall {
     var shape:OBB
     var maxHeight:Float
     var base:Float
-    var type:Int // 0 building, 1 island, 2 tree
+    var type:Int // 0 building, 1 island, 2 tree, 3 vehicle barrier
 }
 struct Landmark {
     let name:String
@@ -82,6 +83,8 @@ final class Catalog {
     var lookup=[String:Int]()
     var vehicles=[Parked]()
     var landmarks=[Landmark]()
+    var lanterns=[V3]()
+    var studios=[BroadcastRoom]()
     var start:V2=V2(-7.9,8)
     var kiosk:V2=V2.zero
     let carID=0
@@ -97,6 +100,11 @@ final class Catalog {
         populate()
         districtMotors()
         protectFoundations()
+        for room in studios {
+            if room.id=="tideStudio" {studioForecourt(room)}
+            lookup[room.id]=markers.count
+            markers.append(Site(id:room.id,type:.studio,title:room.name+" studio",p:room.point(-1.3,-0.72),yaw:room.yaw,story:-1))
+        }
         // Rails and the boarding line share the rendered ramp trajectory.
         for span in w.linkspans {
             var d=Linkspan.toe
@@ -187,10 +195,12 @@ final class Catalog {
         }
         tiles[key,default:[]].append(obj)
         if kind.hasFoundation {gradeSite(obj)}
-        if !special || kind == .station || kind == .garage {connectPavement(obj,key)}
+        if kind == .lighthouse {lanterns.append(LighthousePlan(obj).lantern)}
+        if !special || (kind == .station && sign != "TIDE FM") || kind == .garage {connectPavement(obj,key)}
         if solid {
             let tree = kind == .tree || kind == .pine || kind == .oak
-            if tree {addWall(OBB(p,V2(repeating:0.56)),size.y,h,2)}
+            if kind == .station {addStudio(obj)}
+            else if tree {addWall(OBB(p,V2(repeating:0.56)),size.y,h,2)}
             else {addWall(body,size.y,h)}
         }
         if special {reserve(OBB(p,V2(size.x+5,size.z+5),yaw))}
@@ -368,7 +378,7 @@ final class Catalog {
         post("mey",30,17,"Northern light")
         let end=w.nodes["head"]!
         _=mark("end",.finish,"Dunnet Head",end+V2(-2,7),0)
-        lot(.lighthouse,end+V2(17,15),-0.19,V3(8,25,8),"DUNNET HEAD")
+        lot(.lighthouse,end+V2(17,15),pi-0.19,V3(8,25,8),"DUNNET HEAD")
         lot(.cottage,end+V2(30,9),pi,V3(12,5,9))
         lot(.monument,end+V2(-8,11),pi,V3(2,2.7,2),"DUNNET HEAD")
         lot(.tower,end+V2(-26,17),0,V3(6,31,6))
@@ -490,7 +500,7 @@ extension Catalog {
             offset+=u*(c.island+radius-length(f))
         }
         if let group=walls[Tile(p,32)] {
-            for e in group {offset+=e.shape.push(p+offset,radius:radius)}
+            for e in group where e.type != 3 || radius>0.7 {offset+=e.shape.push(p+offset,radius:radius)}
         }
         return offset
     }
@@ -505,24 +515,77 @@ struct Forecourt {
     let width,left,rightDepth:Float
     let stone:Int
     let capLeft,capRight:Bool
+    var capEnd=false
     func height(at p:V2)->Float? {
         let local=p-xz(a)
         let u=dot(local,right(f))/width
         if u < -0.001 || u>1.001 {return nil}
-        let v=dot(local,f)
+        // Subtract the slant of the near edge before finding the
+        // diagonal. Both the road and the wall may be oblique.
+        let v=dot(local,f)-u*dot(xz(d-a),f)
         if v < -0.001 || v>mix(left,rightDepth,u)+0.001 {return nil}
         if v>rightDepth*u {return a.y+(c.y-a.y)*u+(b.y-a.y)*(v-rightDepth*u)/left}
         return mix(a.y,d.y,u)+(c.y-d.y)*v/rightDepth
     }
 }
 extension Catalog {
+    func paved(_ p:V2)->Bool {
+        walkSurfaces[Tile(p,32)]?.contains(where:{$0.height(at:p) != nil})==true
+    }
     func contactY(_ p:V2)->Float {
+        if let room=studio(p) {
+            if room.inside(p) {return room.level+0.14}
+            let q=room.local(p)
+            if q.x >= -7.45 && q.x <= -4.95 && q.y>=4.48 && q.y<5.36 {
+                return room.level+(q.y<4.95 ? 0.14:0.07)
+            }
+        }
         let edge=world.edgeDistance(p)
         var y=edge>2.62 && !LizardYard.contains(p) && world.span(p)==nil ? ground(p,edge):world.contactY(p)
         if let slabs=walkSurfaces[Tile(p,32)] {
             for slab in slabs {if let top=slab.height(at:p) {y=max(top,y)}}
         }
         return y
+    }
+    private func install(_ slab:Forecourt,_ tile:Tile) {
+        aprons[tile,default:[]].append(slab)
+        let a=slab.a,b=slab.b,c=slab.c,d=slab.d
+        let lo=Tile(xz(simd_min(simd_min(a,b),simd_min(c,d))),32)
+        let hi=Tile(xz(simd_max(simd_max(a,b),simd_max(c,d))),32)
+        for x in lo.x...hi.x {for z in lo.z...hi.z {walkSurfaces[Tile(x,z),default:[]].append(slab)}}
+    }
+    // Tide FM faces the inside of a curved junction. Sweep the front
+    // steps out to the diagonal footway, skirting the tape handoff.
+    private func studioForecourt(_ room:BroadcastRoom) {
+        let tile=Tile(room.origin)
+        contourLimit[tile]=0
+        func lane(_ x:Float)->[V3] {
+            var lo:Float=6.90,hi:Float=15.81
+            for _ in 0..<12 {
+                let mid=(lo+hi)/2
+                let h=world.nearest(room.point(x,mid))
+                if h.edge<(world.surface(world.roads[h.id],h.section).walk ? 2.36:1.07) {hi=mid} else {lo=mid}
+            }
+            let splits=[Float(4.41)]+(0...5).map{mix(6.74,lo,Float($0)/5)}
+            return splits.map { z in
+                let p=room.point(x,z),e=world.nearest(p)
+                let lip=grade(p.y)+0.153+world.roads[e.id].surfaceLift
+                let underlying=max(groundMesh(p),ground(p,e.edge))
+                let y=underlying+(z>6 ? 0.079:0.043)
+                return v3(p,e.edge<2.66 ? max(lip,underlying+0.032):y)
+            }
+        }
+        let w:Float=1.6
+        var a=lane(-7.62)
+        for i in 1...8 {
+            let b=lane(-7.62+w*Float(i))
+            for row in 0..<(a.count-1) {
+                let v=a[row],q=a[row+1],u=b[row],p=b[row+1]
+                install(Forecourt(a:v,b:q,c:p,d:u,f:room.axis,width:w,left:distance(xz(q),xz(v)),rightDepth:distance(xz(p),xz(u)),
+                                  stone:i==2 || i==1 ? 0xc9bda0:0xadab9f,capLeft:i==1,capRight:i==8,capEnd:row==a.count-2),tile)
+            }
+            a=b
+        }
     }
     private func connectPavement(_ lot:Lot,_ tile:Tile) {
         let full:Bool
@@ -566,10 +629,7 @@ extension Catalog {
             if world.edgeDistance(mid)<1.92 {continue}
             let patch=Forecourt(a:a,b:b,c:c,d:d,f:f,width:width,left:left,rightDepth:rd,
                                 stone:color,capLeft:k==1,capRight:k==segments)
-            aprons[tile,default:[]].append(patch)
-            let lo=Tile(xz(simd_min(simd_min(a,b),simd_min(c,d))),32)
-            let hi=Tile(xz(simd_max(simd_max(a,b),simd_max(c,d))),32)
-            for x in lo.x...hi.x {for z in lo.z...hi.z {walkSurfaces[Tile(x,z),default:[]].append(patch)}}
+            install(patch,tile)
         }
     }
 }
@@ -672,5 +732,78 @@ extension Catalog {
         }
         let d=sample(origin+V2(pitch,0))
         return a+(d-a)*t.x+(c-d)*t.y
+    }
+}
+
+// The harbour lights are smaller than the towers at the ends of the
+// mainland. Scale their beam origins with the same optical centre.
+struct LighthousePlan {
+    let north:Bool
+    let scale:V3
+    let lantern:V3
+    var name:String {north ? "dunnet":"lizard"}
+    init(_ lot:Lot) {
+        north=lot.p.y>30000
+        scale=lot.size/(north ? V3(8,25,8):V3(7,24,7))
+        lantern=v3(lot.p,lot.height+scale.y*(north ? 20.45:19.95))
+    }
+}
+
+// Shared local coordinates for both walk-in studios. The unit floor plan
+// comes from the Tide FM Blender mesh. Southwave has a wider footprint.
+struct BroadcastRoom {
+    let name,id:String
+    let origin:V2
+    let yaw,level:Float
+    let scale:V2
+    let axis:V2
+    init(_ lot:Lot) {
+        name=lot.sign=="TIDE FM" ? "Tide FM":"Southwave"
+        id=lot.sign=="TIDE FM" ? "tideStudio":"southStudio"
+        origin=lot.p;yaw=lot.yaw;level=lot.height;scale=xz(lot.size)/V2(15,9);axis=dir(lot.yaw)
+    }
+    func point(_ x:Float,_ z:Float)->V2 {origin+right(axis)*(x*scale.x)+axis*(z*scale.y)}
+    func local(_ p:V2)->V2 {V2(dot(p-origin,right(axis)),dot(p-origin,axis))/scale}
+    func inside(_ p:V2)->Bool {
+        let q=local(p)
+        return abs(q.x)<7.44 && abs(q.y)<4.5 && (q.x<5.5 || q.y<2.5 || length_squared(q-V2(5.5,2.5))<4)
+    }
+    var outside:V2 {point(-6.18,5.81)}
+    func atDesk(_ p:V2)->Bool {
+        let q=local(p)
+        return q.y<0.2 && q.y > -2.7 && q.x > -3.67 && q.x<1.2
+    }
+}
+extension Catalog {
+    func studio(_ p:V2,_ radius:Float=13)->BroadcastRoom? {
+        guard p.y<400 && abs(p.x)<448 else {return nil}
+        for room in studios where distance_squared(room.origin,p)<radius*radius {return room}
+        return nil
+    }
+    private func addStudio(_ lot:Lot) {
+        let room=BroadcastRoom(lot)
+        studios.append(room)
+        // Keep cars clear of the threshold. Walkers and the chase camera
+        // collide with the individual returns and can go through the gap.
+        addWall(lot.body,lot.size.y,lot.height,3)
+        func block(_ x0:Float,_ x1:Float,_ z0:Float,_ z1:Float,_ h:Float=5.2) {
+            let center=room.point((x0+x1)/2,(z0+z1)/2)
+            let size=V2(x1-x0,z1-z0)*room.scale
+            addWall(OBB(center,size,room.yaw),h,room.level)
+        }
+        block(-7.5,-7.24,-4.5,4.5)
+        block(7.24,7.5,-4.5,2.74)
+        block(-7.5,7.5,-4.5,-4.23)
+        block(-7.5,-7.11,4.22,4.5)
+        block(-5.25,5.68,4.22,4.5)
+        for i in 0..<4 {
+            let angle=(Float(i)+0.5)*pi/8
+            let c=V2(5.5,2.5)+dir(angle)*1.9
+            addWall(OBB(room.point(c.x,c.y),V2(0.94*room.scale.x,0.24),room.yaw+angle),5.2,room.level)
+        }
+        block(-3.7,1.1,0.02,1.80,1.57)
+        block(6.87,7.25,-3.80,1.50,1.92)
+        block(3.20,5.40,-4.25,-3.42,0.98)
+        block(-7.25,-7.20,2.33,4.19,2.70)
     }
 }

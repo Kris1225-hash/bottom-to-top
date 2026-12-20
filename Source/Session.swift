@@ -22,6 +22,7 @@ final class Session {
             case .street:return .street
             case .shop:return .workshop
             case .relay:return .relay
+            case .desk:return .desk
             default:return .dialog
             }
         }
@@ -133,6 +134,12 @@ final class Session {
     func hover(_ p:V2,_ down:Bool=false){
         guard !padPanel.visible else {return}
         if down {ui.padActive=false}
+        if ui.page == .play && game.mode == .desk {
+            if game.desk?.hover(p)==true {
+                if down {game.deskInput("space")}
+            } else if down && p.x>1116 && p.x<1393 && p.y>647 && p.y<705 {game.deskInput("return")}
+            return
+        }
         if ui.page == .play && game.mode == .relay {
             let x=Int(floor((p.x-821.5)/129)),y=Int(floor((p.y-221.5)/129))
             if (0..<3).contains(x) && (0..<3).contains(y) {
@@ -217,6 +224,7 @@ final class Session {
             }
         case .play:
             if g.mode == .relay {g.relayInput(key);held.removeAll();return}
+            if g.mode == .desk {g.deskInput(key);held.removeAll();jump=false;return}
             if g.mode != .street {
                 if back {
                     switch g.mode {
@@ -233,7 +241,9 @@ final class Session {
             }
             switch key {
             case "escape":show(.pause)
-            case "e","return":g.action()
+            case "e","return":
+                g.action()
+                if g.mode != .street {held.removeAll();jump=false}
             case "f":g.toggleVehicle()
             case "c":camera.cam=(camera.cam+1)%3
             case "r":g.recover();camera.recenter(g)
@@ -244,7 +254,7 @@ final class Session {
                 if g.state.job != nil || g.state.goal != nil {g.target(nil)}
                 else {g.target(g.world.district(g.state.pos)?.localPier ?? "end")}
             case "t":
-                g.state.station=(g.state.station+1)%stations.count
+                g.state.station=(g.state.station+1)%(g.state.cut==nil ? 4:stations.count)
                 g.say(stations[g.state.station]);g.sound?(.blip)
             case "p":camera.startPhoto(g);ui.photoGuide=true;show(.photo)
             case "h":ui.showHUD.toggle()
@@ -299,7 +309,8 @@ final class Session {
         case .title:
             view=titleView()
         case .play:
-            if g.mode == .relay {g.tickRelay(dt)}
+            if g.mode == .desk {g.desk?.time+=dt}
+            else if g.mode == .relay {g.tickRelay(dt)}
             else if g.mode == .sailing {
                 g.advancePassage(dt)
                 if g.passage==nil {lastPose=nil;camera.recenter(g);time=0}

@@ -82,9 +82,12 @@ final class Camera {
         let basePos=v3(p,smoothed+height)
         let moving=sat(speed/49)
         let close=drive && cam==2
-        let radius:Float=drive ? (cam==1 ? 11.8:close ? 1.06:6.96)+moving*0.93+max(0,carHeight-1.6)*0.82:(cam==1 ? 5.67:cam==2 ? 2.61:3.85)
-        let offset:Float=drive ? 0:0.43
-        let heightOffset:Float=drive ? (cam==1 ? 4.61:close ? 0.71:2.11)+moving*0.17:(cam==1 ? 1.74:0.88)
+        var radius:Float=drive ? (cam==1 ? 11.8:close ? 1.06:6.96)+moving*0.93+max(0,carHeight-1.6)*0.82:(cam==1 ? 5.67:cam==2 ? 2.61:3.85)
+        let room=drive ? nil:g.catalog.studio(p)
+        let indoors=room?.inside(p)==true
+        if indoors {radius=min(radius,cam==2 ? 1.72:2.44)}
+        let offset:Float=drive ? 0:indoors ? 0.52:0.43
+        let heightOffset:Float=indoors ? 0.68:drive ? (cam==1 ? 4.61:close ? 0.71:2.11)+moving*0.17:(cam==1 ? 1.74:0.88)
         let extra=clamp(lift,-0.32,0.92)
         let upT=heightOffset+sin(extra)*radius
         let shoulder=v3(r*offset)
@@ -97,13 +100,16 @@ final class Camera {
             for j in 1...16 {
                 let t=Float(j)/16
                 let b=lerp(origin,eye,t)
+                if let room,room.inside(xz(b)),b.y>room.level+3.88 {
+                    eye=lerp(origin,eye,max(0.075,t-0.08));break
+                }
                 if let a=g.catalog.walls[Tile(xz(b),32)],a.contains(where:{$0.type==0 && $0.base+$0.maxHeight+0.51>b.y && $0.shape.distanceTo(xz(b))<0.18}) {
-                    eye=lerp(origin,eye,max(0.17,t-0.08));break
+                    eye=lerp(origin,eye,max(indoors ? 0.038:0.17,t-0.08));break
                 }
             }
             eye.y=max(eye.y,g.catalog.contactY(xz(eye))+0.49)
         }
-        let fov:Float=drive ? (close ? 1.22:1.022+moving*0.14):(cam==2 ? 1.12:1.003)
+        let fov:Float=indoors ? 1.16:drive ? (close ? 1.22:1.022+moving*0.14):(cam==2 ? 1.12:1.003)
         if g.camShake>0 {
             eye+=V3(sin(s.clock*57),cos(s.clock*79),sin(s.clock*83))*(g.camShake*0.135)
         }
@@ -111,9 +117,20 @@ final class Camera {
         return viewpoint
     }
     func orbitView(_ g:Game)->Viewpoint {
-        let p=g.world.groundPoint(g.state.pos,g.state.car.map{max(0.72,$0.model.height*0.54)} ?? 1.07+g.state.lift)
+        let p=v3(g.state.pos,g.catalog.contactY(g.state.pos)+(g.state.car.map{max(0.72,$0.model.height*0.54)} ?? 1.07+g.state.lift))
         let f=dir(photoYaw)
         var eye=p+v3(f*photoDist*cos(photoLift),photoDist*sin(photoLift))
+        if let room=g.catalog.studio(g.state.pos),room.inside(g.state.pos) {
+            // Keep the orbit inside the sound booth. A long landscape
+            // orbit would otherwise be hidden by a slab of outside wall.
+            for j in 1...72 {
+                let t=Float(j)/72,q=lerp(p,eye,t)
+                let local=room.local(xz(q))
+                if !room.inside(xz(q)) || abs(local.x)>7.03 || abs(local.y)>4.02 || q.y>room.level+3.90 {
+                    eye=lerp(p,eye,max(0,t-1.05/72));break
+                }
+            }
+        }
         eye.y=max(eye.y,g.catalog.contactY(xz(eye))+0.25)
         return Viewpoint(eye:eye,target:p,fov:photoLens)
     }
@@ -126,6 +143,8 @@ struct FrameUniforms {
     // Centre in world XZ, followed by the direction of travel scaled by
     // the underway blend. This is negative astern when backing into port.
     var wake=V4.zero
+    var lantern=V4.zero
+    var studio=V4.zero
     // Twelve packed positions and fades, matching float4 lamps[12] in Metal.
     var lamps=(V4.zero,V4.zero,V4.zero,V4.zero,V4.zero,V4.zero,
                V4.zero,V4.zero,V4.zero,V4.zero,V4.zero,V4.zero)
@@ -169,6 +188,9 @@ struct FrameUniforms {
         vp=view.vp(aspect)
         lightVP=ortho*look(origin,focus)
         eyeTime=V4(view.eye,s.clock)
+        if let room=g.catalog.studio(xz(view.eye),134) {
+            studio=V4(v3(room.origin,room.level),room.scale.x)
+        }
         lookFov=V4(view.forward,tan(view.fov/2))
         viewX=V4(view.horizontal,aspect)
         viewY=V4(view.vertical,quality.far)
@@ -180,6 +202,15 @@ struct FrameUniforms {
             let motion=trip.direction*trip.underway*(trip.docking ? -1:1)
             wake=V4(trip.boat.x,trip.boat.y,motion.x,motion.y)
             car.w=0
+        }
+        if daylight<0.96 {
+            for source in g.catalog.lanterns {
+                let d=distance(source,view.eye)
+                if d<quality.far*0.8 {
+                    lantern=V4(source,(1-daylight)*(1-ease(quality.far*0.51,quality.far*0.8,d)))
+                    break
+                }
+            }
         }
         let c=s.law.cops.first
         patrol=V4(c.map{g.world.groundPoint($0.p,1.66)} ?? .zero,c==nil ? 0:1)
@@ -231,7 +262,7 @@ extension Mesh {
             human(v3(ped.p,g.catalog.contactY(ped.p)+0.006),ped.yaw,ped.phase,ped.panic>0 ? 4.4:ped.timer<0 ? 0:ped.pace,ped.clothing,ped.height,detail:d<sq(28),time:s.clock,glance:glance)
         }
         if let player=s.car {drawCar(player.model,s.pos,s.yaw,player.color,player.id,true,g.pitch < -0.012,player.hp)}
-        else {human(v3(s.pos,g.catalog.contactY(s.pos)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock)}
+        else if distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.contactY(s.pos))>2.24 {human(v3(s.pos,g.catalog.contactY(s.pos)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock)}
         t = .identity
         for d in g.dust {crown(d.p,V3(repeating:d.size*min(1,d.life*4)),d.color,4,.matte)}
     }

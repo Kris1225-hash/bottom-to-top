@@ -38,12 +38,13 @@ struct Options {
     }
     static func boot()throws {
         let options=Options()
-        let testing=["--controller-check","--smoke","--lookbook","--benchmark-window","--gallery","--crossings","--verify","--bench","--clip","--audit","--record"].contains(where:options.has)
+        let testing=["--studio","--controller-check","--smoke","--lookbook","--benchmark-window","--gallery","--crossings","--verify","--bench","--clip","--audit","--record"].contains(where:options.has)
         if testing {try FileManager.default.createDirectory(at:options.out,withIntermediateDirectories:true)}
         let bank=SaveBank(testing ? options.out.appendingPathComponent("TestProfile"):nil)
         let c=Catalog(Network()),session=try Session(c,bank)
         let r=session.composer.renderer
         if !r.warning.isEmpty {print(r.warning)}
+        if options.has("--studio") {try QA(session,options).studios();return}
         if options.has("--lookbook") {try QA(session,options).lookbook();return}
         if options.has("--gallery") {try QA(session,options).gallery();return}
         if options.has("--crossings") {try QA(session,options).sail();return}

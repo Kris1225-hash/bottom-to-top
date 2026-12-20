@@ -103,6 +103,19 @@ import simd
             }
         }
         precondition(paving>500)
+        let tide=catalog.studios.first{$0.id=="tideStudio"}!
+        var stoneChecks=0,margin=Float.greatestFiniteMagnitude,worst=V2.zero
+        for x in -76...51 {for z in 46...158 {
+            let q=V2(Float(x),Float(z))*0.1
+            let point=tide.point(q.x,q.y)
+            guard let floors=catalog.aprons[Tile(tide.origin)],
+                  let y=floors.compactMap({$0.height(at:point)}).max() else {continue}
+            let gap=y-catalog.groundMesh(point)
+            if gap<margin {margin=gap;worst=q}
+            stoneChecks+=1
+        }}
+        print("Tide FM • \(stoneChecks) footway probes • minimum clearance \(margin) at \(worst)")
+        if stoneChecks<5000 || margin<0.005 {print("Tide FM forecourt intersects the landscape");exit(1)}
         print("Shop entrances • \(paving) paving triangles • sites clear of the carriageway")
         let streets=catalog.tiles.values.flatMap{$0}.filter{$0.kind == .office || $0.kind == .city}
         let truro=streets.filter{distance($0.p,V2(382,1320))<248}

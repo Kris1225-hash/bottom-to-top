@@ -2,6 +2,7 @@
 # Keep the old geometry, weather and renderer. The only injection is the
 # additional list of close-up camera positions shared with today's build.
 set -euo pipefail
+unsetopt BGNICE
 cd "${0:A:h}"
 mkdir -p Build/Modules
 export CLANG_MODULE_CACHE_PATH="$PWD/Build/Modules"

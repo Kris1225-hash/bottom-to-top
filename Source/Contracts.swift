@@ -132,6 +132,7 @@ struct Run:Codable {
     var ferries:[String]=[]
     var vehicleIDs=[Int]()
     var station:Int=0
+    var cut:RadioCut?
     var tuned=[Int]()
     var tuning:Int {car.map{tuned.contains($0.id) ? 1:0} ?? 0}
     var driving:Bool {car != nil}
@@ -170,7 +171,7 @@ final class SaveBank {
         let a=try JSONDecoder().decode(Archive.self,from:data)
         for r in [a.run,a.checkpoint].compactMap({$0}) {
             guard (3...4).contains(r.revision),abs(r.pos.x)<50000,abs(r.pos.y)<50000,r.law.level>=0,r.law.level<=3,
-                  r.job.map({contracts.indices.contains($0.id)}) ?? true, (0...3).contains(r.station),
+                  r.job.map({contracts.indices.contains($0.id)}) ?? true, (0...3).contains(r.station) || (r.station==4 && r.cut != nil),
                   r.pin.map({abs($0.x)<50000 && abs($0.y)<50000}) ?? true,
                   r.parked.count<4000,r.parked.allSatisfy({abs($0.p.x)<50000 && abs($0.p.y)<50000}) else {
                 throw GameError.message("Incompatible road book")

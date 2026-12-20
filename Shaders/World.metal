@@ -11,7 +11,7 @@ struct Vtx {
 };
 struct Frame {
     float4x4 vp,lightVP;
-    float4 eyeTime,lookFov,viewX,viewY,sun,weather,carPos,forward,police,info,wake;
+    float4 eyeTime,lookFov,viewX,viewY,sun,weather,carPos,forward,police,info,wake,lantern,studio;
     float4 lamps[12];
 };
 struct Vary {
@@ -65,6 +65,30 @@ float3 finishColor(float3 c) {
     c=mix(c,c*c*(3.0-2.0*min(c,1.)),.12);
     return saturate(c);
 }
+// A pair of opposing lantern beams. Integrate a narrow, widening shaft
+// through coastal mist up to the visible surface. This is an atmospheric
+// effect controlled by the lens position, separate from Metal's ray queries.
+float3 coastalMist(float3 view,float limit,constant Frame &fr) {
+    float3 delta=fr.lantern.xyz-fr.eyeTime.xyz;
+    float az=fr.eyeTime.w*.486+(fr.lantern.z>30000.?1.17:0.);
+    float3 axis=float3(cos(az),0.,sin(az));
+    float parallel=dot(view,axis);
+    float denom=max(.0008,1.-parallel*parallel);
+    float toLens=dot(delta,view);
+    float along=clamp((toLens-parallel*dot(delta,axis))/denom,0.,limit);
+    float3 q=along*view-delta;
+    float reach=dot(q,axis);
+    float radius=.72+abs(reach)*.055;
+    float3 offset=(q-axis*reach)/radius;
+    float width=dot(offset,offset);
+    float mask=smoothstep(0.,min(12.,radius*2.),along);
+    float body=exp(-width*1.93)*mask*(1.-smoothstep(22.,310.,abs(reach)));
+    float3 miss=delta-view*toLens;
+    float glare=exp(-length(miss)*.85)*smoothstep(-.05,1.,toLens)*smoothstep(-1.9,.5,limit-toLens);
+    float focus=pow(abs(parallel),28.);
+    float strength=body*(.205+.142*fr.weather.y+.15*focus)+glare*(.5+1.6*focus);
+    return float3(1.,.789,.423)*strength*fr.lantern.w;
+}
 fragment half4 sky_fragment(SkyVary in [[stage_in]],constant Frame &fr [[buffer(1)]]) {
     float3 d=normalize(fr.lookFov.xyz+fr.lookFov.w*(fr.viewX.xyz*in.uv.x*fr.viewX.w+fr.viewY.xyz*in.uv.y));
     float3 c=atmosphere(d,fr);
@@ -81,6 +105,7 @@ fragment half4 sky_fragment(SkyVary in [[stage_in]],constant Frame &fr [[buffer(
     }
     float3 solar=mix(float3(.65,.78,1),float3(1.,.774,.48),fr.sun.w);
     c+=solar*(pow(sun,22.)*.24+pow(sun,275.)*.55+smoothstep(.99956,.99973,sun)*.88)*(1.-fr.weather.y*.72);
+    if(fr.lantern.w>0.) c+=coastalMist(d,fr.viewY.w,fr);
     return half4(half3(finishColor(c)),1);
 }
 float mappedShadow(float3 p,float3 n,constant Frame &fr,depth2d<float> sh) {
@@ -146,6 +171,23 @@ float3 water(float3 p,float3 d,float dist,constant Frame &fr,float4 bounce){
         c=mix(c,float3(.82,.959,.945)*(.31+.69*fr.sun.w),foam);
     }
     return c;
+}
+// Local light from the console strip and two pendants modelled in Blender.
+float mixerLamp(float3 v,float3 normal) {
+    float l2=max(.025,dot(v,v));
+    return (.19+.81*saturate(dot(normal,v)*rsqrt(l2)))/(1.+l2*.54);
+}
+float3 boothLighting(float3 p,float3 n,float3 c,float3 shaded,constant Frame &fr) {
+    if(fr.studio.w==0.) return shaded;
+    float3 r=p-fr.studio.xyz;
+    bool south=fr.studio.w>1.1;
+    float3 local=south ? float3(r.z/fr.studio.w,r.y,-r.x*.9):float3(-r.x,r.y,-r.z);
+    if(abs(local.x)>7.31 || abs(local.z)>4.31 || r.y<.125 || r.y>4.12) return shaded;
+    if(length(max(local.xz-float2(5.5,2.5),0.))>1.96) return shaded;
+    float3 normal=south ? float3(n.z,n.y,-n.x):float3(-n.x,n.y,-n.z);
+    float strip=mixerLamp(float3(clamp(local.x,-3.37,.77),2.52,1.05)-local,normal);
+    float amber=mixerLamp(float3(3.8,3.08,.6)-local,normal)+mixerLamp(float3(-1.3,3.08,-2.4)-local,normal);
+    return shaded*(.74+.11*(1.-fr.sun.w))+c*(float3(.17,.123,.107)+float3(.84,.734,.58)*strip+float3(1.18,.65,.30)*amber);
 }
 half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce) {
     const uint m=in.mat;
@@ -229,6 +271,7 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce) {
     float3 shaded=c*(ambient+sunlight*(.16+.46*daylight)*light*visibility*(1.-.52*wet));
     float spec=pow(saturate(dot(l,r)),m==1 ? 42.:74.);
     shaded+=sunlight*shine*spec*visibility*.7;
+    shaded=boothLighting(p,n,c,shaded,fr);
     shaded+=glow;
     if(m==3) shaded=water(p,d,dist,fr,bounce);
     if(fr.carPos.w>.5) {
@@ -270,12 +313,26 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce) {
     float x=dist/fr.viewY.w;
     float fog=1.-exp(-x*x*(3.8+wet*4.6)-x*(.43+wet*.84));
     shaded=mix(shaded,horizon(fr),saturate(fog));
+    if(fr.lantern.w>0.) shaded+=coastalMist(d,dist,fr);
     return half4(half3(finishColor(shaded)),1);
 }
 fragment half4 raster_fragment(Vary in [[stage_in]],constant Frame &fr [[buffer(1)]],depth2d<float> sh [[texture(0)]]){
     float3 n=float3(in.normal);
     float shade=mappedShadow(in.world,n,fr,sh);
     return shadeSurface(in,fr,shade,float4(0.));
+}
+// Single sheet, two-sided, with no depth writes or shadow occlusion.
+half4 glazing(Vary in,constant Frame &fr,float4 bounce) {
+    float3 v=in.world-fr.eyeTime.xyz;
+    float dist=max(length(v),.0001);
+    float3 d=v/dist,n=normalize(float3(in.normal));
+    float rim=pow(saturate(1.-abs(dot(d,n))),3.);
+    float3 colour=mix(atmosphere(reflect(d,n),fr),bounce.rgb,bounce.a)*float3(in.tint);
+    float alpha=(.19+rim*.56)*(1.-smoothstep(92.,126.,dist));
+    return half4(half3(finishColor(colour)),half(alpha));
+}
+fragment half4 glass_fragment(Vary in [[stage_in]],constant Frame &fr [[buffer(1)]]) {
+    return glazing(in,fr,float4(0.));
 }
 #if ENABLE_RT
 struct MeshRef { device const Vtx *points; };
@@ -302,6 +359,31 @@ float3 reflectedHit(const device Vtx *tri, float2 bary, float3 p, float3 directi
     if(material==4) lit+=float3(.98,.554,.193)*(1.-daylight)*.68;
     if(material==4 || material==5 || material==10 || material==27) lit=mix(lit,atmosphere(reflect(direction,n),fr),.16);
     return saturate(lit);
+}
+float4 traceMirror(float3 world,float3 n,float dist,float3 reflected,constant Frame &fr,
+                   raytracing::instance_acceleration_structure scene,constant MeshRef *meshes) {
+    using namespace raytracing;
+    intersector<triangle_data,instancing> closest;
+    closest.assume_geometry_type(geometry_type::triangle);
+    closest.accept_any_intersection(false);
+    float3 origin=world+n*(.018+.00011*dist);
+    auto hit=closest.intersect(ray(origin,reflected,.009,122.),scene,0xff);
+    if(hit.type!=intersection_type::triangle) return float4(0.);
+    const device Vtx *triangle=meshes[hit.instance_id].points+3*hit.primitive_id;
+    float3 albedo=reflectedHit(triangle,hit.triangle_barycentric_coord,origin+reflected*hit.distance,reflected,fr);
+    float weight=(1.-smoothstep(88.,126.,dist))*(1.-smoothstep(79.,122.,hit.distance));
+    return float4(albedo,weight);
+}
+fragment half4 glass_ray_fragment(Vary in [[stage_in]],constant Frame &fr [[buffer(1)]],
+                                  raytracing::instance_acceleration_structure scene [[buffer(2)]],
+                                  constant MeshRef *meshes [[buffer(3)]]) {
+    float3 v=in.world-fr.eyeTime.xyz;
+    float dist=max(.0001,length(v));
+    float3 n=normalize(float3(in.normal));
+    n=dot(v,n)<0.?n:-n;
+    float4 bounce=0.;
+    if(dist<126. && fr.weather.w!=2.) bounce=traceMirror(in.world,n,dist,reflect(v/dist,n),fr,scene,meshes);
+    return glazing(in,fr,bounce);
 }
 fragment half4 ray_fragment(Vary in [[stage_in]], constant Frame &fr [[buffer(1)]],
                             raytracing::instance_acceleration_structure scene [[buffer(2)]],
@@ -340,17 +422,7 @@ fragment half4 ray_fragment(Vary in [[stage_in]], constant Frame &fr [[buffer(1)
         }
         float3 reflected=reflect(incident,mirror);
         if(dot(n,reflected)>.001) {
-            intersector<triangle_data,instancing> closest;
-            closest.assume_geometry_type(geometry_type::triangle);
-            closest.accept_any_intersection(false);
-            float3 origin=in.world+n*(.018+.00011*dist);
-            auto hit=closest.intersect(ray(origin,reflected,.009,122.),scene,0xff);
-            if(hit.type==intersection_type::triangle) {
-                const device Vtx *triangle=meshes[hit.instance_id].points+3*hit.primitive_id;
-                float3 albedo=reflectedHit(triangle,hit.triangle_barycentric_coord,origin+reflected*hit.distance,reflected,fr);
-                float weight=(1.-smoothstep(88.,126.,dist))*(1.-smoothstep(79.,122.,hit.distance));
-                bounce=float4(albedo,weight);
-            }
+            bounce=traceMirror(in.world,n,dist,reflected,fr,scene,meshes);
         }
     }
     return shadeSurface(in,fr,visibility,bounce);

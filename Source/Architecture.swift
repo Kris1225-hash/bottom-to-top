@@ -9,7 +9,7 @@ extension Mesh {
         let x=width*0.5,z=depth*0.5
         let kind=lot.kind
         let root=Basis(v3(lot.p,lot.height),lot.yaw)
-        if frontage(lot,root) {return}
+        if frontage(lot,root) || coastalBuilding(lot,root) {return}
         t=root
         let slate=rgb(0x364653),cream=rgb(0xf1e3c9),white=rgb(0xf8f0da),trim=rgb(0x293942)
         let dark=rgb(0x182933),rust=rgb(0xbd4e2f),metal=rgb(0x68777c)
@@ -328,6 +328,7 @@ extension Mesh {
             box(V3(0,h/2,0),V3(0.21,h,0.21),cream)
             box(V3(0,h*0.78,0),V3(3.3,0.58,0.19),trim)
             label(lot.sign,V3(0,h*0.78,0.108),V2(3.09,0.42))
+            label(lot.sign,V3(0,h*0.78,-0.108),V2(3.09,0.42),back:true)
         case .pier:
             box(.zero,size,rgb(0x7f6445))
             for i in -4...4 {for s:Float in [-1,1] {cylinder(V3(x*s,-2.28,Float(i)*z/4),0.42,7,trim,7)}}

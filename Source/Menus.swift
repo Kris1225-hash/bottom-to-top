@@ -265,7 +265,7 @@ extension Canvas {
         box(1040,0,560,900,tar)
         box(1040,0,4,900,lemon)
         text("DESTINATIONS",1084,53,31,parchment,.black,.left,1,-0.65,0.09)
-        let groups=["Jobs","Garages","Cards","Ports"]
+        let groups=["Jobs","Services","Cards","Ports"]
         for j in groups.indices {
             let x=1086+Float(j)*119,sel=ui.atlasGroup==j
             panel(x,117,106,38,5,sel ? mint:0x21323e)
@@ -278,7 +278,7 @@ extension Canvas {
             if chosen {panel(1075,y-6,488,55,7,0x25434b)}
             text(siteCode(m),1091,y+12,15,siteColor(m),.mono)
             text(m.title,1135,y+2,16,chosen ? lemon:parchment,.bold,.left,1,0,0,280)
-            let hint=m.type == .port ? (w.crossing(m.id) == nil ? "SERVICE CLOSED":"CAR + FOOT   /   "+w.area(m.p).uppercased()):done ? "COMPLETE":w.area(m.p).uppercased()
+            let hint=m.type == .studio ? "ON FOOT   /   RECORD A MIX":m.type == .port ? (w.crossing(m.id) == nil ? "SERVICE CLOSED":"CAR + FOOT   /   "+w.area(m.p).uppercased()):done ? "COMPLETE":w.area(m.p).uppercased()
             text(hint,1135,y+28,10,grayText,.bold,.left,1,1.1)
             text(metric(distance(m.p,s.pos)),1545,y+13,12,grayText,.mono,.right)
         }

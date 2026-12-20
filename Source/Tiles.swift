@@ -34,6 +34,7 @@ final class TileBuilder {
             }
         }
         furniture()
+        firth()
         if medium {vegetation()}
         return mesh
     }
@@ -89,6 +90,9 @@ final class TileBuilder {
             mesh.quad(s.a,s.b,s.c,s.d,stone,.paving)
             if s.capLeft {mesh.quad(s.a,s.a-step,s.b-step,s.b,stone*0.82,.stone)}
             if s.capRight {mesh.quad(s.c,s.c-step,s.d-step,s.d,stone*0.82,.stone)}
+            if s.capEnd {
+                mesh.quad(s.b,s.b-step,s.c-step,s.c,stone*0.72,.stone)
+            }
         }
     }
     func pavement() {
@@ -195,7 +199,7 @@ final class TileBuilder {
             if bridge {
                 let p=w.asphalt(a.p,-0.6),q=w.asphalt(b.p,-0.6)
                 mesh.segment(p,q,style.width+1.2,rgb(0x686f77),.matte,1)
-                if i%8==0 {
+                if i%8==0 && (mid.y<31301 || mid.y>31491) {
                     mesh.t=Basis(p,yawOf(a.f))
                     for x:Float in [-3.4,3.4] {mesh.box(V3(x,-7,0),V3(1.8,15,2.6),rgb(0xa6a29a),.stone)}
                 }
@@ -371,25 +375,6 @@ final class TileBuilder {
             let p=w.nodes[k+"s"]!-V2(11,46)
             if Tile(p)==tile {sign(p,pi,["V6   ↑   M1",k.uppercased()+"   ↔   CENTRE"],false)}
         }
-        for b in [Float(31348),31444] {
-            let c=V2(800,b)
-            if Tile(c) != tile {continue}
-            mesh.t=Basis(w.asphalt(c))
-            let tint=rgb(0xa6bfc5)
-            for s:Float in [-1,1] {
-                mesh.box(V3(s*6.3,13,0),V3(1.1,31,1.56),tint,.metal)
-                for k in 1...6 {
-                    let y=28-Float(k)*1.18
-                    for d:Float in [-1,1] {
-                        let z=b+d*Float(k)*8.4
-                        let a=w.nearest(V2(c.x,z),extended:true)
-                        let anchor=w.asphalt(a.pos+right(a.f)*(s*5.41),0.14)
-                        mesh.segment(mesh.t.at(V3(s*6.3,y,0)),anchor,0.124,tint,.metal)
-                    }
-                }
-            }
-            mesh.box(V3(0,23.5,0),V3(13.6,1.47,1.4),tint,.metal)
-        }
         for m in atlas.markers where Tile(m.p)==tile {
             mesh.t=Basis(w.groundPoint(m.p),m.yaw)
             switch m.type {
@@ -463,7 +448,7 @@ final class TileBuilder {
             let e=w.edgeDistance(p)
             if e<1 || (city && e<3) || LizardYard.contains(p,0.7) || atlas.busy(p,0.35) {continue}
             let h=atlas.ground(p,e)
-            if h<0 {continue}
+            if h<0 || atlas.paved(p) {continue}
             let base=v3(p,h-0.13)
             let size=rng.range(0.23,0.62)
             if rng.chance(north ? 0.12:0.034) {

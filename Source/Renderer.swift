@@ -65,7 +65,10 @@ final class Renderer {
     let device:MTLDevice
     let queue:MTLCommandQueue
     let raster,sky,shadow:MTLRenderPipelineState
-    let ray:MTLRenderPipelineState?
+    let ray,glassRay:MTLRenderPipelineState?
+    let glass:MTLRenderPipelineState
+    let glassDepth:MTLDepthStencilState
+    let windows:[(V2,Batch)]
     let less,greater,always:MTLDepthStencilState
     let builder:RTBuilder
     let stream:WorldStream
@@ -91,10 +94,22 @@ final class Renderer {
         raster=try pipeline(d,lib,"world_vertex","raster_fragment")
         sky=try pipeline(d,lib,"sky_vertex","sky_fragment")
         shadow=try pipeline(d,lib,"depth_vertex",nil)
+        glass=try pipeline(d,lib,"world_vertex","glass_fragment",blend:true)
+        glassDepth=depthState(d,.greater,false)
+        windows=try atlas.studios.map { room in
+            let mesh=Mesh(6)
+            mesh.t=Basis(v3(room.origin,room.level),room.yaw).scaled(V3(room.scale.x,1,room.scale.y))
+            let z:Float=4.53
+            mesh.panel(V3(-4.60,1,z),V3(1.40,1,z),V3(1.40,3.70,z),V3(-4.60,3.70,z),rgb(0xc6e8ed))
+            return (room.origin,try require(Batch(d,mesh),"window allocation failed"))
+        }
         if canRT && warning.isEmpty {
-            do {ray=try pipeline(d,lib,"world_vertex","ray_fragment")}
-            catch {warning="RT pipeline: "+error.localizedDescription;ray=nil}
-        } else {ray=nil}
+            do {
+                let opaque=try pipeline(d,lib,"world_vertex","ray_fragment")
+                let transparent=try pipeline(d,lib,"world_vertex","glass_ray_fragment",blend:true)
+                ray=opaque;glassRay=transparent
+            } catch {warning="RT pipeline: "+error.localizedDescription;ray=nil;glassRay=nil}
+        } else {ray=nil;glassRay=nil}
         less=depthState(d,.less,true);greater=depthState(d,.greater,true);always=depthState(d,.always,false)
         stream=WorldStream(atlas,d);builder=RTBuilder(d)
         depth=try depthTexture(d,8,8,true);shadowMap=try depthTexture(d,8,8,true)
@@ -166,6 +181,14 @@ final class Renderer {
             }
         } else {enc.setRenderPipelineState(raster);enc.setFragmentTexture(shadowMap,index:0)}
         for b in visible {issue(enc,b)}
+        // The station panes transmit primary rays, so they stay out of the
+        // opaque TLAS and the shadow map. Glass only reads the scene depth.
+        for (p,b) in windows where distance_squared(p,xz(view.eye))<sq(135) {
+            enc.setDepthStencilState(glassDepth)
+            enc.setRenderPipelineState(scene != nil ? (glassRay ?? glass):glass)
+            issue(enc,b)
+            stats.triangles+=b.count/3;stats.batches+=1
+        }
         enc.endEncoding()
         stats.bytes=device.currentAllocatedSize
     }

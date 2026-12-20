@@ -198,3 +198,119 @@ extension Assemblies {
         print("PASS • \(Frontage.allCases.count) regional styles • \(inspected) buildings across three levels • \(labels) fascia checks")
     }
 }
+
+extension Assemblies {
+    static func coast(_ catalog:Catalog)throws {
+        let library=try ArtLibrary.bundled.get()
+        func check(_ yes:Bool,_ why:String)throws {
+            guard yes else {throw GameError.message("Coastal assembly • "+why)}
+        }
+        for id in ["lizard","dunnet","tide","firth"] {
+            var limit=4201
+            for lod in 0...2 {
+                guard let item=library[id,lod] else {throw GameError.message("Missing "+id)}
+                try check(item.triangles<limit && item.triangles>80 && item.parts.count==1,id+" LOD order")
+                limit=item.triangles
+            }
+        }
+        // Shoot a finite segment parallel to the local z axis through a
+        // Blender export. This catches a face closing a door or a free stay.
+        func faces(_ name:String,_ lod:Int)->[ArtFace] {
+            library[name,lod]!.parts.flatMap{$0.pieces}.flatMap{$0.faces}
+        }
+        func intersects(_ triangles:[ArtFace],_ at:V3,_ delta:Float)->Bool {
+            for t in triangles where abs(t.n.z)>0.001 {
+                let e=t.b-t.a,v=t.c-t.a,q=at-t.a
+                let det=e.x*v.y-v.x*e.y
+                if abs(det)<1e-7 {continue}
+                let i=(q.x*v.y-v.x*q.y)/det,j=(e.x*q.y-q.x*e.y)/det
+                if i < -0.0005 || j < -0.0005 || i+j>1.0005 {continue}
+                if abs(i*e.z+j*v.z-q.z)<delta {return true}
+            }
+            return false
+        }
+        let w=catalog.world
+        var anchors=0
+        for position in FirthTower.stations {
+            let tower=FirthTower(w,position),base=tower.root
+            for lod in 0...2 {
+                let pier=faces("firth",lod)
+                for side:Float in [-1,1] {for end:Float in [-1,1] {
+                    for k in 0..<7 where lod<2 || k.isMultiple(of:2) {
+                        let stay=tower.stay(w,side,end,k,lod)
+                        let v=stay.top-base.p,p=V3(dot(v,base.x),v.y,dot(v,base.z))
+                        try check(intersects(pier,p,0.07),"loose collar \(position) \(p) level \(lod)")
+                        let deck=w.nearest(xz(stay.foot),onlyMain:true)
+                        try check(abs(deck.dist-5.35)<0.035 && abs(stay.foot.y-grade(stay.foot.z)-0.415)<0.003,"footing above kerb")
+                        for j in 0...15 {
+                            let spot=lerp(stay.foot,stay.top,Float(j)/15)
+                            if spot.y<grade(spot.z)+5.35 {
+                                try check(w.nearest(xz(spot),onlyMain:true).dist>4.90,"stay in carriageway")
+                            }
+                        }
+                        anchors+=1
+                    }
+                }}
+            }
+        }
+        try check(anchors==144,"tower pair")
+        let studio=faces("tide",0)
+        var clear=0
+        for u in 0..<7 {for j in 0..<8 {
+            let point=V3(-6.84+Float(u)*0.22,0.34+Float(j)*0.30,4.34)
+            try check(!intersects(studio,point,0.32),"closed entrance")
+            for r in catalog.studios {
+                let q=r.point(point.x,point.z)
+                try check(length(r.local(q)-xz(point))<0.001,"studio orientation")
+                if u>0 && u<6 {try check(length(catalog.obstruction(q,0.35))<0.01,"studio walk collision")}
+            }
+            clear+=1
+        }}
+        for i in 0..<3 {for h:Float in [1.14,2.14,3.14] {
+            try check(!intersects(studio,V3(-3.6+Float(i)*2,h,4.53),0.31),"blacked out window")
+        }}
+        let lights=catalog.tiles.values.flatMap{$0}.filter{$0.kind == .lighthouse}
+        try check(catalog.lanterns.count==lights.count && lights.count>=4,"mainland and ferry district lanterns")
+        for lot in lights {
+            let name=lot.p.y>30000 ? "dunnet":"lizard"
+            let top=library[name,0]!.parts[0].pieces.filter{$0.material == .lamp}.flatMap{$0.faces}.flatMap{[$0.a,$0.b,$0.c]}
+            guard let source=catalog.lanterns.first(where:{distance(xz($0),lot.p)<0.01}) else {throw GameError.message("missing beam "+name)}
+            let y=(source.y-lot.height)/(lot.size.y/(name=="lizard" ? 24:25))
+            try check(top.contains{$0.y>y && $0.y<y+1.9} && top.contains{$0.y<y && $0.y>y-1.9},"lamp placement "+name)
+        }
+        let tide=catalog.studios.first{$0.name=="Tide FM"}!
+        for x:Float in [-7.0,-6.18,-5.1,-3.2,-1.4,0,3.5] {
+            var last=tide.level+0.14
+            for j in 0...48 {
+                let p=tide.point(x,4.45+Float(j)*0.25),y=catalog.contactY(p)
+                try check(abs(y-last)<0.25,"high step at \(p)")
+                last=y
+            }
+        }
+        print("PASS • \(anchors) Firth cable fixings over three levels • \(lights.count) lanterns • \(clear) open doorway probes and studio glass")
+    }
+
+    static func radio()throws {
+        var levels=[Float]()
+        for track in 0..<6 {
+            let source=Synth()
+            var mix=Mix()
+            mix.station=4
+            var cut=RadioCut(kick:0,snare:0,bass:0,keys:0)
+            if track<4 {cut[track]=0x1111}
+            if track==4 {cut=RadioCut()}
+            mix.recording=cut
+            source.set(mix)
+            var sum:Float=0,peak:Float=0
+            for _ in 0..<108000 {
+                let stereo=source.sample()
+                sum+=length_squared(stereo)
+                peak=max(peak,abs(stereo.x),abs(stereo.y))
+            }
+            let rms=sqrt(sum/(2*108000))
+            guard rms.isFinite && peak<0.9 && (track==5 ? rms<1e-6:rms>0.003) else {throw GameError.message("Track \(track) RMS \(rms) peak \(peak)")}
+            levels.append(rms)
+        }
+        print("PASS • 648000 stereo audio frames • kick, snare, bass, keys, mix, silence RMS",levels)
+    }
+}

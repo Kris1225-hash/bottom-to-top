@@ -20,7 +20,7 @@ struct Fleck {
     var size:Float
 }
 enum GameMode:Equatable {
-    case street, relay, sailing, brief(Int), failed(String), shop, arrived, busted, wrecked, summary(Int,Int)
+    case street, relay, desk, sailing, brief(Int), failed(String), shop, arrived, busted, wrecked, summary(Int,Int)
 }
 enum Sound:Int {
     case accept,wrong,success,door,crash,scan,beep,pickup,shift,brake,blip
@@ -35,6 +35,7 @@ final class Game {
     var checkpoint:Run?
     var mode:GameMode = .street
     var relay:Relay?
+    var desk:RadioDesk?
     var passage:Passage?
     var traffic=[Traffic]()
     var people=[Walker]()
@@ -84,7 +85,7 @@ final class Game {
         resetScene()
     }
     func resetScene(){
-        displayed=nil;passage=nil;relay=nil;mode = .street;traffic=[];people=[];dust=[]
+        displayed=nil;passage=nil;relay=nil;desk=nil;mode = .street;traffic=[];people=[];dust=[]
         goal=nil;nav=NavPath();crowdClock=0;damageClock=0;flash=0;lean=0;pitch=0;camShake=0
         closest=nil;nearbyCar=nil;noticeClock=0;lastArea="";jobChoice=0;tireSpin=0
         refresh()
@@ -120,7 +121,7 @@ final class Game {
         switch m.type {
         case .job,.sprint:return state.job == nil
         case .finish:return true
-        case .garage,.port:return true
+        case .garage,.port,.studio:return true
         case .postcard:return !state.collected.contains(m.id)
         default:return state.job?.goals.contains(m.id) ?? false
         }
@@ -130,13 +131,14 @@ final class Game {
         var best:Float=100, carBest:Float=25
         closest=nil;nearbyCar=nil
         for site in catalog.markers where abs(p.y-site.p.y)<12 && streetSite(site) {
+            if site.type == .studio && catalog.studio(p)?.atDesk(p) != true {continue}
             let d=distance_squared(p,site.p)
             if d<sq(site.radius) && d<best {best=d;closest=site}
         }
         if let (link,q)=world.span(p),q.y<29 {
             closest=catalog.site(link.site)
         }
-        if state.car==nil {
+        if state.car==nil && catalog.studio(p)?.inside(p) != true {
             for i in state.parked.indices where abs(state.parked[i].p.y-p.y)<6 {
                 let d=distance_squared(state.parked[i].p,p)
                 if d<carBest && state.parked[i].box.distanceTo(p)<2.4 {carBest=d;nearbyCar=i}
@@ -185,7 +187,7 @@ final class Game {
             var dest:V2?
             for q in [r,-r,-f,f] {
                 let pos=car.p+q*(abs(dot(q,f))>0.5 ? car.model.length*0.5+0.88:car.model.width*0.5+0.85)
-                if length(catalog.obstruction(pos,0.4))<0.05 && world.floorY(pos)>0 && !state.parked.contains(where:{$0.box.distanceTo(pos)<0.48}) {dest=pos;break}
+                if catalog.studio(pos)?.inside(pos) != true && length(catalog.obstruction(pos,0.4))<0.05 && world.floorY(pos)>0 && !state.parked.contains(where:{$0.box.distanceTo(pos)<0.48}) {dest=pos;break}
             }
             guard let dest else {say("Both doors blocked");return}
             state.parked.append(car);state.car=nil
@@ -223,6 +225,7 @@ final class Game {
         switch mode {
         case .sailing:disembark();return
         case .relay:relayInput("e");return
+        case .desk:deskInput("space");return
         case .brief(let n):startJob(n);return
         case .failed,.busted,.wrecked:retry();return
         case .summary,.arrived:mode = .street;store(true);return
@@ -240,6 +243,7 @@ final class Game {
             if site.type == .sprint && !state.driving {say("Bring a car to the line");return}
             if state.law.level>0 {say("Lose the patrol first");return}
             mode = .brief(site.story);sound?(.beep)
+        case .studio:openDesk(site)
         case .garage:
             if !state.driving {say("Pull a car into the workshop");return}
             if state.law.level>0 {say("Workshop shut while the law is watching");return}

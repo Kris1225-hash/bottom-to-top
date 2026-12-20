@@ -2,7 +2,7 @@ import Foundation
 import AVFoundation
 import simd
 
-let stations=["Radio off","Tide FM  /  97.4","Moorland  /  103.2","Relay  /  88.6"]
+let stations=["Radio off","Tide FM  /  97.4","Moorland  /  103.2","Relay  /  88.6","Your mix  /  95.7"]
 struct Mix {
     var running:Float=1
     var engine:Float=0
@@ -15,6 +15,8 @@ struct Mix {
     var step:Float=0
     var horn:Float=0
     var station:Int=0
+    var recording=RadioCut()
+    var monitoring=false
     var cue:Sound?
     init(){}
     init(_ g:Game,_ ui:Panels) {
@@ -32,6 +34,14 @@ struct Mix {
         slip=g.drift
         step=s.driving ? 0:length(s.velocity)
         station=ui.page == .title ? 1:s.station
+        recording=s.cut ?? RadioCut()
+        if let edit=g.desk {
+            monitoring=true;station=4;recording=edit.notes
+            running=ui.audio ? 1:0
+            wind=0;engine=0;step=0
+        } else if g.catalog.studio(s.pos)?.inside(s.pos)==true {
+            wind*=0.08
+        }
         horn=g.hornClock>0.21 ? 1:0
         if let trip=g.passage {
             engine=1;wind=0.92;pitch=39;strain=0.72;step=0;slip=0;speed=0.27
@@ -49,12 +59,14 @@ final class Synth {
     var seed:UInt32=9439
     var low:Float=0,mid:Float=0
     var beat:Float=0,bass:Float=0,pad:Float=0,fifth:Float=0,arp:Float=0
+    private var groove=Groove()
     var cueTime:Float=99,cue=Sound.blip
     var cuePhase:Float=0,beepPhase:Float=0
     let scales:[[Float]]=[[110,87.307,130.813,98],[82.407,110,97.999,73.416],[73.416,92.499,82.407,110]]
     let arpSeq:[Float]=[2,3,4,4.756828,3,4,6,5.33936,2,2.378414,4,3,6,4.756828,4,3]
     let melodies:[Float]=[1,1.1892,1.4983,2,2.3784,2,1.4983,1.3348]
     func set(_ m:Mix){
+        if m.station==4 && (station != 4 || m.monitoring != mix.monitoring) {groove=Groove()}
         mix=m
         if let note=m.cue {cue=note;cueTime=0;cuePhase=0}
         if station != m.station {station=m.station;radio=0;beat=0}
@@ -107,7 +119,12 @@ final class Synth {
             }
         }
         var stereo:Float=0
-        if station>0 {
+        if station==4 {
+            radio+=(1-radio)*0.00055
+            let pair=groove.sample(mix.recording,sampleRate,noise,mid)
+            a+=pair.x*radio
+            stereo=pair.y*radio
+        } else if station>0 {
             radio+=(1-radio)*0.00022
             let bpm:Float=station==1 ? 111:station==2 ? 87:132
             beat+=dt*bpm/60
@@ -169,4 +186,51 @@ final class AudioBus {
         guardLock.lock();m.cue=pending.cue;pending=m;guardLock.unlock()
     }
     func end(){engine.stop();okay=false}
+}
+
+// A sample-clocked instrument for the two radio desks. The same pattern
+// drives the preview and car receiver. Keep the callback allocation free.
+struct Groove {
+    private var head:Double=0
+    private var previous = -1
+    private var age=V4(repeating:5)
+    private var kick:Float=0,bass:Float=0,key:Float=0
+    private var low:Float=55,high:Float=330,pan:Float=0
+    private var chorus:Float=0
+    static let roots:[Float]=[110,87.307,130.813,97.999,110,146.832,130.813,97.999]
+    static let notes:[Float]=[2,2.378414,3,4,4.756828,4,3,2.378414,2,3,4,6,5.33936,4,3,2.378414]
+    mutating func sample(_ tape:RadioCut,_ rate:Float,_ noise:Float,_ filtered:Float)->V2 {
+        let dt=1/rate
+        let tick=Int(head)
+        if previous != tick {
+            let slot=tick & 15,bar=(tick>>4)&7
+            previous=tick
+            let root=Self.roots[bar]
+            if tape.has(0,slot) {age.x=0;kick=0}
+            if tape.has(1,slot) {age.y=0}
+            if tape.has(2,slot) {
+                age.z=0;low=root*(slot==14 || slot==7 ? 0.74915:0.5)
+            }
+            if tape.has(3,slot) {
+                age.w=0;high=root*Self.notes[(slot+bar*3)&15]
+                pan=(slot&2)==0 ? 0.28:-0.28
+            }
+        }
+        head+=Double(RadioCut.bpm/15)/Double(rate)
+        if head>=128 {head-=128}
+        age+=dt
+        kick+=(48+119*exp(-age.x*55))*dt
+        bass+=low*dt;key+=high*dt;chorus+=high*1.498307*dt
+        if bass>=1 {bass-=1}
+        if key>=1 {key-=1}
+        if chorus>=1 {chorus-=1}
+        let thump=sin(kick*tau)*exp(-age.x*13)*0.212
+        let clap=((noise-filtered)*0.081+sin(age.y*1115)*0.047)*exp(-age.y*15)
+        let bassTone=sin(bass*tau)+0.21*sin(bass*tau*2)+0.14*sin(bass*tau*3)
+        let sub=bassTone*min(age.z*172,1)*exp(-age.z*6.4)*0.111
+        let pluck=(sin(key*tau)+sin(chorus*tau)*0.51)*min(age.w*220,1)*exp(-age.w*6.8)*0.071
+        let bright=(noise-filtered)*exp(-age.w*74)*0.034
+        let hat=(noise-filtered)*exp(-age.z*99)*0.022
+        return V2(thump+clap+sub+pluck+bright+hat,(pluck+bright)*pan+clap*0.093-hat*0.25)
+    }
 }
