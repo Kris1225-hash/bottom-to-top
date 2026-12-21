@@ -44,6 +44,7 @@ final class TileBuilder {
                 if medium && placed.onArcade {mesh.arcade(placed)}
             }
         }
+        if medium && SteelValley.nearby(tile.mid,Tile.side) {busStands()}
         if let props=atlas.redwayProps[tile] {redwayGarden(props)}
         if tile==Coinage.tile {mesh.coinageHall()}
         if medium,let stands=atlas.stands[tile] {

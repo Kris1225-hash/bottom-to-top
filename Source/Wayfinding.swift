@@ -94,14 +94,14 @@ struct RoadGuide {
     func lamp(_ c:Catalog,_ road:Road,_ a:RoadSample,_ shift:Float)->RoadSample? {
         var m=a
         m.p+=right(a.f)*shift
-        if !hidesLegend(m.p,c.world) {return m}
+        if !hidesLegend(m.p,c.world) && !c.steel.blocksFootway(m.p) {return m}
         let safe=min(10.4,road.meters/Float(road.points.count-1)*2.56)
         for step:Float in [0.36,-0.36,0.67,-0.67,1,-1] {
             let s=a.s+step*safe
             if s<8 || s>road.meters-8 {continue}
             if let z=c.zebras[road.id],abs(z.s-s)<5.2 {continue}
             m=road.sample(s,offset:shift)
-            if !hidesLegend(m.p,c.world) && !c.driveway(m.p)
+            if !hidesLegend(m.p,c.world) && !c.steel.blocksFootway(m.p) && !c.driveway(m.p)
                 && c.world.edgeDistance(m.p)>0.88 && c.clearForFoot(m.p,0.18) {return m}
         }
         return nil

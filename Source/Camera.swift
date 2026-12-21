@@ -193,7 +193,7 @@ final class Camera {
                 if let room,room.inside(xz(b)),b.y>room.level+3.88 {
                     eye=lerp(origin,eye,max(0.075,t-0.08));break
                 }
-                if let a=g.catalog.walls[Tile(xz(b),32)],a.contains(where:{$0.type==0 && $0.base+$0.maxHeight+0.51>b.y && $0.shape.distanceTo(xz(b))<0.18}) {
+                if let a=g.catalog.walls[Tile(xz(b),32)],a.contains(where:{($0.type==0 || $0.type==9) && $0.base+$0.maxHeight+0.51>b.y && $0.shape.distanceTo(xz(b))<0.18}) {
                     eye=lerp(origin,eye,max(indoors ? 0.038:0.17,t-0.08));break
                 }
             }
@@ -398,6 +398,7 @@ extension Mesh {
         if Scilly.owns(eye) {airTraffic(g,cam)}
         splitClub(g,eye)
         meltShop(g,eye)
+        if SteelValley.nearby(eye,64) {stationClock(g.catalog,s.hours,eye)}
         if distance_squared(eye,Coinage.centre)<sq(124) {marketLife(g,eye)}
         let power=fr.lampPower
         let dark=power>0.015
@@ -493,7 +494,7 @@ extension Camera {
         for i in 1...21 {
             let u=Float(i)/21
             let q=lerp(pivot,eye,u)
-            if let walls=g.catalog.walls[Tile(xz(q),32)],walls.contains(where:{$0.type==0 && $0.base+$0.maxHeight>q.y && $0.shape.distanceTo(xz(q))<0.15}) {
+            if let walls=g.catalog.walls[Tile(xz(q),32)],walls.contains(where:{($0.type==0 || $0.type==9) && $0.base+$0.maxHeight>q.y && $0.shape.distanceTo(xz(q))<0.15}) {
                 eye=lerp(pivot,eye,max(0.096,u-0.07))
                 break
             }
@@ -535,7 +536,7 @@ extension Camera {
         for j in 1...16 {
             let a=Float(j)/16
             let hit=lerp(centre,eye,a)
-            if let walls=g.catalog.walls[Tile(xz(hit),32)],walls.contains(where:{$0.type==0 && $0.base+$0.maxHeight+0.51>hit.y && $0.shape.distanceTo(xz(hit))<0.18}) {
+            if let walls=g.catalog.walls[Tile(xz(hit),32)],walls.contains(where:{($0.type==0 || $0.type==9) && $0.base+$0.maxHeight+0.51>hit.y && $0.shape.distanceTo(xz(hit))<0.18}) {
                 eye=lerp(centre,eye,max(0.09,a-0.09))
                 break
             }

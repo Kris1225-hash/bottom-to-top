@@ -198,6 +198,7 @@ struct ArtLibrary {
             (["seaarch","seastack","skerry","bluff"],2),
             (["pilotrib","glasshouse","postplane","cargo_hatch","pontoon","perch","watchhouse","cordyline"],3),(["canbuoy","coble","paperwhites","listener","listening_post","agapanthus","harakeke"],2),
             (["cabin_road","cabin_sport","cabin_classic","cabin_work","cabin_wren"],1),
+            (["stand24","flag24","riveroffice"],2),
             (["wrenchair","wrenbench","wrenfare","wrenstow"],1),
             (["panel_road","panel_sport","panel_classic","panel_work"],1),
             (["seat_road","seat_sport","seat_classic","seat_work"],1),

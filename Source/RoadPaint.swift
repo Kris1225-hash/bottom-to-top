@@ -327,3 +327,178 @@ extension Mesh {
         }
     }
 }
+
+// Lane coordinates keep the clearway and the flag in the same place on
+// both routes. Raised letters are road paint and receive rain and shadows.
+extension TileBuilder {
+    func busStands() {
+        guard let library=ArtLibrary.shared else {return}
+        let valley=atlas.steel
+        if Tile(valley.office)==tile,let hut=library["riveroffice",lod] {
+            let face=valley.officeBasis(atlas)
+            mesh.drawModel(hut,face,ArtPaint())
+            mesh.t=face
+            mesh.label("RIVER STREET    /    TIME OFFICE",V3(0,2.59,0.93),V2(2.68,0.193),0xffeccc)
+            mesh.lamps.append(face.at(V3(-0.92,2.16,1.19)))
+            timeYard(valley)
+            mesh.t=face
+            if detail {
+                for i in 0..<12 {
+                    let r=Float(i)*tau/12,a=V3(-sin(r),cos(r),0)
+                    let ctr=V3(-0.92,1.5,1.051)
+                    mesh.beam(ctr+a*0.108,ctr+a*(i%3==0 ? 0.086:0.095),0.006,rgb(0x1a3436))
+                }
+            }
+        }
+        for (i,s) in valley.stops.enumerated() where Tile(s.kerb)==tile {
+            clearway(s)
+            guard let stand=library["stand24",lod],let pole=library["flag24",lod] else {continue}
+            let base=Basis(v3(s.shelter,atlas.contactY(s.shelter)),s.streetYaw)
+            let flag=Basis(v3(s.flag,atlas.contactY(s.flag)),s.streetYaw)
+            mesh.drawModel(stand,base,ArtPaint())
+            mesh.drawModel(pole,flag,ArtPaint())
+            mesh.lamps.append(base.at(V3(0,2.53,0.29)))
+            let ink=0x0e424c
+            let west=i==2 || i==3,east=(4...6).contains(i)
+            let service=east ? "24A":west ? "24":"24 / 24A"
+            mesh.t=base
+            mesh.label(s.title.uppercased(),V3(0,2.378,0.816),V2(2.92,0.201),ink)
+            for back in [true,false] {
+                let z:Float=back ? -0.044:0.044
+                mesh.t=flag
+                mesh.label("BUS STOP",V3(0,2.917,z),V2(0.459,0.083),ink,back:back)
+                mesh.label(service,V3(0,2.688,z),V2(0.47,0.208),ink,back:back)
+                mesh.label(i==7 ? "RAIL LINK":"STEEL END",V3(0,2.456,z),V2(0.462,0.06),ink,back:back)
+            }
+            guard detail else {continue}
+            mesh.t=flag
+            mesh.label("STEEL",V3(0,1.626,0.092),V2(0.244,0.046),ink)
+            mesh.label("VALLEY",V3(0,1.563,0.092),V2(0.246,0.045),ink)
+            mesh.box(V3(0,1.513,0.094),V3(0.258,0.01,0.002),rgb(0xe9a234),.trim)
+            mesh.label("STOP  0"+String(i+1),V3(0,1.431,0.092),V2(0.254,0.042),ink)
+            mesh.label(i==7 ? "TERMINUS":"SIGNAL TO STOP",V3(0,1.349,0.092),V2(0.248,0.025),ink)
+            mesh.t=base
+            mesh.label(service,V3(1.72,2.377,0.827),V2(0.091,0.056),ink)
+            mesh.label("STEEL VALLEY    /    RAIL CONNECTION",V3(0,1.9,-0.712),V2(0.736,0.045),ink)
+            drawSchedule(valley,i)
+        }
+        mesh.t = .identity
+    }
+    private func timeYard(_ v:SteelValley) {
+        let p=v.depot.point(-10.39,0)
+        mesh.t=Basis(v3(p,atlas.contactY(p)),v.depot.yaw)
+        let brick=rgb(0x975041),step=rgb(0xd5be96),cap=rgb(0x3d5052)
+        mesh.box(V3(0,0.25,0),V3(0.235,0.94,20.6),brick,.stone)
+        mesh.box(V3(0,0.743,0),V3(0.264,0.07,20.6),step,.stone)
+        for i in -4...4 {
+            let z=Float(i)*2.52
+            mesh.box(V3(0,0.564,z),V3(0.334,1.35,0.35),brick,.stone)
+            mesh.box(V3(0,1.237,z),V3(0.402,0.088,0.389),step,.stone)
+            if i==4 {continue}
+            mesh.box(V3(0,1.103,z+1.26),V3(0.064,0.046,2.39),cap,.metal)
+            if !detail {continue}
+            for j in 1...10 {
+                let a=z+0.095+Float(j)*0.211
+                mesh.box(V3(0,0.952,a),V3(0.025,0.391,0.025),cap,.metal)
+            }
+        }
+        let base=v.depot.point(-6.75,-4.68)
+        mesh.t=Basis(v3(base,atlas.contactY(base)),v.depot.streetYaw)
+        mesh.box(V3(0,0.012,0),V3(1.02,0.024,0.886),cap,.rubber)
+        for i in 0...5 {
+            mesh.box(V3(0,0.032,Float(i)*0.127-0.32),V3(0.873,0.015,0.022),i==0 ? step:cap*1.3,.rubber)
+        }
+    }
+    private func drawSchedule(_ valley:SteelValley,_ here:Int) {
+        let petrol=0x114351,chilli=0xab4529
+        // Each column highlights this stop on its own branch.
+        for k in 0...1 {
+            let east=k==1
+            let x:Float=east ? -0.193:0.193
+            let order=SteelValley.order(east)
+            let muted = !order.contains(here)
+            let text=muted ? 0x71716b:petrol
+            let ink=rgb(text)
+            mesh.label(east ? "24A    WICKER":"24    WEST ST",V3(x,1.765,-0.712),V2(0.321,0.041),text)
+            let x0=x+0.148
+            for (n,idx) in order.enumerated() {
+                let y=1.672-Float(n)*0.08
+                if n>0 {mesh.box(V3(x0,y+0.04,-0.712),V3(0.006,0.065,0.002),ink,.trim)}
+                let at=idx==here
+                let d:Float=at ? 0.036:0.021
+                mesh.box(V3(x0,y,-0.712),V3(d,d,0.002),at ? rgb(chilli):ink,.trim)
+                mesh.label(valley.stops[idx].title,V3(x-0.032,y,-0.713),V2(0.265,0.025),at ? chilli:text)
+            }
+        }
+        mesh.box(V3(0,1.211,-0.712),V3(0.728,0.004,0.002),rgb(petrol),.trim)
+        mesh.label("SHIFT CHANGE    /    LAST TRAIN",V3(0,1.155,-0.712),V2(0.68,0.036),petrol)
+    }
+}
+
+extension TileBuilder {
+    private func clearway(_ s:BusStand) {
+        let paint=rgb(0xf6bd36)
+        let h=w.roads[s.lane.id].surfaceLift+0.036
+        let side=min(3.4,s.edge-0.57)
+        func paintPoint(_ x:Float,_ z:Float)->V2 {
+            let road=w.roads[s.lane.id]
+            return road.sample(s.distance+z,reverse:s.lane.reverse,offset:x-s.edge).p
+        }
+        for i in -6...5 {
+            let z=Float(i)*1.12
+            line(paintPoint(side,z),paintPoint(side,z+0.57),0.152,h,paint)
+            line(paintPoint(0.402,z),paintPoint(0.402,z+1.12),0.385,h,paint)
+        }
+        for end:Float in [-6.69,6.69] {
+            for n in 0...2 {
+                let x=0.52+Float(n)*(side-0.52)/3
+                line(paintPoint(x,end),paintPoint(x+0.57,end),0.146,h,paint)
+            }
+        }
+        guard detail else {return}
+        // Original compressed stencil. Points use X across the lane
+        // and Y in the direction of travel, on a 4 by 8 design grid.
+        typealias Stroke=[Int]
+        let shapes:[Character:[Stroke]]=[
+            "B":[[0,8,38,47,45,34,4],[34,43,41,30,0]],
+            "U":[[8,1,10,30,41,48]],
+            "S":[[47,38,18,7,5,14,34,43,41,30,10,1]],
+            "T":[[8,48],[28,20]],
+            "O":[[7,18,38,47,41,30,10,1,7]],
+            "P":[[0,8,38,47,45,34,4]]
+        ]
+        for (word,z) in [("BUS",Float(-2.93)),("STOP",Float(0.21))] {
+            let advance=(side-1.012)/Float(word.count)
+            for (i,ch) in word.enumerated() {
+                let x=0.818+advance*Float(i)
+                for stroke in shapes[ch] ?? [] {
+                    let path=stroke.map{n in paintPoint(x+Float(n/10)*advance*0.18,z+Float(n%10)*0.323)}
+                    for (a,b) in zip(path,path.dropFirst()) {
+                        let u=unit(b-a)*0.026
+                        line(a-u,b+u,0.114,h+0.006,paint)
+                    }
+                }
+            }
+        }
+    }
+}
+
+extension SteelValley {
+    func officeBasis(_ c:Catalog)->Basis {Basis(v3(office,c.contactY(office)),depot.streetYaw)}
+}
+extension Mesh {
+    func stationClock(_ c:Catalog,_ hours:Float,_ eye:V2) {
+        guard distance_squared(eye,c.steel.office)<sq(32) else {return}
+        t=c.steel.officeBasis(c)
+        let hub=V3(-0.92,1.5,1.057)
+        for hour in [true,false] {
+            let a=hours*(hour ? tau/12:tau)
+            let centre=hub+V3(0,0,hour ? 0:0.008)
+            let hand=V3(-sin(a),cos(a),0)
+            beam(centre-hand*0.014,centre+hand*(hour ? 0.063:0.094),hour ? 0.011:0.008,
+                 rgb(hour ? 0x122d32:0xb83b27),.paint,0.01)
+        }
+        box(hub+V3(0,0,0.014),V3(0.016,0.016,0.009),rgb(0x223237),.metal)
+        t = .identity
+    }
+}

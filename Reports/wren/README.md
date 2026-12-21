@@ -17,3 +17,11 @@ The Wren is an original 7.36 m low-entry bus. A 26 m/s governed speed, short whe
 * [SaloonTests](../../Tests/SaloonTests.swift) puts 20 character variants into each of ten seats. Moving the bench back, shortening the reach of the front row and tucking the elbows in cleared the wheel boxes and left just over 10 mm to the side lining. The four across the raised rear bench have a higher footwell.
 * A vertical yellow rail initially appeared to hang from the windscreen. Its endpoints were still in the vehicle's coordinate system. Applying the driver's eye transform put it back beside the ticket reader. [SignSight](../../Tests/SignSight.swift) now requires at least 62 clear probes out of 65 at each metre from 16 to 40 m on all five approaches, with the driver's head centred and wipers at rest.
 * [Driving from the new desk](seat-drive.txt) in the signed app at 1920 × 1080, Metal RT on M5 Pro. The 5,268 timed steps include a stop on foot and a save reload with no contacts or pedestrian hazards. CPU encode p99 was 0.806 ms and GPU p99 2.764 ms. Maxima were 23.450 and 14.793 ms. Peak sampled process memory was 1,002 MiB. This is an offscreen draw of each simulation tick, including startup, while another target was building.
+
+## River Street and Steel Valley
+
+[Time office](river-sign.jpg) · [Melt Shop](cast-stand.jpg) · [Both routes](melt-print.jpg) · [24 camera pairs](stops.csv) · [52 checks](stop-tests.txt)
+
+The 24 and 24A share their first two stops. West Street serves Cutlers’ Row. The eastern branch calls at Crown Works, Wicker Arches and Forge Road. Both finish at Steel End. Each stop is tied to the left kerb of a directed road. A painted stencil, enamel flag and two-column route diagram identify the stop. The rear board and bench have solid boundaries. The front opens onto a clear path past the waiting area.
+
+The first in-game pass exposed a gap in the depot paving on the hillside. Remodelling the ground beneath the slab and testing 105 sample points fixed it. The yellow bay lines now follow each bend. The office dial runs on game time, including in photo mode. The second Blender detail level originally drew only half the dial. The revised model draws all eight segments. Revision 18 checks the main save and the retry point for a new obstruction before restoring either. See `Preview/Wren/Stops` for all paired images.

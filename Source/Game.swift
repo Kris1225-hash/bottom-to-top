@@ -253,6 +253,10 @@ final class Game {
                 catalog.addWren(&run)
                 run.revision=17
             }
+            if run.revision==17 {
+                catalog.restoreStreetFurniture(&run,type:9)
+                run.revision=18
+            }
             catalog.fitPlover(&run)
             return run
         }

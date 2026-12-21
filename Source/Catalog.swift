@@ -91,7 +91,7 @@ struct Wall {
     var shape:OBB
     var maxHeight:Float
     var base:Float
-    var type:Int // 0 building, 1 island, 2 tree, 3 vehicle barrier, 4 equipment, 5 street furniture, 6 household items, 7 Redway, 8 highway sign
+    var type:Int // 0 building, 1 island, 2 tree, 3 vehicle barrier, 4 equipment, 5 street furniture, 6 household items, 7 Redway, 8 highway sign, 9 Steel Valley
 }
 struct Landmark {
     let name:String
@@ -107,7 +107,7 @@ final class Catalog {
     var stands=[Tile:[StreetStand]]()
     var planters=[Tile:[TownPlanter]]()
     var household=[Tile:[HouseholdItem]]()
-    private var redways=false
+    private var redways=false,riverStreet=false
     var redwayProps=[Tile:[Redway.Prop]]()
     var redwayWalks=[Redway.Walk]()
     var gardenRoutes=[Redway.GardenRoute]()
@@ -245,6 +245,7 @@ final class Catalog {
             for foot in board.obstacles {addWall(foot,board.height+1.4,board.root.y-1.4,8)}
         }
         // Append after creating every legacy parking space and sign.
+        riverStreet=true
         steel.install(self)
     }
     func site(_ id:String)->Site { markers[lookup[id]!] }
@@ -965,6 +966,7 @@ extension Catalog {
     }
     func ground(_ p:V2,_ edge:Float)->Float {
         let ground=graded(p,edge)
+        if riverStreet && SteelValley.nearby(p,28) {return steel.landscape(p,ground)}
         if redways && edge>2.62 && Redway.near(p) {return Redway.ground(p,ground)}
         if edge>2.7 && FirthBank.near(p) {return FirthBank.depth(p,ground)}
         return ground
