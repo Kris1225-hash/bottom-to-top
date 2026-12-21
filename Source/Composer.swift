@@ -8,6 +8,7 @@ final class Composer {
     let bloom:NightBloom
     let d:MTLDevice
     let letterpress:Letterpress
+    let cast:MTLTexture
     let signs,hud:Canvas
     let typePS,signPS,postPS,copyPS:MTLRenderPipelineState
     let signDepth:MTLDepthStencilState
@@ -46,6 +47,11 @@ final class Composer {
         let l=try library(d,"Finish.metal")
         bloom=try NightBloom(d,l)
         letterpress=try Letterpress(d,r.queue)
+        let cover=(Bundle.main.resourceURL ?? Bundle.main.bundleURL).appendingPathComponent("Cast.png")
+        cast=try MTKTextureLoader(device:d).newTexture(URL:cover,options:[
+            .SRGB:false,.generateMipmaps:true,.origin:MTKTextureLoader.Origin.topLeft
+        ])
+        cast.label="Radio • 16 callers"
         signs=Canvas(letterpress);hud=Canvas(letterpress)
         typePS=try pipeline(d,l,"inkVS","inkFS",depth:false,blend:true)
         signPS=try pipeline(d,l,"signVS","inkFS",depth:true,blend:true)
@@ -83,6 +89,7 @@ final class Composer {
             sign.setVertexBuffer(buffer,offset:0,index:0);sign.setVertexBytes(&vp,length:MemoryLayout<simd_float4x4>.stride,index:1)
             sign.setFragmentTexture(letterpress.texture,index:0)
             sign.setFragmentTexture(letterpress.texture,index:1)
+            sign.setFragmentTexture(cast,index:2)
             sign.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:signs.v.count)
             sign.endEncoding()
         }
@@ -121,6 +128,7 @@ final class Composer {
             final.setVertexBuffer(text,offset:0,index:0)
             final.setFragmentTexture(letterpress.texture,index:0)
             final.setFragmentTexture(paper,index:1)
+            final.setFragmentTexture(cast,index:2)
             final.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:hud.v.count)
         }
         final.endEncoding()

@@ -105,6 +105,7 @@ final class Game {
     var desk:RadioDesk?
     var passage:Passage?
     var traffic=[Traffic]()
+    var displacedDrivers=[DisplacedDriver]()
     var people=[Walker]()
     var dust=[Fleck]()
     var random=RNG(93587)
@@ -173,6 +174,7 @@ final class Game {
     // Camera-side transient effects must never survive a load or retry.
     private(set) var sceneNumber:UInt=0
     func resetScene(){
+        displacedDrivers.removeAll(keepingCapacity:true)
         sceneNumber &+= 1
         hornClock=0;heldBell=false
         airChoice=0;routeSheet=false;pipGap=0;pipHeld=false
@@ -387,7 +389,7 @@ final class Game {
         nav.choice="";sound?(.beep)
     }
     func toggleVehicle(){
-        guard mode == .street else {return}
+        guard mode == .street,!displacementBlocksEntry else {return}
         flightView=false
         if state.projecting {leaveLamp();return}
         if state.aboard {moor();return}
@@ -458,11 +460,16 @@ final class Game {
                 enter(state.parked.remove(at:idx))
                 transfer=entry
             } else if let i=traffic.firstIndex(where:{distance_squared($0.p,state.pos)<17 && $0.speed<6}) {
-                let driver=traffic.remove(at:i)
+                let driver=traffic[i]
                 let stolen=Parked(id:10000+Int(state.clock*60),p:driver.p,yaw:driver.yaw,model:driver.model,color:driver.color)
+                guard let displaced=displacedDriver(for:driver,car:stolen) else {
+                    say("Driver’s door blocked");sound?(.wrong);return
+                }
+                traffic.remove(at:i)
                 let entry=VehicleTransfer(stolen,state.pos,state.yaw,true)
                 enter(stolen)
                 transfer=entry
+                displacedDrivers.append(displaced)
                 wanted(2,"Vehicle theft")
             } else {say("Move beside a parked car");sound?(.wrong)}
         }

@@ -417,6 +417,7 @@ extension Mesh {
         if s.shift != nil || s.railAge != nil {lateShift(s,g.catalog,eye,V2(g.pitch,g.lean),cam.seat != nil)}
         if SteelValley.nearby(eye,64) {stationClock(g.catalog,s.hours,eye)}
         if distance_squared(eye,Coinage.centre)<sq(124) {marketLife(g,eye)}
+        peopleOnCall(g,eye)
         let power=fr.lampPower
         let dark=power>0.015
         var pools=[TrafficPool]()
@@ -432,11 +433,12 @@ extension Mesh {
                 let close=owner || d<(model == .wren ? 31:15)
                 var trim:CarTrim?
                 if close,let panes,let cut=BodySkin.fleet[model.rawValue] {
-                    let change=g.transfer.flatMap{a in
+                    let previous=owner ? g.displacedDrivers.first{$0.car.id==id && $0.exitTransfer != nil}:nil
+                    let change=previous?.exitTransfer ?? g.transfer.flatMap{a in
                         a.car.id==id && a.entering==owner && (owner || (!running && distance_squared(a.car.p,pos)<0.01)) ? a:nil
                     }
                     if change != nil {driverVisible=true}
-                    trim=CarTrim(cut,panes,s,change,owner,running,id)
+                    trim=CarTrim(cut,panes,s,change,owner,running,id,previous?.driverID)
                 }
                 motor(model,color,root,detail:close ? 0:d<54 ? 1:2,steer:owner ? s.steer:wheelTurn,spin:owner ? g.tireSpin:travel/0.35,stop:brake,lights:running && dark,time:s.clock,hp:hp,number:id,suspension:movement,cab:trim)
                 if let box=s.job?.flowers,owner || trim?.change?.entering==false {
@@ -477,6 +479,21 @@ extension Mesh {
                 glance=clamp(turn,-0.68,0.68)*interest*attention
             }
             human(v3(ped.p,g.catalog.contactY(ped.p)+0.006),ped.yaw,ped.phase,ped.strideSpeed,ped.clothing,ped.height,detail:d<sq(28),time:s.clock,glance:glance)
+        }
+        if g.displacementBlocksEntry,let waiting=g.transfer,
+           distance_squared(eye,waiting.person)>sq(0.43) {
+            let p=waiting.person
+            human(v3(p,g.catalog.contactY(p)+0.008),waiting.yaw,0,0,0,1.02,hero:true,time:s.clock)
+        }
+        for former in g.displacedDrivers {
+            guard let a=former.pose else {continue}
+            let d=distance_squared(a.p,eye)
+            guard d<sq(86),dot(a.p-eye,xz(cam.forward)) > -6 else {continue}
+            let kind=abs(a.driverID)%4
+            guard let actor=ArtLibrary.shared?["walker"+String(kind),d<sq(28) ? 0:1] else {continue}
+            let root=Basis(v3(a.p,g.catalog.contactY(a.p)+0.006),a.yaw)
+            pose(actor,root,a.phase,a.pace,0,CarTrim.wardrobe(a.driverID,a.model),s.clock,
+                 a.glance,nil,nil,false,nil,Portrait.local(kind),abs(a.driverID))
         }
         plover(s,g.catalog,eye,&fr,power,g.mounting)
         if s.aboard {pilotLaunch(s,panes)}

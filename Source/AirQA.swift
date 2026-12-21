@@ -127,6 +127,20 @@ extension QA {
                 at(job.start);g.mode = .brief(job.id);g.airChoice=1
                 try snap(String(format:"contact-%02d",job.id))
             }
+            s.start();s.ui.showHUD=false;g.state.hours=15.82;g.state.wet=0.23
+            for (index,id) in StreetContact.sites.enumerated() {
+                let site=c.site(id)
+                guard let who=StreetContact.placement(site) else {throw GameError.message("Missing "+id)}
+                let p=who.p,f=dir(who.yaw)
+                let clear=c.clearForFoot(p,0.32) && !g.state.parked.contains{$0.box.distanceTo(p)<0.39}
+                log("Crew • \(id) • \(who.voice) • clear \(clear)")
+                at(id)
+                g.state.pos=p+right(f)*3-f
+                s.view=Viewpoint(eye:g.world.groundPoint(p+f*3.3+right(f)*0.9,1.4),
+                                 target:g.world.groundPoint(p,1.07),fov:0.74)
+                try snap(String(format:"cast-%02d",index))
+            }
+            s.ui.showHUD=true
         }
         log("PASS • \(captures) stills • staged scene positions and cut tests only")
         try saveLog("story.txt")

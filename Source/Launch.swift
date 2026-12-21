@@ -45,6 +45,11 @@ struct Options {
             let artwork=try ArtLibrary.bundled.get()
             guard let base=Bundle.main.resourceURL else {throw GameError.message("No resource directory")}
             guard GridLap.seedTimes.allSatisfy({$0 != nil}) else {throw GameError.message("Missing or invalid Split Club times")}
+            let faces=base.appendingPathComponent("Cast.png")
+            guard let plate=CGImageSourceCreateWithURL(faces as CFURL,nil),
+                  let cast=CGImageSourceCreateImageAtIndex(plate,0,[kCGImageSourceShouldCacheImmediately:true] as CFDictionary),
+                  cast.width==cast.height,cast.width>=1024,CGImageSourceGetStatus(plate) == .statusComplete,
+                  Set(Canvas.castIDs).count==16 else {throw GameError.message("Missing or damaged radio portraits")}
             let keys=Set(CoastCard.book.map(\.photo))
             guard keys.count==21 else {throw GameError.message("Invalid postcard IDs")}
             for key in keys.sorted() {

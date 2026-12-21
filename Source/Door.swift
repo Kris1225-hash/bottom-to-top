@@ -142,10 +142,12 @@ struct CarTrim {
     let change:VehicleTransfer?
     let serviceRun:BusShift?
     let owner,running:Bool
+    let formerDriver:Int?
     let id:Int
     let person:V2
     let heading,time,steer:Float
-    init(_ skin:BodySkin,_ panes:Mesh,_ state:Run,_ transfer:VehicleTransfer?,_ owner:Bool,_ active:Bool,_ number:Int) {
+    init(_ skin:BodySkin,_ panes:Mesh,_ state:Run,_ transfer:VehicleTransfer?,_ owner:Bool,_ active:Bool,_ number:Int,_ formerDriver:Int?=nil) {
+        self.formerDriver=formerDriver
         self.skin=skin;glass=panes;change=transfer;self.owner=owner;running=active;id=number
         person=state.pos;heading=state.yaw;time=state.clock;steer=state.steer
         serviceRun=state.job?.carID==number ? state.shift:nil
@@ -318,14 +320,21 @@ extension Basis {
 }
 
 extension CarTrim {
+    static func wardrobe(_ identity:Int,_ model:Vehicle)->ArtPaint {
+        let i=abs(identity)%4
+        let coat=model == .patrol ? 0x182740:[0x2e6773,0x436033,0x96512b,0x4f384d][i]
+        return ArtPaint(skin:rgb([0xd79570,0x75371f,0xe3b794,0x915639][i]),hair:rgb(0x332521),
+                        coat:rgb(coat),trousers:rgb(0x203146),accent:rgb(0x288c85))
+    }
+
     private func occupant(_ mesh:Mesh,_ root:Basis,_ wheel:V3) {
         let d=shape
-        let hero=owner || change != nil
-        let kind=abs(id)%4
+        let actorID=formerDriver ?? id
+        let hero=formerDriver==nil && (owner || change != nil)
+        let kind=abs(actorID)%4
         guard let model=ArtLibrary.shared?[hero ? "courier":"walker"+String(kind),hero ? 0:1] else {return}
-        let jacket=hero ? rgb(0xf9a32b):d.vehicle == .patrol ? rgb(0x182740):rgb([0x2e6773,0x436033,0x96512b,0x4f384d][kind])
-        let palette=ArtPaint(skin:rgb(hero ? 0xa86844:[0xd79570,0x75371f,0xe3b794,0x915639][kind]),
-                             hair:rgb(hero ? 0x211e26:0x332521),coat:jacket,trousers:rgb(0x203146),accent:rgb(0x288c85))
+        let palette=hero ? ArtPaint(skin:rgb(0xa86844),hair:rgb(0x211e26),coat:rgb(0xf9a32b),
+                                    trousers:rgb(0x203146),accent:rgb(0x288c85)):Self.wardrobe(actorID,d.vehicle)
         let heroScale:Float=hero ? 1.02:1
         let a=change?.seated ?? 1,side=change?.side ?? 1
         if let move=change,move.walking {
@@ -333,11 +342,11 @@ extension CarTrim {
             let across=w.point(m+0.232)-w.point(m-0.232)
             let aim=yawOf(move.entering ? across:-across)
             let atDoor = -side*0.595
-            let facing=angle((move.entering ? move.yaw:heading)-move.car.yaw)
+            let facing=angle((move.entering || formerDriver != nil ? move.yaw:heading)-move.car.yaw)
             let look=facing+angle(aim-facing)*ease(0,0.329,m)
             let gaze=look+angle(atDoor-look)*ease(w.total-0.392,w.total,m)
             var pos=w.point(m)
-            if !move.entering {
+            if !move.entering && formerDriver==nil {
                 let delta=person-move.person
                 let f=dir(move.car.yaw)
                 pos+=V2(dot(delta,right(f)),dot(delta,f))*(1-ease(0,w.total,m))
@@ -354,10 +363,10 @@ extension CarTrim {
         let inSeat=boarding ? ease(0.637,0.894,a):ease(0.37,0.704,a)
         let fit=min(1,(d.roof+0.019-d.hip.y)/0.928)
         let scale=heroScale*mix(1,fit,ease(0.292,0.564,a))
-        let contact=change.map{$0.entering ? $0.person:person} ?? person
+        let contact=change.map{$0.entering || formerDriver != nil ? $0.person:person} ?? person
         let stop=change.flatMap{$0.walk.seconds>0 ? $0.walk.end:nil}
         let from=stop ?? V2(dot(contact-xz(root.p),unit(xz(root.x))),dot(contact-xz(root.p),unit(xz(root.z))))
-        let head=change.map{$0.entering ? $0.yaw:heading} ?? heading
+        let head=change.map{$0.entering || formerDriver != nil ? $0.yaw:heading} ?? heading
         let localHeading=stop != nil ? -side*0.595:angle(head-yawOf(xz(root.z)))
         let open=door(.identity,side)
         let seat=d.hip
@@ -401,7 +410,7 @@ extension CarTrim {
         let watching=hero ? -steer*0.19*inSeat:0.022*sin(time*1.7+Float(kind))
         let glance=chest.moved(neck,watching-side*0.47*crouch,0.21*crouch-inSeat*back)
         mesh.drawHead(model[joint:"head"],root.applied(to:glance.scaled(stretched)),palette,
-                      hero ? .courier:Portrait.local(kind),hero ? 0:abs(id),time)
+                      hero ? .courier:Portrait.local(kind),hero ? 0:abs(actorID),time)
         for sign:Float in [-1,1] {
             let k=sign<0 ? "L":"R"
             let femur=model[joint:"thigh"+k],shin=model[joint:"shin"+k],shoe=model[joint:"shoe"+k]

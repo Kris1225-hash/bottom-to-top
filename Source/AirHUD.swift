@@ -123,8 +123,7 @@ extension Canvas {
         let left=x+128
         text(line.name,left,y+16,13.6,tint,.black,.left,1,1.7,0,215)
         dialBars(left+font.width(line.name,13.6,.black,1.7)+14,y+23,54,16,line.words.count%23,tint,ui.seconds)
-        let index=story.queue.count
-        text(index>1 ? "1  /  "+String(index):"•",x+w-18,y+17,11.5,grayText,.mono,.right)
+        text(story.queue.count>1 ? "ON AIR   »":"ON AIR",x+w-18,y+17,11.5,grayText,.black,.right,1,1.15)
         _=airText(line.words,left,y+45,w-149,60,16.8,parchment,.bold,1.48)
         let progress=1-sat(story.remaining/line.seconds)
         box(left,y+h-5,(w-146)*progress,1.8,tint,0.69)

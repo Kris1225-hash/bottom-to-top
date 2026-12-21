@@ -186,9 +186,13 @@ vertex InkOut signVS(const device Ink *v [[buffer(0)]],constant float4x4 &vp [[b
     return {clip,x.color,x.st.xy,x.p.xy,float2(0.)};
 }
 fragment half4 inkFS(InkOut in [[stage_in]],texture2d<float> type [[texture(0)]],
-                     texture2d<float> print [[texture(1)]]) {
+                     texture2d<float> print [[texture(1)]],texture2d<float> portraits [[texture(2)]]) {
     float4 c=in.color;
     if(in.clip.x>0. && distance(in.local,float2(158.,742.))>in.clip.x)discard_fragment();
+    if(in.clip.y>1.5) {
+        constexpr sampler plate(coord::normalized,filter::linear,mip_filter::linear,address::clamp_to_edge);
+        return half4(portraits.sample(plate,in.uv)*c);
+    }
     if(in.clip.y>0.5) {
         constexpr sampler photo(coord::normalized,filter::linear,address::clamp_to_edge);
         return half4(print.sample(photo,in.uv)*c);

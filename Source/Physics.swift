@@ -20,7 +20,9 @@ extension Game {
         }
         if flightView {trackFlight(input)}
         if mounting != nil {stepMount(dt)}
-        if var pose=transfer {
+        stepDisplacedDrivers(dt)
+        let handingOver=displacementBlocksEntry
+        if !handingOver,var pose=transfer {
             let motion=pose.entering ? abs(state.speed):length(state.velocity)
             let before=pose.age
             let stride=pose.walking ? ease(0.14,2.97,motion)*3.95:0
@@ -41,7 +43,7 @@ extension Game {
         let before=state.pos
         if state.atDeck || state.atScope || state.atOche || state.projecting || state.shift?.insert != nil {state.velocity = .zero}
         else if state.aboard {pilot(dt,input)}
-        else if state.busLocked || state.driving && state.shift?.finished==true {
+        else if handingOver || state.busLocked || state.driving && state.shift?.finished==true {
             state.speed=0;state.velocity = .zero;state.slide=0;brakeLights=true
             pitch*=max(0,1-dt*7);lean*=max(0,1-dt*7)
         } else if state.trial?.waiting == true {

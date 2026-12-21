@@ -440,6 +440,7 @@ extension Game {
                     wish=min(wish,Traffic.following(z-car.model.length*0.5-2.1,0,car.speed))
                 }
             }
+            if !displacedDrivers.isEmpty,let cap=displacedDriverTrafficLimit(car) {wish=min(wish,cap)}
             let zebra=zebraLimit(car,r)
             if let zebra {wish=min(wish,zebra)}
             if car.stun>0 {wish=0}
@@ -464,7 +465,7 @@ extension Game {
                     if strength>4 {
                         emit("car conflict at \(playerP), ours \(state.direction) speed \(state.speed), theirs \(car.p) dir \(dir(car.yaw)) v \(car.speed) S \(car.s) on \(r.a) - \(r.b)")
                     }
-                    if state.busLocked {
+                    if state.busLocked || displacementBlocksEntry {
                         // The parking brake is interlocked with the plug doors.
                         car.p-=push
                     } else {
@@ -654,6 +655,9 @@ extension Game {
                     // for an arrest even when both cars are near stationary.
                     if follow<1 && gap>0.8 {desired=max(0.68,desired)}
                 }
+            }
+            if !displacedDrivers.isEmpty,let cap=displacedDriverTrafficLimit(v,unitCar.yaw,.patrol,unitCar.speed) {
+                desired=min(desired,cap)
             }
             unitCar.speed+=clamp(desired-unitCar.speed,-dt*15,dt*8.8)
             unitCar.yaw+=clamp(turn,-dt*2.17,dt*2.17)
