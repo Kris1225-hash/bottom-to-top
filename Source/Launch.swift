@@ -42,7 +42,7 @@ struct Options {
         if options.has("--check-bundle") {
             // Run against the staged app. A duplicate model or a missing
             // photograph should never replace the last working build.
-            let library=try ArtLibrary.bundled.get()
+            let artwork=try ArtLibrary.bundled.get()
             guard let base=Bundle.main.resourceURL else {throw GameError.message("No resource directory")}
             guard GridLap.seedTimes.allSatisfy({$0 != nil}) else {throw GameError.message("Missing or invalid Split Club times")}
             let keys=Set(CoastCard.book.map(\.photo))
@@ -54,13 +54,19 @@ struct Options {
                       frame.width==1024,frame.height==576,CGImageSourceGetStatus(file) == .statusComplete
                 else {throw GameError.message("Missing or damaged postcard \(key)")}
             }
-            print("Verified \(library.keys.count) model levels and \(keys.count) postcard prints plus both Split Club recordings")
+            print("Verified \(artwork.keys.count) model levels and \(keys.count) postcard prints plus both Split Club recordings")
             if options.has("--metal") {
                 let catalog=Catalog(Network())
                 let bank=SaveBank(Bundle.main.bundleURL.deletingLastPathComponent().appendingPathComponent("Preflight"))
                 let session=try Session(catalog,bank)
                 let renderer=session.composer.renderer
                 let rt=renderer.device.supportsRaytracing && renderer.device.supportsRaytracingFromRender
+                if options.has("--require-metallibs") && rt {
+                    let raster=try library(renderer.device,"World.metal")
+                    guard raster.makeFunction(name:"raster_fragment") != nil else {
+                        throw GameError.message("Missing fallback shader")
+                    }
+                }
                 guard !rt || (renderer.ray != nil && renderer.glassRay != nil) else {
                     throw GameError.message("Staged Metal RT pipeline failed. "+renderer.warning)
                 }

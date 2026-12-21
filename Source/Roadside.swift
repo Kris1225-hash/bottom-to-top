@@ -18,6 +18,7 @@ extension Mesh {
             if lod<2 {
                 label(lot.sign,V3(0,4.375,4.116)*scale,V2(12.7*scale.x,0.484),0x162734)
             }
+            salvageFront(lot,root)
             return true
         case .chapel:
             guard let model=ArtLibrary.shared?["chapel",lod] else {return false}

@@ -29,8 +29,37 @@ if [[ -f Artwork/Coast.icns ]]; then cp Artwork/Coast.icns "$resources/"; fi
     "$stage/Bake" "$resources/Districts"
 ) &
 bake_pid=$!
+# The optional Metal toolchain is a separate Xcode component. Bake all
+# three variants while Swift builds. Never fetch components from a build.
+(
+    if [[ "${HS_SHADERS:-auto}" == source ]]; then
+        echo "Using bundled Metal source"
+    elif xcrun --no-cache metal -v > /dev/null 2>&1; then
+        bake_shader() {
+            local unit=$1 name=$2 ray=$3
+            xcrun --no-cache metal -std=metal3.1 -mmacosx-version-min=14.0 \
+                "-DENABLE_RT=$ray" -c "Shaders/$unit.metal" -o "$stage/$name.air"
+            xcrun --no-cache metallib "$stage/$name.air" -o "$resources/$name.metallib"
+        }
+        bake_shader World WorldRT 1 &
+        rt_pid=$!
+        bake_shader World World 0 &
+        raster_pid=$!
+        bake_shader Finish Finish 0
+        wait "$rt_pid"
+        wait "$raster_pid"
+        echo "Compiled WorldRT, World and Finish Metal libraries"
+    elif [[ "${HS_SHADERS:-auto}" == required ]]; then
+        echo "No offline Metal compiler. Check xcrun --no-cache metal -v." >&2
+        exit 1
+    else
+        echo "No offline Metal compiler. Using bundled Metal source"
+    fi
+) &
+shader_pid=$!
 swiftc -swift-version 5 -O -whole-module-optimization -num-threads 10 -target arm64-apple-macosx14.0 -module-name HardShoulderFM Source/*.swift -o "$bin/HardShoulderFM"
 wait "$bake_pid"
+wait "$shader_pid"
 codesign --force --sign - --timestamp=none "$app"
 codesign --verify --strict "$app"
 if [[ "${1:-}" == "--metal" ]]; then

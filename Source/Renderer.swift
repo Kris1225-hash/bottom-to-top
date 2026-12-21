@@ -7,6 +7,20 @@ func sourceURL(_ name:String)->URL {
     return URL(fileURLWithPath:FileManager.default.currentDirectoryPath).appendingPathComponent("Shaders/"+name)
 }
 func library(_ d:MTLDevice,_ name:String,_ rt:Bool=false)throws->MTLLibrary {
+    let key=String(name.dropLast(".metal".count))+(rt ? "RT":"")
+    let strict=CommandLine.arguments.contains("--require-metallibs")
+    if !CommandLine.arguments.contains("--source-shaders"),
+       let file=Bundle.main.url(forResource:key,withExtension:"metallib") {
+        do {
+            let product=try d.makeLibrary(URL:file)
+            if strict {print("Loaded "+key+".metallib")}
+            return product
+        } catch {
+            if strict {throw error}
+            // A newer compiler may emit an archive the local OS cannot read.
+            // In that case compile the identical variant from the bundle.
+        }
+    } else if strict {throw GameError.message("Missing "+key+".metallib")}
     let options=MTLCompileOptions()
     options.preprocessorMacros=["ENABLE_RT":NSNumber(value:rt)]
     let code=try String(contentsOf:sourceURL(name),encoding:.utf8)
