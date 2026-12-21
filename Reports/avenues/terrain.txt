@@ -1,0 +1,3 @@
+PASS • 593 civic trees (361 in MK) • 218 ironwork surrounds in 14 towns • 10682 flagstone samples • 375 open roots
+day • stepped 660 frames • pedestrian wait 0 ticks • both cars stopped 277 ticks • clearance 3.26 m • crossed true • traffic resumed true
+PASS • daytime courier controls and automatic night pedestrian • both lanes stop and restart

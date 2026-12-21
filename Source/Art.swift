@@ -200,7 +200,7 @@ struct ArtLibrary {
             (["panel_road","panel_sport","panel_classic","panel_work"],1),
             (["seat_road","seat_sport","seat_classic","seat_work"],1),
             (["turbine","mast","receiver","dockcrane","stack","cooling","grain"],3),
-            (["scots","larch","silver","rowan"],3),
+            (["scots","larch","silver","rowan"],3),(["hornbeam","limetree"],3),(["treeguard"],2),
             (["elm","oak","pine","spruce"],3),(["outcrop","heather","gorse"],2),
             (["bentgrass","sedge","buttercup"],1),(["timingarch","pennant"],2),
             (["weighhouse","forklift","stillage","skip","pallet"],2),

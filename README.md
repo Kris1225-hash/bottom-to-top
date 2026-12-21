@@ -42,6 +42,10 @@ Mainland driving streams continuously. Use **E** at the mainland terminal or fol
 
 Walk round the back of a terrace when the street lights come on. Nine regional buildings now have kitchen windows, service doors, drainpipes and individual stone paths. The [Cornish terraces at dusk](Reports/backlanes/lamplit-granite.jpg), [Midlands brickwork](Reports/backlanes/kitchen-brick.jpg), [Highland croft](Reports/backlanes/backlane-croft.jpg) and [Orkney cottages](Reports/backlanes/lamplit-island.jpg) use the same architecture on both sides of the building. The paths follow the actual ground triangles. The houses are exteriors and the rooms are a shader effect. See [36 matched views](Reports/backlanes/matched.csv) and [which faces changed](Reports/backlanes/rear.txt).
 
+## Street planting
+
+The upright [hornbeams](Reports/avenues/avenue-truro.jpg) and [small-leaved limes](Reports/avenues/avenue-v6-lime.jpg) use the district’s existing trunk positions. Cast [ironwork](Reports/avenues/grate-belfast.jpg) goes only on level flags. [Terrain and pedestrian checks](Reports/avenues/terrain.txt) and [matched views](Reports/avenues/matched.csv) cover the new models. The 1080p Metal RT tour took 2.56 ms GPU on average [before](Reports/avenues/before.txt) and 2.55 ms [after](Reports/avenues/after.txt). Two [serial frame times](Reports/avenues/stalls.csv) including waits exceeded 16.67 ms on the A9 in the second run. These are offscreen measurements.
+
 ## North Kessock
 
 Heading north out of Inverness, take the first left after the bridge. Follow **Ferry Road** downhill past the rail. Park on the seaward side and walk up to [The Old Ferry](Reports/northkessock/ferryinn.jpg) for a view back towards the cable stays. The stone quay runs out at the second red net loft. There is space to turn a lorry there. Give way to the A9 when you come back up. You can set a pin on the quay in the atlas. The old ferry is the inn’s name. There is no ferry service at this stop.

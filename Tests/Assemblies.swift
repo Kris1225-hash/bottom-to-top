@@ -906,3 +906,62 @@ extension Assemblies {
         print("PASS • V6 arcades • \(triangles) display and \(blades) bracket and sign triangles • 3 panes, 6 labels • \(flags) pavement samples")
     }
 }
+
+extension Assemblies {
+    static func avenues(_ c:Catalog)throws {
+        let library=try ArtLibrary.bundled.get()
+        for name in ["hornbeam","limetree"] {
+            let radius:Float=name=="limetree" ? 1.66:1.15
+            for lod in 0...2 {
+                let model=try require(library[name,lod],"Avenue tree \(name) L\(lod)")
+                var bottom:Float=10,top:Float=0,reach:Float=0,lowerLeaf:Float=10,trunk:Float=0
+                for part in model.parts {for b in part.pieces {for face in b.faces {
+                    for corner in [face.a,face.b,face.c] {
+                        let p=part.pivot+corner
+                        bottom=min(bottom,p.y);top=max(top,p.y)
+                        reach=max(reach,length(xz(p)))
+                        if b.material == .leaf {lowerLeaf=min(lowerLeaf,p.y)}
+                        if p.y<1.26 {trunk=max(trunk,length(xz(p)))}
+                    }
+                }}}
+                guard abs(top-7)<0.002,abs(bottom+0.32)<0.01,reach<radius+0.002,
+                      lowerLeaf>2.83,trunk<0.116,model.triangles<=[760,182,45][lod] else {
+                    throw GameError.message("\(name) L\(lod) base \(bottom), top \(top), radius \(reach), low leaf \(lowerLeaf), bole \(trunk)")
+                }
+            }
+        }
+        for lod in 0...1 {
+            let guardrail=try require(library["treeguard",lod],"Tree surround L\(lod)")
+            let mesh=Mesh()
+            mesh.drawModel(guardrail,.identity,ArtPaint())
+            guard guardrail.triangles<=[480,110][lod],
+                  mesh.v.allSatisfy({$0.pos.y<=1.251 && abs(xz($0.pos)).max()<=0.506}),
+                  mesh.v.filter({$0.pos.y>0.16}).allSatisfy({length(xz($0.pos))<0.27 && length(xz($0.pos))>0.14})
+                  else {throw GameError.message("Tree guard footprint L\(lod)")}
+        }
+        var city=0,guards=0,grated=0,open=0
+        var areas=Set<String>()
+        for key in c.tiles.keys.sorted() {
+            for l in c.tiles[key]! where l.kind == .tree || l.kind == .oak {
+                guard let pick=StreetTree(l,c,c.groundMesh(l.p)) else {continue}
+                city+=1
+                if c.world.town(l.p)?.kind==2 {grated+=1}
+                let shapes=c.walls[Tile(l.p,32)] ?? []
+                guard shapes.contains(where:{$0.type==2 && $0.shape.p==l.p && $0.shape.half.x>=0.28}),
+                      xz(pick.stem.p)==l.p else {throw GameError.message("Tree or collision moved at \(l.p)")}
+                if let grate=pick.grille {
+                    guards+=1;areas.insert(c.world.area(l.p))
+                    for i in -3...3 {for j in -3...3 {
+                        let p=xz(grate.at(V3(0.168*Float(i),0,0.168*Float(j))))
+                        let height=c.contactY(p)
+                        guard c.paved(p),height>grate.p.y-0.085,height<grate.p.y+0.024 else {
+                            throw GameError.message("Grille seating at \(p) base \(grate.p.y) surface \(height)")
+                        }
+                    }}
+                } else {open+=1}
+            }
+        }
+        guard guards>170,grated>340,areas.count>10,open>180 else {throw GameError.message("Street sites \(guards) \(grated) \(open), \(areas)")}
+        print("PASS • \(city) civic trees (\(grated) in MK) • \(guards) ironwork surrounds in \(areas.count) towns • \(guards*49) flagstone samples • \(open) open roots")
+    }
+}
