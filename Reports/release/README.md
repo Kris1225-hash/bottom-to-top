@@ -2,6 +2,8 @@
 
 The [current build](glass/README.md) is `f6687b6`. It adds transparent glass to the pilot launch. The main art pass ended at `12c8844`. A [studio test correction](archive/recheck/README.md) in `195821c` left the playable code and resources unchanged. All three ran on the test Mac. Performance data below identifies the build used. The [player guide](../../README.md) explains where to find the sixteen jobs and how to drive, dock, save and restart.
 
+The [current Mac zip drove from the Lizard to Dunnet Head](glass/README.md#the-full-mainland-drive) on Touring and Metal RT. Both runs completed three jobs, escaped a patrol and restarted from a manual save in Leeds. At 1920 × 1080 the mean GPU times were **1.76 ms on Touring** and **4.07 ms on Metal RT**. The [timeline](glass/drive.png) shows intermittent long frames. Compare the [two presets during actual play](glass/performance/road.jpg) or see [all four settings and the cost of the new art](glass/performance/README.md).
+
 The [repeat drives from the preceding zip at 195821c](archive/README.md) reached Dunnet Head on both Touring and Metal RT. Each rendered 125,718 ticks at 1920 × 1080. The input records match the two earlier drives at every one-second sample. The extracted game averaged 1.87 and 4.83 ms of GPU time respectively. Some frames took much longer, particularly during [one pursuit in Truro](archive/README.md#a-pause-during-the-truro-pursuit).
 
 ## The offline copy

@@ -4,6 +4,8 @@ For driving at 1080p, **Touring** gave the most consistent frame times of the tw
 
 These runs used the M5 Pro on AC power with Low Power Mode on. The [system readings](load.txt) include the load of other applications. None of the eight checks reported a thermal warning. No power setting changed during the tests.
 
+See [the same moments on both presets](road.jpg) in Truro, Milton Keynes and at the Kessock crossing. The [full drive](../README.md#the-full-mainland-drive) includes the Leeds restart, memory measurements and a repeat of the longest Touring pause.
+
 ## Was the model upgrade expensive?
 
 Across 8,640 measured frames per build, GPU time on Metal RT averaged **4.039 ms** in the current build and **4.061 ms** before the art pass. That small difference falls within the variation between runs. The upgraded game used about 209 MiB more peak process memory and more CPU time. Differences include changes to the engine and world as well as to the artwork.

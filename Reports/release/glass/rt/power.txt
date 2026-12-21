@@ -1,0 +1,33 @@
+Mon Dec 21 17:26:17 UTC 2026
+Now drawing from 'AC Power'
+ powermode            1
+{ 5.70 6.57 8.76 }
+System-wide memory free percentage: 47%
+Pages occupied by compressor:                 501846.
+Swapins:                                     5560183.
+Swapouts:                                    7895902.
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+Mon Dec 21 17:31:54 UTC 2026
+Now drawing from 'AC Power'
+ powermode            1
+{ 5.91 6.65 8.09 }
+System-wide memory free percentage: 47%
+Pages occupied by compressor:                 514458.
+Swapins:                                     5572235.
+Swapouts:                                    7895902.
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+Mon Dec 21 17:37:31 UTC 2026
+Now drawing from 'AC Power'
+ powermode            1
+{ 10.97 7.13 7.59 }
+System-wide memory free percentage: 55%
+Pages occupied by compressor:                 394109.
+Swapins:                                     5574483.
+Swapouts:                                    7895902.
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded

@@ -1,0 +1,19 @@
+Touring save • 53,965 renders • 900 samples • peak process / Metal 427.3 / 123.7 MiB • 69 warm misses (62 with no pending tiles or uploads, 0 over on thread, 4 over on GPU among these frames)
+Touring resume • 71,753 renders • 1196 samples • peak process / Metal 415.3 / 139.6 MiB • 357 warm misses (332 with no pending tiles or uploads, 0 over on thread, 19 over on GPU among these frames)
+PASS • Touring • 125,718 frames • 0.93 m between samples across relaunch
+Metal RT save • 53,965 renders • 900 samples • peak process / Metal 973.2 / 187.5 MiB • 224 warm misses (213 with no pending tiles or uploads, 0 over on thread, 16 over on GPU among these frames)
+Metal RT resume • 71,753 renders • 1196 samples • peak process / Metal 1009.0 / 209.6 MiB • 143 warm misses (139 with no pending tiles or uploads, 0 over on thread, 6 over on GPU among these frames)
+PASS • Metal RT • 125,718 frames • 0.93 m between samples across relaunch
+Touring save • 53,965 renders • 900 samples • peak process / Metal 420.5 / 123.7 MiB • 72 warm misses (70 with no pending tiles or uploads, 0 over on thread, 3 over on GPU among these frames)
+Touring resume • 71,753 renders • 1196 samples • peak process / Metal 418.0 / 139.6 MiB • 17 warm misses (17 with no pending tiles or uploads, 0 over on thread, 0 over on GPU among these frames)
+PASS • Touring • 125,718 frames • 0.93 m between samples across relaunch
+Metal RT save • 53,965 renders • 900 samples • peak process / Metal 973.8 / 187.5 MiB • 237 warm misses (229 with no pending tiles or uploads, 0 over on thread, 6 over on GPU among these frames)
+Metal RT resume • 71,753 renders • 1196 samples • peak process / Metal 1007.9 / 209.6 MiB • 33 warm misses (32 with no pending tiles or uploads, 0 over on thread, 3 over on GPU among these frames)
+PASS • Metal RT • 125,718 frames • 0.93 m between samples across relaunch
+Touring save • 53,965 renders • 900 samples • peak process / Metal 419.1 / 123.7 MiB • 9 warm misses (9 with no pending tiles or uploads, 0 over on thread, 0 over on GPU among these frames)
+Touring resume • 71,753 renders • 1196 samples • peak process / Metal 447.7 / 139.6 MiB • 102 warm misses (93 with no pending tiles or uploads, 0 over on thread, 1 over on GPU among these frames)
+PASS • Touring • 125,718 frames • 0.93 m between samples across relaunch
+Metal RT save • 53,965 renders • 900 samples • peak process / Metal 1002.3 / 188.8 MiB • 101 warm misses (97 with no pending tiles or uploads, 0 over on thread, 1 over on GPU among these frames)
+Metal RT resume • 71,753 renders • 1196 samples • peak process / Metal 999.2 / 209.6 MiB • 53 warm misses (53 with no pending tiles or uploads, 0 over on thread, 2 over on GPU among these frames)
+PASS • Metal RT • 125,718 frames • 0.93 m between samples across relaunch
+PASS • 6 complete journeys with identical one-second samples
