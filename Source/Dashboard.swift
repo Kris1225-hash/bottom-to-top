@@ -157,6 +157,7 @@ extension Canvas {
             else if g.state.atOche && g.mode == .street,let d=g.state.darts {dartPanel(g,ui,d,view)}
             else if g.state.atDeck && g.mode == .street,let disc=g.state.pressing {sleeveBoard(g,ui,disc,view)}
             else if g.state.atScope && g.mode == .street,let r=g.state.sounds {receiver(g,ui,r)}
+            else if let page=g.state.tow?.page,g.mode == .street {carbonCopy(ui,page)}
             else if ui.showHUD && g.flightView && g.mode == .street {flightCard(g,ui)}
             else if ui.showHUD && g.mode == .street {street(g,view,ui);airCaption(g,ui,view)}
             if let machine=g.crane,let j=g.state.job {craneBoard(g,view,ui,machine,j)}
@@ -411,6 +412,7 @@ extension Canvas {
             } else {task=job.goalText(s.law.level>0)}
             text(task,62,92,15,parchment,.plain,.left,1,0,0,390)
             var status=metric(g.nav.distance)+"   "+(g.goal?.title ?? "")
+            if let tail=job.tail {status=towStatus(g,tail,status,ui)}
             if job.id==Redway.job {
                 if g.nav.choice.hasSuffix("/plover") {status=metric(g.nav.distance)+"    Plover"}
                 else if job.stage==0 && job.film?.open != true {status+="    /    "+ui.hint("G","→")+"    Switch"}
@@ -456,6 +458,7 @@ extension Canvas {
             let lower:Float=s.job == nil ? 126:163
             seatCard(card,lower+(navigating ? 69:0))
         }
+        if let tail=s.tow {towGauge(g,tail,ui)}
         panel(1308,35,254,48,8,tar,0.87)
         text(clockString(s.hours),1327,50,15,grayText,.mono)
         box(1407,47,1.3,24,grayText,0.62)
@@ -522,7 +525,8 @@ extension Canvas {
             text(ui.hint("SHIFT","RB") + "   "+pace+"      "+ui.hint("M","↑")+"   Map",1432,830,13,parchment,.bold,.center)
         }
         var prompt="",keyName="E"
-        if let job=s.job,let trip=job.shift {(keyName,prompt)=dutyHint(g,job,trip)}
+        if let (key,label)=g.tailHint {(keyName,prompt)=(key,label)}
+        else if let job=s.job,let trip=job.shift {(keyName,prompt)=dutyHint(g,job,trip)}
         else if let (button,label)=redwayPrompt(g) {keyName=button;prompt=label}
         else if g.deliveringFilm && !s.cycling {
             if s.job?.film?.open==true && s.job?.stage==0 {keyName="WASD";prompt="Walk to the open shutter"}
@@ -589,7 +593,7 @@ extension Canvas {
             keyName="WASD";prompt="Move to the tape case or a car"
         } else if g.showIntro>0 {keyName="WASD";prompt="Drive   •   Space to handbrake"}
         var alternative:String?
-        if !s.motoring,keyName=="E",s.shift==nil {
+        if !s.motoring,keyName=="E",s.shift==nil,s.tow?.step != .lower {
             if g.bikeInReach {alternative="Ride  /  Plover"}
             else if let i=g.nearbyCar,!g.deliveringFilm {alternative="Drive  /  "+s.parked[i].model.name}
         }
@@ -605,7 +609,7 @@ extension Canvas {
             default:keyName=ui.padName("A")
             }
         }
-        if !prompt.isEmpty {
+        if !prompt.isEmpty && s.tow?.step != .lower {
             func tipWidth(_ button:String,_ label:String)->Float {
                 font.width(label,16,.bold)+max(30,font.width(button,13,.black)+16)+53
             }

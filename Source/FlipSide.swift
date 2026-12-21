@@ -79,11 +79,13 @@ struct Pressing:Codable,Equatable {
 extension Run {
     var pressing:Pressing? {job?.pressing ?? practice}
     var atDeck:Bool {pressing?.onDeck==true}
+    var hasBreakers:Bool {done.contains(Vane.job) || (blackbird?.delivered ?? 0)>0}
     var availableStations:[Int] {
         var ids=[0,1,2,3]
         if cut != nil {ids.append(4)}
         if flipUnlocked==true {ids.append(5)}
         if story?.ending != nil {ids.append(6)}
+        if hasBreakers {ids.append(7)}
         return ids
     }
     var validPressing:Bool {

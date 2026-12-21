@@ -116,6 +116,8 @@ final class Catalog {
     var gardenRoutes=[Redway.GardenRoute]()
     var roadGuide=RoadGuide()
     let steel:SteelValley
+    let haul:TowPath
+    var recoveryLots=[Tile:[RecoveryLot]]()
     let pastures=PastureCache()
     private var walkSurfaces=[Tile:[Forecourt]]()
     private var terraces=[Tile:[SiteLevel]]()
@@ -150,7 +152,7 @@ final class Catalog {
     private var occupied=[Tile:[OBB]]()
     private var sequence=200
     init(_ w:Network) {
-        world=w;steel=SteelValley(w)
+        world=w;steel=SteelValley(w);haul=TowPath(w)
         configure()
         offshore()
         let before=sequence
@@ -255,6 +257,12 @@ final class Catalog {
         layCourts()
         installCallboxes()
         installLifts()
+        installVane()
+        for kind in [true,false] {
+            let lot=RecoveryLot(self,kind)
+            lot.install(self)
+            recoveryLots[Tile(lot.mid),default:[]].append(lot)
+        }
     }
     func site(_ id:String)->Site { markers[lookup[id]!] }
     func reserve(_ shape:OBB) {

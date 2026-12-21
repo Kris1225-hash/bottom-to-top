@@ -37,6 +37,8 @@ extension Game {
             tip(3,"nel","Two relays down. Nel wants to talk once she can get a signal out of Milton Keynes.","Nel signed the first fake claim to keep the station going. Vane used the signature over and over."),
             tip(4,"ash","Ash has found something in the boot of an orange Kestrel in the River Street yard.","Duplicate plates in the spare wheel well. Six of them, every one with your registration."),
             tip(8,"mae","A journalist in Belfast has a lead. Take the Solway ferry and ask about the late edition.","Mae has evidence of another claim for the Midge across the water at the exact same time."),
+            tip(Vane.job,"bev","A transporter near Bicester Motors is carrying your number plate. Find Bev on foot. Keep at least 18 m back when it pulls out.",
+                "The car was never crushed. The forged signature is evidence for Wick. Bev’s two-step station is on 105.8 FM."),
             tip(7,"nel","Pick a broadcast at Wick. Fit the fuse at John o’ Groats, tune Brough and go live at Dunnet Head.","You cut an edition at Dunnet Head. Replay from Wick to hear another side of the story.")
         ]
         let side=Blackbird.depots.compactMap{catalog.lookup[$0]}.map{catalog.markers[$0]}.filter{world.sameLand($0.p,s.pos)}.min{distance_squared(s.pos,$0.p)<distance_squared(s.pos,$1.p)}

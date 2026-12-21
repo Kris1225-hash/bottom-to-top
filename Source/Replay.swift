@@ -100,7 +100,7 @@ struct Trail {
     }
 }
 enum DriveAction {
-    case walk(V2,Float),car,action,pips(Bool),tie(Int),keys([String]),hoist(Bool),drive(Trail),hold(Float),save,load,waitForGuard
+    case walk(V2,Float),car,action,pips(Bool),tie(Int),keys([String]),hoist(Bool),drive(Trail),hold(Float),save,load,waitForGuard,inspect,releaseCable,waitForYard,waitForLaw
 }
 final class RoadTest {
     var actions=[DriveAction]()
@@ -267,10 +267,28 @@ final class RoadTest {
             if g.state.driving==drove {stop("car action unsuccessful: "+g.notice,g)}
             advance(g)
         case .action:
-            let mode=g.mode,old=g.state.job?.stage,oldBits=g.state.job?.bits,shift=g.state.shift
+            let mode=g.mode,previous=g.state.tow?.step,old=g.state.job?.stage,oldBits=g.state.job?.bits,shift=g.state.shift
             g.action()
-            if g.mode==mode && g.state.job?.stage==old && g.state.job?.bits==oldBits && shift==g.state.shift && g.mode == .street {stop("interaction failed: "+g.notice,g)}
+            if g.mode==mode && g.state.tow?.step==previous && g.state.job?.stage==old && g.state.job?.bits==oldBits && shift==g.state.shift && g.mode == .street {stop("interaction failed: "+g.notice,g)}
             advance(g)
+        case .inspect:
+            guard let t=g.state.tow,t.step == .choose else {stop("not beside the lorry",g);return input}
+            if t.inspected {advance(g)}
+            else if elapsedAction>25 {stop("stuck at the carbon copy",g)}
+            else if elapsedAction>=Float((t.page ?? -1)+1)*2.9 {g.action()}
+        case .releaseCable:
+            guard let t=g.state.tow else {stop("no cable",g);return input}
+            if t.step == .collect {advance(g)}
+            else if t.step == .lower,t.latched,t.inBand {g.action()}
+            else if elapsedAction>14 || t.step != .lower {stop("winch stuck",g)}
+        case .waitForYard:
+            input.brake=true
+            if g.state.tow?.step == .choose {advance(g)}
+            else if elapsedAction>16 {stop("transporter never stopped",g)}
+        case .waitForLaw:
+            input.brake=true
+            if g.state.law.level==0 {advance(g)}
+            else if elapsedAction>15 {stop("still wanted at drop",g)}
         case .pips(let home):
             input.brake=true
             if elapsedAction>15 {stop("passenger did not finish • "+g.notice,g);return input}
@@ -300,7 +318,7 @@ final class RoadTest {
             if point<keys.count && i>=point {
                 switch g.mode {
                 case .brief(BusShift.job):g.chooseService()
-                case .brief(7):g.replyBy(keys[point]=="up" ? -1:1)
+                case .brief(7),.brief(Vane.job):g.replyBy(keys[point]=="up" ? -1:1)
                 case .relay:g.relayInput(keys[point])
                 case .field:g.fieldInput(keys[point])
                 case .desk:g.deskInput(keys[point])
@@ -320,7 +338,7 @@ final class RoadTest {
             do {
                 let a=try g.saves.load()
                 if let saved=saveMark {
-                    guard a.run.pos==saved.pos && a.run.cash==saved.cash && a.run.car?.id==saved.car?.id && a.run.done==saved.done && a.run.job?.flowers==saved.job?.flowers && a.run.shift==saved.shift else {stop("save mismatch",g);return input}
+                    guard a.run.pos==saved.pos && a.run.cash==saved.cash && a.run.car?.id==saved.car?.id && a.run.done==saved.done && a.run.job?.flowers==saved.job?.flowers && a.run.shift==saved.shift && a.run.tow==saved.tow else {stop("save mismatch",g);return input}
                 }
                 g.restore(a);reloaded=true;advance(g)
             } catch {stop("no saved route",g)}
@@ -522,6 +540,13 @@ final class RoadTest {
                         if toLine<2 {stalled=0}
                     }
                 }
+            }
+            if let t=g.state.tow,t.step == .follow,let truck=g.transporter {
+                let gap=distance(truck.p,p)
+                let left=g.catalog.haul.metres-t.metres
+                let separation:Float=left<40 ? 19:47
+                speed=min(speed,max(0,t.speed+(gap-separation)*0.59))
+                if speed<0.9 {speed=0;stalled=0}
             }
             if crossTraffic {speed=0}
             if let stand=trail.stand {
@@ -876,5 +901,61 @@ extension RoadTest {
                  .waitForGuard,.hold(0.48),.action,.hold(0.47),.action,.hold(1.2),.action,.hold(12)]
         route.actions=list
         return route
+    }
+}
+
+extension RoadTest {
+    // A local start, before the player approaches Bev. Once the fixture is
+    // in place the test only uses the same movement and actions as play.
+    static func doubleParked(_ g:Game,_ takeCar:Bool,via:[String]?=nil,pace:Float=39)->RoadTest {
+        let via=via ?? (takeCar ? ["v5h8s","park0","park3"]:[])
+        g.fresh();g.automatic=false
+        let c=g.catalog,w=g.world,bay=c.haul,meet=c.site(Vane.start),finish=c.site(Vane.finish)
+        let car=w.place("bicester",-7,-7.34)
+        g.state.pos=meet.p+dir(meet.yaw)*1.35
+        g.state.yaw=meet.yaw
+        g.state.parked[0].p=car.p;g.state.parked[0].yaw=yawOf(car.f)
+        g.refresh()
+        let driver=RoadTest(g,part:"intro")
+        var a=[DriveAction]()
+        a += [.action,.hold(0.4)]
+        if takeCar {a += [.keys(["down"])]}
+        a += [.action,.walk(car.p,2.45),.car,.hold(0.34)]
+        var tail=Trail("A4421 • Vane Recovery",22)
+        tail.append(car.p)
+        tail.follow(w,w.place("bicester",10).s,bay.end-32)
+        tail.append(w.place("bottled",106,-5.28).p)
+        tail.plan()
+        a += [.drive(tail),.waitForYard,.car,.save,.load]
+        if takeCar {
+            a += [.walk(c.site(Vane.winch).p,1.12),.inspect,.action,.hold(1.19),.save,.load,.releaseCable,
+                  .walk(bay.at(2.14,-9.7),0.82),.car,.hold(0.65)]
+        } else {
+            a += [.walk(bay.at(-2.65,-5.51),0.82),.walk(c.site(Vane.slip).p,1.25),.inspect,.action,
+                  .walk(bay.at(-2.65,-5.51),0.82),.walk(V2(repeating:.infinity),2.54),.car,.hold(0.45)]
+        }
+        var exit=Trail(takeCar ? "Duplicate • V6":"Dispatch copy • V6",takeCar ? pace:25)
+        if takeCar {
+            exit.append(bay.release)
+            exit.append(bay.at(2.93,-5.9))
+            exit.append(bay.at(7.5,-1.97))
+        } else {exit.append(w.place("bottled",103,-5.28).p)}
+        let roadStart=bay.end+(takeCar ? 8:-6)
+        if via.isEmpty {exit.follow(w,roadStart,w.place("h5n",97).s)}
+        else {
+            exit.follow(w,roadStart,w.place("mkEntry").s)
+            var key="mkEntry"
+            for next in via+["h5n"] {
+                if let road=w.route(key,next) {exit.route(w,road,0,road.meters)}
+                key=next
+            }
+            exit.follow(w,w.place(key).s,w.place(key,92).s)
+        }
+        exit.append(finish.p-dir(finish.yaw)*3.6)
+        exit.append(finish.p+dir(finish.yaw)*2.4)
+        exit.plan()
+        a += [.drive(exit),.waitForLaw,.car,.walk(finish.p,3.27),.action,.hold(0.62),.action]
+        driver.actions=a
+        return driver
     }
 }

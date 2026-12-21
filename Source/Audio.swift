@@ -2,7 +2,7 @@ import Foundation
 import AVFoundation
 import simd
 
-let stations=["Radio off","Tide FM  /  97.4","Moorland  /  103.2","Relay  /  88.6","Your mix  /  95.7","Flip Side  /  91.8","After Hours  /  89.1"]
+let stations=["Radio off","Tide FM  /  97.4","Moorland  /  103.2","Relay  /  88.6","Your mix  /  95.7","Flip Side  /  91.8","After Hours  /  89.1","Breakers  /  105.8"]
 struct Mix {
     var running:Float=1
     var engine:Float=0
@@ -29,6 +29,8 @@ struct Mix {
     var cuts=3
     var cueBand:Int = -1
     var monitoring=false
+    var yard=false,winching=false
+    var cable:Float=0,locks=0,misses=0
     var listener=ListeningMix()
     var held=false
     var field=SoundField()
@@ -39,6 +41,10 @@ struct Mix {
         let s=g.state
         if ui.audio {field=SoundField(g,view)}
         let moving=ui.page == .play && g.mode == .street
+        if let t=s.tow,t.step == .lower,moving {
+            yard=true;winching = !t.latched
+            cable=t.payout;locks=t.locks;misses=t.misses
+        }
         running=ui.audio ? (moving ? 1:0.32):0
         engine=s.driving ? 1:0
         speed=sat(abs(s.speed)/52)
@@ -128,6 +134,8 @@ final class Synth {
     private var receiver=SeaTone()
     private var single=MarketSingle()
     private var afterHours=AfterHours()
+    private var breakers=Breakers()
+    private var winch=YardSound()
     private var link=RadioLink()
     var cueTime:Float=99,cue=Sound.blip
     var cuePhase:Float=0,beepPhase:Float=0
@@ -135,6 +143,7 @@ final class Synth {
     let arpSeq:[Float]=[2,3,4,4.756828,3,4,6,5.33936,2,2.378414,4,3,6,4.756828,4,3]
     let melodies:[Float]=[1,1.1892,1.4983,2,2.3784,2,1.4983,1.3348]
     func set(_ m:Mix){
+        if m.station==7 && station != 7 {breakers=Breakers()}
         if m.station==6 && (station != 6 || m.cut != mix.cut) {afterHours=AfterHours()}
         link.set(m.call)
         if m.station==4 && (station != 4 || m.monitoring != mix.monitoring) {groove=Groove()}
@@ -255,7 +264,12 @@ final class Synth {
         // Mix the radio and interface sounds downstream of the closed
         // windows, preserving the recorded stereo field.
         var stereo:Float=0
-        if station==6 {
+        if station==7 {
+            radio+=(1-radio)*0.00025
+            let pair=breakers.sample(dt,noise,mid)
+            a+=pair.x*radio
+            stereo=pair.y*radio
+        } else if station==6 {
             radio+=(1-radio)*0.00025
             let pair=afterHours.sample(mix.cut,dt,noise,mid)
             a+=pair.x*radio
@@ -292,6 +306,7 @@ final class Synth {
             a+=radio*(lowNote*0.064+chord*0.020+lead+rhythm)
             stereo=radio*(0.012*modulation*chord+lead*0.24)
         }
+        a+=winch.sample(dt,noise,mix.yard,mix.winching,mix.cable,mix.locks,mix.misses)
         a+=link.sample(dt,noise)
         let ping=receiver.sample(mix.listener,dt)
         last=(V2(a-stereo,a+stereo)+roadside+monitor.next(dt,noise)+ping)*gain

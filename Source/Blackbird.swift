@@ -236,11 +236,13 @@ extension Game {
         state.parked.removeAll { $0.id == order.vehicle }
         state.tuned.removeAll { $0 == order.vehicle }
         state.blackbird?.order = nil
+        let unlock = !state.hasBreakers
         state.blackbird?.delivered += 1
         state.cash += pay
         nav = NavPath()
         refresh()
-        say("Bev: I’ll see it off. Here’s £\(pay).", 5)
+        if unlock {say("Bev   /   +£\(pay)   /   Breakers 105.8 unlocked", 6)}
+        else {say("Bev: I’ll see it off. Here’s £\(pay).", 5)}
         emit("Blackbird delivered " + car.model.name + " +£\(pay)")
         sound?(.success)
         store(true)

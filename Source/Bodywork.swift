@@ -10,21 +10,22 @@ struct BodyRepair {
     let model:ArtModel
     let cut:BodySkin?
     let detail:Int
+    let marked:Bool
     private static let lock=NSLock()
     private static var recent=[BodyRepair]()
 
-    static func asset(_ vehicle:Vehicle,_ stock:ArtModel,_ wear:PanelWear,_ detail:Int)->BodyRepair {
+    static func asset(_ vehicle:Vehicle,_ stock:ArtModel,_ wear:PanelWear,_ detail:Int,marked:Bool=false)->BodyRepair {
         lock.lock()
         defer {lock.unlock()}
-        if let found=recent.lastIndex(where:{$0.vehicle==vehicle && $0.wear==wear && $0.detail==detail}) {
+        if let found=recent.lastIndex(where:{$0.vehicle==vehicle && $0.wear==wear && $0.detail==detail && $0.marked==marked}) {
             if found==recent.count-1 {return recent[found]}
             let item=recent.remove(at:found);recent.append(item)
             return item
         }
-        let shape=Crease(vehicle,wear)
+        let shape=Crease(vehicle,wear,marked && vehicle == .hatch && detail==0)
         let shell=ArtModel(stock,shape)
         let cut=detail==0 ? BodySkin(vehicle,shell[joint:"body"]):nil
-        let item=BodyRepair(vehicle:vehicle,wear:wear,model:shell,cut:cut,detail:detail)
+        let item=BodyRepair(vehicle:vehicle,wear:wear,model:shell,cut:cut,detail:detail,marked:marked)
         if recent.count>=10 {recent.removeFirst()}
         recent.append(item)
         return item
@@ -34,7 +35,9 @@ struct BodyRepair {
 private struct Crease {
     let front:V2,back:V2,flank:V2
     let width,length,belt:Float
-    init(_ v:Vehicle,_ w:PanelWear) {
+    let marked:Bool
+    init(_ v:Vehicle,_ w:PanelWear,_ mark:Bool) {
+        marked=mark
         func pair(_ a:UInt8,_ b:UInt8)->V2 {V2(sat(Float(a)*0.01),sat(Float(b)*0.01))}
         front=pair(w.frontL,w.frontR)
         back=pair(w.backL,w.backR)
@@ -67,6 +70,7 @@ private struct Crease {
                         _ scuffs:inout [ArtFace],_ inner:inout [ArtFace]) {
         let a=face.a+pivot,b=face.b+pivot,c=face.c+pivot
         let mid=(a+b+c)/3
+        if marked && mid.x < -0.6 && mid.z < -0.65 && back.x<=0.54 {return}
         let side=abs(face.n.x)>0.63
         let tall=abs(mid.x)>width*0.6
         guard side ? tall:abs(mid.z)>length*0.62 else {return}
@@ -114,9 +118,68 @@ private struct Crease {
             scuffs.append(ArtFace(a:start-x*0.59,b:end-y*0.59,c:end,n:n))
         }
     }
+    // Bev remembers the old crease in the passenger wing. Cut that little
+    // patch in model space so it stays put when the rear crumples again.
+    // The interpolation follows the already bent face at the outer seam.
+    private func quarterPanel(_ source:ArtFace,_ bent:ArtFace,_ pivot:V3,
+                              _ panel:inout [ArtFace],_ chips:inout [ArtFace],_ primer:inout [ArtFace],_ shadow:inout [ArtFace]) {
+        func profile(_ p:V3)->Float {
+            let u = -(p.z+1.286)/0.216
+            let v = (p.y-0.833)/0.093
+            // The Wash, a long flat coast and the curved eastern edge.
+            let top:Float=0.79-0.24*abs(u+0.07)-0.94*max(0,abs(u)-0.61)
+            let base:Float = -0.72+0.14*sin(5*u+0.3)+0.75*max(0,u-0.47)
+            let bay:Float = -0.89+0.35*ease(-0.25,0.28,v)
+            return min(top-v,v-base,u-bay,0.94-u-v*0.10)
+        }
+        func push(_ p:V3,_ h:Float)->V3 {
+            let lip:Float=0.006*(1-ease(0,0.13,abs(h+0.06)))
+            let dip:Float=0.041*ease(-0.05,0.49,h)
+            return p+V3(dip-lip,0,0)
+        }
+        func split(_ a:V3,_ b:V3,_ c:V3,_ u:V3,_ v:V3,_ w:V3) {
+            if min(a.z,b.z,c.z) > -1.028 || max(a.z,b.z,c.z) < -1.544 ||
+               min(a.y,b.y,c.y)>0.943 || max(a.y,b.y,c.y)<0.725 {
+                panel.append(ArtFace(a:u,b:v,c:w,n:bent.n))
+                return
+            }
+            let x=distance_squared(a,b),y=distance_squared(b,c),z=distance_squared(c,a)
+            let fine=min(a.z,b.z,c.z) < -1.092 && max(a.z,b.z,c.z) > -1.501 && min(a.y,b.y,c.y)<0.915 && max(a.y,b.y,c.y)>0.755
+            let limit:Float=fine ? 0.015:0.026
+            if max(x,y,z)>limit*limit {
+                if x>=y && x>=z {
+                    let d=(a+b)*0.5,e=(u+v)*0.5
+                    split(a,d,c,u,e,w);split(d,b,c,e,v,w)
+                } else if y>=z {
+                    let d=(b+c)*0.5,e=(v+w)*0.5
+                    split(b,d,a,v,e,u);split(d,c,a,e,w,u)
+                } else {
+                    let d=(c+a)*0.5,e=(w+u)*0.5
+                    split(c,d,b,w,e,v);split(d,a,b,e,u,v)
+                }
+                return
+            }
+            let h=profile(a),j=profile(b),k=profile(c)
+            let p=push(u,h),q=push(v,j),r=push(w,k)
+            let raw=cross(q-p,r-p)
+            guard length_squared(raw)>1e-14 else {return}
+            let norm=normalize(raw)
+            let f=ArtFace(a:p,b:q,c:r,n:dot(norm,bent.n)<0 ? -norm:norm)
+            let height=(h+j+k)/3,mid=(a+b+c)/3
+            if height>0 && height<0.095 && (mid.y>0.858 || mid.z < -1.416) {
+                chips.append(f)
+            } else if height>0.095 && height<0.20 && mid.y>0.858 && mid.z > -1.359 {
+                primer.append(f)
+            } else if height>0.031 && height<0.45+3*(mid.y-0.84) {
+                shadow.append(f)
+            } else {panel.append(f)}
+        }
+        split(source.a+pivot,source.b+pivot,source.c+pivot,bent.a,bent.b,bent.c)
+    }
+
     func piece(_ part:ArtPart)->ArtPart {
         let silver=rgb(0xa3a099),coal=rgb(0x272d30)
-        var groups=[ArtBatch](),scuffs=[ArtFace](),inner=[ArtFace]()
+        var groups=[ArtBatch](),scuffs=[ArtFace](),inner=[ArtFace](),shadow=[ArtFace]()
         for group in part.pieces {
             var faces=[ArtFace]()
             faces.reserveCapacity(group.faces.count)
@@ -129,7 +192,10 @@ private struct Crease {
                 if length_squared(raw)<1e-14 {continue}
                 var n=normalize(raw)
                 if dot(n,face.n)<0 {n = -n}
-                faces.append(ArtFace(a:a,b:b,c:c,n:n))
+                let bent=ArtFace(a:a,b:b,c:c,n:n)
+                if marked && painted && abs(face.n.x)>0.55 && max(face.a.x,face.b.x,face.c.x)+part.pivot.x < -0.76 {
+                    quarterPanel(face,bent,part.pivot,&faces,&scuffs,&inner,&shadow)
+                } else {faces.append(bent)}
                 if painted && abs(n.y)<0.91 {
                     let stress=max(distance(a,face.a),distance(b,face.b),distance(c,face.c))
                     if stress>0.008 {
@@ -138,6 +204,9 @@ private struct Crease {
                 }
             }
             groups.append(ArtBatch(channel:group.channel,material:group.material,color:group.color,faces:faces))
+        }
+        if !shadow.isEmpty {
+            groups.append(ArtBatch(channel:2,material:.auto,color:silver,faces:shadow))
         }
         if !scuffs.isEmpty {
             groups.append(ArtBatch(channel:0,material:.metal,color:silver,faces:scuffs))

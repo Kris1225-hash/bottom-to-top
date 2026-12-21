@@ -96,6 +96,12 @@ extension Jobs {
               "loading during handover pays exactly once and removes the sold shell")
         finished.step(1/60, Control())
         check(finished.state.cash == startingCash + pay, "repeat simulation ticks cannot pay out twice")
+        check(finished.state.hasBreakers && finished.state.availableStations.last==7 &&
+              !fixture(depots[0]).state.hasBreakers, "Bev unlocks Breakers on the first completed handover")
+        finished.state.station=7
+        finished.store()
+        let tuned=try bank.load().run
+        check(tuned.station==7 && tuned.availableStations.contains(7),"Breakers plays after a manual save and reload")
         finished.state.pos = depot.p
         finished.action()
         guard let next = finished.state.blackbird?.order, let nextCar = finished.state.blackbirdCar(next) else {

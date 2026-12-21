@@ -280,6 +280,10 @@ final class Game {
                 catalog.restoreStreetFurniture(&run,type:12)
                 run.revision=21
             }
+            if run.revision==21 {
+                catalog.restoreStreetFurniture(&run,type:13)
+                run.revision=22
+            }
             catalog.fitPlover(&run)
             return run
         }
@@ -291,6 +295,8 @@ final class Game {
     }
     func streetSite(_ m:Site)->Bool {
         if m.liftStop {return false}
+        if state.tow != nil {return state.job?.goals.contains(m.id)==true}
+        if m.story==Vane.job && m.id != Vane.start {return false}
         if state.ride != nil {return m.type == .garage}
         if m.callBox {return state.job==nil && state.blackbird?.order==nil}
         if state.shift != nil {return state.job?.goals.contains(m.id)==true}
@@ -325,6 +331,7 @@ final class Game {
             return
         }
         for marker in catalog.markers where abs(p.y-marker.p.y)<32 && streetSite(marker) {
+            if !tailApproach(marker) {continue}
             let site=marker.id=="getaway" ? objective(marker.id):marker
             if site.cargoOffice && dot(p-site.till,dir(site.yaw))<0.24 {continue}
             if site.id==Pressing.voss && !Trader.escapement.atCounter(p) {continue}
@@ -347,7 +354,7 @@ final class Game {
         }
         if let j=state.job {
             let goals=j.goals
-            goal=objective(goals[jobChoice%goals.count])
+            goal=objective(needsDouble ? Vane.car:goals[jobChoice%goals.count])
         } else if let lift=liftGoal {
             goal=lift
         } else if let pickup=blackbirdGoal() {
@@ -370,7 +377,7 @@ final class Game {
             let ahead=contracts.filter {c in
                 // Nel's field session loops back to Kynance. It is listed
                 // in the atlas but never redirects the northbound guide.
-                guard c.id != 10,c.id != GridCourse.job,c.id != BusShift.job,!c.start.contains("/"),catalog.lookup[c.start] != nil else {return false}
+                guard c.id != 10,c.id != Vane.job,c.id != GridCourse.job,c.id != BusShift.job,!c.start.contains("/"),catalog.lookup[c.start] != nil else {return false}
                 let m=catalog.site(c.start)
                 return !state.done.contains(c.id) && m.p.y>p.y-60 && m.p.y>=state.maxZ-300
             }
@@ -397,7 +404,8 @@ final class Game {
         nav.choice="";sound?(.beep)
     }
     func toggleVehicle(){
-        guard mode == .street,!displacementBlocksEntry else {return}
+        guard mode == .street,!displacementBlocksEntry,state.tow?.step != .lower else {return}
+        if state.tow?.page != nil {finishInspection();return}
         if let ride=state.ride {
             if ride.stopping {say("Wait for "+ride.lift.name);return}
             if atLiftEnd && state.law.level==0 {dropLift(true)}
@@ -435,6 +443,7 @@ final class Game {
             var dest:V2?
             let exits=state.shift==nil ? [r,-r,-f,f]:[-r,r,-f,f]
             func clear(_ pos:V2)->Bool {
+                (state.tow==nil || length_squared(haulingObstacle(pos,0.43))<0.00001) &&
                 !OldFerry.inside(pos) && catalog.studio(pos)?.inside(pos) != true &&
                 catalog.clearForFoot(pos,0.39) && length(catalog.countryCollision(pos,0.4))<0.05 &&
                 world.floorY(pos)>0 && !floorHazard(pos) && (state.cycleObstacle(pos)?.distanceTo(pos) ?? 2)>0.48 &&
@@ -508,6 +517,14 @@ final class Game {
             state.job?.flowers?.mount()
             say("Stop • catch the green band twice to secure the flowers",3.3)
         }
+        if car.id==Vane.clone && state.tow?.step == .collect {
+            state.job?.tail?.step = .deliver
+            state.job?.plan=0
+            jobChoice=0;nav=NavPath()
+            let noisy=state.tow?.misses != 0
+            wanted(noisy ? 2:1,noisy ? "Loud winch • two units":"Duplicate vehicle")
+            logCut("Two of a kind",[AirLine("bev","I’d go left onto Saxon, north up V4, then east at H5. I never go straight to a thing.")],interrupt:true)
+        }
         blackbirdEntered(car)
         emit("entered \(car.model.name) #\(car.id)")
     }
@@ -531,6 +548,7 @@ final class Game {
             if atLiftEnd && state.law.level==0 {dropLift(true);return}
             if closest?.type != .garage {say("Drop your passenger off first");return}
         }
+        if state.tow != nil && tailAction() {return}
         if state.shift != nil {dutyAction();return}
         if state.projecting {lampAction();return}
         if state.atOche {dartButton();return}
@@ -591,6 +609,7 @@ final class Game {
     func startJob(_ id:Int,extra:Bool=false){
         guard state.job==nil,state.blackbird?.order==nil,state.ride==nil,!state.cycling,!state.projecting,contracts.indices.contains(id) else {return}
         let c=contracts[id]
+        if id==Vane.job && state.motoring {mode = .street;say("Meet Bev on foot");return}
         if id==GridCourse.job {
             guard state.driving,abs(state.speed)<2.81,distance(state.pos,catalog.grid[0].start.p)<6.05 else {
                 mode = .street;say("Stop a car on the V6 line");return
@@ -608,6 +627,7 @@ final class Game {
         state.job=ActiveJob(id:id,time:c.seconds,carID:state.car?.id ?? -1)
         state.goal=nil;jobChoice=0;mode = .street;showIntro=0
         say(c.name+"  /  "+c.sender,3)
+        if id==Vane.job {startTail()}
         if id==Sounding.job {state.job?.survey=Sounding()}
         if id==Redway.job {
             state.job?.film=FilmRun()
@@ -681,6 +701,7 @@ final class Game {
             state.flipUnlocked=true;state.station=5
         }
         closeScene(j)
+        if j.id==Vane.job {state.parked.removeAll{$0.id==Vane.clone}}
         let pay=j.contract.payment+j.bonus
         if !state.done.contains(j.id){state.done.append(j.id)}
         state.deliveries+=1;state.job=nil;state.goal=nil;checkpoint=nil;state.cash+=pay
@@ -715,6 +736,8 @@ final class Game {
         } else {mode = .street}
     }
     func recover(penalty:Bool=true){
+        if state.tow?.page != nil {finishInspection();return}
+        if state.tow?.step == .lower || state.tow?.step == .follow {fail("You lost the transporter");return}
         if let ride=state.ride,ride.stopping,ride.ending {
             say("Let "+ride.lift.name+" get clear first");return
         }

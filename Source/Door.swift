@@ -331,6 +331,12 @@ extension CarTrim {
                         coat:rgb(coat),trousers:rgb(0x203146),accent:rgb(0x288c85))
     }
 
+    func recoveryDriver(_ mesh:Mesh,_ cab:Basis) {
+        // Share the seated IK and hands with the freight driver. The Vane
+        // deck is lower, and its cab begins further ahead of the rear axle.
+        let inside=cab.moved(V3(0.55,1.48,2.27)-shape.hip)
+        occupant(mesh,inside,shape.hip+V3(0,0.389,0.384))
+    }
     private func occupant(_ mesh:Mesh,_ root:Basis,_ wheel:V3) {
         let d=shape
         let actorID=formerDriver ?? id

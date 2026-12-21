@@ -21,6 +21,12 @@ enum JobTestError:Error {case fail(String)}
             if failed>0 {exit(1)}
             return
         }
+        try recoveryTests(c,check)
+        if CommandLine.arguments.contains("--double") {
+            print("\(passes) crossover and recovery checks • \(failed) failed")
+            if failed>0 {exit(1)}
+            return
+        }
         try busTests(c,check)
         try shiftTests(c,check)
         dutyRoadTests(c,check)

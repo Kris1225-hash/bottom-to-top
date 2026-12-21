@@ -72,6 +72,7 @@ final class ReelWriter {
 
 extension QA {
     func clip()throws {
+        if opt.has("--double") {try recoveryReel();return}
         if opt.has("--first-fare") {try firstFare();return}
         let island=opt.has("--islands"),live=opt.has("--live") && !island
         s.ui.latest=nil;s.ui.hasSave=false;s.ui.quality=clamp(opt.int("--quality",r.ray==nil ? 1:3),0,3)
@@ -286,5 +287,116 @@ extension QA {
         try writer.close()
         log("PASS • \(driver.frames) input ticks • manual save and reload • 0 contacts • Maz home • 1 repair credit • \(writer.count) video frames • \(writer.ticks*800) stereo samples per channel")
         try saveLog("two-pips-reel.txt")
+    }
+}
+
+extension QA {
+    // Run the full delivery with its real pressure, time limits and traffic.
+    // Hold the two menus for reading and omit ordinary stretches of driving.
+    func recoveryReel()throws {
+        s.start();g.automatic=false;s.ui.showHUD=true
+        s.ui.quality=clamp(opt.int("--quality",3),0,r.ray==nil ? 2:3)
+        let writer=try ReelWriter(self,"Double parked")
+        let driver=RoadTest.doubleParked(g,true)
+        let cash=g.state.cash,bay=g.catalog.haul,drop=g.catalog.site(Vane.finish)
+        let dt:Float=1/60
+        guard driver.actions.count>5,case .hold=driver.actions[1],case .keys=driver.actions[2],
+              case .hold=driver.actions[driver.actions.count-2] else {
+            throw GameError.message("The Bicester menu sequence has changed")
+        }
+        driver.actions[1] = .hold(3.65)
+        driver.actions[driver.actions.count-2] = .hold(3.95)
+        driver.actions.insert(.hold(1.65),at:3)
+        s.camera.cam=0;s.camera.recenter(g)
+        var shot="",driving=false,hot=false,chase:Float=0,loads=0
+        var page=Set<Int>()
+        g.event={message in if message=="resumed" {loads+=1}}
+        defer {g.event=nil}
+        log("Double parked • Bicester start • "+r.device.name+" • "+s.ui.preset.name)
+        log("60 Hz gameplay • \(writer.fps) fps • cuts at original speed • some exterior cameras")
+        func mark(_ name:String) {
+            log(String(format:"%6.2fs   ",Double(writer.ticks)/60)+name+"  |  tick \(driver.frames)")
+        }
+        while !driver.finished && driver.issue==nil && driver.frames<21000 {
+            try autoreleasepool {
+                let input=driver.tick(g)
+                if !driver.finished && driver.issue==nil {g.step(dt,input)}
+                let run=g.state
+                var next="",view:Viewpoint?,cam=0
+                if g.mode == .brief(Vane.job) {next="Bev • the pitch"}
+                else if let t=run.tow {
+                    switch t.step {
+                    case .findRoad:next="Bicester • on foot"
+                    case .follow:
+                        if t.followed<6 {next="At a distance"}
+                        else if t.followed>12 && t.followed<17.2,let truck=g.transporter {
+                            let p=truck.p,f=truck.f,r=right(f)
+                            if t.followed<14.38 {
+                                next="BT 06 TOP"
+                                view=Viewpoint(eye:g.world.groundPoint(p-f*8.73+r*1.74,1.87),
+                                               target:g.world.groundPoint(p-f*2,1.26),fov:0.55)
+                            } else {
+                                next="Vane Recovery"
+                                view=Viewpoint(eye:g.world.groundPoint(p+f*6.89+r*6.85,1.89),
+                                               target:g.world.groundPoint(p,1.35),fov:0.68)
+                            }
+                        } else if distance(run.pos,bay.yard)<79 {next="Yard entrance"}
+                    case .choose:
+                        if let i=t.page {next="The carbon copy • \(i+1)";page.insert(i)}
+                        else {next=t.inspected ? "Take the car":"On foot • port side"}
+                    case .lower:
+                        if t.locks==2 && t.payout<6.38 {
+                            next="The skids"
+                            let roll=ease(3.26,6.38,t.payout)
+                            view=Viewpoint(eye:g.world.groundPoint(bay.at(10.1,-8.9-roll),2.13),
+                                           target:g.world.groundPoint(bay.at(0,-2.45-3.62*roll),1.11),fov:0.77)
+                        } else {next=t.locks==2 ? "Clear":"Two catches"}
+                    case .collect:next="Take the wheel"
+                    case .deliver:
+                        if run.law.level>0 {hot=true}
+                        chase+=dt
+                        if chase<17 {
+                            next="Duplicate vehicle"
+                            if chase>7.25 && chase<10.53 {next="Behind the wheel";cam=3}
+                        } else if run.pos.x<5070 && run.pos.y>8450 && run.pos.y<8550 {next="Via Saxon"}
+                        else if distance(run.pos,drop.p)<66 {next="The handover"}
+                    case .paper:throw GameError.message("The car stayed on the transporter")
+                    }
+                } else if case .summary=g.mode {next="Bev • the keys"}
+                let cut=next != shot
+                if cut || driving != run.driving {
+                    driving=run.driving;s.camera.cam=cam;s.camera.recenter(g)
+                    if !next.isEmpty {mark(next)}
+                    shot=next
+                }
+                s.view=s.camera.update(g,dt);s.ui.seconds+=dt
+                if let view {s.view=view}
+                s.ui.showHUD=view==nil
+                if !next.isEmpty {try writer.push(self,cut)}
+                else {writer.cue=nil}
+            }
+        }
+        if let issue=driver.issue {throw GameError.message(issue)}
+        guard driver.finished,hot,loads==2,page.count==Vane.slipText.count,runOK(g,true),
+              g.state.cash==cash+Vane.fee+Vane.reward else {
+            throw GameError.message("Missing pursuit, dispatch page, reload or payout")
+        }
+        mark("Breakers 105.8 • line two")
+        s.ui.showHUD=true
+        for _ in 0..<9 where g.state.station != 7 {s.press("t")}
+        guard g.state.station==7 else {throw GameError.message("Breakers did not unlock")}
+        var quiet=0
+        for i in 0..<1260 {
+            try autoreleasepool {
+                g.step(dt,Control());s.ui.seconds+=dt
+                s.view=s.camera.update(g,dt)
+                try writer.push(self,i==0)
+            }
+            if g.state.story?.queue.isEmpty==true {quiet+=1}
+            if quiet>100 {break}
+        }
+        try writer.close()
+        log("PASS • \(driver.frames) input ticks • 2 saves reloaded • \(g.state.contacts) contacts • £\(Vane.fee+Vane.reward) • \(writer.count) video frames • \(writer.ticks*800) stereo samples per channel")
+        try saveLog("double-reel.txt")
     }
 }

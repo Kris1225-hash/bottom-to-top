@@ -151,6 +151,10 @@ extension Canvas {
         let reward:String
         if thread {reward="After Hours unlocked on 89.1 FM. Sign the book by the lighthouse."}
         else if id==0 {reward="Find Finn in Truro. Ring Mags on foot at a red box or check the Tape box in Pause."}
+        else if id==Vane.job {
+            let lead=g.state.story?.ending != nil ? "Tune in on the road.":g.state.liveLine ? "Mags can go live in Wick.":"Got the proof. Call Mags from a red box."
+            reward="Breakers 105.8 FM unlocked. "+lead
+        }
         else if [1,4,8].contains(id) {
             reward=g.state.liveLine ? "Proof in hand. Mags can go live in Wick." : (id==1 && pay>1250 ? "Flip Side unlocked on 91.8 FM. ":"")+"You’ve got proof. Call Mags at a red box."
         } else {reward=c.outcome(pay)}

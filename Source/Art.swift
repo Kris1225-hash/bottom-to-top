@@ -180,7 +180,7 @@ struct ArtLibrary {
         let directory=packaged ? Bundle.main.bundleURL.appendingPathComponent("Contents/Resources/Models"):local
         let library=try ArtLibrary(at:directory)
         let required=[
-            (["hatch","coupe","van","rally","taxi","classic","patrol","truck","wren","northline"],3),
+            (["hatch","coupe","van","rally","taxi","classic","patrol","truck","wren","northline","recovery"],3),
             (["granite","harbour","inn","brick","grit","harl","croft","linen","island","grid","forge"],3),
             (["lizard","dunnet","tide","firth","firthhome","netloft","ferryinn","creeler"],3),
             (["chapel","service"],3),(["callbox","tape","relay","postcard","fieldkit"],2),

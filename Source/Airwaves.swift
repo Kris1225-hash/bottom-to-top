@@ -14,6 +14,7 @@ struct AirStory:Codable {
     var tape=[TapeCut]()
     var heard=Set<String>()
     var consent:Bool?
+    var nextLink:Float?
     var ending:Broadcast?
     var editions=[Broadcast]()
     var pips=0
@@ -43,7 +44,7 @@ struct AirStory:Codable {
         if remaining<=0 {queue.removeFirst();remaining=queue.first?.seconds ?? 0}
     }
     var valid:Bool {
-        tape.count<=96 && tape.allSatisfy(\.valid) && heard.count<=160 &&
+        nextLink.map{$0.isFinite && $0>=0} != false && tape.count<=96 && tape.allSatisfy(\.valid) && heard.count<=160 &&
         heard.allSatisfy{$0.utf8.count<80} && pips>=0 && pips<=1_000_000 &&
         queue.count<=10 && queue.allSatisfy{AirLine.cast.contains($0.voice) && $0.words.utf8.count<=360} &&
         (0...8).contains(remaining) && (queue.isEmpty == (remaining==0)) &&
@@ -66,7 +67,7 @@ extension Run {
     }
     var liveHint:String {
         if story?.consent != true {return "Ring Mags on foot at a red phone box. Ask her to speak."}
-        if !proof {return "Bring proof from Truro, Sheffield or Belfast."}
+        if !proof {return "Bring proof from Truro, Bicester, Sheffield or Belfast."}
         return "Mags is ready. Choose her line in Wick."
     }
 }
@@ -132,7 +133,16 @@ extension Game {
             if state.story?.editions.contains(cut) != true {state.story?.editions.append(cut)}
             if state.station != 0 {state.station=6}
             emit("Hard Shoulder FM • "+cut.title)
+            pamOnLineTwo()
         }
+    }
+    func pamOnLineTwo() {
+        guard state.done.contains(Vane.job),state.story?.heard.contains("twoSisters") != true else {return}
+        let lines=[AirLine("nel","There’s a Pam on line two. Won’t say what it’s about. She says it was never Norfolk, it’s Suffolk."),
+                   AirLine("jo","Is she on her own?"),
+                   AirLine("nel","No. There’s a woman shouting ‘Norfolk’ with her mouth full.")]
+        logCut("Line two   /   Wick",lines)
+        state.story?.heard.insert("twoSisters")
     }
     func signedBook() {
         guard let coda=state.story?.ending?.coda else {return}
@@ -188,6 +198,7 @@ extension Game {
         guard mode == .street,!state.atDeck,!state.atScope,!state.atOche,!state.projecting,!flightView,lens==nil else {return}
         if state.story?.queue.isEmpty==false {state.story?.advance(dt)}
         if state.job != nil {airCheckpoint()}
+        if state.story?.ending != nil && state.job==nil && state.story?.queue.isEmpty==true {pamOnLineTwo()}
         else if showIntro>0 && state.clock>2.5 && !state.firstCar && state.story==nil && distance_squared(state.pos,catalog.start)<sq(30) {
             onceOnAir("intro","The Lizard",AirLine("nel","Jo? It’s Nel at Tide FM. Get over to that tape by the pub. Someone’s been driving your car in Scotland."))
         }
@@ -202,6 +213,7 @@ extension Game {
         if let pursuit=state.law.getaway,pursuit.blockWarning>0 {
             onceOnAir("block","Control",AirLine("control","Unit three in position. One lane blocked. Watch for a change of vehicle."))
         }
+        if state.station==7 {broadcastFromYard()}
         if state.driving && state.ride==nil && state.law.level==0 && state.story?.ending != nil && state.station==6 {
             let slot=Int(state.clock/82)%6
             if state.story?.queue.isEmpty==true {
@@ -235,6 +247,50 @@ extension Game {
         case 3:return AirLine("finn","A listener asks whether a parking ticket’s a business expense. I’m going to need you to stop ringing me, Jo.")
         case 4:return AirLine("kit","Anyone heading onto the grid? A greyhound’s got loose at H6. Mind you, he’s indicating.")
         default:return AirLine("mae","Correction to our earlier bulletin. It was a reasonably priced sofa and it’s gone.")
+        }
+    }
+}
+
+extension Game {
+    // Only foreground one link at a time. Music, story calls and the
+    // dispatcher keep priority. A save remembers both the cut and its gap.
+    func broadcastFromYard() {
+        guard state.hasBreakers,state.station==7,state.driving,state.job==nil,
+              state.ride==nil,state.law.level==0,state.blackbird?.order==nil,
+              state.story?.queue.isEmpty != false,state.story?.muted != true,
+              state.clock >= (state.story?.nextLink ?? 0),abs(state.speed)>3 else {return}
+        let s=state
+        if s.story==nil {state.story=AirStory()}
+        state.story?.nextLink=s.clock+1.75
+        func new(_ key:String)->Bool {s.story?.heard.contains("breakers/"+key) != true}
+        func link(_ key:String,_ name:String,_ lines:[AirLine]) {
+            logCut("Breakers   /   "+name,lines)
+            state.story?.heard.insert("breakers/"+key)
+            state.story?.nextLink=s.clock+83
+        }
+        let count=s.blackbird?.delivered ?? 0
+        if new("mast"),s.done.contains(3),let d=world.districts.first(where:{$0.id=="orkney"}),
+           s.ferries.contains(d.localPier),s.ferries.contains(d.port),
+           distance_squared(catalog.site(d.port).p,s.pos)<sq(320) {
+            link("mast","The mast",[AirLine("nel","Jo’s had you on since Orkney, Bev. What are you using for a mast?"),
+                                  AirLine("bev","Forty car aerials, end to end. No rent on it."),AirLine("nel","Budge up, then.")])
+        } else if new("books"),count>0,s.done.contains(1),let quay=world.nodes["truron"],distance_squared(s.pos,quay)<sq(330) {
+            link("books","The books",[AirLine("finn","I’ve done your books, Bev. Every car’s only in here once."),
+                                     AirLine("bev","How many times did you want it?"),AirLine("finn","No, no. Once is lovely.")])
+        } else if new("taxi"),s.lifts?.home.contains(0)==true,distance_squared(s.pos,catalog.site(Lift.line[0].finish).p)<sq(145) {
+            link("taxi","Window box",[AirLine("bev","New in the yard. One taxi, from Penzance, with a window box. Is it anybody’s?"),
+                                     AirLine("maz","Don’t you dare crush that. It’s got daffs coming."),AirLine("bev","Too late. I’ve watered it.")])
+        } else if new("letters"),s.lifts?.clean.contains(2)==true,(s.hours>=23 || s.hours<2) {
+            link("letters","Seven letters",[AirLine("sal","Crossword clue for you, Jo. Seven letters. ‘Got me home without a scratch.’"),
+                                            AirLine("jo","‘Miracle’?"),AirLine("sal","I’ve put ‘courier’, love. In pen.")])
+        } else if new("boot"),count==1 {
+            link("boot","Boot lid",[AirLine("bev","This is Breakers, 105.8. It’s called two-step. Half the kicks are missing, but it runs."),
+                                   AirLine("jo","What’s that thud?"),AirLine("bev","That’s the boot lid off the car you fetched us. It was for sale. It’s in the band now.")])
+        } else if new("traffic"),let cut=s.story?.ending,s.pos.y>world.place("bicester").p.y-3000 {
+            let live=s.story?.consent==true
+            link("traffic","Traffic news",[AirLine("bev","Traffic news. There’s a Vane lorry conked out in Bodmin. He’s rung us for a tow."),
+                                          AirLine(live ? "mags":"jo","And what are you charging him?"),
+                                          AirLine("bev",live && cut == .collect ? "Nothing. I’m dropping him at yours.":"£640.")])
         }
     }
 }

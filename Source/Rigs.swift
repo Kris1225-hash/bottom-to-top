@@ -47,7 +47,7 @@ extension Vehicle {
     // Fixed exhibition plates for hero cars. Other parked and passing
     // vehicles carry a persistent fleet number, independent of position.
     func plate(_ number:Int)->String {
-        if number<=7 || self == .wren {return registration}
+        if number<=7 || number==Vane.clone || self == .wren {return registration}
         let prefix=["BT","MR","KM","NH","TX","KR","BL","TR","SV"][rawValue]
         let suffix=["TOP","SKY","VAN","RLY","CAB","SUN","LUE","BOX","WRE"][rawValue]
         let digits=String(number%1000)

@@ -11,7 +11,7 @@ extension Game {
         if mode == .desk {tickDesk(d);return}
         if mode == .field {tickRecorder(d);return}
         if mode == .crane {tickCrane(d,V2(input.steer,input.gas));return}
-        guard mode == .street else {return}
+        guard mode == .street,state.tow?.page==nil else {return}
         let dt=clamp(d,0.001,1/30)
         state.clock+=dt
         if let age=state.railAge {
@@ -41,7 +41,7 @@ extension Game {
         showIntro-=dt;noticeClock-=dt;regionClock-=dt;saveClock+=dt
         flash=max(0,flash-dt*2.8);damageClock-=dt;camShake=max(0,camShake-dt*2.4);hornClock-=dt
         let before=state.pos
-        if state.atDeck || state.atScope || state.atOche || state.projecting || state.shift?.insert != nil {state.velocity = .zero}
+        if state.atDeck || state.atScope || state.atOche || state.projecting || state.shift?.insert != nil || state.tow?.step == .lower {state.velocity = .zero}
         else if state.aboard {pilot(dt,input)}
         else if handingOver || state.ride?.stopping==true || state.busLocked || state.driving && state.shift?.finished==true {
             state.speed=0;state.velocity = .zero;state.slide=0;brakeLights=true
@@ -159,6 +159,7 @@ extension Game {
                 if state.lift>=ceiling {state.airborne=min(0,state.airborne);state.lift=ceiling}
             }
         }
+        if state.tow != nil {p+=haulingObstacle(p,0.39)}
         p+=catalog.obstruction(p,0.37)
         p+=catalog.countryCollision(p,0.37,state.lift)
         if let bike=state.cycleObstacle(p),state.lift<1.1 {p+=bike.push(p,radius:0.37)}
@@ -233,6 +234,7 @@ extension Game {
             var contact=catalog.obstruction(probe,radius)
             if surface.edge>0 || surface.id<0 {contact+=catalog.countryCollision(probe+contact,radius)}
             if let rack {contact+=rack.push(probe+contact,radius:radius)}
+            if state.tow != nil {contact+=haulingObstacle(probe+contact,radius)}
             p+=contact;push+=contact
             for parked in state.parked where abs(parked.p.y-probe.y)<6 && abs(parked.p.x-probe.x)<6 {
                 let b=parked.box.push(probe+contact,radius:radius)
@@ -290,6 +292,7 @@ extension Game {
         if j.film != nil && j.stage==2 {return}
         j.time-=dt
         if j.time<=0 {fail("The clock ran out");return}
+        if j.tail != nil {advanceTow(dt,&j);return}
         if j.quality<=0 {fail(j.flowers != nil ? "The blooms are too badly bruised":"Cargo damaged beyond repair");return}
         if j.id==2 && (state.car?.id != j.carID) {fail("You left the race car");return}
         if j.id==4 && j.stage==2 && state.car?.id != catalog.theftID && !(state.parked.contains(where:{$0.id==catalog.theftID && distance_squared($0.p,state.pos)<6400})) {fail("You abandoned the Kestrel");return}

@@ -1,4 +1,5 @@
 import Foundation
+import simd
 
 // The whole route is open. Nobody gets to know what's in a tape, a ledger
 // or the boot of a car the player hasn't actually picked up.
@@ -56,10 +57,11 @@ enum Broadcast:Int,Codable,CaseIterable {
 }
 
 extension Run {
-    var proof:Bool {done.contains(1) || done.contains(4) || done.contains(8)}
+    var proof:Bool {done.contains(1) || done.contains(4) || done.contains(8) || done.contains(Vane.job)}
     var liveLine:Bool {story?.consent==true && proof}
     var evidence:String {
         if flipUnlocked==true {return "Finn’s acetate"}
+        if done.contains(Vane.job) {return "Bev’s forged signature"}
         if done.contains(1) {return "Finn’s ledgers"}
         if done.contains(4) {return "the duplicate plates"}
         if done.contains(8) {return "Mae’s invoices"}
@@ -67,6 +69,15 @@ extension Run {
     }
     func pitch(_ id:Int)->AirScene {
         switch id {
+        case Vane.job:
+            let close=parked.contains{$0.id==0 && distance_squared(pos,$0.p)<1600}
+            let question=story?.ending != nil ?
+                "Whole country’s heard about Vane and he’s still at it. There’s a red Midge on his lorry with your plate on." :
+                close ? "Is that your Midge? Only there’s another one just gone past on a Vane Recovery lorry. Same plate." :
+                "Where’s your Midge? Only it’s just gone past me on the back of a Vane Recovery lorry. Same plate and all."
+            return AirScene("bev",question,
+                .init("Mine’s where I left it. So whose is that?","That’s what I want to know. Keep well back, find out where he puts it and fetch us whatever paper’s with it."),
+                .init("And you just happened to be here, did you?","I was just passing. He knows my face, love. Keep well back and fetch us whatever paper’s with it."))
         case 0:
             return AirScene("nel","Jo, see that red Midge outside the pub? Vane Recovery says you towed a woman home in it last night. From Wick. £640.",
                 .init("With what, the bit of string on the parcel shelf?",
@@ -177,6 +188,17 @@ extension Run {
     func signOff(_ job:ActiveJob,_ reply:Int)->[AirLine] {
         let b=job.bonus
         switch job.id {
+        case Vane.job:
+            if job.tail?.step == .deliver {
+                let car=doubleCar?.hp ?? 100
+                let first=car<72 ? "Well. It looks crushed now. You keep the slip, love. I’ll see to the plates." :
+                    "Two years crushed and hardly a mark on it. You keep the slip, love. I’ll see to the plates."
+                return [AirLine("bev",first),AirLine("bev","I’m outside Pam’s. I’ve given her two pips. The net curtain’s just moved."),
+                        AirLine("jo","So go and knock."),AirLine("bev","Give us a minute, love.")]
+            }
+            return [AirLine("bev","That’s not my signature. You can read it. I’ll run a copy round to Pam’s. You hang on to that one."),
+                    AirLine("bev","Right. I’ve put it through her door. Hang on. It’s come back out."),AirLine("jo","What’s she put?"),
+                    AirLine("bev","‘That’s never your writing, you daft cow.’ And there’s a kiss.")]
         case 0:
             return [AirLine("tape","Hard Shoulder FM, you’re through. Two pips if your lift got you home."),
                     AirLine("mags","There you go. Didn’t cost me a penny. Tell the lad in the van he’s left his good gloves."),

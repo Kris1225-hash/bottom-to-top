@@ -417,6 +417,7 @@ extension Game {
                 let lead=state.driving ? state.speed*dot(f,state.direction):dot(f,state.velocity)
                 wish=min(wish,Traffic.following(clearance,lead,car.speed))
             }
+            if state.tow != nil,let limit=haulingTrafficLimit(car,look) {wish=min(wish,limit)}
             // Keep the car you just left solid to passing AI.
             for parked in state.parked where abs(parked.p.y-car.p.y)<look+5 && abs(parked.p.x-car.p.x)<look+5 {
                 let v=parked.p-car.p,along=dot(f,v)
@@ -533,7 +534,7 @@ extension Game {
     }
     func wanted(_ level:Int,_ why:String) {
         let escalation=state.law.level==0 || level>state.law.level
-        if state.job==nil && (state.law.level==0 || state.law.getaway != nil) {
+        if (state.job==nil || state.tow?.step == .deliver) && (state.law.level==0 || state.law.getaway != nil) {
             // A fresh incident (including theft from a driver) identifies the
             // current subject even if the earlier sighting was a different car.
             let subject=PatrolSubject(state)

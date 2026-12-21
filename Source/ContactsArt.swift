@@ -8,12 +8,14 @@ struct StreetContact {
 
     // The same points serve live play, composed views and the location probes.
     // Job offsets are relative to the road tangent. Garage +Z faces the road.
-    static let sites = ["toll", "metal", "passJob", "listen", "antrim/job", "orkney/job"] + Blackbird.depots
+    static let sites = ["toll", "metal", "passJob", "listen", "antrim/job", "orkney/job", Vane.start, Vane.finish] + Blackbird.depots
 
     static func placement(_ site: Site) -> StreetContact? {
         let who: String
         let offset: V2
         switch site.id {
+        case Vane.start: (who, offset) = ("bev", V2(-1.34, 0.19))
+        case Vane.finish: (who, offset) = ("bev", V2(-3.1, 0.52))
         case "toll":      (who, offset) = ("finn", V2(-1.48, -0.89))
         case "metal":     (who, offset) = ("ash", V2(-1.72, 0.85))
         case "passJob":   (who, offset) = ("sol", V2(-1.81, -0.66))
@@ -60,6 +62,7 @@ extension Mesh {
         let saved = t
         defer { t = saved }
         for id in StreetContact.sites {
+            if id==Vane.finish && s.tow?.step != .deliver && s.tow?.step != .paper {continue}
             guard let index = g.catalog.lookup[id] else { continue }
             let site = g.catalog.markers[index]
             guard distance_squared(eye, site.p) < sq(49),

@@ -23,6 +23,7 @@ final class TileBuilder {
     func build()->Mesh {
         landscape()
         if medium {pavement();stripes();links();lizardYards();shopPaving();bayLines()}
+        if medium,let bays=atlas.recoveryLots[tile] {for bay in bays {compound(bay)}}
         if let lots=atlas.tiles[tile] {
             for lot in lots {
                 let streetTree=lot.kind == .oak || lot.kind == .tree

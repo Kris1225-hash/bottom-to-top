@@ -66,6 +66,11 @@ final class Camera {
     }
     func recenter(_ g:Game) {yaw=g.state.yaw;orbit=0;last=nil;lift=0;recent=0}
     @discardableResult func update(_ g:Game,_ dt:Float)->Viewpoint {
+        if let page=g.visible.tow?.page,g.mode == .street {
+            last=nil
+            viewpoint=carbonView(g,page)
+            return viewpoint
+        }
         if let t=g.visible.shift?.insert,g.mode == .street {
             last=nil
             viewpoint=StaffInsert(t).view
@@ -136,6 +141,12 @@ final class Camera {
         }
         if s.aboard {
             viewpoint=launchView(g,s)
+            return viewpoint
+        }
+        if cam==0,!back,recent<=0,s.tow?.step == .lower {
+            let bay=g.catalog.haul
+            viewpoint=Viewpoint(eye:g.world.groundPoint(bay.at(9.55,-10.62),2.83),
+                                target:g.world.groundPoint(bay.at(0,-3.72),1.03),fov:0.82)
             return viewpoint
         }
         if cam==0,!back,recent<=0,abs(orbit)<0.11,let ride=s.ride,ride.stopping {
@@ -427,6 +438,7 @@ extension Mesh {
         liftPeople(g,eye)
         let power=fr.lampPower
         let dark=power>0.015
+        if s.tow != nil {recoveryVehicle(g,eye,dark,panes)}
         var pools=[TrafficPool]()
         var driverVisible=false
         func drawCar(_ model:Vehicle,_ pos:V2,_ yaw:Float,_ color:Int,_ id:Int,_ owner:Bool,_ brake:Bool,_ hp:Float=100,travel:Float=0,wheelTurn:Float=0,running:Bool=true,rim:Int=0,wear:PanelWear?=nil) {

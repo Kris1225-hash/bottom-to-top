@@ -7,7 +7,7 @@ extension Mesh {
         guard let asset=ArtLibrary.shared?[model.asset,detail] else {return}
         let tint=ArtPaint(paint:rgb(color)*(hp<30 ? 0.78:1),car:true,lights:lights,stop:stop,clock:time)
         if let wear,wear.worst>0,detail<=1 {
-            let shell=BodyRepair.asset(model,asset,wear,detail)
+            let shell=BodyRepair.asset(model,asset,wear,detail,marked:number==Vane.clone)
             var damaged=cab
             if let cut=shell.cut {damaged?.skin=cut}
             bodywork(model,shell.model,rig,tint,detail,number,damaged,rim:rim)

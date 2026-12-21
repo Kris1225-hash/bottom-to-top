@@ -20,6 +20,53 @@ extension Assemblies {
             mixes.append(samples)
         }
         print("PASS • After Hours • three distinct, finite stereo broadcasts")
+        var transmitter=Mix()
+        transmitter.station=7
+        let radio=Synth()
+        radio.set(transmitter)
+        let dance=(0..<48_000).map{_ in radio.sample()}
+        guard dance.allSatisfy({$0.x.isFinite && $0.y.isFinite && abs($0.x)<0.55 && abs($0.y)<0.55}),
+              dance.contains(where:{abs($0.x-$0.y)>0.003}),
+              dance.contains(where:{abs($0.y)>0.036}),!mixes.contains(dance) else {
+            throw GameError.message("Breakers sound check")
+        }
+        for hz:Float in [44_100,48_000] {
+            var part=Breakers(bar:79),mid:Float=0,seed:UInt32=493
+            var level:Float=0
+            for i in 0..<Int(hz*3) {
+                seed=seed &* 1664525 &+ 1013904223
+                let noise=Float(seed>>9)*(1/4194304)-1
+                mid+=(noise-mid)*0.137
+                let a=part.sample(1/hz,noise,mid)
+                guard a.x.isFinite,a.y.isFinite,abs(a.x)+abs(a.y)<0.6 else {throw GameError.message("Breakers peak")}
+                if i>Int(2*hz) {level+=abs(a.x)}
+            }
+            guard level>200 else {throw GameError.message("Breakers went silent at the loop")}
+        }
+        print("PASS • Breakers • distinct stereo, 80-bar turnaround at 44.1 and 48 kHz")
+        for rate:Float in [44_100,48_000] {
+            var winch=YardSound(),seed:UInt32=37,highest:Float=0
+            var silent=true,on:Float=0,slip:Float=0,drop:Float=0
+            for k in 0..<Int(rate*11) {
+                let t=Float(k)/rate
+                let dt:Float=1/rate
+                let winding=t<1.36 || (t>=2.36 && t<4.26) || (t>=5.26 && t<9.35)
+                let payout=min(t,1.36)+clamp(t-2.36,0,1.9)+clamp(t-5.26,0,4.09)
+                seed=seed &* 1664525 &+ 1013904223
+                let sample=winch.sample(dt,Float(seed>>9)*(1/4194304)-1,t<9.35,winding,payout,
+                                        t<2.36 ? 0:t<5.26 ? 1:2,t<1.81 ? 0:1)
+                guard sample.isFinite else {throw GameError.message("Nonfinite winch")}
+                highest=max(highest,abs(sample))
+                if t<0.57 {on+=abs(sample)}
+                if t>=1.81 && t<2.1 {slip+=abs(sample)}
+                if t>=9.30 && t<9.48 {drop+=abs(sample)}
+                if t>10.6 && sample != 0 {silent=false}
+            }
+            guard highest<0.25,on>40,slip>5,drop>5,silent else {
+                throw GameError.message("Winch peak \(highest), motor \(on), skid \(slip), stop \(drop), silent \(silent)")
+            }
+        }
+        print("PASS • winch • motor, pawl slip, tray stow and exact silence")
         let spot=V2(5520,9922)
         g.state.pos=spot;g.state.yaw=0
         let ref=c.world.main.lanes[0]

@@ -36,6 +36,7 @@ import simd
         let start=ProcessInfo.processInfo.systemUptime
         let w=Network(),c=Catalog(w)
         try SignSight.audit(c,verbose:false)
+        try Assemblies.carrier(c)
         try Assemblies.cockpit(c)
         try Assemblies.busCamera(c)
         try Assemblies.railway(c)
