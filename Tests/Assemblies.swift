@@ -771,6 +771,12 @@ extension Assemblies {
                     throw GameError.message("Rear doors or budget \(kind) L\(lod) \(model.triangles) triangles \(model.yards)")
                 }
                 if lod==2 {continue}
+                guard kind.backDoors.count==doorCount else {throw GameError.message("Missing door plan \(kind)")}
+                for (plan,leaf) in zip(kind.backDoors,model.yards) {
+                    guard abs(plan.x-leaf.x)<0.001,abs(plan.width-leaf.width)<0.001 else {
+                        throw GameError.message("Yard plan no longer fits \(kind) L\(lod) \(leaf) \(plan)")
+                    }
+                }
                 if lod==0 {near=model.yards}
                 for (a,b) in zip(near,model.yards) {
                     guard abs(a.x-b.x)<0.005,abs(a.width-b.width)<0.02,
@@ -963,5 +969,62 @@ extension Assemblies {
         }
         guard guards>170,grated>340,areas.count>10,open>180 else {throw GameError.message("Street sites \(guards) \(grated) \(open), \(areas)")}
         print("PASS • \(city) civic trees (\(grated) in MK) • \(guards) ironwork surrounds in \(areas.count) towns • \(guards*49) flagstone samples • \(open) open roots")
+    }
+}
+
+extension Assemblies {
+    static func household(_ c:Catalog)throws {
+        let models=try ArtLibrary.bundled.get()
+        let limits:[YardKind:[Int]]=[.wheelie:[334,74],.herbpair:[496,80],.airer:[420,94],.logshed:[520,98]]
+        let homes=c.household.keys.sorted().flatMap{c.household[$0]!}
+        let mesh=Mesh()
+        var low=Float.infinity,worst:Float=0,walks=0
+        for kind in YardKind.allCases {
+            let d=kind.size
+            let members=homes.filter{$0.kind==kind}
+            guard members.count>100,let item=members.first else {throw GameError.message("Sparse domestic item \(kind)")}
+            for lod in 0...1 {
+                guard let model=models[kind.rawValue,lod],model.parts.count==1,
+                      model.triangles<=limits[kind]![lod] else {throw GameError.message("Home model \(kind) L\(lod)")}
+                let example=HouseholdItem(kind:kind,home:item.home,seed:item.seed,p:.zero,yaw:0,height:0)
+                mesh.reset();mesh.lod=lod
+                mesh.householdItem(example,0)
+                let lo=mesh.v.reduce(V3(repeating:.infinity)){simd_min($0,$1.pos)}
+                let hi=mesh.v.reduce(V3(repeating:-.infinity)){simd_max($0,$1.pos)}
+                let extent=simd_max(abs(xz(lo)),abs(xz(hi)))
+                guard mesh.count==model.triangles*3,(extent-xz(d)*0.5).max()<0.0001,
+                      lo.y <= -0.039,lo.y >= -0.051,hi.y-lo.y<=d.y+0.0001,hi.y>=d.y*0.75 else {
+                    throw GameError.message("Footprint or ground contact \(kind) L\(lod) \(lo) \(hi)")
+                }
+            }
+        }
+        for lot in c.tiles.values.joined() {
+            guard let home=lot.frontage,!home.backDoors.isEmpty else {continue}
+            let plan=StreetPlan(lot,home)
+            for i in 0..<plan.bays {
+                for door in plan.doors(lot,i) {
+                    let zone=door.approach(lot.yaw+pi)
+                    for a in c.walls[Tile(zone.p,32)] ?? [] where a.type==6 {
+                        low=min(low,-a.shape.penetration(zone))
+                    }
+                    walks+=1
+                }
+            }
+        }
+        guard walks>6000,low>=0.099 else {throw GameError.message("Clearance at \(walks) routes \(low) m")}
+        for item in homes {
+            let body=item.body
+            let sector=c.walls[Tile(item.p,32)] ?? []
+            let hits=sector.filter{$0.shape.penetration(body)>0}
+            guard hits.count==1,hits[0].type==6,hits[0].shape.p==item.p,
+                  c.world.edgeDistance(item.p)>6.6,!c.paved(item.p),!isBridge(item.p) else {
+                throw GameError.message("Domestic collision \(item)")
+            }
+            for x:Float in [-1,1] {for z:Float in [-1,1] {
+                worst=max(worst,abs(c.groundMesh(item.corner(x,z))-item.height))
+            }}
+        }
+        guard worst<0.034 else {throw GameError.message("Domestic foot gap \(worst)")}
+        print("PASS • \(homes.count) domestic props • \(walks) service door approaches • clearance \(low) m • max grade difference \(worst) m")
     }
 }

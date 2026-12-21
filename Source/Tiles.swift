@@ -51,6 +51,12 @@ final class TileBuilder {
         if medium,let pots=atlas.planters[tile] {
             for pot in pots {mesh.plantTub(pot)}
         }
+        if medium,let homes=atlas.household[tile] {
+            let pitch=Float(4 << atlas.terrainLOD(tile,lod))
+            for item in homes {
+                mesh.householdItem(item,pitch==4 ? item.height:atlas.groundMesh(item.p,pitch))
+            }
+        }
         if medium,let yard=atlas.yards[tile] {loadingBay(yard)}
         furniture()
         firth()

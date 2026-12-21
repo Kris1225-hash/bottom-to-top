@@ -52,15 +52,13 @@ struct YardStrip {
 
 extension TileBuilder {
     func kitchenPaths(_ nodes:[TerrainPoint],_ steps:Int) {
-        guard let library=ArtLibrary.shared else {return}
         let floor=ForestFloor(nodes,tile,steps)
         let centre=tile.mid
         for dz in -1...1 {for dx in -1...1 {
             guard let lots=atlas.tiles[tile.offset(dx,dz)] else {continue}
             for lot in lots {
                 if abs(lot.p-centre).max() > 70+length(lot.size)*0.5 {continue}
-                guard let kind=lot.frontage,kind != .grid,kind != .forge,
-                      let model=library[kind.rawValue,0],!model.yards.isEmpty else {continue}
+                guard let kind=lot.frontage,kind != .grid,kind != .forge else {continue}
                 let plan=StreetPlan(lot,kind),out = -dir(lot.yaw),rightward=right(out)
                 let edge=lot.p+out*(lot.size.z*0.5)
                 if abs(edge-centre).max()>71+lot.size.x*0.5 {continue}
@@ -68,10 +66,8 @@ extension TileBuilder {
                 let color=kind == .brick || kind == .linen ? rgb(0x9a8377):
                     kind == .island || kind == .grit ? rgb(0x99896f):rgb(0xa9a496)
                 for bay in 0..<plan.bays {
-                    let (base,scale)=plan.shape(bay,0)
-                    for door in model.yards {
-                        let foot=edge-rightward*(base.x+door.x*scale.x)
-                        let half=clamp(door.width*scale.x*0.73,0.55,0.94)
+                    for door in plan.doors(lot,bay) {
+                        let foot=door.p,half=door.half
                         let end=dice.range(2.25,4.95),tint=color*dice.range(0.86,1.07)
                         if abs(foot-centre).max()>71 {continue}
                         var distance:Float=0
@@ -100,5 +96,31 @@ extension TileBuilder {
                 }
             }
         }}
+    }
+}
+
+extension Mesh {
+    func householdItem(_ item:HouseholdItem,_ y:Float) {
+        guard let model=ArtLibrary.shared?[item.kind.rawValue,lod] else {return}
+        var paint=ArtPaint()
+        var dice=RNG(item.seed ^ 58313)
+        switch item.kind {
+        case .wheelie:
+            // Neighbours share the council colours. One bin in a row can
+            // have a recycling lid or a replacement in a second colour.
+            switch item.home {
+            case .granite,.harbour,.inn:paint.door=rgb(0x293c3c)
+            case .brick,.linen:paint.door=rgb(0x32503c)
+            default:paint.door=rgb(0x333b46)
+            }
+            paint.accent=dice.chance(0.54) ? paint.door*1.14:rgb(dice.pick([0x375d8a,0x345c42,0x6a433a,0x38908a]))
+        case .herbpair:paint.accent=rgb(dice.pick([0xffc936,0xf66c26,0xfc9641,0xf05727]))
+        case .airer:
+            paint.trim=rgb(dice.pick([0xf2e4bf,0xafa690,0x97c1df,0x437d79,0xd57553]))
+            paint.accent=rgb(dice.pick([0x46869b,0xb64b39,0x476354,0xd69c3b,0x94ac71]))
+        case .logshed:break
+        }
+        drawModel(model,Basis(v3(item.p,y),item.yaw),paint)
+        t = .identity
     }
 }

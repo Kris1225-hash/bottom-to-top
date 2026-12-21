@@ -225,6 +225,10 @@ final class Game {
                 catalog.restoreArcade(&run)
                 run.revision=13
             }
+            if run.revision==13 {
+                catalog.restoreYards(&run)
+                run.revision=14
+            }
             return run
         }
         state=upgraded(a.run);checkpoint=a.checkpoint.map(upgraded);resetScene();showIntro=0
@@ -339,7 +343,7 @@ final class Game {
             var dest:V2?
             for q in [r,-r,-f,f] {
                 let pos=car.p+q*(abs(dot(q,f))>0.5 ? car.model.length*0.5+0.88:car.model.width*0.5+0.85)
-                if !OldFerry.inside(pos) && catalog.studio(pos)?.inside(pos) != true && length(catalog.obstruction(pos,0.4))+length(catalog.countryCollision(pos,0.4))<0.05 && world.floorY(pos)>0 && !floorHazard(pos) && !state.parked.contains(where:{$0.box.distanceTo(pos)<0.48}) {dest=pos;break}
+                if !OldFerry.inside(pos) && catalog.studio(pos)?.inside(pos) != true && catalog.clearForFoot(pos,0.39) && length(catalog.countryCollision(pos,0.4))<0.05 && world.floorY(pos)>0 && !floorHazard(pos) && !state.parked.contains(where:{$0.box.distanceTo(pos)<0.48}) {dest=pos;break}
             }
             guard let dest else {say("Both doors blocked");return}
             state.job?.flowers?.release()

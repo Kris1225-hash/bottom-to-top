@@ -90,7 +90,7 @@ struct Wall {
     var shape:OBB
     var maxHeight:Float
     var base:Float
-    var type:Int // 0 building, 1 island, 2 tree, 3 vehicle barrier, 4 equipment, 5 street furniture
+    var type:Int // 0 building, 1 island, 2 tree, 3 vehicle barrier, 4 equipment, 5 street furniture, 6 household items
 }
 struct Landmark {
     let name:String
@@ -105,6 +105,7 @@ final class Catalog {
     var zebraTiles=[Tile:[Zebra]]()
     var stands=[Tile:[StreetStand]]()
     var planters=[Tile:[TownPlanter]]()
+    var household=[Tile:[HouseholdItem]]()
     let pastures=PastureCache()
     private var walkSurfaces=[Tile:[Forecourt]]()
     private var terraces=[Tile:[SiteLevel]]()
@@ -224,6 +225,7 @@ final class Catalog {
         finishKelham()
         addDisplays()
         plantHighStreets()
+        placeYardProps()
     }
     func site(_ id:String)->Site { markers[lookup[id]!] }
     func reserve(_ shape:OBB) {
@@ -676,6 +678,12 @@ extension Catalog {
             }
         }
         return true
+    }
+    // A wall and a narrow object can push in opposite directions. A
+    // net correction of zero does not establish free space for a spawn.
+    func clearForFoot(_ p:V2,_ radius:Float)->Bool {
+        if world.circles.contains(where:{distance_squared($0.center,p)<sq($0.island+radius)}) {return false}
+        return !(walls[Tile(p,32)] ?? []).contains{$0.type != 3 && $0.shape.distanceTo(p)<radius}
     }
     func obstruction(_ p:V2,_ radius:Float)->V2 {
         var offset=V2.zero

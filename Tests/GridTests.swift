@@ -58,6 +58,37 @@ func gridTests(_ c:Catalog,_ check:(Bool,String)->Void)throws {
         check(g.state.pos==car.p && g.checkpoint?.pos==saved.pos && g.state.parked[1].p==idle.p,
               "Current road books do not migrate twice")
     }
+    // Exercise both slots of a pre-yard road book. Loading in a garden
+    // must preserve car identity, damage, cash and all unaffected bays.
+    let homes=c.household.keys.sorted().flatMap{c.household[$0]!}
+    for kind in YardKind.allCases {
+        guard let a=homes.first(where:{$0.kind==kind && $0.p.x>0 && $0.p.y>1000}),
+              let b=homes.last(where:{$0.kind==kind && $0.p.x>0 && $0.p.y<33000}) else {
+            check(false,"Missing yard prop \(kind)");return
+        }
+        var old=Run(c)
+        old.revision=13;old.cash=317
+        var car=old.parked.removeFirst()
+        car.p=a.p;car.hp=67;car.color=0x112233
+        old.pos=car.p;old.car=car;old.speed=1.8;old.parked[4].p=b.p
+        var foot=old
+        foot.pos=b.p;foot.car=nil;foot.parked.append(car);foot.speed=0
+        g.restore(Archive(run:old,checkpoint:foot,saved:Date()))
+        guard let driver=g.state.car,let saved=g.checkpoint else {check(false,"V13 yard slots");return}
+        func free(_ m:Parked)->Bool {
+            (c.walls[Tile(m.p,32)] ?? []).allSatisfy{$0.shape.penetration(m.box)<0}
+        }
+        check(g.state.revision==Run.currentRevision && g.state.pos==driver.p && g.state.speed==0 &&
+              driver.id==car.id && driver.hp==67 && driver.color==0x112233 && g.state.cash==317 &&
+              free(driver) && free(g.state.parked[4]) && g.state.parked[5].p==old.parked[5].p,
+              "V13 occupied and parked vehicles clear the \(kind)")
+        check(saved.revision==Run.currentRevision && !saved.motoring && distance(saved.pos,b.p)<2.5 &&
+              c.clearForFoot(saved.pos,0.46) && length(c.obstruction(saved.pos,0.45))<0.001 &&
+              free(saved.parked.last!) &&
+              free(saved.parked[4]) && saved.parked.allSatisfy{$0.box.distanceTo(saved.pos)>0.6},
+              "V13 retry moves off the \(kind), clear of walls and vehicles")
+    }
+    yardRecovery(c,homes,check)
     let original=Run(c)
     let legacy=try JSONEncoder().encode(original)
     let prior=try JSONDecoder().decode(Run.self,from:legacy)
@@ -139,4 +170,33 @@ func gridTests(_ c:Catalog,_ check:(Bool,String)->Void)throws {
         check(g.gridResult?.best==false && g.gridResult?.oldTime==score.lap.elapsed &&
               g.state.gridBest(east)?.track==saved?.track && (g.gridResult?.margin ?? 0)>0,name+" • slower van keeps the rally ghost")
     }
+}
+
+private func yardRecovery(_ c:Catalog,_ homes:[HouseholdItem],_ check:(Bool,String)->Void) {
+    let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/YardRetry")))
+    g.automatic=false
+    var reach:Float=0
+    var pedestrians=0,drivers=0,attempts=0
+    var original=Run(c)
+    original.revision=13
+    for (i,item) in homes.enumerated() {
+        var foot=original
+        foot.pos=item.p;foot.velocity=V2(1,1)
+        c.restoreYards(&foot)
+        reach=max(reach,distance(foot.pos,item.p))
+        if c.clearForFoot(foot.pos,0.45) && foot.velocity == .zero &&
+           length(c.countryCollision(foot.pos,0.45))<0.001 {pedestrians+=1}
+        if i%5 != 0 {continue}
+        attempts+=1
+        var driver=original
+        var car=driver.parked.removeFirst()
+        car.p=item.p;car.yaw=item.yaw;driver.pos=item.p;driver.car=car
+        c.restoreYards(&driver)
+        guard let after=driver.car,distance(after.p,item.p)<180,
+              !(c.walls[Tile(after.p,32)] ?? []).contains(where:{$0.shape.penetration(after.box)>0}) else {continue}
+        g.state=driver;g.toggleVehicle()
+        if !g.state.driving && c.clearForFoot(g.state.pos,0.37) {drivers+=1}
+    }
+    check(pedestrians==homes.count && reach<2.5,"V13 yard recovery for \(pedestrians) pedestrians, furthest step \(reach) m")
+    check(drivers==attempts,"V13 recovered \(drivers) cars across regions with a clear exit at each stop")
 }

@@ -1,0 +1,13 @@
+PASS • 34 service doors and 124 rear windows • 139230 flagstone vertices on 224 terrain samples • max error 0.0008518677 m
+PASS • 5292 domestic props • 7870 service door approaches • clearance 0.10124993 m • max grade difference 0.032865524 m
+ok    V13 occupied and parked vehicles clear the wheelie
+ok    V13 retry moves off the wheelie, clear of walls and vehicles
+ok    V13 occupied and parked vehicles clear the logshed
+ok    V13 retry moves off the logshed, clear of walls and vehicles
+ok    V13 occupied and parked vehicles clear the herbpair
+ok    V13 retry moves off the herbpair, clear of walls and vehicles
+ok    V13 occupied and parked vehicles clear the airer
+ok    V13 retry moves off the airer, clear of walls and vehicles
+ok    V13 yard recovery for 5292 pedestrians, furthest step 0.9807838 m
+ok    V13 recovered 1059 cars across regions with a clear exit at each stop
+468 passed • 0 failed

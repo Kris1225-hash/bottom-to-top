@@ -188,6 +188,7 @@ struct ArtLibrary {
             (["three_spires","wheal","coinage"],3),(["recordfair","escapement","pasties","posies","rackwax","racktime","rackbread","rackrose"],2),
             (["turnboard","yieldpost","refuge","belisha","waypost"],2),
             (["pillar","bench","bin","shelter","barrow"],2),
+            (["wheelie","logshed","herbpair","airer"],2),
             (["lastcup","freehub","secondspin"],2),(["cupblade","gearblade","waxblade"],2),
             (["pots","fishboxes","drying","lifering"],2),
             (["halfmodel","helmwheel","ferrybill","highseat","brassdart"],2),

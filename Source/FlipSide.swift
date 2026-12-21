@@ -195,7 +195,25 @@ extension Catalog {
         // first, always checking the player's own parked cars as well.
         for stride in 1...24 {for direction in 0..<12 {
             let q=r.pos+dir(tau*Float(direction)/12)*(0.12*Float(stride))
-            if !paved(q) || length_squared(obstruction(q,0.47))>0.00001 {continue}
+            if !paved(q) || !clearForFoot(q,0.47) {continue}
+            if r.parked.contains(where:{$0.box.distanceTo(q)<0.63}) {continue}
+            r.pos=q;r.velocity = .zero;r.lift=0;r.airborne=0
+            return
+        }}
+    }
+    func restoreYards(_ r:inout Run) {
+        func touched(_ p:V2,_ matches:(OBB)->Bool)->Bool {
+            (walls[Tile(p,32)] ?? []).contains{$0.type==6 && matches($0.shape)}
+        }
+        relocateRoadside(&r) {car in touched(car.p){$0.penetration(car.box)>0}}
+        guard !r.motoring,touched(r.pos,{$0.distanceTo(r.pos)<0.41}) else {return}
+        let y=groundMesh(r.pos)
+        // Search outwards in a ring so the displaced player remains in
+        // their own yard, on the original grade, clear of relocated cars.
+        for stride in 1...36 {for direction in 0..<16 {
+            let q=r.pos+dir(tau*Float(direction)/16)*(0.14*Float(stride))
+            if world.edgeDistance(q)<3 || inlet(q)<5 || abs(groundMesh(q)-y)>0.65 {continue}
+            if !clearForFoot(q,0.47) || length_squared(countryCollision(q,0.45))>0.00001 {continue}
             if r.parked.contains(where:{$0.box.distanceTo(q)<0.63}) {continue}
             r.pos=q;r.velocity = .zero;r.lift=0;r.airborne=0
             return
