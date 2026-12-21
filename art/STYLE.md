@@ -397,3 +397,17 @@ Plant a few small gardens on the office side of the redway, interrupting the lon
 | `hebe` | 556 / 96 | Soft, shallow ribbon of three overlapping shrubs in dark garden loam. Ends fray into individual leaf tips and a few flower spikes. Viewed from all sides. Vary the lime and bronze tips with the accent channel. Ground envelope 3.26 m wide × 1.07 m deep × 0.79 m high. Soil edge from Y −0.14 to 0.046. Ground-facing soil bevel 40 mm at top. |
 
 Use these just for the film club quarter. No containers, pots or decorative fences. A branch should be at least the thickness of a finger. Keep borders clear of both murals.
+
+## Wayfinding • county boundaries and motorway structures
+
+A driver on the trunk route should see where in Britain they are, which way the next junction turns and how the route number changes. Use original designs for real-world inspired hardware. The engine lays out diagrams, distance figures, county motifs and type. Use brushed and rolled zinc with a darker underside, a subdued skeletal rear face with clamped channels, ivory borders on the front and a dark powder-coated rear return. Primary green 0x095241, motorway blue 0x174c80, regional welcome boards 0x233b4c. Put the main face on the live `paint` channel and `sign` material. Use 7–20 mm raised returns, rounded corners with a clear white inset keyline at the perimeter. Keep the usable field uninterrupted with the front plane at local Z 0.120 m. No text or logos.
+
+One Blender body at the centre of the span on the road surface, feet sunk to Y −1.4, +Z faces the approaching driver. These are upright even on a grade. Two distance levels per asset. Match the mounting coordinates at both levels. Keep braces behind the plane and standing headroom underneath.
+
+| Model | Triangles near / middle | Measurements |
+| --- | --- | --- |
+| `routeboard` | 540 / 146 | Rounded aluminium panel 5.80 m wide, Y 2.15 to 5.15. Uninterrupted field X ±2.73, Y 2.32 to 4.98. Two grey tubular supports at X ±1.89 and Z −0.16 with radius 0.072. Return corners about 0.19 m radius. Keep within X ±2.90 and Z −0.41 to 0.12. |
+| `skygantry` | 1,560 / 400 | A genuine portal truss spanning a dual carriageway, clearance from Y 0 to 5.35. Columns X ±10.36, Z −0.28, each up to 0.44 in X and 0.67 in Z. One motorway sign centred above the road with field X ±5.69 and Y 5.6 to 8.47. Panel width 11.80, Y 5.4 to 8.67. Keep the whole truss within X ±10.73 and Z −1.12 to 0.12. Include a hint of ladder, diagonal lattice and maintenance walk behind the panel. |
+| `countyplate` | 430 / 130 | A distinctive smaller welcome sign in folded steel, a very gently arched top with highest point at Y 3.63 and corners at Y 3.36. Width 4.44 m and bottom at Y 1.25. Field X ±2.01, Y 1.43 to 3.17. Two posts X ±1.44, Z −0.16, radius 0.071, an ochre sleeve on each. Keep within X ±2.22 and Z −0.41 to 0.12. |
+
+Make the near and middle faces line up, including the top and bottom bounds. Apply flat `metal` to the back of every sign. Aim for readable proportions and silhouettes in both directions with believable fastenings at walking distance.
