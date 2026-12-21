@@ -258,6 +258,11 @@ extension QA {
             try vista("kitchen-linen",V3(-7280.1,29.805935,10329.313),V3(-7276.3643,30.166292,10341.308),0.8033,13.46,0)
             try vista("backlane-linen",V3(-7287.175,33.52465,10320.163),V3(-7276.3643,30.902372,10341.308),0.7081,17.21,0.74)
             try vista("lamplit-linen",V3(-7372.45,19.65031,11070.51),V3(-7366.785,18.845922,11081.632),0.8021,21.83,0.16)
+            // Look past the kerb at both exposed flagstone ends in Kirkwall.
+            for (suffix,hour,rain) in [("day",Float(13.10),Float(0)),("dusk",20.79,0.51)] {
+                try vista("flue-"+suffix,V3(-15308.82,23.58,35798.92),V3(-15297.07,23.79,35799.35),0.77,hour,rain)
+                try vista("loft-"+suffix,V3(-15330.45,24.77,35803.48),V3(-15329.01,24.62,35792.81),0.76,hour,rain)
+            }
             try vista("kitchen-island",V3(-15498.348,25.185104,35792.465),V3(-15498.106,24.440903,35782.387),0.7850,13.46,0)
             try vista("backlane-island",V3(-15495.279,28.905104,35800.785),V3(-15498.106,24.888504,35782.387),0.6974,17.21,0.74)
             try vista("lamplit-island",V3(-15510.734,25.384678,35787.39),V3(-15510.51,24.640478,35777.31),0.7877,21.83,0.16)
@@ -819,6 +824,12 @@ extension QA {
         let p=g.passage!.boat
         try shot("ship","ferry",v3(p+f*19-side*26,4.26),v3(p,3.24),0.769)
         try shot("ship","stern",v3(p-f*23+side*18.5,11.4),v3(p-f*2.61,3.92),0.784)
+        // Hull studies use the same underway position and lighting on each crossing.
+        if !wanted.isEmpty {
+            try shot("studies","northline-port",v3(p+f*16-side*14,2.48),v3(p+f*10.8-side*3,2.15),0.552)
+            try shot("studies","northline-stem",v3(p+f*26+side*1.2,1.08),v3(p+f*12,2.91),0.652)
+            try shot("studies","northline-starboard",v3(p+f*20+side*14,4.3),v3(p+f*9+side*2.1,2.65),0.601)
+        }
         try postcardViews(wanted,setup,shot)
         guard captures>0 else {throw GameError.message("Unknown lookbook selection")}
         try positions.write(to:out.appendingPathComponent("cameras.csv"),atomically:true,encoding:.utf8)

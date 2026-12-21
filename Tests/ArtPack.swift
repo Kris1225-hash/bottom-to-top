@@ -38,6 +38,7 @@ import simd
         print("PASS • Split Club • 2 LODs • 8.92 × 4.95 m clear opening • pennant foundations")
     }
     static func run() throws {
+        try coastalProfiles()
         try industrial()
         try gridProps()
         let path=CommandLine.arguments.dropFirst().first ?? "art/Packs/verges.btm"

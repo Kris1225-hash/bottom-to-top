@@ -22,7 +22,12 @@ frozen=target.read_text()
 marker="        setup(16.8)"
 assert frozen.count(marker)==1 and live.count(marker)==1
 hook=live[live.index("        // Fixed street-level studies"):live.index(marker)]
-target.write_text(frozen.replace(marker,hook+marker))
+frozen=frozen.replace(marker,hook+marker)
+# Both versions have advanced their sailing when the bow cameras run.
+at_sea='        guard captures>0'
+assert frozen.count(at_sea)==1
+hull=live[live.index("        // Hull studies use"):live.index("        try postcardViews")]
+target.write_text(frozen.replace(at_sea,hull+at_sea))
 PY
 "$root/build.sh" &
 old_build=$!

@@ -754,7 +754,34 @@ def island(a, lod):
                             chimneys=[dict(x=-4.85, sx=1.3, sz=1.0, col=F, cap=sand, pots=1, y1=h + rise + 1.1)]))
     if lod < 2:
         sidewin(a, lod, 1, 5.5, 1.2, 1.05, 0.70, 0.80, sand, (SAND, 'stone'), (SAND, 'stone'))   # small gable window
+        # left gable, under the stack: a stout dressed sandstone breast from the foundation, stepping in to a flue
+        # that runs up to the stack (0.20 proud, so x stays inside -5.70), with a vent slit high on the flue and a
+        # small sash in the same lighting group as the other gables. Close 48 triangles, middle 22.
+        xg = -5.5
+        sideblock(a, -1, xg, 0.20, BASE, 3.90, -0.65, 0.65, SAND, 'stone', skip='u')
+        sideblock(a, -1, xg, 0.20, 3.90, 5.35, -0.42, 0.42, SAND, 'stone', skip='u')
+        sq(a, -1, xg - 0.20, 0.02, 4.55, 4.85, -0.14, 0.14, INK)
+        sq(a, -1, xg, 0.02, 1.25, 2.05, 2.00, 2.60, GLASS, 'window')
+        sq(a, -1, xg, 0.03, 2.05, 2.27, 1.88, 2.72, *sand)
+        # right gable, rear half: a small store-loft vent under a sandstone head, and dressed stones up the rear
+        # corner (two at the middle level, four close). Close 18 triangles, middle 8. Nothing lit.
+        sq(a, 1, 5.5, 0.02, 2.35, 2.75, -3.45, -3.05, INK)
+        sq(a, 1, 5.5, 0.03, 2.75, 2.93, -3.57, -2.93, *sand)
+        for k in range(4 if lod == 0 else 2):
+            y, ln = (0.30 + 0.85*k, 0.50 if k % 2 == 0 else 0.30) if lod == 0 else (0.30 + 1.70*k, 0.50)
+            sq(a, 1, 5.5, 0.03, y, y + 0.45, -zf, -zf + ln, *sand)
     if lod == 0:
+        sq(a, 1, 5.5, 0.03, 2.27, 2.35, -3.53, -2.97, *sand)                               # sill under the vent
+        for y, z0, z1 in ((1.15, -2.95, -2.45), (3.05, -4.20, -3.75)):                     # two weathered flagstones in the wall
+            sq(a, 1, 5.5, 0.02, y, y + 0.28, z0, z1, *sand)
+        sq(a, -1, xg - 0.20, 0.025, 4.85, 4.91, -0.20, 0.20, *sand)                        # drip over the vent
+        sq(a, -1, xg, 0.035, 1.62, 1.68, 2.00, 2.60, *TRIM)                                # meeting rail, sill and margins
+        sideblock(a, -1, xg, 0.13, 1.13, 1.25, 1.90, 2.70, SAND, 'stone')
+        sq(a, -1, xg, 0.03, 1.25, 2.05, 1.88, 2.00, *sand)
+        sq(a, -1, xg, 0.03, 1.25, 2.05, 2.60, 2.72, *sand)
+        for k in range(4):                                                                 # dressed stones up the street corner
+            y, ln = 0.30 + 0.85*k, 0.50 if k % 2 == 0 else 0.30
+            sq(a, -1, xg, 0.03, y, y + 0.45, zf - ln, zf, *sand)
         s = d / 2 + over
         e = h + 0.12 - rise * over / s
         for x in (-2.6, 0.9, 3.6):                                                        # wind ropes and weight stones

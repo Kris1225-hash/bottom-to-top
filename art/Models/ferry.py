@@ -165,29 +165,89 @@ def section(z):
     return pts
 
 
+def fine(z, nb, nu):
+    """section(z) with nb extra rows across the blue band (between the boot top and the stripe) and nu between the
+    stripe and the deck edge, all on the same section curve. Returns the points and, for each, the number of the
+    section point it starts from (which names the paint of the band above it)."""
+    base = section(z)
+    yk, yd, wd, e = keel(z), deckY(z), beam(z), fullness(z)
+    pts, src = [], []
+    for i, p in enumerate(base):
+        pts.append(p)
+        src.append(i)
+        n = nb if i == 5 else nu if i == 7 else 0
+        for j in range(1, n + 1):
+            y = p[1] + (base[i + 1][1] - p[1]) * j / (n + 1)
+            pts.append((wd * ((y - yk) / (yd - yk)) ** e, y, z))
+            src.append(i)
+    return pts, src
+
+
+def skin(a, rings, mats):
+    """Hull plating as triangles. Every four-cornered panel is split along the diagonal that stands proud of the
+    other, so each crease between the two halves is a ridge and never a dent. Empty triangles are dropped."""
+    m = len(rings[0])
+    verts = [p for r in rings for p in r]
+    groups = {}
+
+    def sub(p, q):
+        return (p[0] - q[0], p[1] - q[1], p[2] - q[2])
+
+    def cross(p, q):
+        return (p[1]*q[2] - p[2]*q[1], p[2]*q[0] - p[0]*q[2], p[0]*q[1] - p[1]*q[0])
+
+    for i in range(len(rings) - 1):
+        for k in range(m - 1):
+            q = (i*m + k, i*m + k + 1, (i+1)*m + k + 1, (i+1)*m + k)
+            A, B, C, D = (verts[n] for n in q)
+            n = cross(sub(C, A), sub(D, B))                                      # the panel's outward normal
+            lift = sum(n[c] * ((A[c] + C[c]) - (B[c] + D[c])) for c in range(3))
+            tris = ((q[0], q[1], q[2]), (q[0], q[2], q[3])) if lift >= 0 else ((q[0], q[1], q[3]), (q[1], q[2], q[3]))
+            for t in tris:
+                P, Q, R = (verts[n] for n in t)
+                c = cross(sub(Q, P), sub(R, P))
+                if c[0]*c[0] + c[1]*c[1] + c[2]*c[2] > 1e-12:
+                    groups.setdefault(mats[min(k, m - 2 - k)], []).append(t)
+    send(a, verts, groups)
+
+
 def hull(a, lod):
     keep = (list(range(13)), [0, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], [0, 2, 4, 5, 8, 9, 10, 11, 12])[lod]
-    zs = ([-13.7, -13.2, -12.5, -11, -8, -4, 0, 4, 6, 8, 9.5, 11, 12, 13, 13.8, 14.4, 14.9, 15.2],
-          [-13.7, -13.2, -11, -6, 0, 5, 8, 10.5, 12.5, 13.8, 14.7, 15.2],
+    # close and middle: sections at every knot of the bow's tables (so each change of flare, sheer and fullness is
+    # an edge and not a twist inside a panel) with fair spacing between them; the far level is as it was
+    zs = ([-13.7, -13.2, -12.5, -11, -8, -4, 0, 4, 6, 8, 9, 9.5, 10, 10.5, 11, 11.5, 12, 12.5, 13, 13.2, 13.5, 13.8,
+           14, 14.2, 14.4, 14.6, 14.8, 15.0, 15.2],
+          [-13.7, -13.2, -11, -6, 0, 5, 8, 9.5, 11, 12, 13, 13.8, 14.4, 14.8, 15.2],
           [-13.7, -12.8, -6, 4, 9, 12.5, 14.4, 15.2])[lod]
-    mats = [HULLMATS[i] for i in keep[:-1]]
-    rings = []
+    nb, nu = ((3, 1), (1, 0), (0, 0))[lod]
+    rings, src = [], []
     for z in zs:
-        h = [section(z)[i] for i in keep]
+        pts, s = fine(z, nb, nu)
+        if z == zs[-1]:
+            # at the stem the inner skin (bulwark's inner top edge, its foot, the deck) stops 0.12 m short, so the
+            # cream end of the trough stands behind the blue stem plate and never in its plane
+            back = fine(z - 0.12, nb, nu)[0]
+            pts = [back[n] if i >= 10 else p for n, (p, i) in enumerate(zip(pts, s))]
+        sel = [n for n, i in enumerate(s) if i in keep]
+        h = [pts[n] for n in sel]
+        src = [s[n] for n in sel]
         rings.append(h + [(-x, y, zz) for x, y, zz in reversed(h[:-1])])
-    loft(a, rings, mats)
+    mats = [HULLMATS[i] for i in src[:-1]]
+    (skin if lod < 2 else loft)(a, rings, mats)
     m = len(rings[0])
-    e8, e9, e10, e11 = (keep.index(i) for i in (8, 9, 10, 11))
+    e8, e9, e10, e11 = (src.index(i) for i in (8, 9, 10, 11))
     # transom up to the deck only, so the stern stays open for vehicles
     r = rings[0]
     for j in range(e8):
         poly(a, [r[j], r[m-1-j], r[m-2-j], r[j+1]], *mats[j])
     for s in (-1, 1):
         quad(a, [r[e8], r[e11], r[e10], r[e9]], HARL, 'paint', s)       # bulwark ends at the stern
-    # stem blade and the forward end of the bulwark trough
+    # stem: the blue plate from keel to bulwark top at z 15.2; the capping carried across between the plate and the
+    # inner skin; and the cream forward end of the trough, 0.12 m behind the plate, from the capping down to the deck
     r = rings[-1]
     for j in range(e9):
         poly(a, [r[j], r[j+1], r[m-2-j], r[m-1-j]], *mats[j])
+    poly(a, [r[e9], r[e10], r[m-1-e10], r[m-1-e9]], *CAP)
     poly(a, [r[e10], r[e11], r[m-1-e11], r[m-1-e10]], CREAM, 'paint')
 
 
