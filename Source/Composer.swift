@@ -62,6 +62,7 @@ final class Composer {
     func render(_ game:Game,_ cam:Viewpoint,_ quality:Quality,_ cb:MTLCommandBuffer,_ slot:Int=0,sync:Bool=false,test:Float=0,overlay:((Canvas)->Void)?=nil)throws {
         if color.width==2 {try fit(quality.width,quality.height)}
         try renderer.draw(game,cam,quality,color,cb,slot:slot,sync:sync,test:test)
+        renderer.phases?.mark(.world)
         try lettering(renderer.worldLabels,cam,signRing,slot,cb,"Road signs, storefronts and number plates")
         if let seat=cam.seat {
             try lettering(renderer.dashLabels,seat.local,dashRing,slot,cb,"Instruments • station and dials")

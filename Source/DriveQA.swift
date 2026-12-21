@@ -37,8 +37,12 @@ extension QA {
         var contactCount=0
         let trace=opt.has("--trace")
         let traceURL=out.appendingPathComponent("trace-"+part+".csv")
+        let phases=opt.has("--phases") ? FrameProbe():nil
+        r.phases=phases
+        defer {r.phases=nil}
         while !tester.finished && tester.issue==nil && tester.frames<270000 {
             try autoreleasepool {
+                phases?.mark(.start)
                 let current=ProcessInfo.processInfo.systemUptime
                 let input=tester.tick(g)
                 if !tester.finished && tester.issue==nil {g.step(1/60,input)}
@@ -58,6 +62,7 @@ extension QA {
                 resuming=false
                 s.view=s.camera.update(g,1/60);s.ui.seconds+=1/60
                 let update=(ProcessInfo.processInfo.systemUptime-current)*1000
+                phases?.mark(.simulation)
                 var key=""
                 for (j,m) in list.enumerated() where !seen.contains(j) && run.pos.y>=m.0 && (lastZ<=m.0 || (j==0 && rendered==0 && part != "resume")) {
                     seen.insert(j)
@@ -75,6 +80,7 @@ extension QA {
                 }
                 if tester.frames%step==0 || rendered==0 || !key.isEmpty || tester.finished || tester.issue != nil {
                     let sample=try frame(key,sync:rendered==0)
+                    phases?.collect(tester.frames,run.pos.y,r.stats,r.stream.inflight,sample.1)
                     cpu.append(update+sample.0);gpu.append(sample.1)
                     rendered+=1
                     let over=max(cpu.last!,sample.1)>budget
@@ -90,6 +96,7 @@ extension QA {
                 }
             }
         }
+        r.phases=nil
         if part=="full" || part=="resume" {try snap("99-dunnet-head")}
         if field {try snap(part+"-on-air")}
         try usage.write(to:out.appendingPathComponent("memory-"+part+".csv"),atomically:true,encoding:.utf8)
@@ -104,6 +111,17 @@ extension QA {
         log("GPU command buffers "+describe(gpu))
         log("CPU or GPU over 16.67 ms • \(misses) of \(rendered) • \(hotMisses) after first 90 renders • excludes image writes and presentation")
         log("peak phys_footprint \(peak) bytes • peak Metal allocation \(peakMetal) bytes")
+        if let phases {
+            guard phases.serial.count==rendered else {throw GameError.message("Incomplete timing trace")}
+            try phases.csv.write(to:out.appendingPathComponent("phases-"+part+".csv"),atomically:true,encoding:.utf8)
+            log("Timing includes replay, command allocation, commit and wait. No PNG writes or presentation.")
+            log("Main thread CPU incl. submit + wait  "+describe(phases.thread))
+            log("Wall through simulation + encode    "+describe(phases.encoding))
+            log("Wall for command buffer commit      "+describe(phases.commits))
+            log("Wall for command buffer completion  "+describe(phases.waits))
+            log("Serial elapsed incl. submit + wait  "+describe(phases.serial))
+            log("Serial over 16.67 ms • \(phases.serial.filter{$0>budget}.count) total • \(phases.serial.dropFirst(90).filter{$0>budget}.count) after 90")
+        }
         let expected=part=="full" || part=="resume"
         let valid=(!expected || (g.state.reached && tester.reloaded && g.state.done.contains(0) && g.state.done.contains(1) && g.state.done.contains(7) && g.state.escapes>0 && distance(g.state.pos,w.nodes["head"]!)<16))
         let saved=part != "save" || (tester.saveMark != nil && g.state.done.contains(0) && g.state.done.contains(1) && g.state.escapes>0)

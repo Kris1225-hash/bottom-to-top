@@ -94,6 +94,7 @@ final class Renderer {
     var shadowMap:MTLTexture
     var depth:MTLTexture
     var stats=DrawStats()
+    var phases:FrameProbe?
     var warning=""
     var worldLabels=[Label3D]()
     init(_ atlas:Catalog)throws {
@@ -167,6 +168,7 @@ final class Renderer {
         if quality.shadows != shadowMap.width {shadowMap=try depthTexture(device,quality.shadows,quality.shadows,true)}
         stream.schedule(game.chartPosition,quality,sync)
         let map=stream.batches(view,quality)
+        phases?.mark(.stream)
         var frame=FrameUniforms(game,view,quality,Float(target.width)/Float(target.height),test)
         carPanes.reset()
         current.animated(game,view,&frame,carPanes)
@@ -196,6 +198,7 @@ final class Renderer {
             frame.arcade=arcadeLights;frame.blades=bladeLights
         }
         let size=MemoryLayout<FrameUniforms>.stride
+        phases?.mark(.actors)
         var scene:ShadowSet?
         if quality.ray {
             guard ray != nil else {throw GameError.message("RT not enabled: "+warning)}
@@ -216,6 +219,7 @@ final class Renderer {
             if let b=dynamicBatch {issue(enc,b)}
             enc.endEncoding()
         }
+        phases?.mark(.shadow)
         dashLabels.removeAll(keepingCapacity:true)
         wingCount=0
         if let seat=view.seat {

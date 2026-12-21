@@ -11,6 +11,12 @@ import simd
             try Assemblies.acoustics(Catalog(Network()))
             return
         }
+        let samples=PresentationSamples([1:3.00,2:3.01,3:0,4:3.03,6:3.02,7:3.05],1..<8)
+        precondition(samples.missing==1 && samples.dropped==1 && samples.skips==1)
+        precondition(samples.intervals.count==3 && abs(samples.cadence-60)<0.00001)
+        let noFrames=PresentationSamples([:],5..<7)
+        precondition(noFrames.cadence==0 && noFrames.intervals.isEmpty && noFrames.missing==2)
+        print("PASS • presentation gaps, zero stamps, out-of-order and unavailable samples")
         try Assemblies.check()
         for p in [V3(4167.3174,59.902092,17349.502),V3(-15431,5.93,35750),V3(1411.54,9.51,36313.90),V3(16,-48,0)] {
             let local=Batch.anchor(p)

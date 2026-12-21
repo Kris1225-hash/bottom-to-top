@@ -14,6 +14,9 @@ func require<T>(_ v:T?, _ s:String) throws -> T {
 }
 func finish(_ cb:MTLCommandBuffer) throws {
     cb.commit()
+    try waitForGPU(cb)
+}
+func waitForGPU(_ cb:MTLCommandBuffer) throws {
     cb.waitUntilCompleted()
     if let e = cb.error {throw e}
     guard cb.status == .completed else {throw GameError.message("GPU command buffer did not complete")}

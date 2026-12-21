@@ -60,6 +60,11 @@ final class FrameLog {
     private var gpuTime=0.0
     private var err=""
     var times=[Double](),cpu=[Double](),gpu=[Double]()
+    private var displayed=[Int:Double]()
+    func notePresentation(_ index:Int,_ stamp:Double) {
+        lock.lock();displayed[index]=stamp;lock.unlock()
+    }
+    func presentations()->[Int:Double] {lock.lock();defer{lock.unlock()};return displayed}
     var record=false
     func add(_ ms:Double,_ msg:String?){
         lock.lock();gpuTime=ms;if record {gpu.append(ms)};if let msg {err=msg};lock.unlock()
@@ -231,6 +236,12 @@ final class MacGame:NSObject,NSApplicationDelegate,NSWindowDelegate,MTKViewDeleg
                 log.add(max(0,b.gpuEndTime-b.gpuStartTime)*1000,b.error?.localizedDescription)
                 sem.signal()
             }
+            if limit>0 {
+                let n=submitted
+                surface.addPresentedHandler { drawable in
+                    log.notePresentation(n,drawable.presentedTime)
+                }
+            }
             cb.present(surface)
             lastCPU=(ProcessInfo.processInfo.systemUptime-submittedAt)*1000
             if limit>0 {timing.times.append(delta*1000);timing.cpu.append(lastCPU)}
@@ -265,6 +276,18 @@ final class MacGame:NSObject,NSApplicationDelegate,NSWindowDelegate,MTKViewDeleg
                 let start=min(65,limit/3),end=min(min(timing.times.count,gpu.count),limit-18)
                 let range=start..<end
                 let intervals=Array(timing.times[range])
+                let timestamps=timing.presentations()
+                let display=PresentationSamples(timestamps,range)
+                let shown=display.intervals
+                let outputHz=display.cadence>0 ? String(format:"%.2f Hz",display.cadence):"unavailable"
+                var report="frame,in_sample,callback_ms,cpu_ms,gpu_ms,display_seconds_from_first\n"
+                let origin=timestamps.values.filter{$0>0 && $0.isFinite}.min() ?? 0
+                for i in timing.times.indices {
+                    let stamp=timestamps[i].map{$0>0 ? String($0-origin):"dropped"} ?? ""
+                    let ms=gpu.indices.contains(i) ? String(gpu[i]):""
+                    report+="\(i+1),\(range.contains(i)),\(timing.times[i]),\(timing.cpu[i]),\(ms),\(stamp)\n"
+                }
+                try report.write(to:logDir!.appendingPathComponent("display-\(session.ui.quality).csv"),atomically:true,encoding:.utf8)
                 let details="""
                 MTKView / actual Mac window • \(scene.device.name)
                 \(session.ui.preset.name) • internal \(session.composer.frame.width)x\(session.composer.frame.height) • drawable \(surface.texture.width)x\(surface.texture.height)
@@ -274,6 +297,9 @@ final class MacGame:NSObject,NSApplicationDelegate,NSWindowDelegate,MTKViewDeleg
                 GPU command buffer \(describe(Array(gpu[range])))
                 Mean observed MTKView callback cadence \(String(format:"%.2f",1000*Double(intervals.count)/intervals.reduce(0,+))) Hz
                 Samples >20 ms \(intervals.filter{$0>20}.count)   >33.4 ms \(intervals.filter{$0>33.4}.count)
+                Metal drawable presentation cadence \(outputHz) over \(shown.count) intervals • \(display.dropped) dropped • \(display.missing) missing timestamps • \(display.skips) non-increasing
+                Display interval \(describe(shown))
+                Display intervals >20 ms \(shown.filter{$0>20}.count)   >33.4 ms \(shown.filter{$0>33.4}.count)
                 GPU allocation \(scene.device.currentAllocatedSize) bytes • phys_footprint \(footprint()) bytes
                 Streamed \(scene.stream.generated) tile meshes • missing centre frames \(scene.stream.missingCentre)
                 Input replay \(tester?.issue ?? "running normally") • last position \(session.game.state.pos)
