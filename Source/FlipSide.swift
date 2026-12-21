@@ -83,6 +83,7 @@ extension Run {
         var ids=[0,1,2,3]
         if cut != nil {ids.append(4)}
         if flipUnlocked==true {ids.append(5)}
+        if story?.ending != nil {ids.append(6)}
         return ids
     }
     var validPressing:Bool {

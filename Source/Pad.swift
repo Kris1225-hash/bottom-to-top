@@ -6,7 +6,7 @@ import simd
 enum PadButton:CaseIterable {
     case south,east,west,north,up,down,left,right,l1,r1,l3,r3,menu,view,touch
 }
-enum PadContext {case street,menu,help,atlas,album,photo,survey,relay,desk,field,crane,workshop,dialog,turntable,darts}
+enum PadContext {case street,menu,tapes,help,atlas,album,photo,survey,relay,desk,field,crane,workshop,dialog,turntable,darts}
 struct PadSample {
     var kind="Gamepad"
     var sony:Bool {kind=="DualSense" || kind=="DualShock 4"}
@@ -166,9 +166,17 @@ struct PadRouter {
             else if fresh.contains(.north) {output.press="f"}
             return output
         case .dialog:
-            if fresh.contains(.left) {output.press="left"}
+            if fresh.contains(.north) {output.press="tab"}
+            else if fresh.contains(.west) {output.press="n"}
+            else if fresh.contains(.left) {output.press="left"}
             else if fresh.contains(.right) {output.press="right"}
+            else if fresh.contains(.up) {output.press="up"}
+            else if fresh.contains(.down) {output.press="down"}
             return output
+        case .tapes:
+            if fresh.contains(.west) {output.press="t"}
+            else if fresh.contains(.l1) {output.press="left"}
+            else if fresh.contains(.r1) {output.press="right"}
         case .street:return output
         case .menu:break
         }

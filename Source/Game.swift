@@ -85,7 +85,7 @@ struct Fleck {
     var size:Float
 }
 enum GameMode:Equatable {
-    case street, relay, desk, field, crane, sailing, brief(Int), failed(String), shop, arrived, busted, wrecked, summary(Int,Int)
+    case street, call, relay, desk, field, crane, sailing, brief(Int), failed(String), shop, arrived, busted, wrecked, summary(Int,Int)
 }
 enum Sound:Int {
     case accept,wrong,success,door,crash,scan,beep,pickup,shift,brake,blip,couple,uncouple,latch,vanDoor,dart,boardHit,cycleBell,airDoor,guardBell,fare
@@ -146,6 +146,10 @@ final class Game {
     var event:((String)->Void)?
     var saveRequested:((Run,Run?)->Void)?
     var jobChoice=0
+    var airChoice=0
+    var routeSheet=false
+    var pipGap:Float=0
+    var pipHeld=false
     var showIntro:Float=14
     var lastBlock:Float=0
     var stuckAt:Float=0
@@ -171,11 +175,12 @@ final class Game {
     func resetScene(){
         sceneNumber &+= 1
         hornClock=0;heldBell=false
+        airChoice=0;routeSheet=false;pipGap=0;pipHeld=false
         transfer=nil;mounting=nil
         herds=DeerGround.all.map(Herd.init);lens=nil;flightView=false
         gridResult=nil;displayed=nil;passage=nil;crane=nil;relay=nil;desk=nil;recorder=nil;mode = .street;traffic=[];people=[];dust=[]
         goal=nil;nav=NavPath();crowdClock=0;damageClock=0;flash=0;lean=0;pitch=0;brakeLights=false;camShake=0
-        closest=nil;nearbyCar=nil;noticeClock=0;lastArea="";jobChoice=state.job?.film?.routeB==true ? 1:0;tireSpin=0
+        closest=nil;nearbyCar=nil;noticeClock=0;lastArea="";jobChoice=state.job?.film.map{$0.routeB ? 1:0} ?? state.job?.plan ?? 0;tireSpin=0
         refresh()
     }
     func store(_ auto:Bool=false) {
@@ -266,6 +271,10 @@ final class Game {
                 catalog.restoreStreetFurniture(&run,type:11)
                 run.revision=20
             }
+            if run.revision==20 {
+                catalog.restoreStreetFurniture(&run,type:12)
+                run.revision=21
+            }
             catalog.fitPlover(&run)
             return run
         }
@@ -276,6 +285,7 @@ final class Game {
         do {restore(try saves.load())} catch {say("No readable manual save")}
     }
     func streetSite(_ m:Site)->Bool {
+        if m.callBox {return state.job==nil && state.blackbird?.order==nil}
         if state.shift != nil {return state.job?.goals.contains(m.id)==true}
         if m.story==BusShift.job && m.id != BusShift.start {return false}
         if deliveringFilm {return state.job?.goals.contains(m.id)==true}
@@ -366,6 +376,7 @@ final class Game {
         if state.shift != nil {if id==nil {changeDuty()};return}
         if let j=state.job {
             if let id,let n=j.goals.firstIndex(of:id) {jobChoice=n} else {jobChoice+=1}
+            state.job?.plan=jobChoice%max(1,j.goals.count)
             if deliveringFilm && state.job?.stage==0 {state.job?.film?.routeB=jobChoice%2==1}
             refresh();say("Route • \(goal?.title ?? "North")")
         } else {
@@ -480,6 +491,7 @@ final class Game {
     }
     func action(){
         switch mode {
+        case .call:takeCall();return
         case .sailing:disembark();return
         case .relay:relayInput("e");return
         case .desk:deskInput("space");return
@@ -510,6 +522,11 @@ final class Game {
         if site.type != .port && site.type != .garage && site.type != .sprint && site.type != .record && site.id != "buyer" && state.driving {
             say("Get out on foot  /  F");return
         }
+        if site.callBox {
+            guard state.law.level==0 else {say("Lose the patrol before calling Wick");return}
+            airChoice=state.story?.consent==false ? 1:0
+            mode = .call;sound?(.beep);return
+        }
         if site.story==Redway.job && site.id != Redway.start {useCinema(site);return}
         if site.id==OldFerry.id {useOche();return}
         if site.id==Pressing.flip {useDeck();return}
@@ -520,6 +537,7 @@ final class Game {
             if site.story==Pressing.contract {marketRoute=false}
             if site.story==BusShift.job {viaWicker=false}
             if site.story==GridCourse.job {startEast=state.westTime != nil && state.eastTime==nil}
+            airChoice=0;routeSheet=false
             mode = .brief(site.story);sound?(.beep)
         case .studio:openDesk(site)
         case .sound:openRecorder(site)
@@ -534,7 +552,7 @@ final class Game {
             store(true)
         case .finish:
             if state.law.level>0 {say("Lose the patrol before checking in");return}
-            state.reached=true; state.goal=nil; mode = .arrived
+            state.reached=true; state.goal=nil; mode = .arrived;signedBook()
             emit("signed the Dunnet Head coast book");sound?(.success)
             store(true)
         case .port:board(site)
@@ -578,6 +596,7 @@ final class Game {
         }
         if id==2 {raceCount=1}
         if id==GridCourse.job {stageGrid()}
+        startScene(id)
         emit("started "+c.name);sound?(.accept)
         refresh()
         store(true)
@@ -634,6 +653,7 @@ final class Game {
         if j.id==Pressing.contract && j.stage==2 && j.pressing?.hits==3 {
             state.flipUnlocked=true;state.station=5
         }
+        closeScene(j)
         let pay=j.contract.payment+j.bonus
         if !state.done.contains(j.id){state.done.append(j.id)}
         state.deliveries+=1;state.job=nil;state.goal=nil;checkpoint=nil;state.cash+=pay
@@ -650,7 +670,8 @@ final class Game {
             if let lap=state.trial {startEast=lap.east}
             if let run=state.shift {viaWicker=run.east}
             let market=id==Pressing.contract && state.job?.pressing != nil
-            state=start;checkpoint=nil;resetScene();startJob(id,extra:market);say("Fresh attempt • "+contracts[id].name)
+            let reply=state.job?.reply ?? 0
+            state=start;checkpoint=nil;resetScene();airChoice=reply;startJob(id,extra:market);say("Fresh attempt • "+contracts[id].name)
         } else {
             let busted=(mode == .busted)
             if busted || mode == .wrecked {blackbirdInterrupted()}

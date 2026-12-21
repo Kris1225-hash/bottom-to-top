@@ -7,6 +7,19 @@ extension Assemblies {
     static func acoustics(_ c:Catalog)throws {
         let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/SoundTests")))
         g.fresh()
+        var mixes=[[V2]]()
+        for ending in Broadcast.allCases {
+            var m=Mix()
+            m.station=6;m.cut=ending
+            let synth=Synth()
+            synth.set(m)
+            let samples=(0..<48_000).map{_ in synth.sample()}
+            guard samples.allSatisfy({$0.x.isFinite && $0.y.isFinite && abs($0.x)<1 && abs($0.y)<1}),
+                  samples.contains(where:{abs($0.x-$0.y)>0.004}),
+                  !mixes.contains(samples) else {throw GameError.message("After Hours mix")}
+            mixes.append(samples)
+        }
+        print("PASS • After Hours • three distinct, finite stereo broadcasts")
         let spot=V2(5520,9922)
         g.state.pos=spot;g.state.yaw=0
         let ref=c.world.main.lanes[0]

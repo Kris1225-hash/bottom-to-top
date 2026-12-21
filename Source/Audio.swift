@@ -2,7 +2,7 @@ import Foundation
 import AVFoundation
 import simd
 
-let stations=["Radio off","Tide FM  /  97.4","Moorland  /  103.2","Relay  /  88.6","Your mix  /  95.7","Flip Side  /  91.8"]
+let stations=["Radio off","Tide FM  /  97.4","Moorland  /  103.2","Relay  /  88.6","Your mix  /  95.7","Flip Side  /  91.8","After Hours  /  89.1"]
 struct Mix {
     var running:Float=1
     var engine:Float=0
@@ -23,6 +23,8 @@ struct Mix {
     var horn:Float=0
     var station:Int=0
     var recording=RadioCut()
+    var cut:Broadcast = .confession
+    var call=0
     var vinyl:Float=1
     var cuts=3
     var cueBand:Int = -1
@@ -56,6 +58,10 @@ struct Mix {
         step=s.motoring ? 0:length(s.velocity)
         if s.cycling {freewheel=abs(s.speed)*(1-sat((s.bike?.effort ?? 0)*1.76))}
         station=ui.page == .title ? 1:s.station
+        cut=s.story?.ending ?? .confession
+        if moving,let line=s.story?.nextLine,ui.showHUD {
+            call=1+(AirLine.cast.firstIndex(of:line.voice) ?? 0)*512+line.words.utf8.count
+        }
         if let lamp=s.show,moving {station=0;projector=lamp.started ? lamp.speed:0}
         recording=s.cut ?? RadioCut()
         held=ui.page != .play && (g.desk != nil || g.recorder != nil || g.relay != nil || g.crane != nil)
@@ -121,12 +127,16 @@ final class Synth {
     private var monitor=Headphones()
     private var receiver=SeaTone()
     private var single=MarketSingle()
+    private var afterHours=AfterHours()
+    private var link=RadioLink()
     var cueTime:Float=99,cue=Sound.blip
     var cuePhase:Float=0,beepPhase:Float=0
     let scales:[[Float]]=[[110,87.307,130.813,98],[82.407,110,97.999,73.416],[73.416,92.499,82.407,110]]
     let arpSeq:[Float]=[2,3,4,4.756828,3,4,6,5.33936,2,2.378414,4,3,6,4.756828,4,3]
     let melodies:[Float]=[1,1.1892,1.4983,2,2.3784,2,1.4983,1.3348]
     func set(_ m:Mix){
+        if m.station==6 && (station != 6 || m.cut != mix.cut) {afterHours=AfterHours()}
+        link.set(m.call)
         if m.station==4 && (station != 4 || m.monitoring != mix.monitoring) {groove=Groove()}
         inside.set(m)
         street.set(m.field)
@@ -245,7 +255,12 @@ final class Synth {
         // Mix the radio and interface sounds downstream of the closed
         // windows, preserving the recorded stereo field.
         var stereo:Float=0
-        if station==5 {
+        if station==6 {
+            radio+=(1-radio)*0.00025
+            let pair=afterHours.sample(mix.cut,dt,noise,mid)
+            a+=pair.x*radio
+            stereo=pair.y*radio
+        } else if station==5 {
             radio+=(mix.vinyl-radio)*0.0007
             let pair=single.sample(dt,noise,mid,mix.cuts,mix.cueBand)
             a+=pair.x*radio
@@ -255,7 +270,7 @@ final class Synth {
             let pair=groove.sample(mix.recording,sampleRate,noise,mid)
             a+=pair.x*radio
             stereo=pair.y*radio
-        } else if station>0 {
+        } else if station>0 && station<=3 {
             radio+=(1-radio)*0.00022
             let bpm:Float=station==1 ? 111:station==2 ? 87:132
             beat+=dt*bpm/60
@@ -277,6 +292,7 @@ final class Synth {
             a+=radio*(lowNote*0.064+chord*0.020+lead+rhythm)
             stereo=radio*(0.012*modulation*chord+lead*0.24)
         }
+        a+=link.sample(dt,noise)
         let ping=receiver.sample(mix.listener,dt)
         last=(V2(a-stereo,a+stereo)+roadside+monitor.next(dt,noise)+ping)*gain
         return last*presence

@@ -187,6 +187,7 @@ extension Game {
         state.railAge=nil;state.railViaWicker=nil
         state.goal=nil;jobChoice=0;mode = .street;showIntro=0;nav=NavPath()
         say("Staff collected  /  Take the Wren beside the clock",3.8)
+        startScene(c.id)
         emit("clocked in • "+(viaWicker ? "24A":"24")+" • Wren "+String(id))
         sound?(.accept)
         refresh();store(true)

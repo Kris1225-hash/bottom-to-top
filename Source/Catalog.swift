@@ -251,6 +251,7 @@ final class Catalog {
         riverStreet=true
         steel.install(self)
         layCourts()
+        installCallboxes()
     }
     func site(_ id:String)->Site { markers[lookup[id]!] }
     func reserve(_ shape:OBB) {

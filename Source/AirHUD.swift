@@ -1,0 +1,182 @@
+import Foundation
+import simd
+
+// Movable-type dialogue, cut into the same 1600 × 900 surface as the
+// route book. Wrap whole words before scaling a single unusually long row.
+extension Canvas {
+    func airText(_ words:String,_ x:Float,_ y:Float,_ width:Float,_ height:Float,_ size:Float,
+                 _ color:Int=parchment,_ face:Face = .bold,_ pitch:Float=1.59) -> Float {
+        let units=words.split(separator:" ")
+        var rows=[String](),cap=size
+        while true {
+            var line="",used:Float=0
+            rows.removeAll(keepingCapacity:true)
+            let gap=font.width(" ",cap,face)
+            for word in units {
+                let value=String(word)
+                let w=font.width(value,cap,face)
+                if used>0 && used+gap+w>width {
+                    rows.append(line);used=0;line=""
+                }
+                if used>0 {line+=" ";used+=gap}
+                line+=value;used+=w
+            }
+            if used>0 {rows.append(line)}
+            if cap*(1+Float(max(0,rows.count-1))*pitch)<=height || cap<=12 {break}
+            cap-=0.5
+        }
+        for (i,row) in rows.enumerated() {
+            text(row,x,y+cap*Float(i)*pitch,cap,color,face,.left,1,0,0,width)
+        }
+        return cap*(1+Float(max(0,rows.count-1))*pitch)
+    }
+    func dialBars(_ x:Float,_ y:Float,_ w:Float,_ h:Float,_ key:Int,_ color:Int,_ beat:Float) {
+        let count=max(5,Int(w/6.8)),dx=w/Float(count)
+        for i in 0..<count {
+            let u=Float(i+key*3)
+            let gain=abs(sin(u*0.973+beat*4)*cos(u*0.27-beat*1.7))
+            let a=max(3,h*(0.09+gain*0.91))
+            box(x+Float(i)*dx,y-a*0.5,dx*0.63,a,color)
+        }
+    }
+    func airBrief(_ g:Game,_ ui:Panels,_ contract:Contract?) {
+        guard let scene=g.conversation else {return}
+        let id=contract?.id ?? -1
+        let choice=g.airChoice,tint=contract?.tint ?? lemon
+        let ink=0x0d1b26
+        let extra=id==Pressing.contract && g.marketRoute
+        let amount=(contract?.payment ?? 0)+(extra ? Pressing.extra:id==BusShift.job && g.viaWicker ? 470:0)
+        let left:Float=203,top:Float=127,side:Float=334
+        let x:Float=582,w:Float=801
+        let phase=ui.seconds
+        let city=contract?.zone ?? g.world.area(g.state.pos).uppercased()
+        box(185,111,1263,716,0x02080b,0.62,13)
+        panel(169,93,1263,716,13,ink,0.993)
+        // The left half is a printed contact card. The same colour and
+        // silhouette reappear in the smaller radio captions on the road.
+        box(193,117,354,584,0xf6e6bd)
+        airPortrait(scene.first.voice,left,top,side,phase)
+        for corner in [V2(left+19,top+side-21),V2(left+side-21,top+20)] {
+            ring(corner,8,2,parchment,0.78,16)
+            line(corner-V2(11,0),corner+V2(11,0),1.5,parchment)
+            line(corner-V2(0,11),corner+V2(0,11),1.5,parchment)
+        }
+        text(scene.first.name,212,482,47,ink,.black,.left,1,-1.39,0.107,305)
+        let sender=contract?.sender.components(separatedBy:" / ").last ?? "WICK    /    REVERSE CHARGE"
+        text(sender,215,552,13.2,ink,.black,.left,1,1.55,0,305)
+        box(215,588,308,1.5,ink,0.47)
+        dialBars(215,625,304,41,id+1,ink,phase)
+        text(id<0 ? "PERSONAL CALL":"HARD SHOULDER FM",215,667,11.7,ink,.black,.left,1,1.53,0,208)
+        text(id<0 ? "01":String(format:"HS %02d",id+1),522,666,13,ink,.mono,.right)
+        box(x,130,7,19,tint)
+        text(city,x+21,133,13.7,tint,.black,.left,1,1.81,0,388)
+        let terms=contract == nil ? "FREE CALL":money(amount)+"    /    "+duration(extra ? Pressing.duration:contract!.seconds)
+        text(terms,x+w,131,17,lemon,.black,.right,1,0.64)
+        text((contract?.name ?? "Two pips").uppercased(),x-2,175,49,parchment,.black,.left,1,-1.36,0.10,w-6)
+        _=airText(scene.first.words,x+1,259,w-8,98,22.1,parchment,.bold)
+        let label=id==7 ? "JO   /   CHOOSE THE BROADCAST":"JO   /   YOUR REPLY"
+        text(label,x+1,379,12.4,tint,.black,.left,1,1.38)
+        if let desk=g.sceneRoute {
+            text("←   "+desk.uppercased()+"   →",x+w,378,13.2,lemon,.black,.right,1,0.83,0,428)
+        }
+        for (i,reply) in scene.replies.enumerated() {
+            let y:Float=409+Float(i)*58
+            let on=i==choice
+            let col=on ? ink:parchment
+            box(x,y,w,51,on ? lemon:0x23353e,1,4)
+            if on {text("▸",x+21,y+15,18.5,ink,.black)}
+            else {disc(V2(x+27,y+26),3.6,grayText)}
+            text(reply.jo,x+49,y+15.5,17.1,col,.bold,.left,1,0,0,w-66)
+        }
+        if id==7 && !g.state.liveLine {
+            text("3   /   "+g.state.liveHint,x+4,543,15,grayText,.bold,.left,1,0,0,w-8)
+        }
+        box(x,598,w,1,0x4b5f65)
+        let task:String
+        if id==Pressing.contract {
+            task=extra ? "Pick up the sleeve from the clockmaker at Coinage Market. Play its three cues at Flip Side. Lose two patrols and deliver the books beyond Bodmin.":"Take the ledgers to the lock-up beyond Bodmin. Lose one patrol before handing them over. The lanes west of the A30 give cover."
+        } else if id==4 && g.state.done.contains(4) {
+            task="Your Kestrel returns to the yard for the job. Recover the keys with the crane and lose the patrol on the way to the Leeds breakers."
+        } else if let contract {task=contract.brief}
+        else {
+            task=g.state.story?.ending==nil ? "Ask Mags to join the show or promise her privacy. You can ring her again from any red phone box before you take One last signal in Wick.":"The show has gone out. Catch up with Mags, or take another run from Wick to cut a different edition."
+        }
+        _=airText(task,x+2,617,w-2,84,16.2,0xc0d1d3,.plain,1.66)
+        box(205,729,1180,1,0x506168)
+        text("↑ ↓   Reply",208,759,15.4,parchment,.black)
+        if g.sceneRoute != nil {
+            text("← →   Route       "+ui.hint("TAB","Y")+"   Details",421,759,15.4,tint,.black)
+        }
+        text(ui.hint("ESC","B")+"    Leave",956,759,15.2,grayText,.bold)
+        text(ui.hint("E","A")+(id<0 ? "    Answer":"    Take job"),1384,757,18.5,lemon,.black,.right)
+    }
+
+    func airCaption(_ g:Game,_ ui:Panels) {
+        guard let story=g.visible.story,let line=story.nextLine else {return}
+        let y:Float=ui.timing ? 53:35
+        let x:Float=488,w:Float=719,h:Float=121
+        let tint=line.voice=="jo" ? lemon:line.voice=="control" ? skyBlue:mint
+        panel(x+3,y+5,w,h,8,0x051018,0.33)
+        panel(x,y,w,h,8,tar,0.948)
+        let side:Float=99
+        airPortrait(line.voice,x+11,y+11,side,ui.seconds)
+        let left=x+128
+        text(line.name,left,y+16,13.6,tint,.black,.left,1,1.7,0,215)
+        dialBars(left+font.width(line.name,13.6,.black,1.7)+14,y+23,54,16,line.words.count%23,tint,ui.seconds)
+        let index=story.queue.count
+        text(index>1 ? "1  /  "+String(index):"•",x+w-18,y+17,11.5,grayText,.mono,.right)
+        _=airText(line.words,left,y+45,w-149,60,16.8,parchment,.bold,1.48)
+        let progress=1-sat(story.remaining/line.seconds)
+        box(left,y+h-5,(w-146)*progress,1.8,tint,0.69)
+    }
+
+    func airReceipt(_ g:Game,_ ui:Panels,_ id:Int,_ pay:Int) {
+        let c=contracts[id],record=g.state.story?.tape.last
+        let thread=id==7
+        let title=thread ? g.state.story?.ending?.title ?? c.name:c.name
+        let line=record?.lines.first ?? AirLine("tape",c.receipt)
+        let tint=thread ? lemon:mint
+        panel(238,221,1148,488,13,0x03090d,0.49)
+        panel(226,207,1148,488,13,tar,0.99)
+        box(257,240,290,290,parchment)
+        airPortrait(line.voice,266,249,272,ui.seconds)
+        text(line.name,260,551,23,tint,.black,.left,1,1.18,0.074,278)
+        dialBars(261,607,273,34,id,tint,ui.seconds)
+        let x:Float=585
+        text(thread ? "ON AIR    /    DUNNET HEAD":"JOB COMPLETE    /    "+c.zone,x,248,13.3,tint,.black,.left,1,1.37,0,480)
+        text("+"+money(pay),1330,244,18.4,mint,.black,.right,1,0.4)
+        text(title.uppercased(),x-3,295,46,parchment,.black,.left,1,-1.02,0.09,745)
+        _=airText(line.words,x,383,731,95,21.5,parchment,.bold)
+        let reward:String
+        if thread {reward="After Hours unlocked on 89.1 FM. Sign the book by the lighthouse."}
+        else if id==0 {reward="Find Finn in Truro. Ring Mags on foot at a red box or check the Tape box in Pause."}
+        else if [1,4,8].contains(id) {
+            reward=g.state.liveLine ? "Proof in hand. Mags can go live in Wick." : (id==1 && pay>1250 ? "Flip Side unlocked on 91.8 FM. ":"")+"You’ve got proof. Call Mags at a red box."
+        } else {reward=c.outcome(pay)}
+        _=airText(reward,x,501,733,73,16.6,grayText,.bold)
+        box(x,593,748,1,0x43545a)
+        text(ui.hint("E","A")+"    Back to the road",x,630,17.3,lemon,.black)
+        text(ui.hint("N","X")+"    Tape box",1332,632,14.5,grayText,.bold,.right)
+    }
+
+    func airCoast(_ g:Game,_ ui:Panels) {
+        let s=g.state
+        let cut=s.story?.ending
+        let line=cut?.coda ?? AirLine("tape","The coast book is signed. Wick’s got one more slot if you fancy putting your journey on the radio.")
+        panel(208,171,1184,558,16,tar,0.985)
+        airPortrait(line.voice,252,221,275,ui.seconds)
+        text(line.name,254,522,24,mint,.black,.left,1,1.07,0.065,273)
+        text("COAST BOOK SIGNED    /    "+(cut?.title.uppercased() ?? "NORTH COAST"),573,224,14.4,lemon,.black,.left,1,1.34,0,743)
+        text("DUNNET HEAD",566,275,60,parchment,.black,.left,1,-2.11,0.106,740)
+        _=airText(line.words,572,385,740,124,22.5,parchment,.bold)
+        let facts=[("MILES",String(format:"%.1f",s.miles)),("JOBS",String(s.deliveries)),("ESCAPES",String(s.escapes)),("CARS SOLD",String(s.blackbird?.delivered ?? 0))]
+        for (i,p) in facts.enumerated() {
+            let x=572+Float(i)*187
+            text(p.0,x,531,11.5,mint,.black,.left,1,1.36)
+            text(p.1,x,558,25,parchment,.mono)
+        }
+        box(254,621,1090,1,0x475356)
+        text(ui.hint("E","A")+"    Keep exploring",254,664,17.5,lemon,.black)
+        text("THE LIZARD     ↑     DUNNET HEAD",1342,668,12.6,grayText,.black,.right,1,1.73)
+    }
+}

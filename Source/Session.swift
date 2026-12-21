@@ -15,6 +15,7 @@ final class Session {
         switch ui.page {
         case .title,.pause,.confirm:return .menu
         case .help:return .help
+        case .tapes:return .tapes
         case .photo:return .photo
         case .atlas:return .atlas
         case .album:return .album
@@ -129,6 +130,7 @@ final class Session {
         case "Audio":ui.audio.toggle()
         case "Road atlas":openMap()
         case "Postcards":openAlbum()
+        case "Tape box":openTapes()
         case "Return to road":game.recover();camera.recenter(game);show(.play)
         case "Restart job":game.retry();show(.play);camera.recenter(game)
         case "Abandon job":game.abandon();show(.play);camera.recenter(game)
@@ -161,6 +163,8 @@ final class Session {
     func hover(_ p:V2,_ down:Bool=false){
         guard !padPanel.visible else {return}
         if down {ui.padActive=false}
+        if ui.page == .tapes {if down {tapePoint(p)};return}
+        if down,ui.page == .play,game.conversation != nil {conversationPoint(p);return}
         if ui.page == .album {if down {albumPoint(p)};return}
         if ui.page == .play && game.mode == .field {
             if down {game.fieldPoint(p)}
@@ -229,6 +233,8 @@ final class Session {
             else if key=="left" || key=="right" {ui.cycleQuality(key=="left" ? -1:1);quality(ui.quality)}
             else if key=="m" && ui.page == .pause && g.mode == .street && g.lens==nil {openMap()}
             else if key=="o" && ui.page == .pause && g.mode == .street && g.lens==nil {openAlbum()}
+            else if key=="n" && ui.page == .pause && g.mode == .street && g.lens==nil {openTapes()}
+        case .tapes:tapePress(key)
         case .album:albumPress(key)
         case .help:
             if key=="tab" {ui.padGuide.toggle()}
@@ -336,7 +342,13 @@ final class Session {
             if g.mode == .relay {g.relayInput(key);held.removeAll();return}
             if g.mode == .desk {g.deskInput(key);held.removeAll();jump=false;return}
             if g.mode != .street {
-                if back {
+                if case .summary=g.mode,key=="n" {
+                    g.action();camera.recenter(g);openTapes(true)
+                } else if g.conversation != nil && (up || dn) && !g.routeSheet {
+                    g.replyBy(up ? -1:1)
+                } else if key=="tab" && g.sceneRoute != nil {
+                    g.routeSheet.toggle();g.sound?(.blip)
+                } else if back {
                     switch g.mode {
                     case .failed:g.abandon();camera.recenter(g)
                     case .busted,.wrecked,.arrived,.summary,.sailing:g.action();camera.recenter(g)
@@ -379,6 +391,7 @@ final class Session {
             case "l","f9":g.load();camera.recenter(g)
             case "m","tab":openMap()
             case "o":openAlbum()
+            case "n":openTapes()
             case "g":
                 if g.state.aboard || g.state.job != nil || g.state.goal != nil {g.target(nil)}
                 else {g.target(g.world.district(g.state.pos)?.localPier ?? "end")}

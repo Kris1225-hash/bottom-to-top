@@ -69,10 +69,10 @@ extension Canvas {
         for (i,item) in choices.enumerated() {
             let y=233+Float(i)*ui.rowHeight(g)
             let on=ui.cursor==i
-            if on {box(108,y,482,45,lemon,1,6)}
+            if on {box(108,y,482,ui.rowHeight(g)-2,lemon,1,6)}
             let tow=item=="Return to road" && (g.needsTow || g.state.sounds != nil)
             text(tow ? "Coastguard tow":item,126,y+13,18,on ? tar:parchment,.bold)
-            let value=item=="Quality" ? ui.preset.name:item=="Audio" ? (ui.audio ? "On":"Off"):item=="Return to road" && g.state.trial != nil ? "Ends lap":item=="Return to road" && g.state.job != nil ? "−8 sec":ui.padActive ? "":item=="Road atlas" ? "M":item=="Postcards" ? "O":item=="Save journey" ? "K":item=="Load manual save" ? "L":item=="Return to road" ? "R":""
+            let value=item=="Quality" ? ui.preset.name:item=="Audio" ? (ui.audio ? "On":"Off"):item=="Return to road" && g.state.trial != nil ? "Ends lap":item=="Return to road" && g.state.job != nil ? "−8 sec":ui.padActive ? "":item=="Road atlas" ? "M":item=="Postcards" ? "O":item=="Tape box" ? "N":item=="Save journey" ? "K":item=="Load manual save" ? "L":item=="Return to road" ? "R":""
             let rescue=g.state.job != nil ? "Ends job":"£"+String(min(45,g.state.cash))
             text(tow ? rescue:value,565,y+15,14,on ? tar:mint,.bold,.right)
         }
@@ -126,19 +126,21 @@ extension Canvas {
     }
     func dialog(_ g:Game,_ ui:Panels){
         box(0,0,1600,900,0x06121d,0.44)
-        if case .brief(BusShift.job)=g.mode {dutyBook(g,ui);return}
-        if case .brief(Pressing.contract)=g.mode {marketChoice(g,ui);return}
-        if case .brief(GridCourse.job)=g.mode {gridBook(g,ui);return}
+        if case .brief(let id)=g.mode {
+            if g.routeSheet && g.sceneRoute != nil {
+                if id==BusShift.job {dutyBook(g,ui)}
+                else if id==Pressing.contract {marketChoice(g,ui)}
+                else {gridBook(g,ui)}
+                panel(638,811,324,47,6,tar,0.96)
+                text(ui.hint("TAB","Y")+"    Back to the call",800,826,15.7,lemon,.bold,.center)
+            } else {airBrief(g,ui,contracts[id])}
+            return
+        }
+        if case .call=g.mode {airBrief(g,ui,nil);return}
         if case .summary(GridCourse.job,let pay)=g.mode,let result=g.gridResult {gridBook(g,ui,result,pay);return}
         var title="",kicker="",detail="",footer="",amount="",color=mint
         var height:Float=364
         switch g.mode {
-        case .brief(let i):
-            let j=contracts[i]
-            title=j.name;kicker=j.sender+"    /    "+j.zone
-            detail=i==4 && g.state.done.contains(4) ? "We’ll return your Kestrel to River Street and fix it up. Lift the key chest at Kelham Works, shake the patrol and bring the car back to Leeds." : j.brief
-            amount=money(j.payment)+"     •     "+duration(j.seconds)
-            footer="E   Accept job                  ESC   Leave";color=j.tint;height=438
         case .failed(let why):
             kicker="JOB FAILED";title=g.state.job?.contract.name ?? "Try again"
             detail=why;footer="E   Retry from checkpoint          ESC   Abandon";color=coral
@@ -149,16 +151,8 @@ extension Canvas {
             kicker="CAR WRECKED";title="That’ll buff out"
             detail="Roadside recovery costs £100. Find a workshop for a full repair."
             footer="E   Call recovery";color=coral
-        case .summary(let id,let pay):
-            title=contracts[id].name;kicker="DELIVERY COMPLETE";amount="+"+money(pay)
-            detail=contracts[id].outcome(pay)
-            if id==10 {kicker="ON AIR    /    TIDE FM"}
-            footer="E   Continue";height=386
-        case .arrived:
-            title="Dunnet Head";kicker="NORTH COAST    /    JOURNEY LOG"
-            func count(_ n:Int,_ noun:String)->String {"\(n) \(noun)"+(n==1 ? "":"s")}
-            detail=String(format:"%.1f miles driven",g.state.miles)+"   •   "+count(g.state.deliveries,"job")+"   •   "+count(g.state.escapes,"escape")+"   •   "+count(g.state.collected.count,"postcard")
-            amount="Coast book signed";footer="E   Keep exploring";height=392;color=lemon
+        case .summary(let id,let pay):airReceipt(g,ui,id,pay);return
+        case .arrived:airCoast(g,ui);return
         case .shop:
             kicker="WORKSHOP     /     "+money(g.state.cash);title=g.state.car?.model.name ?? "Garage"
             detail="Condition \(Int(g.state.integrity))%     •     "+(g.state.tuning>0 ? "Sport intake fitted":"Standard engine")
@@ -332,6 +326,7 @@ extension Canvas {
             } else {text(siteCode(m),1091,y+12,15,siteColor(m),.mono)}
             text(m.title,1135,y+2,16,chosen ? lemon:parchment,.bold,.left,1,0,0,280)
             var hint=m.type == .studio ? "ON FOOT   /   RECORD A MIX":m.type == .port ? (w.crossing(m.id) == nil ? "SERVICE CLOSED":"CAR + FOOT   /   "+w.area(m.p).uppercased()):done ? "COMPLETE":w.area(m.p).uppercased()
+            if m.callBox {hint="ON FOOT   /   CALL MAGS"}
             if Blackbird.depots.contains(m.id) {hint="GARAGE   /   MEET BEV ON FOOT"}
             if m.id==Blackbird.pickup || m.id==Blackbird.handover {hint="BLACKBIRD SALVAGE"}
             if m.id==OldFerry.id {hint=s.darts==nil ? "NORTH KESSOCK   /   301 DOUBLE OUT":"NORTH KESSOCK   /   RESUME 301"}

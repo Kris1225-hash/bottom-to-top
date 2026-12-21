@@ -1,7 +1,7 @@
 import Foundation
 import simd
 
-enum Page:Equatable {case title,play,pause,atlas,album,help,photo,confirm}
+enum Page:Equatable {case title,play,pause,atlas,album,tapes,help,photo,confirm}
 struct Panels {
     var page:Page = .title
     var previous:Page = .title
@@ -11,6 +11,8 @@ struct Panels {
     var hasSave=false
     var latest:Archive?
     var album=Album()
+    var tapeArchive=false
+    var tapeRow=0
     var atlasRow=0
     var atlasGroup=0
     var zoom:Float=1
@@ -59,12 +61,12 @@ struct Panels {
             if g.state.job != nil {items+=["Restart job","Abandon job"]}
             return items
         }
-        var choices=["Resume","Road atlas","Postcards","Save journey","Load manual save"]
+        var choices=["Resume","Road atlas","Postcards","Save journey","Load manual save","Tape box"]
         if g.state.job != nil {choices+=["Restart job","Abandon job"]}
         if g.state.blackbird?.order != nil {choices+=["Cancel Bev’s order"]}
         return choices+["Return to road","Controls","Quality","Audio","Title screen"]
     }
-    func rowHeight(_ g:Game)->Float {pauseItems(g).count>11 ? 45:48}
+    func rowHeight(_ g:Game)->Float {min(48,546/Float(pauseItems(g).count))}
     func atlasGroups(_ g:Game)->[String] {
         if g.state.aboard {return ["Pilot chart"]}
         let tabs=["Jobs","Services","Cards","Ports"]
@@ -76,7 +78,7 @@ struct Panels {
         if g.state.aboard {return g.chartSites}
         let available:[Site]
         switch atlasGroup {
-        case 1:available=g.berthSites+c.markers.filter{$0.type == .studio || $0.id==OldFerry.id}+c.markers.filter{$0.type == .garage}.map(g.blackbirdAtlasSite)
+        case 1:available=g.berthSites+c.markers.filter{$0.type == .studio || $0.id==OldFerry.id}+c.markers.filter{$0.type == .garage}.map(g.blackbirdAtlasSite)+c.markers.filter{$0.callBox}
         case 2:available=c.markers.filter{$0.type == .postcard}
         case 3:available=c.markers.filter{$0.type == .port}
         case 4:available=SurveyLens.sites
@@ -95,6 +97,7 @@ func money(_ n:Int)->String {
     return "£"+(k>0 ? String(k)+String(format:",%03d",n%1000):String(n))
 }
 func siteColor(_ m:Site)->Int {
+    if m.callBox {return coral}
     switch m.type {
     case .finish:return orange
     case .studio:return coral
@@ -106,6 +109,7 @@ func siteColor(_ m:Site)->Int {
     }
 }
 func siteCode(_ m:Site)->String {
+    if m.callBox {return "T"}
     switch m.type {
     case .job,.sprint:return String(format:"%02d",m.story+1)
     case .finish:return "N"
@@ -126,6 +130,7 @@ extension Canvas {
         case .help:help(ui)
         case .atlas:atlas(g,ui)
         case .album:postcards(g,ui)
+        case .tapes:tapeBox(g,ui)
         case .photo:
             if ui.photoGuide {
                 fade(0,752,1600,148,tar,0,0.93)
@@ -148,7 +153,7 @@ extension Canvas {
             else if g.state.atDeck && g.mode == .street,let disc=g.state.pressing {sleeveBoard(g,ui,disc,view)}
             else if g.state.atScope && g.mode == .street,let r=g.state.sounds {receiver(g,ui,r)}
             else if ui.showHUD && g.flightView && g.mode == .street {flightCard(g,ui)}
-            else if ui.showHUD && g.mode == .street {street(g,view,ui)}
+            else if ui.showHUD && g.mode == .street {street(g,view,ui);airCaption(g,ui)}
             if let machine=g.crane,let j=g.state.job {craneBoard(g,view,ui,machine,j)}
             else if let board=g.relay,let j=g.state.job {circuit(board,j,ui)}
             else if let tape=g.recorder,let j=g.state.job {fieldPanel(tape,j,ui)}
@@ -514,6 +519,9 @@ extension Canvas {
             else if abs(s.speed)<0.88 {keyName="F";prompt="Park the Plover"}
         } else if let (button,label)=g.blackbirdPrompt {
             keyName=button;prompt=label
+        } else if let m=g.closest,m.callBox {
+            if s.driving {keyName="F";prompt="Get out   /   Wick line"}
+            else {prompt="Call Mags   /   Wick"}
         } else if let m=g.closest,m.id==OldFerry.id {
             prompt=s.darts==nil ? "Play darts with Isla":"Resume 301 with Isla"
         } else if let m=g.closest,m.id==Pressing.flip {

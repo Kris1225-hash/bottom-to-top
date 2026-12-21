@@ -23,6 +23,12 @@ enum JobTestError:Error {case fail(String)}
             if failed>0 {exit(1)}
             return
         }
+        try airTests(c,check)
+        if CommandLine.arguments.contains("--story") {
+            print("\(passes) story and bus checks • \(failed) failed")
+            if failed>0 {exit(1)}
+            return
+        }
         try getawayTests(c,check)
         try blackbirdTests(c,check)
         try cinemaTests(c,check)

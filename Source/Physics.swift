@@ -90,6 +90,7 @@ extension Game {
             state.pin=nil;state.goal=nil;say("Pin reached  /  "+world.area(p));sound?(.scan)
         }
         updateBlackbird()
+        tickAir(dt,input)
         refresh()
         if let lap=state.trial {guideLap(lap,dt)}
         else if deliveringFilm && routeEnabled {guideRedway(dt)}

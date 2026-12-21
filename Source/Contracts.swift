@@ -13,7 +13,7 @@ struct Contract {
     let tint:Int
     let receipt:String
     func outcome(_ pay:Int)->String {
-        if id==1 && pay>1250 {return "The ledgers name them. The record puts them in the room. Flip Side is on your radio."}
+        if id==1 && pay>1250 {return "Flip Side is on 91.8 FM. The ledgers and the record are safe."}
         if id==Redway.job && pay>1150 {return "Starlight is back on the circuit. Replay Night post at the projector. That includes £550 for the long ride."}
         if id==6 && pay>2100 {return "Iona has your photograph. The fee includes £250 for the survey."}
         return receipt
@@ -21,7 +21,7 @@ struct Contract {
 }
 let contracts:[Contract]=[
     .init(id:0,name:"Dead air",sender:"NEL / TIDE FM",brief:"Our last master is on tape. Get it to either transmitter, then hand it over on foot. The cliff studio pays extra. Keep the case intact.",start:"reel",seconds:122,payment:480,zone:"THE LIZARD",tint:0x5ce2bd,receipt:"Two studios. One surviving tape. You’re on the air."),
-    .init(id:1,name:"Borrowed time",sender:"FINN / NIGHT SHIFT",brief:"The tape exposed a little tax scam. Take these ledgers to the lock-up beyond Bodmin. Shake the patrol first. The lanes west of the A30 give cover.",start:"toll",seconds:150,payment:1250,zone:"TRURO",tint:0xff9b4b,receipt:"The books are safe. The auditor is less thrilled."),
+    .init(id:1,name:"Borrowed time",sender:"FINN / NIGHT SHIFT",brief:"Escape with the ledgers or collect the acetate too. Lose the patrol before the lock-up beyond Bodmin. The lanes west of the A30 give cover.",start:"toll",seconds:150,payment:1250,zone:"TRURO",tint:0xff9b4b,receipt:"The books are safe. The auditor is less thrilled."),
     .init(id:2,name:"Chalk run",sender:"KIT / SPLIT CLUB",brief:"Choose the Marlborough or forest timing gate and beat the clock to the Vale. The forest pays more. Stay in one car.",start:"dash",seconds:104,payment:900,zone:"AMESBURY",tint:0xffc94c,receipt:"Fastest thing on the plain since the last bus."),
     .init(id:3,name:"Grid failure",sender:"NEL / TIDE FM",brief:"Our Milton Keynes link is down. Rewire both street cabinets on foot in either order. You have three fuses. Bring the meter north of H4.",start:"wire",seconds:265,payment:1550,zone:"MILTON KEYNES",tint:0x68d3fa,receipt:"Both relays are live. You can hear us from the M1."),
     .init(id:4,name:"Hot metal",sender:"ASH / FOUNDRY",brief:"Walk into Kelham Works on River Street. Use the crane to recover the keys. Drive the orange Kestrel to the Leeds breakers, lose the patrol and keep the car in one piece.",start:"metal",seconds:225,payment:2200,zone:"SHEFFIELD",tint:0xff754d,receipt:"The Kestrel is home. The foundry has other questions."),
@@ -49,6 +49,7 @@ struct ActiveJob:Codable {
     var shift:BusShift?
     var film:FilmRun?
     var pressing:Pressing?
+    var reply,plan:Int?
     var iron,bronze:FieldTake?
     var quality:Float=100
     var bonus:Int=0
@@ -156,7 +157,7 @@ struct Law:Codable {
     }
 }
 struct Run:Codable {
-    static let currentRevision=20
+    static let currentRevision=21
     var revision=Run.currentRevision
     var pos:V2
     var yaw:Float=0
@@ -186,6 +187,7 @@ struct Run:Codable {
     var record:Float=0
     var law=Law()
     var blackbird:BlackbirdBook?
+    var story:AirStory?
     var job:ActiveJob?
     var done=[Int]()
     var collected=[String]()
@@ -286,7 +288,7 @@ final class SaveBank {
                   r.job.map({contracts.indices.contains($0.id)}) ?? true, r.availableStations.contains(r.station),r.validPressing,r.validDarts,
                   r.pin.map({abs($0.x)<50000 && abs($0.y)<50000}) ?? true,
                   r.railAge.map({(0...BranchTrain.finish).contains($0)}) ?? true,
-                  r.validBlackbird,r.validGridArchive,r.vesselOK,r.validSounding,r.validBike,r.validCinema,r.validShift,
+                  r.validStory,r.validBlackbird,r.validGridArchive,r.vesselOK,r.validSounding,r.validBike,r.validCinema,r.validShift,
                   r.parked.count<4000,r.parked.allSatisfy({abs($0.p.x)<50000 && abs($0.p.y)<50000}) else {
                 throw GameError.message("Incompatible road book")
             }

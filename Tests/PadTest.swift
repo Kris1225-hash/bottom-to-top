@@ -56,6 +56,9 @@ import simd
             (.darts,.menu,"pause"),(.darts,.south,"return"),(.darts,.east,"escape"),
             (.turntable,.left,"left"),(.turntable,.right,"right"),(.turntable,.l1,"left"),(.turntable,.r1,"right"),
             (.turntable,.north,"f"),(.turntable,.south,"return"),(.turntable,.east,"escape"),(.turntable,.menu,"pause"),
+            (.dialog,.up,"up"),(.dialog,.down,"down"),(.dialog,.north,"tab"),(.dialog,.west,"n"),
+            (.tapes,.l1,"left"),(.tapes,.r1,"right"),(.tapes,.west,"t"),(.tapes,.south,"return"),
+            (.tapes,.east,"escape"),(.tapes,.down,"down"),(.tapes,.up,"up"),
             (.dialog,.east,"escape"),(.dialog,.south,"return")]
         for (screen,button,key) in routes {
             _=send([],screen)
