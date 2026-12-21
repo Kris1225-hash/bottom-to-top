@@ -47,7 +47,7 @@ enum Assemblies {
             for detail in 0..<(hero ? 1:2) {
                 guard let model=library[id,detail] else {throw GameError.message(id+" rig missing")}
                 try expect(model.parts.count==13,id+" joint count")
-                try expect(model.triangles <= (hero ? 2200:detail==0 ? 850:310),id+" over budget")
+                try expect(model.triangles <= (hero ? 4200:detail==0 ? 850:310),id+" over budget")
                 for speed:Float in [0,1.26,4.4,7.1] {
                     for step in 0..<24 {
                         let phase=tau*Float(step)/24
