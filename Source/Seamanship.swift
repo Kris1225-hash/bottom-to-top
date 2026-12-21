@@ -113,6 +113,7 @@ extension Game {
     }
     func boardLaunch(_ deck:Jetty) {
         guard !state.motoring,deck.onDeck(state.pos),state.vesselAt(deck.port) else {return}
+        guard state.blackbird?.order==nil else {say("Finish or cancel Bev’s order first");return}
         guard state.job==nil || state.job?.id==Sounding.job else {say("Finish the road job first");return}
         guard state.law.level==0 else {say("Lose the patrol first");return}
         guard world.hullRoom(deck.boat,deck.ahead)>0 else {say("The launch is blocked");return}

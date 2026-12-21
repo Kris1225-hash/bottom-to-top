@@ -263,6 +263,11 @@ extension Canvas {
             disc(p,current ? 14:9,siteColor(m))
             text(siteCode(m),p.x,p.y-4.6,9.2,tar,.black,.center)
         }
+        if let target=g.blackbirdGoal(),visible(target.p) {blackbirdPin(screen(target.p))}
+        if let block=s.law.getaway?.roadblock,visible(block) {
+            let b=screen(block)
+            line(b-V2(12,4),b+V2(12,4),10,tar);line(b-V2(12,4),b+V2(12,4),6,coral)
+        }
         if s.aboard {pilotChart(g,ui,items,origin,scale,screen)}
         else if ui.atlasGroup==1 {
             for m in g.berthSites where visible(m.p) {
@@ -327,6 +332,8 @@ extension Canvas {
             } else {text(siteCode(m),1091,y+12,15,siteColor(m),.mono)}
             text(m.title,1135,y+2,16,chosen ? lemon:parchment,.bold,.left,1,0,0,280)
             var hint=m.type == .studio ? "ON FOOT   /   RECORD A MIX":m.type == .port ? (w.crossing(m.id) == nil ? "SERVICE CLOSED":"CAR + FOOT   /   "+w.area(m.p).uppercased()):done ? "COMPLETE":w.area(m.p).uppercased()
+            if Blackbird.depots.contains(m.id) {hint="GARAGE   /   MEET BEV ON FOOT"}
+            if m.id==Blackbird.pickup || m.id==Blackbird.handover {hint="BLACKBIRD SALVAGE"}
             if m.id==OldFerry.id {hint=s.darts==nil ? "NORTH KESSOCK   /   301 DOUBLE OUT":"NORTH KESSOCK   /   RESUME 301"}
             if m.id.hasPrefix("jetty/") {hint=s.aboard ? "BERTH    /    ALONGSIDE UNDER 4 KT":"ON FOOT    /    USE SIDE PONTOON"}
             else if s.aboard {hint=m.id==Fairway.archID ? "TIGHT PASSAGE    /    SLOW TO 12 KT":"STOP    /    LISTEN BELOW 2.6 KT"}
@@ -352,7 +359,7 @@ extension Canvas {
         let closed=selected.type == .port && w.crossing(selected.id) == nil
         let accept=ui.hint("RETURN","A")
         let collected=selected.type == .postcard && s.collected.contains(selected.id)
-        let prompt=s.aboard ? accept+"    FOLLOW CHANNEL":collected ? accept+"    VIEW POSTCARD":closed ? "FERRY ROUTE CLOSED":(s.job?.goals.contains(selected.id) ?? false) ? accept+"    FOLLOW OBJECTIVE":active ? ui.hint("G","R3")+"   CYCLE JOB ROUTES":accept+(ui.atlasGroup==4 ? "    PIN NEAREST ROAD":"    SET WAYPOINT")
+        let prompt=s.blackbird?.order != nil && selected.id != g.blackbirdGoal()?.id && !collected ? "ON ORDER   /   CANCEL IN PAUSE":s.aboard ? accept+"    FOLLOW CHANNEL":collected ? accept+"    VIEW POSTCARD":closed ? "FERRY ROUTE CLOSED":(s.job?.goals.contains(selected.id) ?? false) ? accept+"    FOLLOW OBJECTIVE":active ? ui.hint("G","R3")+"   CYCLE JOB ROUTES":accept+(ui.atlasGroup==4 ? "    PIN NEAREST ROAD":"    SET WAYPOINT")
         panel(1084,803,471,54,7,closed ? grayText:lemon)
         text(prompt,1319,821,16,tar,.black,.center,1,0.45)
     }

@@ -132,6 +132,7 @@ final class Session {
         case "Return to road":game.recover();camera.recenter(game);show(.play)
         case "Restart job":game.retry();show(.play);camera.recenter(game)
         case "Abandon job":game.abandon();show(.play);camera.recenter(game)
+        case "Cancel Bev’s order":game.cancelBlackbird();show(.play)
         case "Title screen":
             leave();ui.latest=game.saves.latest();ui.hasSave=ui.latest != nil;game.fresh();show(.title)
         default:break
@@ -265,6 +266,11 @@ final class Session {
                 let id=items[ui.atlasRow].id
                 if g.state.aboard {g.chooseChart(id);show(.play);return}
                 if ui.atlasGroup==2 && g.state.collected.contains(id) {openAlbum(id);return}
+                if g.state.blackbird?.order != nil {
+                    if g.blackbirdGoal()?.id==id {show(.play)}
+                    else {toast("Finish Bev’s order or cancel it in Pause")}
+                    return
+                }
                 if let j=g.state.job,!j.goals.contains(id) {toast("Choose a current objective or press "+ui.hint("G","R3")+" to cycle");return}
                 if ui.atlasGroup==4 {
                     guard g.pin(items[ui.atlasRow].p) else {toast("No road near this herd");return}

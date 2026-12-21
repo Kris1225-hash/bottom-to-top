@@ -331,6 +331,8 @@ final class Game {
         if let j=state.job {
             let goals=j.goals
             goal=objective(goals[jobChoice%goals.count])
+        } else if let pickup=blackbirdGoal() {
+            goal=pickup
         } else if state.goal=="@pin",let at=state.pin,world.sameLand(p,at) {
             let text=world.area(at)
             goal=Site(id:"@pin",type:.board,title:"Pin  /  "+text,p:at,yaw:0,story:-1)
@@ -357,6 +359,7 @@ final class Game {
         }
     }
     func target(_ id:String?) {
+        if let job=blackbirdGoal() {say("Blackbird   /   "+job.title);return}
         if state.projecting {lampChoice();return}
         if state.aboard {chooseChart(id);return}
         if state.sounds != nil {pickChannel(id);return}
@@ -472,6 +475,7 @@ final class Game {
             state.job?.flowers?.mount()
             say("Stop • catch the green band twice to secure the flowers",3.3)
         }
+        blackbirdEntered(car)
         emit("entered \(car.model.name) #\(car.id)")
     }
     func action(){
@@ -499,6 +503,7 @@ final class Game {
         if flightView {flightView=false;return}
         if closest==nil && departureInView {flightView=true;sound?(.blip);return}
         if securingFlowers {fastenStrap();return}
+        if blackbirdAction() {return}
         if closest==nil && !state.driving,let i=nearbyHerd {openLens(i);return}
         guard let site=closest else {say("Get closer to a contact");return}
         if abs(state.speed)>2.8 {say("Stop first");return}
@@ -539,7 +544,7 @@ final class Game {
         refresh()
     }
     func startJob(_ id:Int,extra:Bool=false){
-        guard state.job==nil,!state.cycling,!state.projecting,contracts.indices.contains(id) else {return}
+        guard state.job==nil,state.blackbird?.order==nil,!state.cycling,!state.projecting,contracts.indices.contains(id) else {return}
         let c=contracts[id]
         if id==GridCourse.job {
             guard state.driving,abs(state.speed)<2.81,distance(state.pos,catalog.grid[0].start.p)<6.05 else {
@@ -648,6 +653,7 @@ final class Game {
             state=start;checkpoint=nil;resetScene();startJob(id,extra:market);say("Fresh attempt • "+contracts[id].name)
         } else {
             let busted=(mode == .busted)
+            if busted || mode == .wrecked {blackbirdInterrupted()}
             state.law=Law();state.job=nil;checkpoint=nil
             state.cash=max(0,state.cash-(busted ? 180:100))
             if state.car != nil {state.car?.hp=85}

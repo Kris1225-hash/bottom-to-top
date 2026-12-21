@@ -89,6 +89,7 @@ extension Game {
         if state.goal=="@pin",let p=state.pin,distance_squared(p,state.pos)<81 {
             state.pin=nil;state.goal=nil;say("Pin reached  /  "+world.area(p));sound?(.scan)
         }
+        updateBlackbird()
         refresh()
         if let lap=state.trial {guideLap(lap,dt)}
         else if deliveringFilm && routeEnabled {guideRedway(dt)}

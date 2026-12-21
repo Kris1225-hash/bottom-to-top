@@ -112,3 +112,91 @@ extension Game {
         if length_squared(correction)>0.05 {car.speed*=0.56}
     }
 }
+
+extension Game {
+    // At the edge of its range a crew sees movement through its windscreen.
+    // At close quarters the side windows and mirrors count too. The same
+    // wall and terrain intersection still applies even bumper-to-bumper.
+    func patrolView(_ car:Police,_ pos:V2,_ level:Int)->Bool {
+        let delta=pos-car.p,range=length_squared(delta)
+        guard range<sq(62+Float(level)*13),
+              range<sq(13) || dot(dir(car.yaw),unit(delta)) > -0.14 else {return false}
+        return catalog.clear(car.p,pos)
+    }
+
+    func classifyPatrolSightings(_ law:inout Law,_ dt:Float)->[Bool] {
+        let p=state.pos
+        guard var getaway=law.getaway else {
+            return law.cops.map {distance_squared($0.p,p)<sq(62+Float(law.level)*13) && catalog.clear($0.p,p)}
+        }
+        let subject=PatrolSubject(state)
+        let eyes=law.cops.map {patrolView($0,p,law.level)}
+        var witnessed=false,checking=false
+        if subject != getaway.reported {
+            // A previous confirmed position and both ends of the change
+            // must be visible to the same crew. Radio alone can't join them.
+            for i in law.cops.indices where eyes[i] {
+                let cop=law.cops[i]
+                if law.seen && cop.lost==0,let mark=law.report,
+                   distance_squared(mark.p,p)<sq(8),patrolView(cop,mark.p,law.level) {witnessed=true}
+                let movingFast=state.driving ? abs(state.speed)>14:length_squared(state.velocity)>sq(5.5)
+                if distance_squared(cop.p,p)<sq(movingFast ? 30:15) {checking=true}
+            }
+        }
+        let recognised=getaway.observe(subject,visible:eyes.contains(true),witnessed:witnessed,checking:checking,dt:dt)
+        law.getaway=getaway
+        return recognised ? eyes:Array(repeating:false,count:eyes.count)
+    }
+
+    // From the last report one car checks further down the road while a
+    // second checks back along the other carriageway. Only update on a
+    // lost sighting so hidden movement cannot steer either crew.
+    func patrolSweep(_ alert:TracePoint)->[V2] {
+        let hit=world.nearest(alert.p)
+        guard hit.id>=0,hit.edge<9 else {return []}
+        let road=world.roads[hit.id],reverse=dot(hit.f,dir(alert.yaw))<0
+        let from=reverse ? road.meters-hit.along:hit.along
+        return [road.sample(from+34,reverse:reverse,offset:-road.style.lane).p,
+                road.sample(from-22,reverse:reverse,offset:road.style.lane).p]
+    }
+
+    // Dispatch places the third free-roam unit on the reported road. Leave
+    // one side open, and skip short roads and junctions without a clear site.
+    func deployRoadblock(_ law:inout Law,_ alert:TracePoint)->Bool {
+        guard law.getaway != nil,law.getaway?.roadblock==nil,law.level==3,law.cops.count==2,
+              case .driver = law.getaway?.reported else {return false}
+        let hit=world.nearest(alert.p)
+        guard hit.id>=0,hit.edge<4,abs(dot(hit.f,dir(alert.yaw)))>0.55 else {return false}
+        let road=world.roads[hit.id],reverse=dot(hit.f,dir(alert.yaw))<0
+        guard !road.ring,road.style != .trail else {return false}
+        let from=reverse ? road.meters-hit.along:hit.along
+        for reach:Float in [132,103,82] where from+reach<road.meters-14 {
+            let at=road.sample(from+reach,reverse:reverse,offset:-road.style.lane)
+            guard distance_squared(at.p,state.pos)>sq(63),roomForPatrol(at.p,law),
+                  !floorHazard(at.p),catalog.clearForFoot(at.p,2.5) else {continue}
+            let across=right(at.f)*0.89-at.f*0.46
+            law.cops.insert(Police(p:at.p,yaw:yawOf(across),speed:0,lost:0.01),at:0)
+            law.getaway?.roadblock=at.p;law.getaway?.blockWarning=5.4
+            say("Control • marked roadblock on "+road.code,4)
+            emit("marked roadblock on "+road.code)
+            return true
+        }
+        return false
+    }
+
+    func roadblockContact(_ cop:Police,_ hero:OBB) {
+        let push=hero.separate(cop.hull)
+        guard push != .zero else {return}
+        state.pos+=push
+        let normal=unit(push)
+        if state.driving {
+            let closing=max(0,-dot(state.direction*state.speed,normal))
+            if closing>2 {
+                impact(min(24,closing*0.67),"Roadblock contact")
+                state.speed*=1-0.95*abs(dot(state.direction,normal))
+            }
+        } else {
+            state.velocity-=normal*min(0,dot(state.velocity,normal))
+        }
+    }
+}

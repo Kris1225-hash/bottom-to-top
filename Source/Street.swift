@@ -434,6 +434,12 @@ extension Game {
                     wish=min(wish,Traffic.following(gap,0,car.speed))
                 }
             }
+            if let block=state.law.getaway?.roadblock {
+                let delta=block-car.p,z=dot(delta,f)
+                if z>0 && z<look+7 && abs(dot(right(f),delta))<car.model.width*0.5+2.1 {
+                    wish=min(wish,Traffic.following(z-car.model.length*0.5-2.1,0,car.speed))
+                }
+            }
             let zebra=zebraLimit(car,r)
             if let zebra {wish=min(wish,zebra)}
             if car.stun>0 {wish=0}
@@ -526,6 +532,14 @@ extension Game {
     }
     func wanted(_ level:Int,_ why:String) {
         let escalation=state.law.level==0 || level>state.law.level
+        if state.job==nil && (state.law.level==0 || state.law.getaway != nil) {
+            // A fresh incident (including theft from a driver) identifies the
+            // current subject even if the earlier sighting was a different car.
+            let subject=PatrolSubject(state)
+            if state.law.getaway==nil {state.law.getaway=Getaway(reported:subject)}
+            state.law.getaway?.identify(subject)
+            state.law.getaway?.sweep=[]
+        }
         state.law.level=max(level,state.law.level)
         state.law.cold=0;state.law.grace=6;state.law.seen=true
         state.law.rewardable=true
@@ -546,9 +560,6 @@ extension Game {
             law.report=law.path.last ?? TracePoint(p:p,yaw:state.yaw)
         }
         let alert=law.report!
-        func spots(_ unit:Police)->Bool {
-            distance_squared(unit.p,p)<sq(62+Float(law.level)*13) && catalog.clear(unit.p,p)
-        }
         if law.spawn<=0 && law.cops.count<law.level && law.cold<3 {
             let a=world.nearest(alert.p,extended:true)
             let r=world.roads[a.id],rev=dot(a.f,dir(alert.yaw))<0 && !r.ring
@@ -557,34 +568,56 @@ extension Game {
             var s=from-behind
             if s<1 || s>r.meters-1 {s=clamp(from+behind,0,r.meters)}
             let loc=r.sample(s,reverse:rev,offset:-r.style.lane)
-            if distance(loc.p,p)>11 && roomForPatrol(loc.p,law) {
+            if deployRoadblock(&law,alert) {
+                law.spawn=2.7
+            } else if distance(loc.p,p)>11 && roomForPatrol(loc.p,law) {
                 let speed=min(20,max(9,abs(law.reportedSpeed ?? 0)*0.68))
-                law.cops.append(Police(p:loc.p,yaw:yawOf(unit(alert.p-loc.p)),speed:speed))
+                // A newly dispatched crew cannot have witnessed a change
+                // that happened before its first observation.
+                let lost:Float=law.getaway==nil ? 0:dt
+                law.cops.append(Police(p:loc.p,yaw:yawOf(unit(alert.p-loc.p)),speed:speed,lost:lost))
                 law.spawn=2.7
             } else {law.spawn=0.2}
         }
         // All units receive the same latest sighting. While no one has
         // eyes on the player, the trace freezes and a short projected
         // search fans out around the last report.
-        let observed=law.cops.map(spots)
+        let observed=classifyPatrolSightings(&law,dt)
         let visible=observed.contains(true)
+        if law.getaway != nil && law.seen && !visible && law.level>1 {
+            law.getaway?.sweep=patrolSweep(alert)
+        }
         if visible {law.sighting(p,state.yaw,state.speed)}
         let mark=law.report ?? alert
         let known=law.reportedSpeed ?? 0
         var near=false
-        let hero=state.car.map{OBB(p,V2($0.model.width,$0.model.length),state.yaw)} ?? OBB(p,V2(repeating:0.82))
+        var hero=state.car.map{OBB(p,V2($0.model.width,$0.model.length),state.yaw)} ?? OBB(p,V2(repeating:0.82))
         for k in law.cops.indices {
             var unitCar=law.cops[k]
             let v=unitCar.p
             let range=distance(v,p)
+            if let block=law.getaway?.roadblock,block==v {
+                law.cops[k].lost=observed[k] ? 0:unitCar.lost+dt
+                if range<10 {
+                    roadblockContact(unitCar,hero)
+                    hero.p=state.pos
+                    if observed[k] && hero.penetration(unitCar.hull) > -1.16 && abs(state.speed)<4.2 {near=true}
+                }
+                continue
+            }
             if observed[k] {unitCar.lost=0} else {unitCar.lost+=dt}
             let predicted=dir(mark.yaw)
             let drift:Float=visible ? 0:ease(0,3,law.cold)
             let probeSide:Float=k==0 ? 0:(k==1 ? -1:1)
             let ahead=clamp(known*0.34,0,9)+drift*clamp(known*0.55,0,17)
             var goal=mark.p+predicted*ahead+right(predicted)*(probeSide*drift*5.8)
+            var traceRange:Float=16
+            if !visible && law.cold>1.8,let points=law.getaway?.sweep,!points.isEmpty {
+                goal=points[k % points.count]
+                traceRange=44
+            }
             let separationKnown=distance(v,mark.p)
-            if separationKnown>16 && law.path.count>4 {
+            if separationKnown>traceRange && law.path.count>4 {
                 var nearest=law.path.count-1,least=Float.infinity
                 for j in law.path.indices.reversed(){
                     let cost=distance_squared(v,law.path[j].p)
@@ -655,9 +688,15 @@ extension Game {
             unitCar.wheelTurn=clamp(turn*2.1,-1,1)
             law.cops[k]=unitCar
         }
-        law.cops.removeAll{$0.lost>14 || $0.stuck>6}
+        let block=law.getaway?.roadblock
+        law.cops.removeAll{$0.p != block && ($0.lost>14 || $0.stuck>6)}
         law.seen=visible
-        law.cold=visible ? max(0,law.cold-dt*2):law.cold+dt
+        if let escape=law.getaway {
+            // A confirmed new sighting restarts the search. An uncertain
+            // close look pauses it until contact breaks or identity resolves.
+            if visible {law.cold=0}
+            else if escape.contact != .checking {law.cold+=dt*(escape.contact == .unmatched ? 1.65:1)}
+        } else {law.cold=visible ? max(0,law.cold-dt*2):law.cold+dt}
         law.arrest=near ? law.arrest+dt:max(0,law.arrest-dt*1.4)
         if law.arrest>3.9 {
             state.busts+=1
