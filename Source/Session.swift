@@ -24,8 +24,16 @@ final class Session {
             case .shop:return .workshop
             case .relay:return .relay
             case .desk:return .desk
+            case .field:return .field
             default:return .dialog
             }
+        }
+    }
+    var canPause:Bool {
+        guard !padPanel.visible && ui.page == .play else {return false}
+        switch game.mode {
+        case .street,.desk,.relay,.field:return true
+        default:return false
         }
     }
     func pollPad(_ hardware:PadSample?,_ delta:Double) {
@@ -34,7 +42,7 @@ final class Session {
             if hardware.active {ui.padActive=true}
         } else if ui.padActive {
             ui.padActive=false
-            if !padPanel.visible && padContext == .street {
+            if canPause {
                 show(.pause)
                 toast("Controller disconnected. Reconnect or use the keyboard.")
             }
@@ -137,10 +145,15 @@ final class Session {
         guard !padPanel.visible else {return}
         if down {ui.padActive=false}
         if ui.page == .album {if down {albumPoint(p)};return}
+        if ui.page == .play && game.mode == .field {
+            if down {game.fieldPoint(p)}
+            return
+        }
         if ui.page == .play && game.mode == .desk {
             if game.desk?.hover(p)==true {
                 if down {game.deskInput("space")}
             } else if down && p.x>1116 && p.x<1393 && p.y>647 && p.y<705 {game.deskInput("return")}
+            else if down && p.x>204 && p.x<815 && p.y>673 && p.y<711 {game.deskInput("z")}
             return
         }
         if ui.page == .play && game.mode == .relay {
@@ -180,6 +193,7 @@ final class Session {
             return
         }
         let g=game
+        if key=="pause" && canPause {show(.pause);return}
         let forward=key=="return" || key=="e" || key=="space"
         let back=key=="escape"
         let up=key=="up" || key=="w",dn=key=="down" || key=="s"
@@ -194,8 +208,8 @@ final class Session {
             } else if forward {action(choices[ui.cursor])}
             else if back && ui.page == .pause {show(.play)}
             else if key=="left" || key=="right" {ui.cycleQuality(key=="left" ? -1:1);quality(ui.quality)}
-            else if key=="m" && ui.page == .pause {openMap()}
-            else if key=="o" && ui.page == .pause {openAlbum()}
+            else if key=="m" && ui.page == .pause && g.mode == .street {openMap()}
+            else if key=="o" && ui.page == .pause && g.mode == .street {openAlbum()}
         case .album:albumPress(key)
         case .help:
             if key=="tab" {ui.padGuide.toggle()}
@@ -231,6 +245,7 @@ final class Session {
                 g.target(id);show(.play)
             }
         case .play:
+            if g.mode == .field {g.fieldInput(key);held.removeAll();jump=false;return}
             if g.mode == .relay {g.relayInput(key);held.removeAll();return}
             if g.mode == .desk {g.deskInput(key);held.removeAll();jump=false;return}
             if g.mode != .street {
@@ -318,7 +333,12 @@ final class Session {
         case .title:
             view=titleView()
         case .play:
-            if g.mode == .desk {g.desk?.time+=dt}
+            if g.mode == .desk {g.tickDesk(dt)}
+            else if g.mode == .field {
+                g.tickRecorder(dt)
+                view=camera.update(g,dt)
+                lastPose=nil;time=0
+            }
             else if g.mode == .relay {g.tickRelay(dt)}
             else if g.mode == .sailing {
                 g.advancePassage(dt)

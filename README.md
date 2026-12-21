@@ -22,20 +22,20 @@ The arm64 build targets macOS 14 or later. It uses the Swift compiler and SDK in
 
 ## What you can play
 
-The continuous mainland spine runs for **44.52 game km**. Together the roads cover **139.32 km** across 604 connected road segments in three separate land areas. Layout, scale, grade, junction spacing and sightlines are deliberately compressed. The road atlas is an original game map. Use it only in the game.
+The continuous mainland spine runs for **44.52 game km**. Together the roads cover **139.26 km** across 605 connected road segments in three separate land areas. Layout, scale, grade, junction spacing and sightlines are deliberately compressed. The road atlas is an original game map. Use it only in the game.
 
 | Area | Where to go and what to do |
 | --- | --- |
-| Cornwall and the south | The Lizard, both studio roads, Helston, Truro, Bodmin, Dartmoor, the A303 and the stones. Deliver a master tape, escape the ledger patrol and race via either timing gate. |
+| Cornwall and the south | The Lizard, both studio roads, Helston, Truro, Bodmin, Dartmoor, the A303 and the stones. Deliver a master tape, record the wheel and bells for Tide FM, escape the ledger patrol and race via either timing gate. |
 | Milton Keynes and the Midlands | The H/V grid includes 15 clockwise roundabouts. Repair both relay cabinets on foot in either order. Get the signal through with three fuses. Drive north along the M1. |
 | Northern England | Pick up the forge keys, take the orange Kestrel through a pursuit to the Leeds breakers, then choose the A66 or the rough ridge for a fragile generator. |
 | Scotland | Run a quiet forestry delivery around Blair, cross the Highlands and the Kessock-style A9 bridge, then fit a fuse, tune the Brough dial and get the last transmission out from Dunnet Head. |
 | Northern Ireland | The fictional Solway freight service takes you or your vehicle to Belfast. Explore 16.12 km of roads and get the press bundle to Larne by Whitehead or the inland A8. |
 | Orkney | Board at North coast pier for South Ronaldsay. Take the barriers north through Burray to Kirkwall across 9.62 km of roads. Make a choice at the works or the west beach on the valve delivery. |
 
-There are ten timed jobs with failure and restart conditions, eight vehicle types, traffic, walkers, patrols, workshops and postcard stops. The car models have separate handling, grip, speed and power. A quick getaway still needs a few seconds out of sight. Getting boxed in at low speed risks an arrest. Pull into a workshop when the chase is over. Vehicles you leave in a district stay in the road book.
+There are eleven timed jobs with failure and restart conditions, eight vehicle types, traffic, walkers, patrols, workshops and postcard stops. The car models have separate handling, grip, speed and power. A quick getaway still needs a few seconds out of sight. Getting boxed in at low speed risks an arrest. Pull into a workshop when the chase is over. Vehicles you leave in a district stay in the road book.
 
-Mainland driving streams continuously. Use **E** at the mainland terminal or follow the marked ramp approach and stop at the yellow boarding line. Loading, ramp closure and unloading are animated once you board. Ferry passages change districts with a brief fade at sea and can be skipped with **E**. Finish or abandon a job and clear your wanted level before boarding. These are two selected coastal areas. The Scilly service is closed. Most UK streets and islands are outside this map. Buildings have exterior geometry. There is no full interior simulation, multiplayer or weapons system.
+Mainland driving streams continuously. Use **E** at the mainland terminal or follow the marked ramp approach and stop at the yellow boarding line. Loading, ramp closure and unloading are animated once you board. Ferry passages change districts with a brief fade at sea and can be skipped with **E**. Finish or abandon a job and clear your wanted level before boarding. These are two selected coastal areas. The Scilly service is closed. Most UK streets and islands are outside this map. Both radio studios have playable interiors. Most other buildings are exteriors. There is no multiplayer or weapons system.
 
 ## Record a radio track
 
@@ -51,6 +51,16 @@ Open the atlas and choose **Services**. Southwave is beside the starting car par
 | Discard | Esc | Circle |
 
 Change at least one step and keep two or more tracks active. Your first broadcast earns £250. The current mix goes into your road book, plays on 95.7 FM and can be edited again in either studio. **T** or D-pad left cycles the stations.
+
+## Iron and bronze
+
+Look for the tape case outside Tide FM on the Kynance road. This optional job also appears in the atlas under **Jobs**. You can pick it up straight after the west handoff in *Dead air*. The northbound guide will still offer Finn’s pursuit in Truro if you want to head straight up the country.
+
+* You have 6 minutes 15 seconds. Take the A394 through Penryn or the B3297 through Wendron. Visit the [winding wheel at Wheal South](Reports/fieldwork/iron-take.jpg) and the [bells at Truro Cathedral](Reports/fieldwork/bronze-take.jpg) in either order. Press **G** or D-pad right to change your first destination.
+* Get out, follow the stone path to the tripod and press **E** or **Cross**. Aim with **A/D** or D-pad left/right. Set gain with **W/S** or D-pad up/down. You can also click the two rails. Keep aim and level green, then press **Space** or **Cross** for a three-second take. You can still correct both settings while it rolls.
+* Clipping or losing the signal spoils a take. Three spoiled takes fail the job. Choose **Retry** for a fresh attempt. Save on the street with **K** after a good take. Each clean one adds £180 to the £1,650 fee. A usable take with a short dropout adds £65.
+* Walk through Tide FM’s open door and go behind the [mixing desk](Reports/fieldwork/tide-mix.jpg). Change at least one step on Iron or Bronze and leave both tracks audible. Press **Return** or **Triangle** to go on air. The first-broadcast bonus also applies if this is your first mix.
+* Both desks now offer **Z** or **R3** to swap the studio drums and keys for the wheel and bells. Your capture keeps the gain, stereo position and bell pitch of individual strikes. The sounds are generated in the game. It never listens to a real microphone.
 
 ## Postcards to Nel
 
@@ -101,7 +111,7 @@ The game reads extended controllers through GameController. Prompts adapt to the
 | Left stick, right stick, Square, Triangle, R3 in atlas | Left stick, right stick, X, Y, R3 | Pan, zoom, drop a pin, centre, cycle job routes |
 | Left stick, right stick, D-pad up or down, Cross in photo mode | Same sticks and D-pad, A | Lens and zoom, orbit, change time or rain, capture |
 
-Release the triggers and buttons and centre the left stick before resuming. This interlock prevents an accidental launch out of a menu. Loss of the active controller pauses street play. **Return to road** in the pause menu costs 8 seconds during a job.
+Release the triggers and buttons and centre the left stick before resuming. This interlock prevents an accidental launch out of a menu. Loss of the active controller pauses street play, the relays, the recorder and the mixing desk. Options also pauses those panels. Circle cancels the panel. **Return to road** in the pause menu costs 8 seconds during a job.
 
 A [physical DualSense test](Reports/controls/dualsense.png) on this Mac measured [full stick and trigger ranges and 14 buttons](Reports/controls/dualsense.txt). The additional touchpad click shortcut to open or close the atlas has a simulated test. The game does not need touchpad input to play. Only the special launch option `--controller-check --out Build/Input` writes an aggregate input report and screen capture. Normal play and F8 keep readings in memory.
 
@@ -133,11 +143,16 @@ The game scales the internal image to the drawable. Metal RT checks device suppo
 ./run.sh --walking --quality 3 --out Build/HighStreet
 ./run.sh --studio --quality 1 --out Build/StudioRaster
 ./run.sh --studio --quality 3 --out Build/StudioRT
+./run.sh --field --quality 3 --out Build/Location
+./run.sh --verify wheel --quality 3 --trace --out Build/WheelFirst
+./run.sh --verify bells --quality 3 --trace --out Build/BellsFirst
 ./run.sh --bench --tour --frames 540 --out Build/Tour
 ./run.sh --benchmark-window 1000 --quality 1 --mute --out Build/Window
 ```
 
 The two drive commands launch separate application processes. Use the same output directory for both. A test driver sends controls into the normal 60 Hz game simulation, takes three jobs, escapes a pursuit, saves near Leeds, and resumes to the north coast. The drive renders every tick by default. The shorter benchmark uses eight independently initialised stretches. The photo comparisons use controlled scenes, independent of the continuous driving test. The window command opens and closes a real game window.
+
+The wheel and bells checks drive from the pub, complete *Dead air*, record both locations, save and reload between takes, walk back into Tide FM and broadcast. The shorter `--field` check cuts between locations and tests the controller path, including a disconnect and reconnect during a take. Add `--movie --fps 60` to record that edit without the interruptions.
 
 To regenerate the movies with the optional Homebrew FFmpeg executable, use `./run.sh --clip --quality 3 --fps 60 --out Build/Reel` or add `--islands` for ferries or `--studio` for a continuous recording session. Recording uses the game's own frames and stereo mixer. No screen recording is required.
 

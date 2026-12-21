@@ -17,7 +17,9 @@ struct Mix {
     var station:Int=0
     var recording=RadioCut()
     var monitoring=false
+    var held=false
     var field=SoundField()
+    var mic:Microphone?
     var cue:Sound?
     init(){}
     init(_ g:Game,_ ui:Panels,_ view:Viewpoint?=nil) {
@@ -37,14 +39,19 @@ struct Mix {
         step=s.driving ? 0:length(s.velocity)
         station=ui.page == .title ? 1:s.station
         recording=s.cut ?? RadioCut()
-        if let edit=g.desk {
+        held=ui.page != .play && (g.desk != nil || g.recorder != nil || g.relay != nil)
+        if let tape=g.recorder {
+            mic=Microphone(tape)
+            running=ui.audio ? 1:0
+            station=0;wind=0;engine=0;step=0;horn=0;slip=0
+        } else if let edit=g.desk {
             monitoring=true;station=4;recording=edit.notes
             running=ui.audio ? 1:0
             wind=0;engine=0;step=0
         } else if g.catalog.studio(s.pos)?.inside(s.pos)==true {
             wind*=0.08
         }
-        horn=g.hornClock>0.21 ? 1:0
+        horn=moving && g.hornClock>0.21 ? 1:0
         if let trip=g.passage {
             engine=1;wind=0.92;pitch=39;strain=0.72;step=0;slip=0;speed=0.27
             running=ui.audio ? 0.92:0;horn=trip.elapsed<0.79 ? 1:0
@@ -63,6 +70,7 @@ final class Synth {
     var beat:Float=0,bass:Float=0,pad:Float=0,fifth:Float=0,arp:Float=0
     private var groove=Groove()
     private var street=StreetSound()
+    private var monitor=Headphones()
     var cueTime:Float=99,cue=Sound.blip
     var cuePhase:Float=0,beepPhase:Float=0
     let scales:[[Float]]=[[110,87.307,130.813,98],[82.407,110,97.999,73.416],[73.416,92.499,82.407,110]]
@@ -71,6 +79,7 @@ final class Synth {
     func set(_ m:Mix){
         if m.station==4 && (station != 4 || m.monitoring != mix.monitoring) {groove=Groove()}
         street.set(m.field)
+        monitor.set(m.mic)
         mix=m
         if let note=m.cue {cue=note;cueTime=0;cuePhase=0}
         if station != m.station {station=m.station;radio=0;beat=0}
@@ -80,7 +89,11 @@ final class Synth {
         if phase>=1 {phase-=1}
         return sin(tau*phase)
     }
+    private var last=V2.zero
+    private var presence:Float=1
     @inline(__always) func sample()->V2 {
+        if mix.held {presence=max(0,presence-0.005);return last*presence}
+        presence=min(1,presence+0.005)
         let dt:Float=1/sampleRate
         gain+=(mix.running-gain)*0.001
         rev+=(mix.pitch-rev)*0.002
@@ -150,7 +163,9 @@ final class Synth {
             a+=radio*(lowNote*0.064+chord*0.020+lead+rhythm)
             stereo=radio*(0.012*modulation*chord+lead*0.24)
         }
-        return (V2(a-stereo,a+stereo)+street.next(mix.field,dt))*gain
+        let ambient=street.next(mix.field,dt)+monitor.next(dt,noise)
+        last=(V2(a-stereo,a+stereo)+ambient)*gain
+        return last*presence
     }
 }
 final class AudioBus {
@@ -201,23 +216,45 @@ struct Groove {
     private var kick:Float=0,bass:Float=0,key:Float=0
     private var low:Float=55,high:Float=330,pan:Float=0
     private var chorus:Float=0
+    private var found=LocationInstrument()
+    private var live=false
+    private var ironIndex=0,bellIndex=0
+    private var ironLevel:Float=1,bellLevel:Float=1,ironPan:Float = -0.12
     static let roots:[Float]=[110,87.307,130.813,97.999,110,146.832,130.813,97.999]
     static let notes:[Float]=[2,2.378414,3,4,4.756828,4,3,2.378414,2,3,4,6,5.33936,4,3,2.378414]
     mutating func sample(_ tape:RadioCut,_ rate:Float,_ noise:Float,_ filtered:Float)->V2 {
         let dt=1/rate
         let tick=Int(head)
+        if (tape.field==true) != live {
+            live=tape.field==true;found=LocationInstrument()
+            ironIndex=0;bellIndex=0;ironLevel=1;bellLevel=1;ironPan = -0.12
+        }
         if previous != tick {
             let slot=tick & 15,bar=(tick>>4)&7
             previous=tick
             let root=Self.roots[bar]
             if tape.has(0,slot) {age.x=0;kick=0}
-            if tape.has(1,slot) {age.y=0}
+            if tape.has(1,slot) {
+                age.y=0
+                if live {
+                    if let hit=tape.iron?.hit(ironIndex) {
+                        ironLevel=hit.volume;ironPan=hit.pan;ironIndex &+= 1
+                    }
+                    found.iron()
+                }
+            }
             if tape.has(2,slot) {
                 age.z=0;low=root*(slot==14 || slot==7 ? 0.74915:0.5)
             }
             if tape.has(3,slot) {
                 age.w=0;high=root*Self.notes[(slot+bar*3)&15]
                 pan=(slot&2)==0 ? 0.28:-0.28
+                if live {
+                    if let hit=tape.bronze?.hit(bellIndex) {
+                        bellLevel=hit.volume;pan=hit.pan;bellIndex &+= 1
+                        found.bronze(hit.hz)
+                    } else {found.bronze(high)}
+                }
             }
         }
         head+=Double(RadioCut.bpm/15)/Double(rate)
@@ -235,6 +272,11 @@ struct Groove {
         let pluck=(sin(key*tau)+sin(chorus*tau)*0.51)*min(age.w*220,1)*exp(-age.w*6.8)*0.071
         let bright=(noise-filtered)*exp(-age.w*74)*0.034
         let hat=(noise-filtered)*exp(-age.z*99)*0.022
+        if live {
+            let source=found.next(dt)
+            let iron=source.x*0.136*ironLevel,bronze=source.y*0.091*bellLevel
+            return V2(thump+iron+sub+bronze+hat,bronze*pan+iron*ironPan-hat*0.25)
+        }
         return V2(thump+clap+sub+pluck+bright+hat,(pluck+bright)*pan+clap*0.093-hat*0.25)
     }
 }

@@ -33,7 +33,9 @@ final class PlayView:MTKView {
         }
         session.ui.padActive=false
         session.held.insert(key)
-        if !e.isARepeat || (session.ui.page != .play && ["up","down","left","right"].contains(key)){session.press(key)}
+        let editing=session.ui.page == .play && (session.game.mode == .field || session.game.mode == .desk)
+        let repeatable=(session.ui.page != .play || editing) && ["up","down","left","right"].contains(key)
+        if !e.isARepeat || repeatable || (editing && ["w","a","s","d"].contains(key)) {session.press(key)}
     }
     override func keyUp(with e:NSEvent) {host?.session.held.remove(symbol(e))}
     override func flagsChanged(with e:NSEvent){
@@ -182,7 +184,7 @@ final class MacGame:NSObject,NSApplicationDelegate,NSWindowDelegate,MTKViewDeleg
     }
     func windowDidResignKey(_ notification:Notification) {
         session.held.removeAll()
-        if !autoStart && !session.padPanel.visible && session.ui.page == .play && session.game.mode == .street {session.show(.pause)}
+        if !autoStart && session.canPause {session.show(.pause)}
     }
     func mtkView(_ view:MTKView,drawableSizeWillChange size:CGSize){}
     func draw(in view:MTKView) {

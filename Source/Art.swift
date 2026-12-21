@@ -135,7 +135,7 @@ struct ArtLibrary {
             (["hatch","coupe","van","rally","taxi","classic","patrol","truck","northline"],3),
             (["granite","harbour","inn","brick","grit","harl","croft","linen","island","grid","forge"],3),
             (["lizard","dunnet","tide","firth"],3),
-            (["chapel","service"],3),(["callbox","tape","relay","postcard"],2),
+            (["chapel","service"],3),(["callbox","tape","relay","postcard","fieldkit"],2),
             (["belfry","stronghold"],3),(["megalith","lintel","endpost","grazer"],2),
             (["three_spires","wheal"],3),
             (["turnboard","yieldpost","refuge","belisha","waypost"],2),
@@ -245,7 +245,11 @@ struct TurningPart {
     var radiansPerSecond:Float=0
     var phase:Float=0
 
-    func pose(_ hour:Float,_ seconds:Float)->Basis {
+    func pose(_ hour:Float,_ seconds:Float,_ recording:(position:V2,yaw:Float)?=nil)->Basis {
+        if part.name=="capsule" {
+            let onAir=recording.map{distance_squared($0.position,xz(base.p))<0.12} ?? false
+            return base.moved(part.pivot,onAir ? recording?.yaw ?? 0:0)
+        }
         let angle=tau*turnsPerHour*hour+radiansPerSecond*seconds+phase
         return base.moved(part.pivot,0,0,angle)
     }

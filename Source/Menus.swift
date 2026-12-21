@@ -129,7 +129,8 @@ extension Canvas {
             footer="E   Call recovery";color=coral
         case .summary(let id,let pay):
             title=contracts[id].name;kicker="DELIVERY COMPLETE";amount="+"+money(pay)
-            detail=["Two studios. One surviving tape. You’re on the air.","The books are safe. The auditor is less thrilled.","Fastest thing on the plain since the last bus.","Both relays are live. You can hear us from the M1.","The Kestrel is home. The foundry has other questions.","The flood pumps have power again.","The herd never saw you coming.","The northern tower is live. Sign the coast book beside the lighthouse.","The presses are rolling again. You made page three.","The harbour can hear all the way to Hoy."][id]
+            detail=["Two studios. One surviving tape. You’re on the air.","The books are safe. The auditor is less thrilled.","Fastest thing on the plain since the last bus.","Both relays are live. You can hear us from the M1.","The Kestrel is home. The foundry has other questions.","The flood pumps have power again.","The herd never saw you coming.","The northern tower is live. Sign the coast book beside the lighthouse.","The presses are rolling again. You made page three.","The harbour can hear all the way to Hoy.","Cornwall is on 95.7 FM. You can now use Iron and Bronze at either studio."][id]
+            if id==10 {kicker="ON AIR    /    TIDE FM"}
             footer="E   Continue";height=386
         case .arrived:
             title="Dunnet Head";kicker="NORTH COAST    /    JOURNEY LOG"

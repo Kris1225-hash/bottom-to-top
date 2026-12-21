@@ -100,8 +100,12 @@ extension Network {
         branch("green","church",.lane,"KYNANCE", [V2(-94,170),V2(-227,225),V2(-271,354),V2(-220,462)],name:"surf")
         branch("surf1","surf2",.quay,"SLIPWAY",[V2(-291,208),V2(-345,227),V2(-360,300)],name:"jetty")
         branch("field","helstone",.lane,"COAST RD",[V2(201,291),V2(310,368),V2(267,493),V2(315,634),V2(248,770),V2(108,827)],name:"east")
-        branch("downs","helstonw",.trail,"OLD TIN RD",[V2(-296,716),V2(-346,835),V2(-244,959)])
-        branch("helstonw","trurow",.lane,"B3297",[V2(-137,1104),V2(-72,1244),V2(61,1357),V2(244,1391)],name:"croft")
+        // Old Tin Road gives way to the B3297 at Wendron. One flared
+        // approach feeds the roundabout instead of two overlapping arms.
+        node("wendron",V2(-149,992))
+        branch("downs","wendron",.trail,"OLD TIN RD",[V2(-296,716),V2(-346,835),V2(-268,946)],name:"tin")
+        curve("wendron","helstonw",.lane,"B3297",unit(V2(0.5,-0.86)),unit(V2(1,0.19)))
+        branch("wendron","trurow",.lane,"B3297",[V2(-137,1104),V2(-72,1244),V2(61,1357),V2(244,1391)],name:"croft")
         branch("penryn","truroe",.quay,"HARBOUR",[V2(276,1040),V2(449,1070),V2(529,1154),V2(494,1272)],name:"quay")
         branch("truroe","bodmin",.primary,"A390",[V2(668,1280),V2(840,1410),V2(888,1650)],name:"clay")
         branch("carland","minions",.lane,"B3274",[V2(313,1653),V2(422,1872),V2(689,2096),V2(888,2210)])

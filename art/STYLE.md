@@ -53,6 +53,7 @@ Count rendered triangles, including caps. Boxes normally cost 12, a capped cylin
 | Ferry excluding deck vehicles | 5,000–9,000 | 2,200 | 650 |
 | Terrace, croft or shop per lot | 450–1,050 | 120–290 | 35–85 |
 | Larger town or office block | 600–1,450 | 140–370 | 50–115 |
+| Tripod recorder, with rotating capsule | 1,330 | 285 | cull |
 | Walk-up street prop | 350–1,350 | 90–285 | cull |
 | Traffic board, bollard or beacon | 90–360 | 24–100 | cull |
 | Sheep, per grazing pose | 300–410 | 70–96 | cull |
@@ -70,6 +71,12 @@ Prioritise the vehicle in the chase camera and facades on the pavement. Cull fin
 Use five-bar gates with both ends inside a continuous boundary. Set hinged posts into the ground at both terrain resolutions. Stiles span a pedestrian opening with room to jump from either side. Keep sheep legs planted and both grazing poses in the same paint and triangle order. The engine blends the neck and head between exported positions. A round bale shows its rolled ends along the local X axis.
 
 Keep the centre of each trunk over the origin for the first 1.8 m. Sink roots 750 mm into the slope. Touch every foliage mass to a branch or an overlapping crown. Run `./test-art.sh` to check the actual exported surfaces at all distances. Set broad crest trees against asymmetric groups of conical spruce. The far silhouette sets the proportions of the near version. Treat the Y extent as the height above ground and allow a small buried section underneath.
+
+## Cornwall sound trail
+
+The three cathedral spires, recessed doors and window tracery must read from the A39. Keep the front belfries by local x ±6.5 m and z +21.5 m. At Wheal South seat the axle at local x +5.8 m and z +1.6 m. The shaft turns at 0.92 rad/s. Each of the eight spoke passes triggers one mechanical sound.
+
+The field recorder looks away from the operator along local −Z. Mount the microphone on a separate capsule pivot at (0, 1.44, 0) m above the tripod. Sweep it through ±65 degrees at both distances. The feet should sink 4 cm into the paving. Leave the 36 cm cream lettering strip clear of the controls.
 
 ## Regional references
 

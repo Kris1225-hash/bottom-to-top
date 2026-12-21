@@ -43,7 +43,7 @@ struct SoundField {
         let s=g.state
         let axis=view.map{unit(xz($0.horizontal))} ?? right(s.direction)
         if g.passage != nil {surf=0.87;return}
-        guard g.desk==nil else {return}
+        guard g.desk==nil && g.recorder==nil else {return}
         let inside=g.catalog.studio(s.pos)?.inside(s.pos)==true
         let shelter:Float=inside ? 0.08:s.driving ? 0.68:1
         rain=s.wet*shelter
@@ -153,46 +153,93 @@ struct LocalSounds {
     }
 }
 
-private struct PlaceVoice {
-    private var last=LocalSounds()
-    private var bellGain=V2.zero,gearGain=V2.zero
-    private var started=false
+// Identical voices at the physical source, in the headphones and on the
+// sequencer. Strike intervals come from the local mechanism or the beat.
+struct LocationInstrument {
     private var decay:Float=0,metal:Float=0
     private var bell=V4.zero,anvil=V2.zero
     private var hz:Float=228
     private var rattle:UInt32=1904
-    mutating func set(_ sounds:LocalSounds) {
-        if started && sounds.quarter != last.quarter && sounds.bells.max()>0 {
-            hz=(sounds.quarter&3)==0 ? 195.998:293.665
-            decay=1;bell = .zero
-        }
-        if started && sounds.tooth != last.tooth && sounds.iron.max()>0 {
-            metal=1;anvil = .zero
-        }
-        started=true;last=sounds
+    mutating func bronze(_ frequency:Float) {
+        hz=frequency;decay=1;bell = .zero
     }
-    mutating func next(_ dt:Float)->V2 {
-        var out=V2.zero
+    mutating func iron() {metal=1;anvil = .zero}
+    mutating func next(_ dt:Float,_ idle:Bool=false)->V2 {
+        var pair=V2.zero
         if decay>0.001 {
-            bellGain+=(last.bells-bellGain)*0.00176
             bell+=V4(0.501,1,1.197,2.029)*(hz*dt)
             bell-=floor(bell)
             let spectrum=sin(bell*tau)
             let tone=dot(spectrum,V4(0.37,0.64,0.34*decay,0.39*decay))
-            out+=bellGain*(tone*decay*0.058)
+            pair.y=tone*decay
             decay*=1-1.15*dt
         }
-        if last.iron.max()>0 || metal>0.001 || gearGain.max()>0.0001 {
-            gearGain+=(last.iron-gearGain)*0.001
+        if idle || metal>0.001 {
             rattle=rattle &* 1664525 &+ 1013904223
             let noise=Float(rattle>>9)*(1/4194304)-1
             anvil+=V2(112.2,734.6)*dt
             anvil-=floor(anvil)
             let ring=sin(anvil*tau)
-            let clack=(ring.x*0.69+ring.y*0.28+noise*metal*0.63)*metal
-            out+=gearGain*(clack*0.065+ring.x*0.007)
+            pair.x=(ring.x*0.69+ring.y*0.28+noise*metal*0.63)*metal
+            if idle {pair.x+=ring.x*0.105}
             metal*=1-12.8*dt
         }
-        return out
+        return pair
+    }
+}
+
+private struct PlaceVoice {
+    private var last=LocalSounds()
+    private var bellGain=V2.zero,gearGain=V2.zero
+    private var started=false
+    private var instrument=LocationInstrument()
+    mutating func set(_ sounds:LocalSounds) {
+        if started && sounds.quarter != last.quarter && sounds.bells.max()>0 {
+            instrument.bronze((sounds.quarter&3)==0 ? 195.998:293.665)
+        }
+        if started && sounds.tooth != last.tooth && sounds.iron.max()>0 {instrument.iron()}
+        started=true;last=sounds
+    }
+    mutating func next(_ dt:Float)->V2 {
+        bellGain+=(last.bells-bellGain)*0.00176
+        gearGain+=(last.iron-gearGain)*0.001
+        if gearGain.max()<0.000001 && bellGain.max()<0.000001 {return .zero}
+        let notes=instrument.next(dt,gearGain.max()>0.00001)
+        return gearGain*(notes.x*0.065)+bellGain*(notes.y*0.058)
+    }
+}
+
+struct Microphone {
+    var iron=false
+    var pan:Float=0,signal:Float=0
+    var strike=0
+    init(_ tape:FieldRecorder) {
+        iron=tape.iron;pan=tape.side
+        signal=tape.signal
+        strike=tape.pulse
+    }
+}
+
+struct Headphones {
+    private var voice=LocationInstrument()
+    private var last:Microphone?
+    private var volume:Float=0,side:Float=0
+    mutating func set(_ current:Microphone?) {
+        defer {last=current}
+        guard let current else {return}
+        if last==nil || current.iron != last?.iron {voice=LocationInstrument()}
+        if current.strike != last?.strike || current.iron != last?.iron {
+            if current.iron {voice.iron()}
+            else {voice.bronze(current.strike%2==0 ? 293.665:391.995)}
+        }
+    }
+    mutating func next(_ dt:Float,_ hiss:Float)->V2 {
+        guard last != nil || volume>0.0001 else {return .zero}
+        volume+=((last?.signal ?? 0)-volume)*0.0012
+        side+=((last?.pan ?? 0)-side)*0.0012
+        let pair=voice.next(dt,last?.iron==true)
+        let source=pair.x*0.29+pair.y*0.181
+        let monitored=clamp(source*volume,-0.24,0.24)+hiss*min(1,volume)*0.012
+        return V2(1-side,1+side)*monitored
     }
 }

@@ -182,6 +182,37 @@ extension Assemblies {
                 }
             }
         }
+        var poses=0
+        for walk in catalog.walks {
+            let site=catalog.site(walk.key)
+            var tape=FieldRecorder(site,walk)
+            for lod in 0...1 {
+                let mesh=Mesh()
+                mesh.lod=lod
+                guard let model=library["fieldkit",lod],model.triangles<=[1330,285][lod],
+                      mesh.fixture(site,0),mesh.fittings.count==1,let head=mesh.fittings.first,
+                      head.part.name=="capsule",distance(head.part.pivot,V3(0,1.44,0))<0.001
+                else {throw GameError.message("Recorder assembly and triangle budget")}
+                let pivot=head.pose(12,0).p
+                let points=head.part.pieces.flatMap{$0.faces}.flatMap{[$0.a,$0.b,$0.c]}
+                let front=points.filter{$0.z < -0.39}
+                guard !front.isEmpty,points.allSatisfy({$0.y > -0.061 && $0.y < 0.43}) else {throw GameError.message("Missing or misplaced transducer")}
+                var error:Float=pi
+                for k in -13...13 {
+                    tape.bearing=k
+                    let pose=head.pose(12,0,tape.pose)
+                    let axis=unit(xz(-pose.z))
+                    let angleToSource=angle(yawOf(unit(tape.source-site.p))-yawOf(axis))
+                    guard distance(pose.p,pivot)<0.0001,abs(angleToSource-tape.error)<0.0001,
+                          front.allSatisfy({dot(xz(pose.at($0)-pose.p),axis)>0.389}) else {
+                        throw GameError.message("Physical capsule lost the indicated bearing at \(k)")
+                    }
+                    error=min(error,abs(angleToSource));poses+=1
+                }
+                guard error<=FieldRecorder.increment*0.501 else {throw GameError.message("Could not aim at \(site.title)")}
+            }
+        }
+        print("PASS • \(poses) microphone positions at both distances and sites")
         print("PASS • 3 Truro spires at all distances • \(sweeps) winding wheel poses")
     }
 }

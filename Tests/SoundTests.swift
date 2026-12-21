@@ -84,7 +84,77 @@ extension Assemblies {
         mix.cue=nil;mix.running=0
         _=levels(mix)
         guard levels(mix).max()<0.00001 && peak<0.99 && peak.isFinite else {throw GameError.message("Audio peak or mute • \(peak)")}
+        try checkTakes(c)
         print("PASS • \(samples) stereo street frames • \(Int(approaching.pitch.rounded())) → \(Int(leaving.pitch.rounded())) Hz • peak \(peak)")
         print("RMS • left \(left) • right \(right) • wheel \(wheel.x) • chime \(chime.x) • surf \(water.x) • rain \(rain.x)")
+    }
+}
+
+extension Assemblies {
+    static func checkTakes(_ c:Catalog)throws {
+        var measured=0
+        func stream(_ mix:Mix,_ length:Int=11800)->[V2] {
+            let source=Synth()
+            source.set(mix);measured+=length
+            return (0..<length).map{_ in source.sample()}
+        }
+        func level(_ frames:[V2])->V2 {
+            let power=frames.reduce(V2.zero){$0+$1*$1}/Float(frames.count)
+            return V2(sqrt(power.x),sqrt(power.y))
+        }
+        func compare(_ first:[V2],_ second:[V2])->Float {level(zip(first,second).map{$0-$1}).max()}
+        for walk in c.walks {
+            let iron = !walk.close
+            var tape=FieldRecorder(c.site(walk.key),walk)
+            let original=tape
+            var preview=Mix()
+            preview.mic=Microphone(tape)
+            let off=level(stream(preview))
+            guard (iron ? (off.x>2*off.y):(off.y>2*off.x)) && off.min()>0 else {
+                throw GameError.message("Headphone direction • \(walk.key) \(off)")
+            }
+            tape.bearing=iron ? -10:12;tape.gain=iron ? 8:4
+            preview.mic=Microphone(tape)
+            let on=level(stream(preview))
+            guard on.min()>off.max()*3 && on.min()>0.011 else {throw GameError.message("Microphone focus • \(on)")}
+            preview.running=0
+            guard level(stream(preview)).max()==0 else {throw GameError.message("Muted recorder")}
+            func record(_ bearing:Int,_ gain:Int)->FieldTake {
+                var t=original;t.bearing=bearing;t.gain=gain;t.start()
+                for _ in 0..<181 {t.advance(1/60)}
+                return t.take
+            }
+            // Bracket the actual shaft or belfry on the five-degree dial.
+            let aim=tape.aim/FieldRecorder.increment
+            let left=record(Int(ceil(aim)),tape.gain)
+            let right=record(Int(floor(aim)),tape.gain)
+            let low=record(tape.bearing,tape.gain-1),high=record(tape.bearing,tape.gain)
+            let takes=[left,right,low,high]
+            guard takes.allSatisfy({$0.count>=2 && $0.count<=4}) else {throw GameError.message("Missing clean strikes • \(takes)")}
+            func broadcast(_ hits:FieldTake,_ location:Bool=true)->[V2] {
+                var mix=Mix()
+                mix.station=4
+                var notes=RadioCut(kick:0,snare:iron ? 1:0,bass:0,keys:iron ? 0:1)
+                notes.field=location;notes.iron=iron ? hits:nil;notes.bronze=iron ? nil:hits
+                mix.recording=notes
+                return stream(mix)
+            }
+            let l=level(broadcast(left)),r=level(broadcast(right))
+            let a=broadcast(low),b=broadcast(high)
+            let ratio=level(b).x/level(a).x
+            guard l.x>l.y*1.01 && r.y>r.x*1.01 && (1.13...1.22).contains(ratio) else {
+                throw GameError.message("Saved mic level and stereo • \(walk.key) • \(l), \(r), \(ratio)")
+            }
+            let data=try JSONEncoder().encode(high)
+            let restored=try JSONDecoder().decode(FieldTake.self,from:data)
+            guard b==broadcast(restored),compare(b,broadcast(high,false))>0.008 else {
+                throw GameError.message("Recording must replay after a road book read and differ from the studio kit")
+            }
+            if !iron {
+                guard high.hit(0).hz != high.hit(1).hz && high.hit(Int(high.count)).hz==high.hit(0).hz else {throw GameError.message("Bell notes lost")}
+            }
+            print("Microphone • \(walk.key) • RMS off \(off) / on \(on) • gain step ×\(ratio) • \(high.count) strikes • \(data.count) bytes")
+        }
+        print("PASS • \(measured) stereo location frames • aim, gain, pitch, mute and sample-exact restoration")
     }
 }

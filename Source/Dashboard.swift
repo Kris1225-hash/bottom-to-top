@@ -54,6 +54,11 @@ struct Panels {
     var preset:Quality {Quality.all[quality]}
     var titleItems:[String] {hasSave ? ["Continue","New journey","Controls","Quality","Quit"]:["Start journey","Controls","Quality","Quit"]}
     func pauseItems(_ g:Game)->[String] {
+        if g.mode != .street {
+            var items=["Resume","Controls","Quality","Audio"]
+            if g.state.job != nil {items+=["Restart job","Abandon job"]}
+            return items
+        }
         var choices=["Resume","Road atlas","Postcards","Save journey","Load manual save"]
         if g.state.job != nil {choices+=["Restart job","Abandon job"]}
         return choices+["Return to road","Controls","Quality","Audio","Title screen"]
@@ -130,7 +135,8 @@ extension Canvas {
         case .play:
             if ui.showHUD && g.mode == .street {street(g,view,ui)}
             if let board=g.relay,let j=g.state.job {circuit(board,j,ui)}
-            else if let desk=g.desk {console(desk,ui)}
+            else if let tape=g.recorder,let j=g.state.job {fieldPanel(tape,j,ui)}
+            else if let desk=g.desk {console(desk,ui,g.state.job)}
             else if let v=g.passage {if ui.showHUD {crossingCard(v,ui)}}
             else if g.mode != .street {dialog(g,ui)}
         }
@@ -269,7 +275,8 @@ extension Canvas {
         mini(g,view)
         let code=w.nearest(s.pos)
         let current=code.id>=0 ? w.roads[code.id].code:"OFF ROAD"
-        let road=inside ? "RECORDING STUDIO":studio?.id=="tideStudio" && g.catalog.paved(s.pos) ? "KYNANCE  /  TIDE FM":LizardYard.contains(s.pos) ? (s.pos.x<0 ? "LAST STOP  /  A3083":"SOUTHWAVE  /  A3083"):code.edge>2 ? "OFF ROAD":current
+        let walk=g.catalog.walks.first{distance_squared($0.record,s.pos)<sq(15)}
+        let road=walk.map{$0.close ? "CATHEDRAL CLOSE":"WHEAL SOUTH"} ?? (inside ? "RECORDING STUDIO":studio?.id=="tideStudio" && g.catalog.paved(s.pos) ? "KYNANCE  /  TIDE FM":LizardYard.contains(s.pos) ? (s.pos.x<0 ? "LAST STOP  /  A3083":"SOUTHWAVE  /  A3083"):code.edge>2 ? "OFF ROAD":current)
         let place=inside ? (studio?.name ?? "Studio"):(g.lastArea.isEmpty ? w.area(s.pos):g.lastArea)
         let labelWidth=min(310,font.width(place,23,.black)+20)
         text(place,298,805,23,0x061319,.black,.left,0.92,0,0.08,labelWidth)
@@ -356,7 +363,8 @@ extension Canvas {
                 case .job,.sprint:prompt="Take job  /  "+m.title
                 case .finish:prompt="Sign the coast book"
                 case .garage:prompt="Open workshop"
-                case .studio:prompt="Record a mix  /  "+m.title
+                case .studio:prompt=s.job?.id==10 && s.job?.bits==3 && m.id=="tideStudio" ? "Mix the station ident":"Record a mix  /  "+m.title
+                case .sound:prompt="Set up the recorder  /  "+m.title
                 case .port:prompt=w.crossing(m.id) == nil ? "Ferry closed":"Sail to "+m.title
                 case .cache:keyName="F";prompt="Enter Kestrel"
                 default:prompt=m.title
@@ -364,7 +372,7 @@ extension Canvas {
             }
         } else if !s.driving,let room=g.catalog.studio(s.pos),room.inside(s.pos) {
             keyName="WASD";prompt="Walk behind the mixing desk"
-        } else if !s.driving,let room=g.catalog.studio(s.pos),distance_squared(s.pos,room.outside)<sq(4),s.job==nil {
+        } else if !s.driving,let room=g.catalog.studio(s.pos),distance_squared(s.pos,room.outside)<sq(4),(s.job==nil || s.job?.goals.contains(room.id)==true) {
             keyName="WASD";prompt="Enter "+room.name+" to record your own radio track"
         } else if !s.driving,let i=g.nearbyCar {
             keyName="F";prompt="Drive  /  "+s.parked[i].model.name

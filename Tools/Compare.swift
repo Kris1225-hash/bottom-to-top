@@ -34,9 +34,45 @@ func label(_ c:CGContext,_ text:String,_ x:CGFloat,_ y:CGFloat,_ size:CGFloat,_ 
     c.textPosition=CGPoint(x:right ? x-len:x,y:y)
     CTLineDraw(line,c)
 }
+// A production contact sheet contains only the game frames with
+// their exact capture IDs underneath. No grading or overlays on the scene.
+func sheets(_ old:URL,_ new:URL,_ out:URL,_ section:String)throws {
+    let records=try camera(new),reference=try camera(old)
+    let names=records.keys.sorted()
+    let cols=4,rows=4,cap=cols*rows
+    let w=432,h=243,margin=12
+    let pitch=w+margin,step=h+37
+    try FileManager.default.createDirectory(at:out,withIntermediateDirectories:true)
+    for start in stride(from:0,to:names.count,by:cap) {
+        let group=Array(names.dropFirst(start).prefix(cap))
+        let width=cols*pitch+margin,height=((group.count+cols-1)/cols)*step+margin
+        guard let c=CGContext(data:nil,width:width,height:height,bitsPerComponent:8,bytesPerRow:0,
+                              space:CGColorSpace(name:CGColorSpace.sRGB)!,bitmapInfo:CGImageAlphaInfo.noneSkipLast.rawValue)
+        else {throw CompareError.invalid("Contact sheet")}
+        c.setFillColor(tint(0x10232a));c.fill(CGRect(x:0,y:0,width:width,height:height))
+        c.interpolationQuality = .high
+        for (i,name) in group.enumerated() {
+            try autoreleasepool {
+                guard records[name]==reference[name] else {throw CompareError.invalid("Unmatched "+name)}
+                let frame=try image(guardFile(new,name+".png"))
+                let x=margin+(i%cols)*pitch,y=height-margin-h-(i/cols)*step
+                c.draw(frame,in:CGRect(x:x,y:y,width:w,height:h))
+                label(c,name,CGFloat(x+1),CGFloat(y-21),15,0xfff5df)
+            }
+        }
+        let file=out.appendingPathComponent("\(section)-\(start/cap+1).jpg")
+        guard let pixels=c.makeImage(),let dest=CGImageDestinationCreateWithURL(file as CFURL,UTType.jpeg.identifier as CFString,1,nil) else {
+            throw CompareError.invalid("Cannot write sheet")
+        }
+        CGImageDestinationAddImage(dest,pixels,[kCGImageDestinationLossyCompressionQuality:0.91] as CFDictionary)
+        guard CGImageDestinationFinalize(dest) else {throw CompareError.invalid("Cannot finalise sheet")}
+    }
+    print("Review • \(names.count) \(section) frames at 432×243")
+}
 func run()throws {
     guard args.count>=4 else {throw CompareError.invalid("Compare OLD NEW OUT [name ...]")}
     let root=args[1...3].map{URL(fileURLWithPath:$0,isDirectory:true)}
+    if args.count==6 && args[4]=="--sheets" {try sheets(root[0],root[1],root[2],args[5]);return}
     let old=try camera(root[0]),new=try camera(root[1])
     let selected=args.count>4 ? Array(args.dropFirst(4)):new.keys.sorted()
     try FileManager.default.createDirectory(at:root[2],withIntermediateDirectories:true)

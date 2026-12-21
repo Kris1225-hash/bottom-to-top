@@ -20,7 +20,7 @@ struct Fleck {
     var size:Float
 }
 enum GameMode:Equatable {
-    case street, relay, desk, sailing, brief(Int), failed(String), shop, arrived, busted, wrecked, summary(Int,Int)
+    case street, relay, desk, field, sailing, brief(Int), failed(String), shop, arrived, busted, wrecked, summary(Int,Int)
 }
 enum Sound:Int {
     case accept,wrong,success,door,crash,scan,beep,pickup,shift,brake,blip
@@ -35,6 +35,7 @@ final class Game {
     var checkpoint:Run?
     var mode:GameMode = .street
     var relay:Relay?
+    var recorder:FieldRecorder?
     var desk:RadioDesk?
     var passage:Passage?
     var traffic=[Traffic]()
@@ -89,7 +90,7 @@ final class Game {
         resetScene()
     }
     func resetScene(){
-        displayed=nil;passage=nil;relay=nil;desk=nil;mode = .street;traffic=[];people=[];dust=[]
+        displayed=nil;passage=nil;relay=nil;desk=nil;recorder=nil;mode = .street;traffic=[];people=[];dust=[]
         goal=nil;nav=NavPath();crowdClock=0;damageClock=0;flash=0;lean=0;pitch=0;brakeLights=false;camShake=0
         closest=nil;nearbyCar=nil;noticeClock=0;lastArea="";jobChoice=0;tireSpin=0
         refresh()
@@ -112,6 +113,20 @@ final class Game {
                 let extra=catalog.vehicles.filter{$0.p.x < -3500 && $0.id != original.car?.id && !known.contains($0.id)}
                 run.parked+=extra
                 run.revision=4
+            }
+            if run.revision==4 {
+                // Only untouched parking positions moved with the west
+                // approach. Respect a car the player took across the map.
+                let originalBays=[V2(-129.96925,953.04474),V2(-103.37816,1010.30945),V2(-125.646126,1046.8217)]
+                for (k,p) in originalBays.enumerated() {
+                    let id=k+163
+                    guard let i=run.parked.firstIndex(where:{$0.id==id}),distance_squared(run.parked[i].p,p)<0.0001,
+                          let bay=catalog.vehicles.first(where:{$0.id==id}),bay.model==run.parked[i].model,
+                          distance_squared(run.pos,bay.p)>25,
+                          !run.parked.contains(where:{$0.id != id && $0.box.penetration(bay.box)>0}) else {continue}
+                    run.parked[i].p=bay.p;run.parked[i].yaw=bay.yaw
+                }
+                run.revision=5
             }
             return run
         }
@@ -164,7 +179,9 @@ final class Game {
             goal=catalog.site("reel")
         } else {
             let ahead=contracts.filter {c in
-                guard !c.start.contains("/"),catalog.lookup[c.start] != nil else {return false}
+                // Nel's field session loops back to Kynance. It is listed
+                // in the atlas but never redirects the northbound guide.
+                guard c.id != 10,!c.start.contains("/"),catalog.lookup[c.start] != nil else {return false}
                 let m=catalog.site(c.start)
                 return !state.done.contains(c.id) && m.p.y>p.y-60 && m.p.y>=state.maxZ-300
             }
@@ -230,6 +247,7 @@ final class Game {
         case .sailing:disembark();return
         case .relay:relayInput("e");return
         case .desk:deskInput("space");return
+        case .field:fieldInput("return");return
         case .brief(let n):startJob(n);return
         case .failed,.busted,.wrecked:retry();return
         case .summary,.arrived:mode = .street;store(true);return
@@ -248,6 +266,7 @@ final class Game {
             if state.law.level>0 {say("Lose the patrol first");return}
             mode = .brief(site.story);sound?(.beep)
         case .studio:openDesk(site)
+        case .sound:openRecorder(site)
         case .garage:
             if !state.driving {say("Pull a car into the workshop");return}
             if state.law.level>0 {say("Workshop shut while the law is watching");return}

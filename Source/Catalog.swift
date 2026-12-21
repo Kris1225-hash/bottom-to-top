@@ -27,7 +27,7 @@ struct Parked:Codable {
     var box:OBB {OBB(p,V2(model.width,model.length),yaw)}
 }
 enum SiteType:String,Codable {
-    case job, drop, switchbox, garage, postcard, finish, tower, port, cache, record, vault, sprint, board, studio
+    case job, drop, switchbox, garage, postcard, finish, tower, port, cache, record, vault, sprint, board, studio, sound
     var range:Float {
         switch self {
         case .garage,.sprint,.port:return 6
@@ -133,11 +133,19 @@ final class Catalog {
             lookup[room.id]=markers.count
             markers.append(Site(id:room.id,type:.studio,title:room.name+" studio",p:room.point(-1.3,-0.72),yaw:room.yaw,story:-1))
         }
+        if let tide=studios.first(where:{$0.id=="tideStudio"}) {
+            mark("fieldwork",.job,"Iron and bronze",tide.point(3.4,7.21),tide.yaw+pi,10)
+        }
+        for walk in walks {
+            let yaw=walk.building.yaw
+            let station=walk.record-dir(yaw)*Site.tripodGap
+            mark(walk.key,.sound,walk.close ? "Truro bells":"Wheal South",station,yaw+pi,10)
+        }
         for m in markers where m.fixture != nil {
             if m.type != .postcard {equipment.append(m)}
             let card=m.type == .postcard
             let size=card ? V2(1.02,0.12):m.type == .switchbox ? V2(1.07,0.62):V2(1.11,0.92)
-            addWall(OBB(m.p,size,m.yaw),card ? 1.46:1.58,contactY(m.p),4)
+            addWall(OBB(m.p,m.type == .sound ? V2(1.12,0.96):size,m.yaw),card ? 1.46:m.type == .sound ? 1.83:1.58,contactY(m.p),4)
         }
         // Rails and the boarding line share the rendered ramp trajectory.
         for span in w.linkspans {
@@ -459,12 +467,38 @@ final class Catalog {
 }
 
 extension Catalog {
+    // Retain the three parked IDs from the earlier junction. Their new
+    // bays are offset from the rebuilt lane and kept clear of houses.
+    private func wendronBays() {
+        func bay(_ to:String,_ along:Float,_ side:Float,_ model:Vehicle,_ colour:Int) {
+            let arm=world.links["wendron"]!.first{world.head($0)==to}!
+            let point=world.roads[arm.id].sample(along,reverse:arm.reverse,offset:side*5.8)
+            park(model,point.p,yawOf(point.f)+(side>0 ? pi:0),colour)
+        }
+        bay("helstonw",55,1,.classic,0x23423b)
+        bay("croft0",27,-1,.rally,0x5090bd)
+        bay("croft0",68,-1,.van,0x252732)
+    }
     func populate(){
         let w=world
         var rng=RNG(28474719)
         let pubs=["THE LANTERN","THE BLACK HARE","HALF WAY","THE SEAGULL","THE SPINDLE","THE ANCHOR","OLD OAK","THE STAG","THE MILL","THE PIT"]
         let shops=["HARBOUR","MEWS & CO","ARCADE","THE CO-OP","BAKERY","SIX TO TEN","NORTHLINE","GROCER","PENNINE","RECORDS","CAFE","GALLERY","TASTY","OFF LICENCE","COD SHOP","WORKSHOP","LAUNDRY","BOOKS","POST","GROOVE"]
+        var wendron=false
         for road in w.roads where !road.ring {
+            // Keep the original B3297 layout checkpoint at the first
+            // untouched road segment. This keeps the layout of other
+            // towns and the IDs in existing road books stable.
+            if road.a=="tin0" {
+                wendron=true
+                sequence=100_000
+                wendronBays()
+            }
+            if road.a=="croft1" && road.b=="croft2" {
+                wendron=false
+                rng=RNG(resuming:5_197_791_669_278_190_411)
+                sequence=5360
+            }
             let style=road.style
             for side:Float in [-1,1] {
                 var s=rng.range(12,29)
@@ -494,7 +528,7 @@ extension Catalog {
                             if rng.chance(0.085) && !city {which = .pub;sign=rng.pick(pubs)}
                             else if city || industry || rng.chance(0.19) {sign=rng.pick(shops)}
                             lot(which,base,yaw,size,sign,special:false)
-                            if style != .motorway && rng.chance(0.16) && vehicles.count<(sample.p.x < -3500 ? 452:375) {
+                            if !wendron && style != .motorway && rng.chance(0.16) && vehicles.count<(sample.p.x < -3500 ? 452:375) {
                                 let a=sample.p+lat*(margin+1.9)
                                 if !busy(a,2.2) && w.edgeDistance(a)>1.25 {
                                     park(rng.pick([.van,.coupe,.hatch,.taxi,.classic,.rally]),a,yawOf(f)+(side>0 ? pi:0),rng.pick(paints))
@@ -917,9 +951,11 @@ extension Catalog {
 
 extension Site {
     // Where the courier stands, in front of the model's working face.
-    var interaction:V2 {fixture==nil ? p:p-dir(yaw)*1.37}
+    static let tripodGap:Float=1.88
+    var interaction:V2 {fixture==nil ? p:p-dir(yaw)*(type == .sound ? Self.tripodGap:1.37)}
     var fixture:String? {
-        if id=="reel" {return "tape"}
+        if id=="reel" || id=="fieldwork" {return "tape"}
+        if type == .sound {return "fieldkit"}
         if type == .postcard {return "postcard"}
         if type == .switchbox {return "relay"}
         return nil
@@ -1026,6 +1062,8 @@ extension Catalog {
             }
         }
         paving(walk.record,walk.kerb,close ? 2.85:2.32,false)
-        paving(walk.door-front*0.17,walk.record+front*(close ? 2.5:2.05),close ? 21.08:17.25,true)
+        // Continue underneath the recessed doors, including each tower
+        // entrance, so grass cannot show between the stone returns.
+        paving(walk.door-front*(close ? 1.84:0.32),walk.record+front*(close ? 2.5:2.05),close ? 20.74:17.25,true)
     }
 }

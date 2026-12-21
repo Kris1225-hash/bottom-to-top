@@ -41,6 +41,7 @@ enum JobTestError:Error {case fail(String)}
             g.abandon()
             check(g.state.job==nil && g.state.pos==p && g.state.law.level==0,"\(id) abandon returns clean state")
         }
+        try fieldTests(c,fixture,check)
         func run(_ id:Int,_ suffix:String,_ plan:(Game,inout [DriveAction])->Void) {
             let g=fixture(id)
             var log=[String]()
@@ -225,11 +226,26 @@ enum JobTestError:Error {case fail(String)}
         let bytes=try Data(contentsOf:previous.manual)
         let migrated=Game(c,SaveBank(testFolder.appendingPathComponent("Journeys"),previous:testFolder))
         migrated.load()
-        check(migrated.state.revision==4 && migrated.state.parked.count==c.vehicles.count && migrated.checkpoint?.parked.count==c.vehicles.count && migrated.state.cash==772,"preview read migrates parked vehicles and checkpoint")
+        check(migrated.state.revision==Run.currentRevision && migrated.state.parked.count==c.vehicles.count && migrated.checkpoint?.parked.count==c.vehicles.count && migrated.state.cash==772,"preview read migrates parked vehicles and checkpoint")
         migrated.state.cash=333;migrated.store()
         let untouched=try Data(contentsOf:previous.manual)
         check(bytes==untouched && previous.manual != migrated.saves.manual,"new version leaves preview save untouched")
         migrated.load();check(migrated.state.cash==333,"native save takes precedence over imported preview")
+        var garage=Run(c)
+        garage.revision=4
+        let old=[V2(-129.96925,953.04474),V2(-103.37816,1010.30945),V2(-125.646126,1046.8217)]
+        for i in old.indices {garage.parked[163+i].p=old[i]}
+        var drive=garage
+        drive.parked[163].color=0x149b67;drive.parked[163].hp=61
+        drive.parked[164].p=c.site("fuse").p
+        drive.car=drive.parked.remove(at:165);drive.pos=c.site("eastTape").p
+        migrated.restore(Archive(run:drive,checkpoint:garage,saved:Date()))
+        let loaded=migrated.state
+        check(loaded.parked[163].p==c.vehicles[163].p && loaded.parked[163].hp==61 && loaded.parked[163].color==0x149b67 &&
+              loaded.parked[164].p==drive.parked[164].p && loaded.car?.id==165 && !loaded.parked.contains{$0.id==165},
+              "Wendron relocates unchanged parking positions while retaining paint, condition and moved cars")
+        check((163...165).allSatisfy{migrated.checkpoint?.parked[$0].p==c.vehicles[$0].p},
+              "Wendron migration updates the retry point independently")
         print("\(passes) passed • \(failed) failed")
         if failed != 0 {exit(1)}
     }

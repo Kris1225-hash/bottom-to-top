@@ -56,12 +56,13 @@ struct Options {
             print("Verified \(library.keys.count) model levels and \(keys.count) postcard prints")
             return
         }
-        let testing=["--walking","--headlamps","--album","--studio","--controller-check","--smoke","--lookbook","--benchmark-window","--gallery","--crossings","--verify","--bench","--clip","--audit","--record"].contains(where:options.has)
+        let testing=["--field","--walking","--headlamps","--album","--studio","--controller-check","--smoke","--lookbook","--benchmark-window","--gallery","--crossings","--verify","--bench","--clip","--audit","--record"].contains(where:options.has)
         if testing {try FileManager.default.createDirectory(at:options.out,withIntermediateDirectories:true)}
         let bank=SaveBank(testing ? options.out.appendingPathComponent("TestProfile"):nil)
         let c=Catalog(Network()),session=try Session(c,bank)
         let r=session.composer.renderer
         if !r.warning.isEmpty {print(r.warning)}
+        if options.has("--field") {try QA(session,options).fieldRecording();return}
         if options.has("--walking") {try QA(session,options).crossingProof();return}
         if options.has("--headlamps") {try QA(session,options).headlamps();return}
         if options.has("--album") {try QA(session,options).albumProof();return}

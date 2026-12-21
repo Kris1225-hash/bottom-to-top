@@ -47,6 +47,17 @@ extension Mesh {
         guard lod<2,let model=ArtLibrary.shared?[id,lod] else {return lod==2}
         let root=Basis(v3(site.p,floor),site.yaw+pi)
         t=root
+        if id=="fieldkit" {
+            let paint=ArtPaint()
+            for part in model.parts {
+                if part.name=="capsule" {
+                    fittings.append(TurningPart(part:part,base:root,paint:paint,turnsPerHour:0))
+                } else {drawPart(part,root.moved(part.pivot),paint)}
+            }
+            if lod==0 {label("TIDE FM",V3(0,0.64,0.256),V2(0.358,0.057),0xfff0cd)}
+            t = .identity
+            return true
+        }
         drawModel(model,root,ArtPaint())
         switch id {
         case "tape":
@@ -69,6 +80,7 @@ extension Mesh {
         let s=game.visible
         for m in game.catalog.equipment where distance_squared(eye,m.p)<sq(48) {
             let root=Basis(v3(m.p,game.catalog.contactY(m.p)),m.yaw+pi)
+            if m.type == .sound {continue}
             if m.type == .switchbox {
                 let live=m.powered(s)
                 let blink=live || sin(s.clock*5.2)>0.30

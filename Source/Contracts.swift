@@ -22,7 +22,8 @@ let contracts:[Contract]=[
     .init(id:6,name:"The quiet mile",sender:"IONA / FORESTRY",brief:"Take the receiver through Blair. Past the gate, keep the needle below 52 mph to avoid spooking the herd. Stop at the summit and wire it in.",start:"listen",seconds:205,payment:1800,zone:"PITLOCHRY",tint:0x9ae28a),
     .init(id:7,name:"One last signal",sender:"NEL / TIDE FM",brief:"Fit a fuse at John o’ Groats, tune the dial at Brough, then broadcast from Dunnet Head on foot. One final signal across the firth.",start:"broadcast",seconds:205,payment:2800,zone:"WICK",tint:0xff9073),
     .init(id:8,name:"Press run",sender:"MAE / LARNE LATE",brief:"Our press has jammed. Take the last edition north by Whitehead or the inland A8. The coast shop pays extra if you pass their sign. Leave the bundle on foot in Larne.",start:"antrim/job",seconds:282,payment:1340,zone:"BELFAST",tint:0x82ebbe),
-    .init(id:9,name:"Between tides",sender:"RONA / HARBOUR RADIO",brief:"This valve is older than the van. Bring it over the barriers to Kirkwall. Pass the works or swing west to the beach for an extra fee. Protect the glass.",start:"orkney/job",seconds:366,payment:1825,zone:"SOUTH RONALDSAY",tint:0xffbd70)
+    .init(id:9,name:"Between tides",sender:"RONA / HARBOUR RADIO",brief:"This valve is older than the van. Bring it over the barriers to Kirkwall. Pass the works or swing west to the beach for an extra fee. Protect the glass.",start:"orkney/job",seconds:366,payment:1825,zone:"SOUTH RONALDSAY",tint:0xffbd70),
+    .init(id:10,name:"Iron and bronze",sender:"NEL / TIDE FM",brief:"Record the wheel at Wheal South and the bells in Truro. Pick either order. Bring both to my desk at Tide FM before we go live. Three bad takes lose the slot.",start:"fieldwork",seconds:375,payment:1650,zone:"KYNANCE",tint:0xffbd70)
 ]
 struct ActiveJob:Codable {
     var id:Int
@@ -30,6 +31,8 @@ struct ActiveJob:Codable {
     var stage:Int=0
     var bits:Int=0
     var fuses:Int?
+    var spoiled:Int?
+    var iron,bronze:FieldTake?
     var quality:Float=100
     var bonus:Int=0
     var over:Float=0
@@ -48,6 +51,9 @@ struct ActiveJob:Codable {
         case 6:return stage==0 ? ["deer"]:["ridgeLine"]
         case 8:return stage==0 ? ["antrim/A","antrim/B"]:["antrim/end"]
         case 9:return stage==0 ? ["orkney/A","orkney/B"]:["orkney/end"]
+        case 10:
+            if bits&3==3 {return ["tideStudio"]}
+            return [bits&1==0 ? "iron":nil,bits&2==0 ? "bronze":nil].compactMap{$0}
         default:return [stage==0 ? "fuse":stage==1 ? "dial":"air"]
         }
     }
@@ -62,6 +68,9 @@ struct ActiveJob:Codable {
         case 6:return stage==0 ? "Pass through the forest gate":"Keep under 52 mph to the summit"
         case 8:return stage==0 ? "Cross Whitehead or the A8 uplands":"Take the bundle to Larne on foot"
         case 9:return stage==0 ? "Take the works or the west beach":"Hand over the valve in Kirkwall"
+        case 10:
+            if hot {return "Lose the patrol to get a clean recording"}
+            return bits&3==3 ? "Mix both sounds inside Tide FM":"Record the wheel and bells  •  \((bits&3).nonzeroBitCount)/2"
         default:return stage==0 ? "Fit the fuse at John o’ Groats":stage==1 ? "Tune the Brough transmitter":"Broadcast from the lighthouse"
         }
     }
@@ -94,7 +103,8 @@ struct Law:Codable {
     var rewardable:Bool=false
 }
 struct Run:Codable {
-    var revision=4
+    static let currentRevision=5
+    var revision=Run.currentRevision
     var pos:V2
     var yaw:Float=0
     var car:Parked?
@@ -170,7 +180,7 @@ final class SaveBank {
     private func decode(_ data:Data)throws->Archive {
         let a=try JSONDecoder().decode(Archive.self,from:data)
         for r in [a.run,a.checkpoint].compactMap({$0}) {
-            guard (3...4).contains(r.revision),abs(r.pos.x)<50000,abs(r.pos.y)<50000,r.law.level>=0,r.law.level<=3,
+            guard (3...Run.currentRevision).contains(r.revision),abs(r.pos.x)<50000,abs(r.pos.y)<50000,r.law.level>=0,r.law.level<=3,
                   r.job.map({contracts.indices.contains($0.id)}) ?? true, (0...3).contains(r.station) || (r.station==4 && r.cut != nil),
                   r.pin.map({abs($0.x)<50000 && abs($0.y)<50000}) ?? true,
                   r.parked.count<4000,r.parked.allSatisfy({abs($0.p.x)<50000 && abs($0.p.y)<50000}) else {

@@ -1,0 +1,6 @@
+PASS • 648000 stereo audio frames • kick, snare, bass, keys, mix, silence RMS [0.040466115, 0.013416841, 0.030986654, 0.02183194, 0.05852444, 1.3353821e-16]
+Microphone • iron • RMS off SIMD2<Float>(0.003519637, 0.0010575902) / on SIMD2<Float>(0.041552145, 0.042470496) • gain step ×1.1698105 • 3 strikes • 64 bytes
+Microphone • bronze • RMS off SIMD2<Float>(0.0018831016, 0.008245435) / on SIMD2<Float>(0.06461861, 0.060758434) • gain step ×1.1656054 • 2 strikes • 64 bytes
+PASS • 212400 stereo location frames • aim, gain, pitch, mute and sample-exact restoration
+PASS • 917200 stereo street frames • 156 → 131 Hz • peak 0.6250382
+RMS • left SIMD2<Float>(0.05519137, 0.008394212) • right SIMD2<Float>(0.004682143, 0.053844497) • wheel 0.020592568 • chime 0.02422804 • surf 0.005952502 • rain 0.009884661

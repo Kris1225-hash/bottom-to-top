@@ -10,7 +10,8 @@ extension QA {
         let w=g.world
         s.ui.quality=clamp(opt.int("--quality",0),0,s.ui.supportsRT ? 3:2)
         s.start();g.automatic=false
-        let tester=RoadTest(g,part:part)
+        let field=part=="wheel" || part=="bells"
+        let tester=field ? RoadTest.fieldSession(g,bellsFirst:part=="bells"):RoadTest(g,part:part)
         log("Bottom to Top • packaged input verification • \(part)")
         log("executable \(Bundle.main.executableURL?.path ?? "unknown")")
         log("Metal \(r.device.name) • \(s.ui.preset.name) • 60 Hz fixed input • render every \(step) simulation frames")
@@ -31,6 +32,8 @@ extension QA {
         let list:[(Float,String)]=[(0,"lizard"),(52,"tape"),(380,"kynance"),(1424,"wanted"),(1590,"chase"),(2410,"moor"),(4620,"stones"),(8140,"mk"),(8585,"grid"),(13385,"sheffield"),(15272,"leeds"),(17730,"pennines"),(20250,"border"),(23400,"central"),(27530,"highlands"),(31335,"bridge"),(34640,"wick"),(35900,"approach"),(36254,"lighthouse")]
         var resuming=part=="resume"
         var rendered=0
+        var recordings=Set<String>()
+        var contactCount=0
         let trace=opt.has("--trace")
         let traceURL=out.appendingPathComponent("trace-"+part+".csv")
         while !tester.finished && tester.issue==nil && tester.frames<270000 {
@@ -39,6 +42,12 @@ extension QA {
                 let input=tester.tick(g)
                 if !tester.finished && tester.issue==nil {g.step(1/60,input)}
                 let run=g.state
+                if run.contacts>contactCount {
+                    let road=w.nearest(run.pos,extended:true)
+                    let place=road.id<0 ? "off road":w.roads[road.id].code
+                    log("Contact at \(run.pos) • \(place) • \(run.mph) mph • \(tester.diagnostic)")
+                }
+                contactCount=run.contacts
                 if !resuming {largest=max(largest,distance(run.pos,previous))}
                 else {lastZ=run.pos.y}
                 previous=run.pos
@@ -54,6 +63,12 @@ extension QA {
                     if trace {key=String(format:"%02d-",j)+m.1}
                 }
                 lastZ=run.pos.y
+                if trace && field {
+                    if let take=g.recorder,take.rolling && take.elapsed>1.4 && recordings.insert(take.site.id).inserted {
+                        key=part+"-record-"+take.site.id
+                    }
+                    if g.cuttingIdent && recordings.insert("desk").inserted {key=part+"-desk"}
+                }
                 if tester.frames%60==1 {
                     path+=String(format:"%d,%.3f,%.3f,%.3f,%.3f,%d,%d,%d,%d,%.1f\n",tester.frames,tester.elapsed,run.pos.x,run.pos.y,run.speed,run.car?.id ?? -1,run.law.level,run.escapes,run.job?.id ?? -1,run.integrity)
                 }
@@ -75,6 +90,7 @@ extension QA {
             }
         }
         if part=="full" || part=="resume" {try snap("99-dunnet-head")}
+        if field {try snap(part+"-on-air")}
         try usage.write(to:out.appendingPathComponent("memory-"+part+".csv"),atomically:true,encoding:.utf8)
         try hitches.write(to:out.appendingPathComponent("stalls-"+part+".csv"),atomically:true,encoding:.utf8)
         try path.write(to:traceURL,atomically:true,encoding:.utf8)
@@ -91,7 +107,9 @@ extension QA {
         let valid=(!expected || (g.state.reached && tester.reloaded && g.state.done.contains(0) && g.state.done.contains(1) && g.state.done.contains(7) && g.state.escapes>0 && distance(g.state.pos,w.nodes["head"]!)<16))
         let saved=part != "save" || (tester.saveMark != nil && g.state.done.contains(0) && g.state.done.contains(1) && g.state.escapes>0)
         let complete=step != 1 || (rendered==tester.frames && r.stream.missingCentre==0)
-        let ok=tester.finished && tester.issue==nil && valid && saved && complete && largest<6
+        let mixed = !field || (g.state.done.contains(10) && tester.reloaded && g.state.cut?.field==true &&
+            g.state.station==4 && g.state.cash==3090 && g.catalog.studio(g.state.pos)?.atDesk(g.state.pos)==true)
+        let ok=tester.finished && tester.issue==nil && valid && saved && complete && largest<6 && mixed
         log(ok ? "PASS":"FAIL")
         try saveLog("drive-"+part+".txt")
         if !ok {throw GameError.message("drive verification failed")}

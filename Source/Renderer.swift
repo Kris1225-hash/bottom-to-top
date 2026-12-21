@@ -124,7 +124,7 @@ final class Renderer {
         current.animated(game,view,&frame)
         let time=game.visible
         for part in map.fittings {
-            current.drawPart(part.part,part.pose(time.hours,time.clock),part.paint)
+            current.drawPart(part.part,part.pose(time.hours,time.clock,game.recorder?.pose),part.paint)
         }
         for sheep in map.flock {
             let eye=distance(sheep.root.p,view.eye)

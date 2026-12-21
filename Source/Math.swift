@@ -33,6 +33,7 @@ func look(_ from:V3,_ at:V3,_ above:V3=up)->simd_float4x4 {
 }
 struct RNG {
     private var n:UInt64
+    init(resuming state:UInt64){n=state}
     init(_ seed:Int){n=UInt64(truncatingIfNeeded:seed) &+ 0xda3e39cb94b95bdb}
     mutating func next()->UInt32 {
         n = n &* 6364136223846793005 &+ 1442695040888963407

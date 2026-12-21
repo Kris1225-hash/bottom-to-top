@@ -232,7 +232,15 @@ final class RoadTest {
             advance(g)
         case .keys(let keys):
             let i=Int(elapsedAction*4)
-            if point<keys.count && i>=point {g.relayInput(keys[point]);point+=1}
+            if point<keys.count && i>=point {
+                switch g.mode {
+                case .relay:g.relayInput(keys[point])
+                case .field:g.fieldInput(keys[point])
+                case .desk:g.deskInput(keys[point])
+                default:stop("key outside interactive panel",g);return input
+                }
+                point+=1
+            }
             if point==keys.count {advance(g)}
         case .hold(let seconds):
             if elapsedAction>=seconds {advance(g)}
@@ -480,5 +488,77 @@ extension RoadTest {
         g.state.ferries.contains(d.localPier) && g.state.ferries.contains(d.port) &&
         g.state.done.contains(d.id=="antrim" ? 8:9) && reloaded && g.state.car?.id==0 &&
         distance(g.state.pos,g.catalog.site(d.port).p)<15
+    }
+}
+
+extension RoadTest {
+    // Start at the pub, deliver Dead air on the west branch and pick up
+    // the ident outside Tide FM. Two orders, two roads between the towns.
+    // No warps or vehicle placements, including after the first take.
+    static func fieldSession(_ g:Game,bellsFirst:Bool)->RoadTest {
+        let w=g.world,c=g.catalog
+        let pilot=RoadTest(g,part:"intro")
+        var a=Array(pilot.actions.dropLast(2))
+        func resume() {a += [.walk(V2(repeating:.infinity),2.77),.car]}
+        let iron=c.walks.first{!$0.close}!,bronze=c.walks.first{$0.close}!
+        let studio=c.studios.first{$0.id=="tideStudio"}!
+        func mark(_ walk:HeritageWalk)->Float {
+            let f=w.nearest(walk.kerb,extended:true)
+            return w.place(w.roads[f.id].a,f.along).s
+        }
+        let tin=mark(iron),bell=mark(bronze)
+        func drive(_ t:Trail){var trail=t;trail.plan();a.append(.drive(trail))}
+        func record(_ walk:HeritageWalk,_ first:Bool) {
+            let along=walk.towardsRoad
+            let from=walk.record+along*walk.fromRoad*0.54
+            let horizontal=Array(repeating:walk.close ? "right":"left",count:walk.close ? 12:10)
+            let vertical=Array(repeating:walk.close ? "down":"up",count:2)
+            a += [.car,.walk(walk.kerb,0.65),.walk(from,0.61),.walk(walk.record,0.50),.action,
+                  .keys(horizontal+vertical+["return"]),.hold(3.38)]
+            if first {a += [.save,.load]}
+            a += [.walk(from,0.6),.walk(walk.kerb,0.53)]
+            resume()
+        }
+        a += [.walk(c.site("fieldwork").interaction,0.56),.action,.action]
+        resume()
+        var up=Trail("Kynance to Churchtown",27)
+        up.roads(w,["surf1","surf2","surf3","church"])
+        up.follow(w,w.place("church").s,tin+3.1)
+        if !bellsFirst {drive(up);record(iron,true);up=Trail("A394 to Penryn",27)}
+        if bellsFirst {
+            up.follow(w,tin+3.1,w.place("helstons").s)
+            up.roads(w,["helstons","helstonw","wendron","croft0","croft1","croft2","croft3","trurow","truron"])
+        } else {up.follow(w,tin,w.place("truron").s)}
+        up.follow(w,w.place("truron").s,bell+3)
+        drive(up)
+        record(bronze,bellsFirst)
+
+        var back=Trail("Truro return",22)
+        let turn=w.sample(w.main,bell+13,lane:false)
+        let f=turn.f,r=right(f)
+        back.follow(w,bell,bell+4)
+        for i in 0...18 {
+            let alpha=pi*Float(i)/18
+            back.append(turn.p+f*(4.1*sin(alpha))-r*(4.1*cos(alpha)))
+        }
+        let ref=w.nearest(bronze.kerb,extended:true)
+        let road=w.roads[ref.id]
+        for k in stride(from:ref.along+5,to:0,by:-1) {back.append(road.sample(k,offset:road.style.lane).p)}
+        if bellsFirst {
+            back.roads(w,["truron","truroe","truros","penryn","helstonn","helstone","helstons"])
+        } else {
+            back.roads(w,["truron","truroe","truros","trurow","croft3","croft2","croft1","croft0","wendron","helstonw","helstonn","helstone","helstons"])
+        }
+        let downs=w.nearest(iron.kerb,extended:true)
+        let south=w.roads[downs.id]
+        for k in stride(from:south.meters,through:downs.along-3,by:-1) {back.append(south.sample(k,offset:south.style.lane).p)}
+        if bellsFirst {drive(back);record(iron,false);back=Trail("Home to the studio",23)}
+        for k in stride(from:downs.along,to:0,by:-1) {back.append(south.sample(k,offset:south.style.lane).p)}
+        back.roads(w,["downs","church","surf3","surf2","surf1"])
+        drive(back)
+        a += [.car,.walk(studio.outside,0.28),.walk(studio.point(-6.18,-1.06),0.24),
+              .walk(studio.point(-1.3,-1.06),0.23),.action,.keys(["down","right","space","return"]),.hold(0.5)]
+        pilot.actions=a
+        return pilot
     }
 }

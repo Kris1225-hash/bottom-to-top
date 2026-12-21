@@ -36,5 +36,6 @@ for group in streets studies; do
     "$old" --lookbook --quality 3 --out "$root/$group-original" "${select_group[@]}"
     "$new" --lookbook --quality 3 --out "$root/$group-current" "${select_group[@]}"
     "$root/Compare" "$root/$group-original" "$root/$group-current" "$result/$group"
+    "$root/Compare" "$root/$group-original" "$root/$group-current" "$result/contact" --sheets "$group"
 done
 printf "Native comparison pairs in %s, raw camera logs and PNGs in %s\n" "$result" "$root"

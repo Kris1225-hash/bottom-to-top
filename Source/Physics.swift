@@ -5,7 +5,8 @@ extension Game {
     func step(_ d:Float,_ input:Control) {
         if mode == .sailing {advancePassage(d);return}
         if mode == .relay {tickRelay(d);return}
-        if mode == .desk {desk?.time+=d;return}
+        if mode == .desk {tickDesk(d);return}
+        if mode == .field {tickRecorder(d);return}
         guard mode == .street else {return}
         let dt=clamp(d,0.001,1/30)
         state.clock+=dt

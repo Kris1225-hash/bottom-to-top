@@ -62,6 +62,15 @@ final class Camera {
     func recenter(_ g:Game) {yaw=g.state.yaw;orbit=0;last=nil;lift=0;recent=0}
     @discardableResult func update(_ g:Game,_ dt:Float)->Viewpoint {
         if let trip=g.passage {last=nil;return trip.view}
+        if let tape=g.recorder {
+            last=nil
+            let p=tape.site.p,root=Basis(v3(p,g.catalog.contactY(p)),tape.site.yaw+pi)
+            // Look past the recorder toward the wheel or rose window.
+            // The right third of the screen is reserved for the meters.
+            let eye=root.at(tape.iron ? V3(-0.83,1.48,3.62):V3(1.73,1.16,5.72))
+            let target=root.at(tape.iron ? V3(-0.47,1.89,0):V3(-1.54,3.34,0))
+            return Viewpoint(eye:eye,target:target,fov:tape.iron ? 1.09:1.31)
+        }
         let s=g.visible,p=s.pos,drive=s.driving
         let jump=last==nil || distance_squared(last ?? p,p)>sq(32)
         let base=g.catalog.contactY(p)
@@ -305,7 +314,7 @@ extension Mesh {
             human(v3(ped.p,g.catalog.contactY(ped.p)+0.006),ped.yaw,ped.phase,ped.strideSpeed,ped.clothing,ped.height,detail:d<sq(28),time:s.clock,glance:glance)
         }
         if let player=s.car {drawCar(player.model,s.pos,s.yaw,player.color,player.id,true,g.brakeLights,player.hp)}
-        else if distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.contactY(s.pos))>2.24 {human(v3(s.pos,g.catalog.contactY(s.pos)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock)}
+        else if g.recorder==nil && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.contactY(s.pos))>2.24) {human(v3(s.pos,g.catalog.contactY(s.pos)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock)}
         t = .identity
         for d in g.dust {crown(d.p,V3(repeating:d.size*min(1,d.life*4)),d.color,4,.matte)}
     }

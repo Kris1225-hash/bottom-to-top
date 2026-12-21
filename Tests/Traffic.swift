@@ -113,7 +113,7 @@ enum TrafficTest {
         g.state.law.cops=[Police(p:g.state.pos,yaw:g.state.yaw,speed:15)]
         waitTicks(60)
         expect(g.traffic[0].shoulder>1,"move over for a patrol")
-        for (a,b,crossing) in [("croft0","helstonw","helstonn"),("croft3","trurow","truron"),
+        for (a,b,crossing) in [("wendron","helstonw","helstonn"),("croft3","trurow","truron"),
                                ("valeN","scotchs","scotchw"),("mkEntry","h8s","h8w")] {
             let ref=lane(a,b),exit=lane(b,crossing)
             let d=w.roads[ref.id].meters
@@ -131,6 +131,37 @@ enum TrafficTest {
             for _ in 0..<660 {g.updateTraffic(dt);if g.traffic[0].ref==exit {crossed=true;break}}
             expect(crossed,"resume at \(b)")
         }
+        // Run the actual vehicle solver through the oblique B3297 entry
+        // in both grip conditions. Include the corners of the bodywork
+        // in the clearance check, even outside the collision capsules.
+        let circle=w.circles.first{$0.id=="helston"}!
+        var enter=Trail("Helston west",19)
+        enter.roads(w,["croft0","wendron","helstonw","helstonn","helstone","helstons"])
+        enter.plan()
+        var minimum:Float=100
+        for car in Vehicle.allCases {
+            for wet:Float in [0,1] {
+                g.fresh();g.automatic=false;g.routeEnabled=false
+                g.state.parked.removeAll{$0.id==0}
+                let origin=enter.path[0],yaw=yawOf(enter.path[2]-origin)
+                g.enter(Parked(id:0,p:origin,yaw:yaw,model:car,color:car.paint))
+                g.state.wet=wet
+                let pilot=RoadTest(g,part:"intro")
+                pilot.actions=[.drive(enter)]
+                var gap:Float=100
+                while !pilot.finished && pilot.issue==nil && pilot.frames<3600 {
+                    let input=pilot.tick(g)
+                    if pilot.finished {break}
+                    g.drive(dt,input)
+                    let body=OBB(g.state.pos,V2(car.width,car.length),g.state.yaw)
+                    gap=min(gap,body.distanceTo(circle.center)-circle.island)
+                }
+                minimum=min(minimum,gap)
+                expect(pilot.finished && g.state.contacts==0 && gap>0.05,
+                       "\(car.name) at Helston • wet \(wet) • gap \(gap) • hits \(g.state.contacts)")
+            }
+        }
+        print("B3297 • all 8 bodies dry and wet • tightest clearance \(minimum) m")
         // Walk normally, then jump the same stile from a real running
         // approach. No invulnerability or collision exclusions.
         var jumps=0
