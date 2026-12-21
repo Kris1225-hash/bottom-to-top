@@ -20,6 +20,7 @@ import simd
         let start=ProcessInfo.processInfo.systemUptime
         let w=Network(),c=Catalog(w)
         try Assemblies.cockpit(c)
+        try Assemblies.hinges(c)
         try Assemblies.deer(c)
         try Assemblies.streets(c)
         try Assemblies.coast(c)

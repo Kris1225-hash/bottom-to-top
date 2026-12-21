@@ -643,6 +643,13 @@ half4 glazing(Vary in,constant Frame &fr,float4 bounce) {
     float3 d=v/dist,n=normalize(float3(in.normal));
     float rim=pow(saturate(1.-abs(dot(d,n))),3.);
     float3 colour=mix(atmosphere(reflect(d,n),fr),bounce.rgb,bounce.a)*float3(in.tint);
+    if(in.mat==27u) {
+        // Tinted automotive glass transmits the actual cabin geometry.
+        float3 sky=mix(atmosphere(reflect(d,n),fr),bounce.rgb,bounce.a);
+        colour=sky*float3(.62,.72,.78)+float3(.014,.036,.044);
+        float opacity=.33+rim*.41+.34*smoothstep(9.,15.,dist);
+        return half4(half3(finishColor(colour)),half(opacity));
+    }
     float alpha=(.19+rim*.56)*(1.-smoothstep(92.,126.,dist));
     return half4(half3(finishColor(colour)),half(alpha));
 }

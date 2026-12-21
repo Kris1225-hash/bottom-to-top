@@ -1,6 +1,61 @@
 import Foundation
 import simd
 
+// Keep the walk tangent to the body when an interaction starts at a
+// bumper. Short approaches go straight to the articulated step instead.
+struct KerbWalk {
+    let start,bend,end:V2
+    let leg,total,seconds:Float
+    init(_ vehicle:Vehicle,_ contact:V2,_ side:Float) {
+        let d=DoorShape(vehicle)
+        let wait=V2(side*(d.x+0.556),d.back-0.175)
+        let turn=side*contact.x<vehicle.width*0.5+0.282 && abs(contact.y)>vehicle.length*0.5
+        let corner=turn ? V2(wait.x,contact.y):contact
+        let first=distance(contact,corner),dist=first+distance(corner,wait)
+        start=contact;bend=corner
+        leg=first
+        if dist>0.942 || turn {
+            end=wait;total=dist;seconds=min(1.47,dist/3.78)
+        } else {
+            end=contact;total=0;seconds=0
+        }
+    }
+    func point(_ metres:Float)->V2 {
+        if metres<leg {return lerp(start,bend,sat(metres/max(0.001,leg)))}
+        return lerp(bend,end,sat((metres-leg)/max(0.001,total-leg)))
+    }
+}
+
+// Visual state only. The authoritative run and saves see one seat change.
+// Holding the accelerator or leaving at a run shortens the transition.
+struct VehicleTransfer {
+    let car:Parked
+    let person:V2
+    let yaw,side:Float
+    let entering:Bool
+    let walk:KerbWalk
+    var age:Float=0
+    var swingTime:Float {car.model == .truck ? 1.29:car.model == .van ? 1.07:0.935}
+    var duration:Float {swingTime+walk.seconds}
+    var time:Float {sat(age/duration)}
+    var seated:Float {sat(((entering ? age:duration-age)-walk.seconds)/swingTime)}
+    var walking:Bool {walk.seconds>0 && (entering ? age:duration-age)<walk.seconds}
+    var metres:Float {walk.total*sat((entering ? age:duration-age)/max(0.001,walk.seconds))}
+    var angle:Float {
+        let t=seated
+        return (ease(0.086,0.326,t)-ease(0.68,0.98,t))*1.128
+    }
+    var opening:Float {entering ? walk.seconds+swingTime*0.086:swingTime*0.02}
+    var shutting:Float {entering ? duration-swingTime*0.043:swingTime*0.895}
+    init(_ vehicle:Parked,_ feet:V2,_ facing:Float,_ boarding:Bool) {
+        car=vehicle;person=feet;yaw=facing;entering=boarding
+        let f=dir(vehicle.yaw),r=right(f)
+        let contact=V2(dot(feet-vehicle.p,r),dot(feet-vehicle.p,f))
+        side=contact.x < -0.06 ? -1:1
+        walk=KerbWalk(vehicle.model,contact,side)
+    }
+}
+
 struct Control {
     var gas:Float=0
     var steer:Float=0
@@ -23,7 +78,7 @@ enum GameMode:Equatable {
     case street, relay, desk, field, crane, sailing, brief(Int), failed(String), shop, arrived, busted, wrecked, summary(Int,Int)
 }
 enum Sound:Int {
-    case accept,wrong,success,door,crash,scan,beep,pickup,shift,brake,blip,couple,uncouple
+    case accept,wrong,success,door,crash,scan,beep,pickup,shift,brake,blip,couple,uncouple,latch,vanDoor
 }
 final class Game {
     let world:Network
@@ -56,6 +111,7 @@ final class Game {
     var regionClock:Float=0
     var closest:Site?
     var nearbyCar:Int?
+    var transfer:VehicleTransfer?
     var nav=NavPath()
     var goal:Site?
     var lean:Float=0
@@ -100,6 +156,7 @@ final class Game {
     func resetScene(){
         sceneNumber &+= 1
         hornClock=0
+        transfer=nil
         herds=DeerGround.all.map(Herd.init);lens=nil
         gridResult=nil;displayed=nil;passage=nil;crane=nil;relay=nil;desk=nil;recorder=nil;mode = .street;traffic=[];people=[];dust=[]
         goal=nil;nav=NavPath();crowdClock=0;damageClock=0;flash=0;lean=0;pitch=0;brakeLights=false;camShake=0
@@ -233,9 +290,10 @@ final class Game {
                 if catalog.studio(pos)?.inside(pos) != true && length(catalog.obstruction(pos,0.4))+length(catalog.countryCollision(pos,0.4))<0.05 && world.floorY(pos)>0 && !floorHazard(pos) && !state.parked.contains(where:{$0.box.distanceTo(pos)<0.48}) {dest=pos;break}
             }
             guard let dest else {say("Both doors blocked");return}
+            transfer=VehicleTransfer(car,dest,state.yaw,false)
             state.parked.append(car);state.car=nil
             state.pos=dest;state.velocity = .zero;state.speed=0;state.slide=0;state.steer=0;state.lift=0;state.airborne=0
-            sound?(.door);emit("exited \(car.model.name)")
+            emit("exited \(car.model.name)")
         } else {
             refresh()
             if let idx=nearbyCar {
@@ -244,17 +302,22 @@ final class Game {
                     say("Locked • take Hot metal in Sheffield");sound?(.wrong);return
                 }
                 if parked.id==catalog.theftID && state.job?.id==4 && state.job?.stage==0 {say("Pick up the keys first");return}
+                let entry=VehicleTransfer(parked,state.pos,state.yaw,true)
                 enter(state.parked.remove(at:idx))
+                transfer=entry
             } else if let i=traffic.firstIndex(where:{distance_squared($0.p,state.pos)<17 && $0.speed<6}) {
                 let driver=traffic.remove(at:i)
                 let stolen=Parked(id:10000+Int(state.clock*60),p:driver.p,yaw:driver.yaw,model:driver.model,color:driver.color)
+                let entry=VehicleTransfer(stolen,state.pos,state.yaw,true)
                 enter(stolen)
+                transfer=entry
                 wanted(2,"Vehicle theft")
             } else {say("Move beside a parked car");sound?(.wrong)}
         }
         refresh()
     }
     func enter(_ car:Parked) {
+        transfer=nil
         state.car=car;state.pos=car.p;state.yaw=car.yaw;state.speed=0;state.slide=0;state.steer=0;state.velocity = .zero
         state.airborne=0;state.lift=0;state.firstCar=true
         if !state.vehicleIDs.contains(car.model.rawValue) {state.vehicleIDs.append(car.model.rawValue)}
@@ -262,7 +325,7 @@ final class Game {
         if state.job?.id==4 && car.id==catalog.theftID && state.job?.stage==1 {
             state.job?.stage=2;wanted(2,"Stolen Kestrel");jobChoice=0
         }
-        sound?(.door);emit("entered \(car.model.name) #\(car.id)")
+        emit("entered \(car.model.name) #\(car.id)")
     }
     func action(){
         switch mode {

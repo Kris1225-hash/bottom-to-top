@@ -37,6 +37,12 @@ There are twelve timed jobs with failure and restart conditions, eight vehicle t
 
 Mainland driving streams continuously. Use **E** at the mainland terminal or follow the marked ramp approach and stop at the yellow boarding line. Loading, ramp closure and unloading are animated once you board. Ferry passages change districts with a brief fade at sea and can be skipped with **E**. Finish or abandon a job and clear your wanted level before boarding. These are two selected coastal areas. The Scilly service is closed. Most UK streets and islands are outside this map. Both radio studios have playable interiors. Most other buildings are exteriors. There is no multiplayer or weapons system.
 
+## Getting in and out
+
+Walk up to either front door and press **F** or **Triangle**. The courier opens the nearer door, steps aboard and takes the right-hand seat. The [Midge](Reports/doors/midge-boarding.jpg) has a low sill. On the [Atlas](Reports/doors/atlas-boarding.jpg) the courier climbs two folding steps. Approach from the bumper and the courier goes round it. Starting to move shortens the animation. Stop below 7 mph before getting out.
+
+The door motion is visual. The seat change happens when the key press succeeds. Save mid-movement and the road book restores the courier seated or standing, with one copy of the vehicle. The doors do not have their own traffic collision. The [near bodies and joints](Reports/doors/rig.txt) are checked separately from the [driving benchmark](Reports/doors/chase-3.txt).
+
 ## Drive from the right-hand seat
 
 While driving, press **C** or **D-pad down** to cycle through chase, wide, bonnet and driver views. The original starting view is unchanged. In the seat, look down with the right stick or mouse to see the radio. Release the stick to look ahead again. Hold **X** on the keyboard or **Circle** on DualSense for a full rear check.
@@ -197,6 +203,8 @@ The game scales the internal image to the drawable. Metal RT checks device suppo
 ./run.sh --wildlife --from-pitlochry --old-a9 --every --quality 3 --out Build/OldRoad
 ./run.sh --verify wheel --quality 3 --trace --out Build/WheelFirst
 ./run.sh --verify bells --quality 3 --trace --out Build/BellsFirst
+./run.sh --doors --quality 3 --movie --out Build/StepIn
+./run.sh --doors --approach --follow --quality 3 --out Build/WalkAround
 ./run.sh --bench --tour --frames 540 --out Build/Tour
 ./run.sh --benchmark-window 1000 --quality 1 --mute --out Build/Window
 ```

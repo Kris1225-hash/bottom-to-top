@@ -1,0 +1,10 @@
+  Midge GT • skin 30.51173 m² • crown cut 1.8608 m² • partition error 0.000019 m² • left 0.92 right 0.92 side glass 0.43
+  Vesper S • skin 29.61782 m² • crown cut 2.2161 m² • partition error 0.000019 m² • left 0.85 right 0.85 side glass 0.29
+  Parcel 83 • skin 68.26728 m² • crown cut 1.2266 m² • partition error 0.000013 m² • left 0.96 right 0.96 side glass 0.72
+  Marten RX • skin 34.10673 m² • crown cut 1.9827 m² • partition error 0.000057 m² • left 1.41 right 1.41 side glass 0.35
+  Harbour Cab • skin 33.69621 m² • crown cut 1.8655 m² • partition error 0.000050 m² • left 0.98 right 0.98 side glass 0.40
+  Kestrel ’71 • skin 28.26947 m² • crown cut 1.6227 m² • partition error 0.000010 m² • left 0.76 right 0.76 side glass 0.30
+  Division 6 • skin 35.35615 m² • crown cut 2.0593 m² • partition error 0.000009 m² • left 1.22 right 1.22 side glass 0.39
+  Atlas Freight • skin 151.81516 m² • crown cut 0.0000 m² • partition error 0.000153 m² • left 0.67 right 0.67 side glass 0.73
+PASS • 2912 points along bumper paths • 0.4099 m minimum clearance • 976 complete courier poses
+PASS • 976 door poses • skin area, closure, both sides, rigid swing and window apertures

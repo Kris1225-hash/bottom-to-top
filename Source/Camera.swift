@@ -36,6 +36,9 @@ final class Camera {
     var smoothed:Float=0
     var last:V2?
     var footYaw:Float=0
+    private var atDoor:Viewpoint?
+    private var doorElapsed:Float=0
+    private var gettingIn=false
     var viewpoint=Viewpoint(eye:V3(0,5,0),target:V3(0,5,10))
     var photoYaw:Float=0
     var photoDist:Float=8
@@ -90,7 +93,15 @@ final class Camera {
             let direction=s.yaw+atan2(s.slide*0.29,max(7,speed))
             yaw=angle(yaw+angle(direction-yaw)*(1-exp(-dt*(7.1+sat(speed/25)*2.4))))
         }
-        if cam==3,let car=s.car,!back {
+        let entering=g.transfer
+        if let change=entering {
+            if atDoor==nil || change.time<doorElapsed || gettingIn != change.entering {
+                atDoor=viewpoint;gettingIn=change.entering
+            }
+            doorElapsed=change.time
+        } else {atDoor=nil}
+        let climbing=entering.map{$0.entering && $0.seated<0.79} ?? false
+        if cam==3,let car=s.car,!back,!climbing {
             orbit=clamp(orbit,-1.236,1.236)
             lift=clamp(lift,-0.427,0.375)
             let seat=DrivingSeat(g,car.model,orbit,lift)
@@ -103,7 +114,7 @@ final class Camera {
         let height=drive ? max(1.03,carHeight*0.74):1.24+s.lift*0.57
         let basePos=v3(p,smoothed+height)
         let moving=sat(speed/49)
-        let close=drive && cam==2
+        let close=drive && cam==2 && !climbing
         var radius:Float=drive ? (cam==1 ? 11.8:close ? 1.06:6.96)+moving*0.93+max(0,carHeight-1.6)*0.82:(cam==1 ? 5.67:cam==2 ? 2.61:3.85)
         let room=drive ? nil:g.catalog.studio(p)
         let indoors=room?.inside(p)==true || MeltShop.inside(p)
@@ -138,7 +149,10 @@ final class Camera {
         if g.camShake>0 {
             eye+=V3(sin(s.clock*57),cos(s.clock*79),sin(s.clock*83))*(g.camShake*0.135)
         }
-        viewpoint=Viewpoint(eye:eye,target:target,fov:fov,bank:drive ? -g.lean*0.34:0)
+        let final=Viewpoint(eye:eye,target:target,fov:fov,bank:drive ? -g.lean*0.34:0)
+        if let pose=entering,let start=atDoor,!back,!close {
+            viewpoint=doorCamera(g,pose,start,final)
+        } else {viewpoint=final}
         return viewpoint
     }
     func orbitView(_ g:Game)->Viewpoint {
@@ -280,7 +294,7 @@ struct TrafficPool {
     let power,red,distance:Float
 }
 extension Mesh {
-    func animated(_ g:Game,_ cam:Viewpoint,_ fr:inout FrameUniforms) {
+    func animated(_ g:Game,_ cam:Viewpoint,_ fr:inout FrameUniforms,_ panes:Mesh?=nil) {
         reset()
         let s=g.visible,eye=xz(cam.eye)
         ferries(g,eye)
@@ -291,6 +305,7 @@ extension Mesh {
         let power=fr.lampPower
         let dark=power>0.015
         var pools=[TrafficPool]()
+        var driverVisible=false
         func drawCar(_ model:Vehicle,_ pos:V2,_ yaw:Float,_ color:Int,_ id:Int,_ owner:Bool,_ brake:Bool,_ hp:Float=100,travel:Float=0,wheelTurn:Float=0,running:Bool=true) {
             let d=distance(eye,pos)
             if d>219 && !owner {return}
@@ -299,7 +314,16 @@ extension Mesh {
             let root=Chassis.frame(g.catalog,pos,yaw,model,owner || d<42)
             let movement=owner ? V2(g.pitch,g.lean):.zero
             if !owner || cam.seat==nil {
-                motor(model,color,root,detail:owner || d<14 ? 0:d<54 ? 1:2,steer:owner ? s.steer:wheelTurn,spin:owner ? g.tireSpin:travel/0.35,stop:brake,lights:running && dark,time:s.clock,hp:hp,number:id,suspension:movement)
+                let close=owner || d<15
+                var trim:CarTrim?
+                if close,let panes,let cut=BodySkin.fleet[model.rawValue] {
+                    let change=g.transfer.flatMap{a in
+                        a.car.id==id && a.entering==owner && (owner || (!running && distance_squared(a.car.p,pos)<0.01)) ? a:nil
+                    }
+                    if change != nil {driverVisible=true}
+                    trim=CarTrim(cut,panes,s,change,owner,running,id)
+                }
+                motor(model,color,root,detail:close ? 0:d<54 ? 1:2,steer:owner ? s.steer:wheelTurn,spin:owner ? g.tireSpin:travel/0.35,stop:brake,lights:running && dark,time:s.clock,hp:hp,number:id,suspension:movement,cab:trim)
             }
             guard running && (dark || brake) && (owner || d<58),let rig=LampRig.fleet[model.rawValue] else {return}
             let shell=Chassis(root,movement,0,0).shell
@@ -337,8 +361,53 @@ extension Mesh {
             human(v3(ped.p,g.catalog.contactY(ped.p)+0.006),ped.yaw,ped.phase,ped.strideSpeed,ped.clothing,ped.height,detail:d<sq(28),time:s.clock,glance:glance)
         }
         if let player=s.car {drawCar(player.model,s.pos,s.yaw,player.color,player.id,true,g.brakeLights,player.hp)}
-        else if g.recorder==nil && g.lens==nil && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.contactY(s.pos))>2.24) {human(v3(s.pos,g.catalog.contactY(s.pos)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock)}
+        else if g.recorder==nil && g.lens==nil && !driverVisible && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.contactY(s.pos))>2.24) {human(v3(s.pos,g.catalog.contactY(s.pos)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock)}
         t = .identity
         for d in g.dust {crown(d.p,V3(repeating:d.size*min(1,d.life*4)),d.color,4,.matte)}
+    }
+}
+
+extension Camera {
+    // Interpolate around the car to avoid cutting straight through the
+    // roof when the player approaches from an opposing direction.
+    private func doorCamera(_ g:Game,_ move:VehicleTransfer,_ first:Viewpoint,_ last:Viewpoint)->Viewpoint {
+        let s=g.visible,car=move.car
+        let p=move.entering ? s.pos:car.p,yaw=move.entering ? s.yaw:car.yaw
+        let frame=Chassis.frame(g.catalog,p,yaw,car.model,true)
+        let d=DoorShape(car.model)
+        let shoulder=frame.at(V3(move.side*0.62,d.hip.y+0.273,d.hip.z))
+        let centre=frame.at(V3(0,d.hip.y+0.324,d.hip.z))
+        let t=move.time
+        let start=first.seat==nil && distance_squared(first.eye,centre)<sq(14) && distance_squared(xz(first.eye-centre),.zero)>sq(1.5) ? first:last
+        let a=xz(start.eye-centre),b=xz(last.eye-centre)
+        let begin=yawOf(a),end=yawOf(b)
+        let u=ease(0.008,1,t)
+        let focus=ease(0.008,0.32,move.seated)*(1-ease(0.54,1,move.seated))
+        let arc=begin+angle(end-begin)*u
+        // A modest shoulder offset keeps the opening visible from the
+        // default chase view. Large manual orbits retain their side.
+        let lateral=dot(dir(arc),right(dir(yaw)))*move.side
+        let arm=move.side*focus*clamp(0.41-lateral,0,0.5)
+        let heading=dir(arc)+right(dir(yaw))*arm
+        let radius=mix(length(a),length(b),u)
+        let boom=mix(radius,min(radius,d.tall ? 5.5:4.45),focus)
+        var eye=centre+v3(unit(heading)*boom)
+        let normalY=mix(start.eye.y,last.eye.y,u)
+        eye.y=mix(normalY,centre.y+(d.tall ? 1.33:1.1),focus)
+        let forward=lerp(start.target,last.target,u)
+        let follow=move.walking ? ease(0,0.32,move.metres)*(1-ease(move.walk.total-0.5,move.walk.total,move.metres)):0
+        let walker=frame.at(v3(move.walk.point(move.metres),1.06))
+        let target=lerp(lerp(forward,walker,follow*0.63),shoulder,focus)
+        for j in 1...16 {
+            let a=Float(j)/16
+            let hit=lerp(centre,eye,a)
+            if let walls=g.catalog.walls[Tile(xz(hit),32)],walls.contains(where:{$0.type==0 && $0.base+$0.maxHeight+0.51>hit.y && $0.shape.distanceTo(xz(hit))<0.18}) {
+                eye=lerp(centre,eye,max(0.09,a-0.09))
+                break
+            }
+        }
+        eye.y=max(eye.y,g.catalog.contactY(xz(eye))+0.49)
+        let fov=mix(start.fov,last.fov,u)
+        return Viewpoint(eye:eye,target:target,fov:mix(fov,0.939,focus),bank:mix(start.bank,last.bank,u))
     }
 }

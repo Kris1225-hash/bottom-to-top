@@ -57,11 +57,14 @@ extension Vehicle {
     }
 }
 extension Mesh {
-    func bodywork(_ vehicle:Vehicle,_ model:ArtModel,_ rig:Chassis,_ tint:ArtPaint,_ detail:Int,_ number:Int) {
+    func bodywork(_ vehicle:Vehicle,_ model:ArtModel,_ rig:Chassis,_ tint:ArtPaint,_ detail:Int,_ number:Int,_ cab:CarTrim?=nil) {
         for part in model.parts {
             switch part.name {
             case "frontL","frontR":drawPart(part,rig.wheel(part.pivot,front:true),tint)
             case "rearL","rearR":drawPart(part,rig.wheel(part.pivot,front:false),tint)
+            case "body":
+                if let cab {cab.assemble(self,rig,tint)}
+                else {drawPart(part,rig.shell.moved(part.pivot),tint)}
             default:drawPart(part,rig.shell.moved(part.pivot),tint)
             }
         }
@@ -75,7 +78,8 @@ extension Mesh {
             // so doors, mirrors and the far flank still occlude the ink.
             func sideMark(_ text:String,_ centre:V3,_ area:V2,_ ink:Int) {
                 for side:Float in [-1,1] {
-                    t=rig.shell.moved(V3(centre.x*side,centre.y,centre.z),pi*0.5*side)
+                    let frame=vehicle == .rally ? cab?.door(rig.shell,side) ?? rig.shell:rig.shell
+                    t=frame.moved(V3(centre.x*side,centre.y,centre.z),pi*0.5*side)
                     label(text,.zero,area,ink,0)
                 }
             }

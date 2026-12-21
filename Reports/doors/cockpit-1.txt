@@ -1,0 +1,17 @@
+Bottom to Top  /  offscreen Metal • Apple M5 Pro • actual GPU timestamps / fixed 60Hz input
+Right-hand drive • forward view, instruments and raster rear camera
+Moving road fixtures • 540 frames per location • first 90 warm-up ticks excluded at each start
+
+Touring • 1920×1080
+  Cornwall coast • GPU mean 1.019 ms, p99 1.108 ms • peak 980733 visible / 0 RT tris
+  Wet Truro • GPU mean 1.071 ms, p99 1.996 ms • peak 942328 visible / 0 RT tris
+  MK at night • GPU mean 1.034 ms, p99 1.080 ms • peak 616442 visible / 0 RT tris
+  Sheffield • GPU mean 0.941 ms, p99 1.002 ms • peak 536155 visible / 0 RT tris
+  Pennine rain • GPU mean 1.259 ms, p99 2.223 ms • peak 1103744 visible / 0 RT tris
+  A9 pass • GPU mean 1.020 ms, p99 1.193 ms • peak 787838 visible / 0 RT tris
+  Kessock Bridge • GPU mean 0.853 ms, p99 0.895 ms • peak 497823 visible / 0 RT tris
+  Dunnet cliffs • GPU mean 1.101 ms, p99 2.060 ms • peak 1054349 visible / 0 RT tris
+4320 samples • CPU incl update + encode  mean 0.382  p50 0.374  p95 0.566  p99 0.658  max 0.983 ms
+GPU command buffers                mean 1.037  p50 1.026  p95 1.250  p99 1.324  max 2.318 ms
+Serial wall incl GPU wait          mean 1.591  p50 1.582  p95 1.865  p99 2.292  max 3.040 ms
+Frames over 16.667 ms 0 • peak footprint 416023464 B • peak Metal 127320064 B

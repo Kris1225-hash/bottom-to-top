@@ -16,6 +16,27 @@ enum Vehicle:Int,CaseIterable,Codable {
     var tone:Float {[1.03,1.24,0.76,1.16,0.92,0.8,1.07,0.62][rawValue]}
     var paint:Int {[0xef492d,0xffb526,0xe9dfbd,0x38a7bc,0x20333c,0x7bb48d,0xe5edf0,0xc54938][rawValue]}
 }
+// All dimensions are measured on the near Blender body. Hinge, leading
+// rake and latch line differ even on vehicles that share seat furniture.
+struct DoorShape {
+    let vehicle:Vehicle
+    let x,back,hinge,top,sill,belt,roof:Float
+    var swing:Float {hinge-back}
+    var tall:Bool {vehicle == .van || vehicle == .truck}
+    init(_ v:Vehicle) {
+        vehicle=v
+        switch v {
+        case .hatch:(x,back,hinge,top,sill,belt,roof)=(0.865,-0.327,0.714,0.126,0.277,0.856,1.428)
+        case .coupe:(x,back,hinge,top,sill,belt,roof)=(0.915,-0.418,0.698,0.170,0.217,0.774,1.086)
+        case .van:(x,back,hinge,top,sill,belt,roof)=(0.985,0.523,1.221,1.203,0.494,1.173,2.284)
+        case .rally:(x,back,hinge,top,sill,belt,roof)=(0.867,-0.343,0.797,0.176,0.311,0.894,1.306)
+        case .taxi:(x,back,hinge,top,sill,belt,roof)=(0.915,-0.170,0.855,0.552,0.312,0.947,1.438)
+        case .classic:(x,back,hinge,top,sill,belt,roof)=(0.895,-0.790,0.157,-0.349,0.309,0.853,1.269)
+        case .patrol:(x,back,hinge,top,sill,belt,roof)=(0.918,-0.280,0.818,0.363,0.284,0.868,1.298)
+        case .truck:(x,back,hinge,top,sill,belt,roof)=(1.14,2.025,3.017,3.017,1.206,1.843,2.586)
+        }
+    }
+}
 let paints=[0xd52e31,0xffb637,0xdee9ec,0xa2bcd4,0x295275,0x43c7bd,0x23423b,0x252732,0xb15a74,0x6b6589,0xf35c36,0x5090bd,0xe8d1a2]
 struct Parked:Codable {
     var id:Int

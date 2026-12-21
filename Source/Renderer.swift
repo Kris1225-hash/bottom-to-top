@@ -81,6 +81,7 @@ final class Renderer {
     let stream:WorldStream
     let current=Mesh(150000)
     let dynamic=UploadRing()
+    let carPanes=Mesh(12000),paneUpload=UploadRing()
     let ghost=Mesh(12000),ghostUpload=UploadRing()
     let ghostPipeline,ghostPrepass:MTLRenderPipelineState
     let equal:MTLDepthStencilState
@@ -95,6 +96,7 @@ final class Renderer {
     var worldLabels=[Label3D]()
     init(_ atlas:Catalog)throws {
         _=try ArtLibrary.bundled.get()
+        _=BodySkin.fleet
         let d=try require(MTLCreateSystemDefaultDevice(),"No Metal GPU available")
         device=d
         queue=try require(d.makeCommandQueue(),"no command queue")
@@ -144,7 +146,8 @@ final class Renderer {
         stream.schedule(game.chartPosition,quality,sync)
         let map=stream.batches(view,quality)
         var frame=FrameUniforms(game,view,quality,Float(target.width)/Float(target.height),test)
-        current.animated(game,view,&frame)
+        carPanes.reset()
+        current.animated(game,view,&frame,carPanes)
         let time=game.visible
         for part in map.fittings {
             current.drawPart(part.part,part.pose(time.hours,time.clock,game.recorder?.pose),part.paint)
@@ -158,6 +161,7 @@ final class Renderer {
         }
         var dynamicBatch:Batch?
         if let b=dynamic.upload(device,slot,current.v) {dynamicBatch=Batch(b,current.count,current.labels,current.v[0].pos)}
+        let glazing=paneUpload.upload(device,slot,carPanes.v)
         let visible=map.world+(dynamicBatch.map{[$0]} ?? [])
         worldLabels=current.labels
         for b in map.world where !b.labels.isEmpty {worldLabels+=b.labels}
@@ -190,7 +194,7 @@ final class Renderer {
         dashLabels.removeAll(keepingCapacity:true)
         wingCount=0
         if let seat=view.seat {
-            try mirrors(game,seat,quality,frame,dynamicBatch,cb,slot)
+            try mirrors(game,seat,quality,frame,dynamicBatch,glazing,cb,slot)
         }
         let desc=MTLRenderPassDescriptor()
         desc.colorAttachments[0].texture=target
@@ -227,6 +231,13 @@ final class Renderer {
             enc.setRenderPipelineState(scene != nil ? (glassRay ?? glass):glass)
             issue(enc,b)
             stats.triangles+=b.count/3;stats.batches+=1
+        }
+        if let b=glazing {
+            enc.setDepthStencilState(glassDepth)
+            enc.setRenderPipelineState(scene != nil ? (glassRay ?? glass):glass)
+            enc.setVertexBuffer(b,offset:0,index:0)
+            enc.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:carPanes.count)
+            stats.triangles+=carPanes.count/3;stats.batches+=1
         }
         ghost.reset()
         if showGhost && time.trial != nil {
@@ -268,7 +279,7 @@ final class Renderer {
 extension Renderer {
     // One small, live raster pass. Avoid a second TLAS build and keep
     // the forward scene's RT resources intact when selecting rear tiles.
-    private func mirrors(_ game:Game,_ seat:DrivingSeat,_ quality:Quality,_ front:FrameUniforms,_ moving:Batch?,_ cb:MTLCommandBuffer,_ slot:Int)throws {
+    private func mirrors(_ game:Game,_ seat:DrivingSeat,_ quality:Quality,_ front:FrameUniforms,_ moving:Batch?,_ glazing:MTLBuffer?,_ cb:MTLCommandBuffer,_ slot:Int)throws {
         let q=Quality(name:"Mirror",width:mirror.width,height:mirror.height,shadows:quality.shadows,near:125,middle:255,far:390,ray:quality.ray)
         let map=stream.batches(seat.rear,q)
         var rear=FrameUniforms(game,seat.rear,q,Float(mirror.width)/Float(mirror.height))
@@ -277,7 +288,7 @@ extension Renderer {
         rear.beamL=front.beamL;rear.beamR=front.beamR
         rear.rear=front.rear;rear.across=front.across
         let batches=map.world+(moving.map{[$0]} ?? [])
-        try mirrorPass(mirror,mirrorDepth,&rear,batches,cb)
+        try mirrorPass(mirror,mirrorDepth,&rear,batches,glazing,cb)
         let s=game.visible
         let left=seat.wingVisible(-1,front.viewX.w),right=seat.wingVisible(1,front.viewX.w)
         guard left || right,let owner=s.car else {return}
@@ -299,13 +310,13 @@ extension Renderer {
             frame.viewX=V4(cam.horizontal,aspect)
             frame.viewY=V4(cam.vertical,q.far)
             frame.info.y=Float(texture.width);frame.info.z=Float(texture.height)
-            try mirrorPass(texture,wingDepth,&frame,set,cb)
+            try mirrorPass(texture,wingDepth,&frame,set,glazing,cb)
             wingCount+=1
         }
         if left {try wing(-1,nearside)}
         if right {try wing(1,offside)}
     }
-    private func mirrorPass(_ mirror:MTLTexture,_ mirrorDepth:MTLTexture,_ frame:inout FrameUniforms,_ batches:[Batch],_ cb:MTLCommandBuffer)throws {
+    private func mirrorPass(_ mirror:MTLTexture,_ mirrorDepth:MTLTexture,_ frame:inout FrameUniforms,_ batches:[Batch],_ glazing:MTLBuffer?,_ cb:MTLCommandBuffer)throws {
         let size=MemoryLayout<FrameUniforms>.stride
         let pass=MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture=mirror
@@ -328,6 +339,17 @@ extension Renderer {
             issue(enc,b);stats.batches+=1;stats.triangles+=b.count/3
         }
         for b in batches {draw(b)}
+        // Use the same transparent geometry behind us. All three mirror
+        // views are raster even when the main camera is tracing rays.
+        enc.setDepthStencilState(glassDepth)
+        enc.setRenderPipelineState(glass)
+        let eye=V2(frame.eyeTime.x,frame.eyeTime.z)
+        for (p,b) in windows where distance_squared(p,eye)<sq(135) {draw(b)}
+        if let b=glazing {
+            enc.setVertexBuffer(b,offset:0,index:0)
+            enc.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:carPanes.count)
+            stats.triangles+=carPanes.count/3;stats.batches+=1
+        }
         enc.endEncoding()
     }
     private func cab(_ enc:MTLRenderCommandEncoder,_ seat:DrivingSeat,_ time:Run,_ frame:FrameUniforms,_ slot:Int)throws {

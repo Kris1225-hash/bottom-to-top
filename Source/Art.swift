@@ -143,6 +143,8 @@ struct ArtLibrary {
             (["ewe","cropping","fivebar","stile","bale"],2),(["stag","hind"],2),
             (["seaarch","seastack","skerry","bluff"],2),
             (["cabin_road","cabin_sport","cabin_classic","cabin_work"],1),
+            (["panel_road","panel_sport","panel_classic","panel_work"],1),
+            (["seat_road","seat_sport","seat_classic","seat_work"],1),
             (["turbine","mast","receiver","dockcrane","stack","cooling","grain"],3),
             (["elm","oak","pine","spruce"],3),(["outcrop","heather","gorse"],2),
             (["bentgrass","sedge","buttercup"],1),(["timingarch","pennant"],2),
@@ -174,8 +176,9 @@ struct ArtLibrary {
         for result in results {
             for (key,m) in try result.get().models {
                 guard all[key]==nil else {throw GameError.message("Art name clash for \(key.name)")}
-                if key.name=="grip",m.parts.first(where:{$0.name=="body"})?.pivot != .zero {
-                    throw GameError.message("Incorrect driving grip")
+                if (key.name=="grip" || key.name.hasPrefix("seat_") || key.name.hasPrefix("panel_")),
+                   m.parts.first(where:{$0.name=="body"})?.pivot != .zero {
+                    throw GameError.message("Incorrect driver model pivot for \(key.name)")
                 }
                 if key.name.hasPrefix("cabin_") {
                     let joints=Dictionary(uniqueKeysWithValues:m.parts.map{($0.name,$0.pivot)})

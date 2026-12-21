@@ -147,7 +147,20 @@ final class Synth {
                 let ring=0.058*sin(tau*t*427)+0.024*sin(tau*t*736)
                 let strike=0.16*noise+0.47*low+0.12*body
                 a+=strike*exp(-t*40)+ring*exp(-t*(down ? 8:14))
-            case .door:a+=(low*0.63+0.09*wave(&cuePhase,107-t*18))*exp(-t*25)
+            case .latch:
+                // Spring clicks, followed by the quieter tongue release.
+                a+=(mid*0.38+noise*0.067+0.065*sin(t*tau*1691))*exp(-t*129)
+                let u=max(0,t-0.051)
+                if u>0 {a+=(0.33*low+0.047*noise+0.038*sin(u*tau*703))*exp(-u*91)}
+            case .door,.vanDoor:
+                let large=cue == .vanDoor
+                let panel=wave(&cuePhase,(large ? 82:116)-min(24,t*151))
+                a+=(low*0.7+0.134*panel+0.058*mid)*exp(-t*(large ? 17:25))
+                a+=(0.079*noise+0.076*sin(t*tau*673))*exp(-t*106)
+                if t>0.028 {
+                    let u=t-0.028
+                    a+=(0.071*mid+0.031*sin(u*tau*408))*exp(-u*44)
+                }
             case .wrong:a+=0.094*wave(&cuePhase,t<0.16 ? 248:185)*exp(-t*4)
             case .accept,.pickup,.success,.scan:
                 let n=min(7,Int(t*11))

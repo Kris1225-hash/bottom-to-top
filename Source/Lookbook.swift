@@ -233,6 +233,40 @@ extension QA {
             try study("cathedral",326,1548,pi+0.2,56.2,17.5,33.3,3.05,0.833,15.75)
             try study("wheal",-73.99078,740.0432,0.22321902,21.8,5.98,8.5,2.54,0.721,13.53)
             try study("fieldkit",-72.525,746.499,0.22321902,2.61,0.925,-0.60,1.34,0.819,13.56)
+            // Compare the same interaction on the same tick, including
+            // the original release in which boarding was instantaneous.
+            let hips:[Float]=[0.564,0.415,1.135,0.547,0.618,0.469,0.480,1.699]
+            let depth:[Float]=[-0.141,-0.207,0.899,-0.088,0.073,-0.45,-0.062,2.402]
+            let latch:[Float]=[-0.327,-0.418,0.523,-0.343,-0.17,-0.79,-0.28,2.025]
+            let names=["midge","vesper","parcel","marten","harbour-cab","kestrel","division","atlas"]
+            for v in Vehicle.allCases {
+                let i=v.rawValue
+                let door=names[i]+"-boarding",seat=names[i]+"-driver"
+                guard wanted.contains("studies") || wanted.contains(door) || wanted.contains(seat) else {continue}
+                setup(15.42)
+                let m=w.place("truron",65,-2)
+                let base=Basis(v3(m.p,grade(m.p.y)+0.103),yawOf(m.f))
+                let truck=v == .truck
+                let k:Float=truck || v == .van ? 1.213:1
+                let h=hips[i],z=depth[i]
+                g.state.parked=[Parked(id:0,p:m.p,yaw:yawOf(m.f),model:v,color:v.paint)]
+                g.state.pos=m.p+right(m.f)*(v.width*0.5+0.79)+m.f*(latch[i]-0.08)
+                g.state.yaw=yawOf(m.f)-0.48
+                g.refresh();g.toggleVehicle()
+                if !g.state.driving {throw GameError.message("Boarding study could not start")}
+                let tick=truck ? 37:v == .van ? 31:27
+                for n in 1...86 {
+                    g.step(1/60,Control())
+                    if n != tick && n != 86 {continue}
+                    g.state.wet=0;g.state.hours=15.42
+                    g.people=[];g.traffic=[]
+                    if n==tick {
+                        try shot("studies",door,base.at(V3(3.33*k,h+1.12,z-2.59*k)),base.at(V3(0.61,h+0.289,z)),0.744)
+                    } else {
+                        try shot("studies",seat,base.at(V3(2.62,h+1.12,z+3.48)),base.at(V3(0.18,h+0.31,z)),0.536)
+                    }
+                }
+            }
         }
         setup(16.8)
         let start=g.catalog.site("belfast").p

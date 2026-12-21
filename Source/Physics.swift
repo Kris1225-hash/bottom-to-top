@@ -14,6 +14,17 @@ extension Game {
         guard mode == .street else {return}
         let dt=clamp(d,0.001,1/30)
         state.clock+=dt
+        if var pose=transfer {
+            let motion=pose.entering ? abs(state.speed):length(state.velocity)
+            let before=pose.age
+            let stride=pose.walking ? ease(0.14,2.97,motion)*3.95:0
+            pose.age+=dt*(1+stride+ease(0.19,3.6,motion)*1.8)
+            if before<pose.opening && pose.age>=pose.opening {sound?(.latch)}
+            if before<pose.shutting && pose.age>=pose.shutting {
+                sound?(DoorShape(pose.car.model).tall ? .vanDoor:.door)
+            }
+            transfer=pose.age>=pose.duration || state.driving != pose.entering ? nil:pose
+        }
         // A short night keeps a continuous run from spending most of Scotland in darkness.
         let dayFactor=ease(5.7,7.1,state.hours)*(1-ease(17.9,19.6,state.hours))
         state.hours=(state.hours+dt/mix(37,205,dayFactor)).truncatingRemainder(dividingBy:24)
