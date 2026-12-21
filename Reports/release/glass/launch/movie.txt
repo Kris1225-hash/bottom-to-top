@@ -1,0 +1,101 @@
+Penryn / Lizard / Penryn • Apple M5 Pro • Metal RT • 60 Hz controls • no warps
+   0.00   01-gangway  +499.8, +974.4  0.0 kt
+00-pilot-waypoint  1920x1080  Metal RT  265980 tris / 227554 RT tris / 12 BLAS  73.765 ms CPU  165.276 ms GPU  134.5 MiB Metal
+Cut 0   01-gangway
+01-gangway  1920x1080  Metal RT  265395 tris / 228571 RT tris / 12 BLAS  1.627 ms CPU  6.462 ms GPU  134.4 MiB Metal
+   2.53   02-launch  +514.6, +981.5  0.0 kt
+   2.53   cast off • Penryn
+02-launch  1920x1080  Metal RT  271102 tris / 277572 RT tris / 13 BLAS  1.289 ms CPU  15.368 ms GPU  145.8 MiB Metal
+   2.55   03-channel  +518.2, +983.2  0.0 kt
+Cut 152   03-channel
+03-channel  1920x1080  Metal RT  353985 tris / 202629 RT tris / 12 BLAS  1.429 ms CPU  9.561 ms GPU  146.2 MiB Metal
+   7.63   04-ferry  +532.7, +953.1  14.4 kt
+04-chart  1920x1080  Metal RT  204916 tris / 188334 RT tris / 11 BLAS  3.082 ms CPU  5.151 ms GPU  147.5 MiB Metal
+Cut 320   04-ferry
+04-ferry  1920x1080  Metal RT  212186 tris / 188762 RT tris / 11 BLAS  1.545 ms CPU  4.289 ms GPU  147.5 MiB Metal
+  15.68   05-pendennis  +560.3, +870.4  21.3 kt
+Cut 488   05-pendennis
+05-pendennis  1920x1080  Metal RT  197130 tris / 136902 RT tris / 11 BLAS  1.028 ms CPU  4.194 ms GPU  139.0 MiB Metal
+  20.20   06-carrick  +572.8, +809.6  27.1 kt
+06-carrick  1920x1080  Metal RT  156344 tris / 127543 RT tris / 11 BLAS  0.559 ms CPU  13.601 ms GPU  121.1 MiB Metal
+  25.60   07-falmouth  +621.3, +729.7  34.8 kt
+Cut 656   07-falmouth
+07-falmouth  1920x1080  Metal RT  140848 tris / 178166 RT tris / 12 BLAS  1.057 ms CPU  3.380 ms GPU  128.0 MiB Metal
+  32.07   08-sound  +676.7, +627.5  34.8 kt
+08-sound  1920x1080  Metal RT  144449 tris / 104528 RT tris / 11 BLAS  0.471 ms CPU  7.457 ms GPU  122.1 MiB Metal
+  38.38   09-reload  +697.1, +501.5  40.6 kt
+  38.38   manual save
+  38.38   resumed
+09-reload  1920x1080  Metal RT  122408 tris / 107859 RT tris / 13 BLAS  0.689 ms CPU  4.235 ms GPU  110.6 MiB Metal
+  38.40   10-bay  +697.1, +501.1  40.4 kt
+Cut 824   10-bay
+10-bay  1920x1080  Metal RT  131393 tris / 77033 RT tris / 11 BLAS  1.548 ms CPU  3.300 ms GPU  110.7 MiB Metal
+  49.68   11-sheen  +643.5, +271.8  40.6 kt
+Cut 992   11-sheen
+11-sheen  1920x1080  Metal RT  157577 tris / 79005 RT tris / 13 BLAS  0.719 ms CPU  4.777 ms GPU  106.1 MiB Metal
+  64.40   12-headland  +439.2, +48.4  40.6 kt
+Cut 1160   12-headland
+12-headland  1920x1080  Metal RT  86579 tris / 149749 RT tris / 13 BLAS  1.374 ms CPU  4.092 ms GPU  108.7 MiB Metal
+  77.12   13-cliffs  +220.7, -104.7  40.6 kt
+Cut 1328   13-cliffs
+13-cliffs  1920x1080  Metal RT  149486 tris / 145901 RT tris / 12 BLAS  1.241 ms CPU  13.360 ms GPU  108.5 MiB Metal
+  86.68   14-approach  +37.2, -154.9  38.7 kt
+14-approach  1920x1080  Metal RT  213012 tris / 123146 RT tris / 12 BLAS  1.039 ms CPU  4.079 ms GPU  111.5 MiB Metal
+  98.28   15-line  -89.3, -115.3  0.0 kt
+15-line  1920x1080  Metal RT  243474 tris / 188222 RT tris / 12 BLAS  0.741 ms CPU  4.528 ms GPU  115.8 MiB Metal
+ 103.85   16-window  -89.3, -115.3  0.0 kt
+Cut 1496   16-window
+16-window  1920x1080  Metal RT  139767 tris / 182082 RT tris / 10 BLAS  0.874 ms CPU  3.833 ms GPU  116.2 MiB Metal
+ 108.22   17-centre  -76.3, -94.3  12.4 kt
+Cut 1758   17-centre
+17-centre  1920x1080  Metal RT  290536 tris / 186094 RT tris / 11 BLAS  0.896 ms CPU  3.459 ms GPU  116.4 MiB Metal
+ 109.87   18-through  -71.0, -85.8  11.6 kt
+Cut 1857   18-through
+18-through  1920x1080  Metal RT  290330 tris / 183978 RT tris / 10 BLAS  0.741 ms CPU  3.437 ms GPU  116.4 MiB Metal
+ 112.73   19-turn  -63.5, -73.9  0.0 kt
+19-chart  1920x1080  Metal RT  290006 tris / 186094 RT tris / 11 BLAS  3.545 ms CPU  3.516 ms GPU  116.2 MiB Metal
+19-turn  1920x1080  Metal RT  287038 tris / 186094 RT tris / 11 BLAS  0.690 ms CPU  4.786 ms GPU  116.2 MiB Metal
+ 121.82   20-duck  -63.5, -73.9  0.0 kt
+Cut 2025   20-duck
+20-duck  1920x1080  Metal RT  286649 tris / 196088 RT tris / 12 BLAS  0.624 ms CPU  8.504 ms GPU  117.2 MiB Metal
+ 126.65   21-clear  -77.5, -96.1  11.6 kt
+Cut 2315   21-clear
+21-clear  1920x1080  Metal RT  299440 tris / 188246 RT tris / 12 BLAS  0.500 ms CPU  5.483 ms GPU  117.3 MiB Metal
+ 129.77   22-east  -88.8, -114.3  0.0 kt
+22-east  1920x1080  Metal RT  97480 tris / 195220 RT tris / 12 BLAS  0.502 ms CPU  6.073 ms GPU  117.3 MiB Metal
+ 135.27   23-away  -88.8, -114.3  0.0 kt
+23-away  1920x1080  Metal RT  170920 tris / 198690 RT tris / 13 BLAS  0.448 ms CPU  3.505 ms GPU  117.3 MiB Metal
+ 142.93   24-lizard  +10.0, -148.0  32.9 kt
+Cut 2483   24-lizard
+24-lizard  1920x1080  Metal RT  148617 tris / 170105 RT tris / 13 BLAS  0.631 ms CPU  9.317 ms GPU  111.3 MiB Metal
+ 151.50   25-reach  +176.7, -113.6  40.6 kt
+25-reach  1920x1080  Metal RT  137279 tris / 143595 RT tris / 11 BLAS  0.449 ms CPU  9.815 ms GPU  112.2 MiB Metal
+ 164.40   26-tack  +411.8, +20.1  40.6 kt
+26-tack  1920x1080  Metal RT  139271 tris / 103835 RT tris / 11 BLAS  0.919 ms CPU  9.497 ms GPU  108.8 MiB Metal
+ 178.68   27-north  +624.3, +231.1  40.6 kt
+27-north  1920x1080  Metal RT  120665 tris / 79037 RT tris / 13 BLAS  0.683 ms CPU  9.063 ms GPU  99.9 MiB Metal
+ 191.52   28-channel  +695.8, +483.7  40.6 kt
+28-channel  1920x1080  Metal RT  160768 tris / 77171 RT tris / 11 BLAS  0.662 ms CPU  4.173 ms GPU  107.2 MiB Metal
+ 198.62   29-harbour  +680.7, +609.7  34.8 kt
+29-harbour  1920x1080  Metal RT  202975 tris / 139814 RT tris / 13 BLAS  0.595 ms CPU  4.403 ms GPU  119.2 MiB Metal
+ 205.03   30-light  +631.5, +713.6  34.8 kt
+Cut 2651   30-light
+30-light  1920x1080  Metal RT  213664 tris / 181039 RT tris / 13 BLAS  1.805 ms CPU  4.622 ms GPU  128.4 MiB Metal
+ 210.85   31-basin  +578.1, +796.8  32.9 kt
+31-basin  1920x1080  Metal RT  224500 tris / 128469 RT tris / 11 BLAS  0.816 ms CPU  10.731 ms GPU  128.8 MiB Metal
+ 215.83   32-pier  +562.8, +859.5  25.2 kt
+32-pier  1920x1080  Metal RT  282429 tris / 137618 RT tris / 11 BLAS  1.104 ms CPU  5.660 ms GPU  128.3 MiB Metal
+ 226.05   33-align  +533.0, +952.5  0.0 kt
+33-align  1920x1080  Metal RT  303259 tris / 189487 RT tris / 11 BLAS  1.159 ms CPU  7.286 ms GPU  137.3 MiB Metal
+ 227.37   34-moor  +533.0, +952.5  0.0 kt
+Cut 2819   34-moor
+34-moor  1920x1080  Metal RT  298279 tris / 189677 RT tris / 11 BLAS  1.419 ms CPU  10.125 ms GPU  137.3 MiB Metal
+ 235.43   35-deck  +518.3, +983.1  0.0 kt
+ 235.43   moored • Penryn
+35-deck  1920x1080  Metal RT  366539 tris / 199417 RT tris / 11 BLAS  1.135 ms CPU  6.449 ms GPU  139.3 MiB Metal
+ 235.45   36-home  +515.7, +982.0  0.0 kt
+Cut 2987   36-home
+36-home  1920x1080  Metal RT  356562 tris / 199207 RT tris / 11 BLAS  1.227 ms CPU  4.785 ms GPU  145.5 MiB Metal
+PASS • 14279 input ticks, 4068 drawn ticks, 3139 film frames. Manual reload, arch twice, no impacts, walked off at Penryn.
+Travel 1.838 NM • top 40.82 kt • max step 0.351 m • min hull clearance 0.271 m • wall 75.85 s
+Synchronous frames outside capture cuts (929) • CPU ms 0.841 mean, 2.544 p99 • GPU ms 6.258 mean, 12.402 p99

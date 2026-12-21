@@ -1,4 +1,6 @@
-# Road test of the unzipped Mac game
+# Road test of the unzipped Mac game at 195821c
+
+These records identify the package before the [launch glass update](../glass/README.md). The checksums below belong to this earlier package.
 
 The [archive and local app](local.sha256) both contain the signed executable from the [clean build](recheck/README.md) of `195821c`. The previous release measurements used `12c8844`. Only the station-order test changed in the game source. The [file comparison](checks.txt) covers the app resources, credits, guide and executable after extraction.
 

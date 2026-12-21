@@ -1,8 +1,8 @@
 # Bottom to Top on Apple M5 Pro
 
-The game code and models were completed at `12c8844`. A [studio test correction](archive/recheck/README.md) in `195821c` left the playable code and resources unchanged. Both versions were compiled and signed on the test Mac. Performance data below identifies the build used. The [player guide](../../README.md) explains where to find the sixteen jobs and how to drive, dock, save and restart.
+The [current build](glass/README.md) is `f6687b6`. It adds transparent glass to the pilot launch. The main art pass ended at `12c8844`. A [studio test correction](archive/recheck/README.md) in `195821c` left the playable code and resources unchanged. All three ran on the test Mac. Performance data below identifies the build used. The [player guide](../../README.md) explains where to find the sixteen jobs and how to drive, dock, save and restart.
 
-The [repeat drives from the delivered zip](archive/README.md) reached Dunnet Head on both Touring and Metal RT. Each rendered 125,718 ticks at 1920 × 1080. The input records match the two earlier drives at every one-second sample. The extracted game averaged 1.87 and 4.83 ms of GPU time respectively. Some frames took much longer, particularly during [one pursuit in Truro](archive/README.md#a-pause-during-the-truro-pursuit).
+The [repeat drives from the preceding zip at 195821c](archive/README.md) reached Dunnet Head on both Touring and Metal RT. Each rendered 125,718 ticks at 1920 × 1080. The input records match the two earlier drives at every one-second sample. The extracted game averaged 1.87 and 4.83 ms of GPU time respectively. Some frames took much longer, particularly during [one pursuit in Truro](archive/README.md#a-pause-during-the-truro-pursuit).
 
 ## The offline copy
 
@@ -15,9 +15,9 @@ The [repeat drives from the delivered zip](archive/README.md) reached Dunnet Hea
 | Play/Comparisons | [Native split viewer](../../art/WORKSHOP.md#browse-the-pairs-on-a-mac), 36 street scenes, 625 close views and 43 contact sheets |
 | Play/Bottom to Top.mp4 | [73-second drive](films/README.md#the-mainland-drive) from the Lizard to the coast book at 60 fps |
 | Play/B-side.mp4 | [60-second edit](films/README.md#b-side) with 27 chapter points and an original score |
-| Play/Two bells.mp4 and Play/More films | Sheffield bus, twelve more films and the stereo score on its own |
+| Play/Two bells.mp4 and Play/More films | Sheffield bus, thirteen more films and the stereo score on its own |
 
-[Package checks](archive/checks.txt) cover all 101 files from the extracted archive. The package script verifies the Apple code signature, compares the [hashes](archive/files.sha256) before and after packing and runs the extracted app's asset check. The app, both archives, PDF and comparison viewer have [separate checksums](archive/local.sha256). [Rebuilding from the offline sources](archive/source/README.md) reproduced all 98 files inside the app. The [previous checksums](archive/performance/local.sha256) identify the executable used for the profiles below. These identify this particular local edition. An independent compilation and a new zip can produce different hashes.
+[Package checks](glass/package.txt) cover all 101 files from the current archive. The package script verifies the Apple code signature, compares the [hashes](glass/files.sha256) before and after packing and runs the extracted app's asset check. The [first package](archive/local.sha256) has a separate set of checksums. [Rebuilding that package from the offline sources](archive/source/README.md) reproduced all 98 files inside the app. The [previous checksums](archive/performance/local.sha256) identify the executable used for the profiles below. These identify this particular local edition. An independent compilation and a new zip can produce different hashes.
 
 The game uses its own Swift and Metal engine. There is no external renderer, service or account requirement. The app looks up its district graphs, models, pictures and shaders inside its bundle. Save slots and photos live outside the game. Test profiles live in separate folders.
 
@@ -39,7 +39,7 @@ The [workshop](../../art/WORKSHOP.md) explains how to edit the Blender scenes. R
 ## What was tested
 
 * The [28 packaged activity checks](missions/README.md) cover job choices, retries, awkward saves, ferries, radio, weather and lighting. See the [audit output](missions/verified.txt) and [single batch with the corrected studio tests](archive/activities/README.md).
-* All [13 groups](checked.txt) passed and passed again on the [clean build](archive/recheck/suite.txt). They include [810 job and save checks](checks/jobs.txt), [82 controller checks](checks/controls.txt), [renderer and pose checks](checks/renderer.txt), and [5,660 traffic checks](checks/junctions.txt).
+* All [13 groups](checked.txt) passed, including on the [clean build](archive/recheck/suite.txt) and [after the change to the glass](glass/checks/suite.txt). They include [810 job and save checks](checks/jobs.txt), [82 controller checks](checks/controls.txt), [renderer and pose checks](checks/renderer.txt), and [5,660 traffic checks](checks/junctions.txt).
 * The [separate traffic runs](traffic/README.md) finished 96 of 96 seeded journeys. These are simulations without a renderer. The [ferry approach test](checks/ferry-road.txt) covered 108 departures. The [sailing suite](checks/sailing.txt) includes walk-on passengers and saved games on the islands.
 * A physical [DualSense](../controls/dualsense.txt) produced readings on both sticks, both triggers and 14 buttons. The player also confirmed it worked. Touchpad click was tested in simulation. Scripted controller runs use the game's input path with generated samples.
 

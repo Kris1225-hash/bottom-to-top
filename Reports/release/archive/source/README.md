@@ -1,6 +1,6 @@
 # Rebuilding the game without Git history
 
-**Play/Bottom to Top - Source.zip** is the offline source copy at `657f4ce`. The 141,006,077-byte archive includes the current source, world data, generated models, tools, editable Blender projects and a snapshot of the original art build. The [workshop guide](../../../../art/WORKSHOP.md#offline-source-copy) has the commands. The release folder also contains later test reports, added after the archive was cut.
+This report records the earlier offline source copy at `657f4ce`, before the [launch screen change](../../glass/README.md). The 141,006,077-byte archive includes the current source, world data, generated models, tools, editable Blender projects and a snapshot of the original art build. The [workshop guide](../../../../art/WORKSHOP.md#offline-source-copy) has the commands. The release folder also contains later test reports, added after the archive was cut.
 
 ## Game
 
@@ -20,7 +20,7 @@ The [four-shot command](../../../../compare-art.sh) now renders the nearby terra
 
 A separate comparison used each of those eight PNGs against its counterpart from the full gallery. All [earlier frames](original.csv) matched pixel for pixel. In the [current frames](current.csv), wet Truro, Northline and the A9 bridge matched exactly. Five pixels out of 2,073,600 in night Milton Keynes differed by a single channel level. After both builds and the comparisons, all 1,297 source hashes still verified.
 
-To check all 830 delivery files including both apps, films and the full comparison library, run this from the original project directory.
+This edition had 830 delivery files, including both apps, films and the full comparison library. To check the contents of the current Play folder against its own manifest, run this from the original project directory.
 
 ```sh
 (cd Play && shasum -a 256 -c Checksums.sha256)
