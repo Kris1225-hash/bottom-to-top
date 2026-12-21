@@ -2,12 +2,15 @@
 
 The game code and models were completed at `12c8844`. A [studio test correction](archive/recheck/README.md) in `195821c` left the playable code and resources unchanged. Both versions were compiled and signed on the test Mac. Performance data below identifies the build used. The [player guide](../../README.md) explains where to find the sixteen jobs and how to drive, dock, save and restart.
 
+The [repeat drives from the delivered zip](archive/README.md) reached Dunnet Head on both Touring and Metal RT. Each rendered 125,718 ticks at 1920 × 1080. The input records match the two earlier drives at every one-second sample. The extracted game averaged 1.87 and 4.83 ms of GPU time respectively. Some frames took much longer, particularly during [one pursuit in Truro](archive/README.md#a-pause-during-the-truro-pursuit).
+
 ## The offline copy
 
 | Local file | Contents |
 | --- | --- |
 | Play/Bottom to Top.app | Locally signed arm64 app for macOS 14 and later |
 | Play/Bottom to Top - Mac.zip | The app, controls, credits and road book in one folder |
+| Play/Bottom to Top - Source.zip | [Offline source](../../art/WORKSHOP.md#offline-source-copy), 66 Blender scenes and an archived copy of the game before the art pass |
 | Play/Road book.pdf | Four pages with controls, the route, jobs and crossings |
 | Play/Comparisons | [Native split viewer](../../art/WORKSHOP.md#browse-the-pairs-on-a-mac), 36 street scenes, 625 close views and 43 contact sheets |
 | Play/Bottom to Top.mp4 | [73-second drive](films/README.md#the-mainland-drive) from the Lizard to the coast book at 60 fps |

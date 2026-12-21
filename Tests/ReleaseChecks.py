@@ -125,6 +125,11 @@ class MainlandLogs(unittest.TestCase):
             other, touring = CheckDrive.check(REPORTS/'touring')
         self.assertEqual((preset, other), ('Metal RT', 'Touring'))
         self.assertEqual(rt, touring)
+        for folder, expected in [('touring', 'Touring'), ('rt', 'Metal RT')]:
+            with self.subTest(folder=folder), contextlib.redirect_stdout(io.StringIO()):
+                mode, trace = CheckDrive.check(REPORTS/'archive'/folder)
+                self.assertEqual(mode, expected)
+                self.assertEqual(trace, rt)
 
     def test_missing_dunnet_signature(self):
         self.change('drive-resume.txt', 'signed the Dunnet Head coast book', 'left without signing')
