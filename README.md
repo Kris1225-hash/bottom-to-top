@@ -322,6 +322,8 @@ The game scales the internal image to the drawable. Metal RT checks device suppo
 
 ## Reproduce the checks
 
+The [packaged activity suite](Reports/release/missions/README.md) covers 28 cases. Run `python3 Tools/CheckStops.py --app "Build/Bottom to Top.app"` after building to repeat them on a Mac with hardware rays. To check the archived evidence without launching the game, run `python3 Tools/CheckStops.py --audit Reports/release/missions` and `python3 -B Tests/ReleaseChecks.py`.
+
 ```sh
 ./test.sh --metal
 ./test-art.sh --round-trip

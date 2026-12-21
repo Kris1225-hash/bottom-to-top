@@ -1,0 +1,110 @@
+Soundings • Apple M5 Pro • Metal RT • Inner • Hugh Town on foot • 60 Hz controls
+   0.00   01-caller  -22198.6, +1181.0  0.0 kt
+01-caller  1920x1080  Metal RT  238860 tris / 176254 RT tris / 11 BLAS  2.271 ms CPU  4.876 ms GPU  111.9 MiB Metal
+01-joss  1920x1080  Metal RT  240796 tris / 176096 RT tris / 11 BLAS  2.387 ms CPU  3.358 ms GPU  111.9 MiB Metal
+   1.72   02-brief  -22188.3, +1181.0  0.0 kt
+02-brief  1920x1080  Metal RT  240828 tris / 176128 RT tris / 11 BLAS  2.358 ms CPU  2.962 ms GPU  111.9 MiB Metal
+   1.73   03-listen  -22188.3, +1181.0  0.0 kt
+   1.73   started Soundings
+03-listen  1920x1080  Metal RT  240828 tris / 176128 RT tris / 11 BLAS  1.338 ms CPU  2.581 ms GPU  111.9 MiB Metal
+   1.75   05-deck  -22188.2, +1181.0  0.0 kt
+05-deck  1920x1080  Metal RT  240990 tris / 184525 RT tris / 12 BLAS  1.522 ms CPU  2.758 ms GPU  112.6 MiB Metal
+   2.87   06-cast  -22182.2, +1181.0  0.0 kt
+   2.87   cast off • Hugh Town
+06-cast  1920x1080  Metal RT  138668 tris / 189366 RT tris / 13 BLAS  3.414 ms CPU  3.267 ms GPU  113.4 MiB Metal
+   2.88   07-breakwater  -22178.2, +1181.0  0.0 kt
+07-chart  1920x1080  Metal RT  138668 tris / 189366 RT tris / 13 BLAS  3.642 ms CPU  3.677 ms GPU  115.4 MiB Metal
+07-breakwater  1920x1080  Metal RT  138998 tris / 189366 RT tris / 13 BLAS  1.884 ms CPU  3.061 ms GPU  115.4 MiB Metal
+  14.62   09-channel  -22175.2, +1294.3  20.1 kt
+09-channel  1920x1080  Metal RT  115096 tris / 126879 RT tris / 13 BLAS  1.684 ms CPU  2.225 ms GPU  114.8 MiB Metal
+  22.98   11-inner  -22135.7, +1437.0  36.7 kt
+11-inner  1920x1080  Metal RT  130492 tris / 72938 RT tris / 13 BLAS  1.360 ms CPU  2.702 ms GPU  103.2 MiB Metal
+  29.97   12-yellow  -22119.1, +1554.5  32.9 kt
+12-yellow  1920x1080  Metal RT  130189 tris / 72105 RT tris / 11 BLAS  1.895 ms CPU  2.810 ms GPU  101.8 MiB Metal
+  37.40   13-respond  -22089.1, +1631.8  0.0 kt
+  37.40   Listen for the high note • tap in the green
+13-respond  1920x1080  Metal RT  129309 tris / 70739 RT tris / 11 BLAS  2.322 ms CPU  2.856 ms GPU  101.9 MiB Metal
+  37.42   14-copy  -22089.1, +1631.8  0.0 kt
+14-copy  1920x1080  Metal RT  129275 tris / 70739 RT tris / 11 BLAS  6.892 ms CPU  4.407 ms GPU  101.9 MiB Metal
+  38.38   Signal  /  1 of 3
+  38.40   15-save  -22089.1, +1631.8  0.0 kt
+  38.40   manual save
+  38.40   resumed
+15-save  1920x1080  Metal RT  129275 tris / 70739 RT tris / 11 BLAS  0.902 ms CPU  4.316 ms GPU  101.9 MiB Metal
+  38.42   16-rhythm  -22089.1, +1631.8  0.0 kt
+16-rhythm  1920x1080  Metal RT  129275 tris / 70739 RT tris / 11 BLAS  1.660 ms CPU  10.641 ms GPU  101.9 MiB Metal
+  39.37   Signal  /  2 of 3
+  39.38   17-finish  -22089.1, +1631.8  0.0 kt
+17-finish  1920x1080  Metal RT  129275 tris / 70739 RT tris / 11 BLAS  1.739 ms CPU  3.720 ms GPU  101.9 MiB Metal
+  40.35   Recorder copied • moor at Tresco
+  40.37   18-clear  -22089.1, +1631.8  0.0 kt
+18-clear  1920x1080  Metal RT  129275 tris / 70739 RT tris / 11 BLAS  1.447 ms CPU  2.880 ms GPU  101.9 MiB Metal
+  41.63   19-inner  -22089.1, +1631.8  0.0 kt
+19-chart  1920x1080  Metal RT  129275 tris / 70739 RT tris / 11 BLAS  1.477 ms CPU  4.758 ms GPU  101.9 MiB Metal
+19-inner  1920x1080  Metal RT  208603 tris / 73357 RT tris / 11 BLAS  1.022 ms CPU  2.868 ms GPU  101.0 MiB Metal
+  55.83   20-cove  -22090.8, +1857.4  34.8 kt
+20-cove  1920x1080  Metal RT  122803 tris / 69427 RT tris / 10 BLAS  1.237 ms CPU  4.822 ms GPU  101.9 MiB Metal
+  66.85   20-cleat  -22157.8, +2065.0  38.7 kt
+20-cleat  1920x1080  Metal RT  98404 tris / 57140 RT tris / 13 BLAS  1.379 ms CPU  3.103 ms GPU  102.4 MiB Metal
+  78.27   21-cable  -22288.7, +2190.6  30.9 kt
+21-cable  1920x1080  Metal RT  164492 tris / 98251 RT tris / 13 BLAS  0.990 ms CPU  2.608 ms GPU  100.8 MiB Metal
+  91.33   22-align  -22446.8, +2198.4  0.0 kt
+22-align  1920x1080  Metal RT  252804 tris / 247582 RT tris / 13 BLAS  3.209 ms CPU  2.926 ms GPU  125.2 MiB Metal
+  91.35   23-pier  -22446.8, +2198.4  0.0 kt
+23-pier  1920x1080  Metal RT  251170 tris / 239381 RT tris / 11 BLAS  2.139 ms CPU  4.544 ms GPU  123.5 MiB Metal
+ 101.12   24-land  -22493.8, +2198.4  0.0 kt
+ 101.12   moored • Tresco
+24-land  1920x1080  Metal RT  296368 tris / 242636 RT tris / 13 BLAS  1.858 ms CPU  7.625 ms GPU  123.8 MiB Metal
+ 101.13   25-watch  -22494.0, +2201.3  0.0 kt
+25-watch  1920x1080  Metal RT  296524 tris / 240330 RT tris / 12 BLAS  4.584 ms CPU  5.246 ms GPU  123.8 MiB Metal
+25-garden  1920x1080  Metal RT  393564 tris / 274726 RT tris / 12 BLAS  1.764 ms CPU  3.299 ms GPU  135.5 MiB Metal
+25-indoors  1920x1080  Metal RT  423807 tris / 344648 RT tris / 13 BLAS  1.377 ms CPU  3.599 ms GPU  143.5 MiB Metal
+ 118.42   26-console  -22494.0, +2326.7  0.0 kt
+ 118.42   Sound Watch receiver online
+26-console  1920x1080  Metal RT  412144 tris / 370725 RT tris / 13 BLAS  1.070 ms CPU  4.209 ms GPU  146.7 MiB Metal
+ 118.43   27-carrier  -22494.0, +2326.7  0.0 kt
+27-carrier  1920x1080  Metal RT  412144 tris / 370725 RT tris / 13 BLAS  1.295 ms CPU  2.968 ms GPU  146.7 MiB Metal
+27-carrier-match  1920x1080  Metal RT  412144 tris / 370725 RT tris / 13 BLAS  0.963 ms CPU  4.111 ms GPU  146.7 MiB Metal
+ 119.78   Carrier locked • tune the second channel
+ 119.80   28-switch  -22494.0, +2326.7  0.0 kt
+ 119.80   manual save
+ 119.80   resumed
+28-switch  1920x1080  Metal RT  412176 tris / 370757 RT tris / 13 BLAS  2.265 ms CPU  3.158 ms GPU  146.7 MiB Metal
+ 119.82   29-log  -22494.0, +2326.7  0.0 kt
+29-log  1920x1080  Metal RT  412144 tris / 370725 RT tris / 13 BLAS  0.970 ms CPU  6.026 ms GPU  146.7 MiB Metal
+29-log-match  1920x1080  Metal RT  412208 tris / 370789 RT tris / 13 BLAS  1.671 ms CPU  2.962 ms GPU  146.7 MiB Metal
+ 120.90   Tape ready • return the log to Hugh Town
+ 120.92   30-return  -22494.0, +2326.7  0.0 kt
+30-return  1920x1080  Metal RT  346164 tris / 373414 RT tris / 13 BLAS  2.017 ms CPU  4.199 ms GPU  146.7 MiB Metal
+ 138.03   31-board  -22494.0, +2202.4  0.0 kt
+ 138.03   cast off • Tresco
+31-board  1920x1080  Metal RT  256595 tris / 217228 RT tris / 13 BLAS  1.414 ms CPU  4.914 ms GPU  136.2 MiB Metal
+ 138.05   32-east  -22494.0, +2198.4  0.0 kt
+32-chart  1920x1080  Metal RT  256595 tris / 217228 RT tris / 13 BLAS  3.595 ms CPU  3.304 ms GPU  136.2 MiB Metal
+32-east  1920x1080  Metal RT  256857 tris / 250948 RT tris / 14 BLAS  2.298 ms CPU  3.699 ms GPU  136.2 MiB Metal
+ 143.33   33-headland  -22452.7, +2198.4  17.4 kt
+33-headland  1920x1080  Metal RT  244708 tris / 239413 RT tris / 11 BLAS  2.922 ms CPU  2.546 ms GPU  124.1 MiB Metal
+ 152.83   34-inlet  -22285.7, +2198.0  36.7 kt
+34-inlet  1920x1080  Metal RT  112580 tris / 98219 RT tris / 13 BLAS  3.660 ms CPU  2.423 ms GPU  120.1 MiB Metal
+ 163.93   35-narrows  -22127.5, +2054.7  40.6 kt
+35-narrows  1920x1080  Metal RT  136501 tris / 57108 RT tris / 13 BLAS  2.488 ms CPU  3.678 ms GPU  96.1 MiB Metal
+ 175.70   36-light  -22086.3, +1831.6  38.7 kt
+36-light  1920x1080  Metal RT  152632 tris / 73309 RT tris / 11 BLAS  2.707 ms CPU  2.315 ms GPU  100.6 MiB Metal
+ 190.12   37-approach  -22124.5, +1546.4  38.7 kt
+37-approach  1920x1080  Metal RT  158609 tris / 62510 RT tris / 13 BLAS  2.133 ms CPU  2.719 ms GPU  102.9 MiB Metal
+ 200.83   38-walls  -22168.4, +1380.3  30.9 kt
+38-walls  1920x1080  Metal RT  179679 tris / 81704 RT tris / 14 BLAS  1.849 ms CPU  3.380 ms GPU  102.8 MiB Metal
+ 211.50   39-align  -22178.2, +1259.2  0.0 kt
+39-align  1920x1080  Metal RT  254126 tris / 131316 RT tris / 12 BLAS  3.517 ms CPU  2.744 ms GPU  112.1 MiB Metal
+ 212.38   40-tie  -22178.2, +1259.2  0.0 kt
+40-tie  1920x1080  Metal RT  243565 tris / 154773 RT tris / 11 BLAS  2.676 ms CPU  4.136 ms GPU  114.5 MiB Metal
+ 223.85   41-home  -22178.2, +1181.2  0.0 kt
+ 223.85   moored • Hugh Town
+41-home  1920x1080  Metal RT  189602 tris / 183857 RT tris / 12 BLAS  1.798 ms CPU  4.425 ms GPU  122.8 MiB Metal
+ 223.87   42-foot  -22181.1, +1181.0  0.0 kt
+42-foot  1920x1080  Metal RT  188124 tris / 183611 RT tris / 12 BLAS  2.374 ms CPU  5.791 ms GPU  122.8 MiB Metal
+ 225.03   43-joss  -22187.4, +1181.0  0.0 kt
+ 225.03   delivered Soundings +£2080
+43-joss  1920x1080  Metal RT  187962 tris / 183643 RT tris / 12 BLAS  2.082 ms CPU  3.788 ms GPU  122.8 MiB Metal
+PASS • 13503 steps • 13503 rendered steps • 0 edited frames • £2080 • 2 save/reloads • 1.411 nautical miles • peak 40.82 kt • min room 0.235 m
+13503 synchronous frames outside cuts • mean CPU 2.248 GPU 3.506 ms • p99 CPU 10.097 GPU 9.983 ms

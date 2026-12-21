@@ -1,0 +1,16 @@
+southStudio-door  1920x1080  Metal RT  274744 tris / 305930 RT tris / 12 BLAS  14.779 ms CPU  6.822 ms GPU  133.1 MiB Metal
+southStudio-entry  1920x1080  Metal RT  322243 tris / 299296 RT tris / 13 BLAS  1.467 ms CPU  7.801 ms GPU  133.2 MiB Metal
+southStudio-desk  1920x1080  Metal RT  298933 tris / 288350 RT tris / 11 BLAS  2.101 ms CPU  12.009 ms GPU  133.4 MiB Metal
+southStudio-console  1920x1080  Metal RT  298847 tris / 288350 RT tris / 11 BLAS  2.916 ms CPU  5.753 ms GPU  134.2 MiB Metal
+southStudio-broadcast  1920x1080  Metal RT  298851 tris / 288350 RT tris / 11 BLAS  4.508 ms CPU  5.025 ms GPU  134.2 MiB Metal
+southStudio-exit  1920x1080  Metal RT  273115 tris / 305047 RT tris / 12 BLAS  2.374 ms CPU  3.152 ms GPU  134.4 MiB Metal
+PASS • Southwave • walked in and out, 36 gameplay and 18 photo angles, cancel, reject solo, keyboard + mouse edit, air, save, load and radio cycle
+tideStudio-door  1920x1080  Metal RT  303527 tris / 321012 RT tris / 13 BLAS  25.159 ms CPU  8.090 ms GPU  146.2 MiB Metal
+tideStudio-entry  1920x1080  Metal RT  261821 tris / 290072 RT tris / 12 BLAS  1.941 ms CPU  7.083 ms GPU  146.3 MiB Metal
+tideStudio-desk  1920x1080  Metal RT  305578 tris / 295733 RT tris / 13 BLAS  1.175 ms CPU  4.421 ms GPU  143.0 MiB Metal
+tideStudio-console  1920x1080  Metal RT  305578 tris / 295733 RT tris / 13 BLAS  1.400 ms CPU  4.503 ms GPU  143.2 MiB Metal
+tideStudio-broadcast  1920x1080  Metal RT  305578 tris / 295733 RT tris / 13 BLAS  1.112 ms CPU  3.251 ms GPU  143.2 MiB Metal
+tideStudio-exit  1920x1080  Metal RT  283686 tris / 289364 RT tris / 12 BLAS  1.274 ms CPU  3.466 ms GPU  143.3 MiB Metal
+PASS • Tide FM • walked in and out, 36 gameplay and 18 photo angles, cancel, reject solo, pad edit, air, save, load and radio cycle
+PASS • station order and wrap checked with neither, either and both bonus stations
+PASS • 1270 input frames • one £250 payment across the two studios • test profile only

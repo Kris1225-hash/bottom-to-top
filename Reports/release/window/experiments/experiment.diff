@@ -1,0 +1,42 @@
+--- a/Source/MacApp.swift
++++ b/Source/MacApp.swift
+@@ -1,0 +2 @@
++import QuartzCore
+@@ -85,0 +87 @@
++    private var starts=[Double]()
+@@ -96,0 +99,4 @@
++    private var minimumUS=0
++    private var leadUS=0
++    private var anchor:Double?
++    private var nextDeadline:Double=0
+@@ -100,0 +107,2 @@
++        minimumUS=flags.int("--min-us",0)
++        leadUS=flags.int("--lead-us",0)
+@@ -195,0 +204 @@
++        let startTime = CACurrentMediaTime()
+@@ -196,0 +206 @@
++        if limit>0 {starts.append(startTime)}
+@@ -245 +255,15 @@
+-            cb.present(surface)
++            if minimumUS>0 {
++                cb.present(surface,afterMinimumDuration:Double(minimumUS)/1e6)
++            } else if leadUS>0 {
++                let interval = Double(max(1,hertz/60))/Double(hertz)
++                let start = anchor ?? startTime
++                anchor=start
++                let epoch=start+Double(leadUS)/1e6
++                let periods=((startTime-start)/interval).rounded()
++                let request=max(nextDeadline,epoch+periods*interval)
++                nextDeadline=request+interval
++                if request>startTime+interval*1.55 { anchor=nil;nextDeadline=0 }
++                cb.present(surface,atTime:request)
++            } else {
++                cb.present(surface)
++            }
+@@ -283 +307 @@
+-                var report="frame,in_sample,callback_ms,cpu_ms,gpu_ms,display_seconds_from_first\n"
++                var report="frame,in_sample,callback_ms,cpu_ms,gpu_ms,display_seconds_from_first,callback_to_display_ms\n"
+@@ -288 +312,2 @@
+-                    report+="\(i+1),\(range.contains(i)),\(timing.times[i]),\(timing.cpu[i]),\(ms),\(stamp)\n"
++                    let delay=timestamps[i].map{$0>0 ? String(($0-starts[i])*1000):""} ?? ""
++                    report+="\(i+1),\(range.contains(i)),\(timing.times[i]),\(timing.cpu[i]),\(ms),\(stamp),\(delay)\n"

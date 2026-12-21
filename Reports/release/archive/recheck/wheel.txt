@@ -1,0 +1,30 @@
+    1.37  started Dead air
+    1.90  entered Midge GT #0
+    2.42  drive • Kynance tape run
+   25.53  stop • Kynance tape run • offset 2.8 m
+   25.55  exited Midge GT
+   26.78  delivered Dead air +£480
+   28.50  started Iron and bronze
+   30.65  entered Midge GT #0
+   30.67  drive • Kynance to Churchtown
+   63.75  stop • Kynance to Churchtown • offset 3.1 m
+   63.77  exited Midge GT
+   70.85  field monitor • Wheal South
+   76.87  recorded iron • 100% in range • 4 strikes
+   77.27  manual save
+   77.29  resumed
+   84.25  entered Midge GT #0
+   84.27  drive • A394 to Penryn
+   99.59  northing 1 km • Helston • 56 mph • hp 100 • 0 escapes
+  152.41  stop • A394 to Penryn • offset 2.8 m
+  152.42  exited Midge GT
+  162.90  field monitor • Truro bells
+  169.42  recorded bronze • 100% in range • 3 strikes
+  178.92  entered Midge GT #0
+  178.93  drive • Truro return
+  301.17  stop • Truro return • offset 2.8 m
+  301.19  exited Midge GT
+  305.99  studio entered • Tide FM
+  306.75  Tide FM • wheel and bells on 95.7 FM
+  306.75  delivered Iron and bronze +£2260
+end • 18437 simulation frames, max path deviation 3.4471376, 2.528974923073908 miles, deliveries [0, 10], escapes 0, contacts 0, runtime 1.7241710424423218s

@@ -1,6 +1,6 @@
 # Bottom to Top on Apple M5 Pro
 
-The game code and models in the local **Play** folder correspond to commit `12c8844`. Later commits add test records, packaging, documentation and film tools. The [player guide](../../README.md) explains where to find the sixteen jobs and how to drive, dock, save and restart.
+The game code and models were completed at `12c8844`. A [studio test correction](archive/recheck/README.md) in `195821c` left the playable code and resources unchanged. Both versions were compiled and signed on the test Mac. Performance data below identifies the build used. The [player guide](../../README.md) explains where to find the sixteen jobs and how to drive, dock, save and restart.
 
 ## The offline copy
 
@@ -9,9 +9,12 @@ The game code and models in the local **Play** folder correspond to commit `12c8
 | Play/Bottom to Top.app | Locally signed arm64 app for macOS 14 and later |
 | Play/Bottom to Top - Mac.zip | The app, controls, credits and road book in one folder |
 | Play/Road book.pdf | Four pages with controls, the route, jobs and crossings |
-| Play/Comparisons | 36 street scenes, 625 close views and 43 contact sheets |
+| Play/Comparisons | [Native split viewer](../../art/WORKSHOP.md#browse-the-pairs-on-a-mac), 36 street scenes, 625 close views and 43 contact sheets |
+| Play/Bottom to Top.mp4 | [73-second drive](films/README.md#the-mainland-drive) from the Lizard to the coast book at 60 fps |
+| Play/B-side.mp4 | [60-second edit](films/README.md#b-side) with 27 chapter points and an original score |
+| Play/Two bells.mp4 and Play/More films | Sheffield bus, twelve more films and the stereo score on its own |
 
-[Package checks](archive/checks.txt) cover all 101 files from the extracted archive. The package script verifies the Apple code signature, compares the [hashes](archive/files.sha256) before and after packing and runs the extracted app's asset check. The app, archive and PDF have [separate checksums](archive/local.sha256). These identify this particular local edition. An independent compilation and a new zip can produce different hashes.
+[Package checks](archive/checks.txt) cover all 101 files from the extracted archive. The package script verifies the Apple code signature, compares the [hashes](archive/files.sha256) before and after packing and runs the extracted app's asset check. The app, archive, PDF and comparison viewer have [separate checksums](archive/local.sha256). The [previous checksums](archive/performance/local.sha256) identify the executable used for the profiles below. These identify this particular local edition. An independent compilation and a new zip can produce different hashes.
 
 The game uses its own Swift and Metal engine. There is no external renderer, service or account requirement. The app looks up its district graphs, models, pictures and shaders inside its bundle. Save slots and photos live outside the game. Test profiles live in separate folders.
 
@@ -32,7 +35,8 @@ The [workshop](../../art/WORKSHOP.md) explains how to edit the Blender scenes. R
 
 ## What was tested
 
-* All [13 groups](checked.txt) passed. They include [810 job and save checks](checks/jobs.txt), [82 controller checks](checks/controls.txt), [renderer and pose checks](checks/renderer.txt), and [5,660 traffic checks](checks/junctions.txt).
+* The [28 packaged activity checks](missions/README.md) cover job choices, retries, awkward saves, ferries, radio, weather and lighting. The two studio runs use the corrected fixture. See the [audit output](missions/verified.txt).
+* All [13 groups](checked.txt) passed and passed again on the [clean build](archive/recheck/suite.txt). They include [810 job and save checks](checks/jobs.txt), [82 controller checks](checks/controls.txt), [renderer and pose checks](checks/renderer.txt), and [5,660 traffic checks](checks/junctions.txt).
 * The [separate traffic runs](traffic/README.md) finished 96 of 96 seeded journeys. These are simulations without a renderer. The [ferry approach test](checks/ferry-road.txt) covered 108 departures. The [sailing suite](checks/sailing.txt) includes walk-on passengers and saved games on the islands.
 * A physical [DualSense](../controls/dualsense.txt) produced readings on both sticks, both triggers and 14 buttons. The player also confirmed it worked. Touchpad click was tested in simulation. Scripted controller runs use the game's input path with generated samples.
 
@@ -46,7 +50,7 @@ The [test Mac](hardware.txt) has a 15-core M5 Pro and 24 GiB of unified memory. 
 
 ## The Lizard to Dunnet Head
 
-Both runs of the same packaged app started on foot beside the Lizard pub. The input driver took the tape to Kynance in the red Midge GT, picked up *Borrowed time* in Truro, broke contact with the patrol after 16 seconds and finished the handoff. It crossed Milton Keynes on the V6 and saved in Leeds. A fresh app process read that slot, drove over the A9 bridge, fitted the fuse, tuned the dial and completed *One last signal*. The player signed the coast book on foot.
+Both runs of the same packaged app at `12c8844` started on foot beside the Lizard pub. The input driver took the tape to Kynance in the red Midge GT, picked up *Borrowed time* in Truro, broke contact with the patrol after 16 seconds and finished the handoff. It crossed Milton Keynes on the V6 and saved in Leeds. A fresh app process read that slot, drove over the A9 bridge, fitted the fuse, tuned the dial and completed *One last signal*. The player signed the coast book on foot.
 
 ![Twenty frames from the RT run, in driving order](journey.jpg)
 
@@ -102,7 +106,7 @@ These [moving tests](tour.txt) each ran for 4,320 measured frames, spanning all 
 
 ## Window presentation
 
-The two opening runs used a muted 1280 × 720 window, a 1920 × 1080 internal image and a 200 Hz monitor. The game requested 67 Hz to target every third refresh. Each test submitted 1,440 frames. The sample excludes the first 65 and last 18 including the screenshot. Both had 1,356 measured display intervals with zero drops, missing timestamps or reversed timestamps inside the sample.
+The two opening runs at `12c8844` used a muted 1280 × 720 window, a 1920 × 1080 internal image and a 200 Hz monitor. The game requested 67 Hz to target every third refresh. Each test submitted 1,440 frames. The sample excludes the first 65 and last 18 including the screenshot. Both had 1,356 measured display intervals with zero drops, missing timestamps or reversed timestamps inside the sample.
 
 | Display log | Presented fps | Mean CPU / GPU in ms | Display p50 / p95 / p99 in ms | Longest interval |
 | --- | ---: | ---: | ---: | ---: |
@@ -110,3 +114,13 @@ The two opening runs used a muted 1280 × 720 window, a 1920 × 1080 internal im
 | [Metal RT](window/window-3.txt) | 66.55 | 1.669 / 2.863 | 15 / 20 / 20 | 35 ms |
 
 [Recounting the presentation intervals](window/measurements.csv) from the raw [Touring](window/display-1.csv) and [Metal RT](window/display-3.csv) timestamps matches the app's averages. At 200 Hz each refresh takes 5 ms. For Touring, 396 intervals lasted 10 ms and 381 lasted 20 ms. Only 540 were the target 15 ms. A good mean rate can still include jitter. These brief measurements cover the opening on foot and the run towards Kynance. The full northbound tests above measure offscreen work.
+
+The [separate presentation experiment](window/experiments/README.md) tried timed and minimum-duration display calls. Most buffers in all four short follow-up runs, including their control, returned a presented time of zero. These trials were inconclusive. The release build keeps its original presentation calls.
+
+## Hardware rays
+
+The first engine checkpoint produced [an M5 Pro probe](../../Evidence/metal-proof.txt) with secondary rays switched on and off. In the signed build at `12c8844`, the [gallery test](missions/gallery.txt) confirmed render-stage ray tracing and an active ray pipeline. For the sun test, switching triangle visibility changed 97,376 pixels. The [headlight test](missions/headlamps.txt) isolated the left and right sources, and the [streetlights](missions/streetlights.txt) cast shadows from street level and overhead. Both lamp tests left the daytime control unchanged.
+
+![Left column without reflection rays, right column with them](rays.jpg)
+
+These pairs hold the camera and scene still. Both columns cast shadow rays. Turning on closest-hit reflections changed **310,826 pixels** around Northline and **368,667 pixels** in wet Truro by more than 8 levels in at least one RGB channel. The small controller notice is part of the preceding simulated disconnect check in the same QA session. Both 1920 × 1080 images carry it in the same place. [Rerunning the gallery after unpacking the subsequent build](archive/recheck/gallery.txt) gave the same two counts.

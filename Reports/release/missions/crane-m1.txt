@@ -1,0 +1,42 @@
+Apple M5 Pro • Metal RT • Receiving / A61 / M1
+    0.02  northing 13 km • Sheffield • 0 mph • hp 100 • 0 escapes
+00-brief  1920x1080  Metal RT  307282 tris / 267806 RT tris / 13 BLAS  23.458 ms CPU  24.703 ms GPU  135.8 MiB Metal
+started Hot metal
+entered Midge GT #0
+    0.68  drive • River Street
+car conflict at SIMD2<Float>(4855.683, 13531.085), ours SIMD2<Float>(-0.95685166, 0.2905768) speed 8.919886, theirs SIMD2<Float>(4851.478, 13532.953) dir SIMD2<Float>(0.9980235, -0.06284139) v 0.0 S 151.62163 on work0 - don
+   22.95  stop • River Street • offset 2.6 m
+exited Midge GT
+01-works  1920x1080  Metal RT  360704 tris / 269307 RT tris / 12 BLAS  1.651 ms CPU  2.274 ms GPU  148.6 MiB Metal
+02-gallery  1920x1080  Metal RT  340623 tris / 283176 RT tris / 13 BLAS  1.223 ms CPU  2.328 ms GPU  146.7 MiB Metal
+03-panel  1920x1080  Metal RT  340579 tris / 283132 RT tris / 13 BLAS  0.831 ms CPU  3.360 ms GPU  146.7 MiB Metal
+Kelham Works • controls engaged
+04-controls  1920x1080  Metal RT  340839 tris / 283392 RT tris / 13 BLAS  0.885 ms CPU  2.106 ms GPU  146.7 MiB Metal
+05-ready  1920x1080  Metal RT  340839 tris / 283392 RT tris / 13 BLAS  1.237 ms CPU  3.443 ms GPU  146.7 MiB Metal
+Red key chest lifted
+06-lift  1920x1080  Metal RT  340839 tris / 283392 RT tris / 13 BLAS  0.871 ms CPU  2.517 ms GPU  146.7 MiB Metal
+06-paused  1920x1080  Metal RT  340839 tris / 283392 RT tris / 13 BLAS  0.898 ms CPU  2.499 ms GPU  146.7 MiB Metal
+07-cable  1920x1080  Metal RT  340839 tris / 283392 RT tris / 13 BLAS  1.102 ms CPU  2.516 ms GPU  146.7 MiB Metal
+08-centred  1920x1080  Metal RT  340839 tris / 283392 RT tris / 13 BLAS  0.870 ms CPU  2.381 ms GPU  146.7 MiB Metal
+09-landed  1920x1080  Metal RT  340839 tris / 283392 RT tris / 13 BLAS  1.560 ms CPU  2.359 ms GPU  146.7 MiB Metal
+Keys recovered at receiving
+manual save
+resumed
+10-yard  1920x1080  Metal RT  301257 tris / 286012 RT tris / 13 BLAS  1.169 ms CPU  3.316 ms GPU  146.8 MiB Metal
+wanted 2: Stolen Kestrel
+entered Kestrel ’71 #9
+   31.13  drive • A61 / M1
+Patrol contact  −8  condition 91
+11-getaway  1920x1080  Metal RT  296408 tris / 298989 RT tris / 13 BLAS  1.955 ms CPU  2.466 ms GPU  146.8 MiB Metal
+Patrol contact  −6  condition 85
+12-patrol  1920x1080  Metal RT  380316 tris / 248290 RT tris / 12 BLAS  1.829 ms CPU  2.538 ms GPU  145.3 MiB Metal
+   52.42  northing 14 km • Sheffield • 81 mph • hp 81 • 0 escapes
+evaded after 25s
+13-escape  1920x1080  Metal RT  275448 tris / 309163 RT tris / 12 BLAS  0.919 ms CPU  2.718 ms GPU  163.1 MiB Metal
+   79.02  northing 15 km • Leeds • 73 mph • hp 81 • 1 escapes
+14-leeds  1920x1080  Metal RT  254030 tris / 186306 RT tris / 11 BLAS  3.182 ms CPU  3.081 ms GPU  142.8 MiB Metal
+   91.42  stop • A61 / M1 • offset 3.0 m
+delivered Hot metal +£2607
+15-payment  1920x1080  Metal RT  304144 tris / 263240 RT tris / 13 BLAS  1.571 ms CPU  2.863 ms GPU  146.3 MiB Metal
+PASS • 5937 live ticks • 5937 render steps • 451 crane ticks with simulated DualSense • 2 lifts • paused on disconnect • save and resume • 1 escape • 81% car health • £2607
+Maximum suspended load travel from vertical 0.376 m • worst patrol overlap 0.0000 m

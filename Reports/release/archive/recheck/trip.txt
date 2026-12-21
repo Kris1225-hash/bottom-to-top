@@ -1,0 +1,87 @@
+    1.37  started Dead air
+    1.90  entered Midge GT #0
+    2.42  drive • Kynance tape run
+   25.53  stop • Kynance tape run • offset 2.8 m
+   25.55  exited Midge GT
+   26.78  delivered Dead air +£480
+   28.37  entered Midge GT #0
+   28.38  drive • Churchtown & Helston
+   88.49  northing 1 km • Helston • 56 mph • hp 100 • 0 escapes
+  117.26  stop • Churchtown & Helston • offset 2.8 m
+  117.28  exited Midge GT
+  119.04  wanted 1: Ledger alarm
+  119.04  started Borrowed time
+  119.46  entered Midge GT #0
+  119.48  drive • Ledger pursuit
+  120.73  Patrol contact  −8  condition 91
+Contact at SIMD2<Float>(379.31027, 1425.252), 10.996084 m/s • now SIMD2<Float>(379.31567, 1425.4375) • RoadHit(id: 16, section: 20, pos: SIMD2<Float>(381.74954, 1425.38), f: SIMD2<Float>(0.025686324, 0.99966806), along: 84.38488, dist: 2.434534, side: -2.4345236, edge: -2.7654657) • Ledger pursuit 4/1529
+  135.33  evaded after 16s
+  147.91  northing 2 km • Bodmin Moor • 95 mph • hp 91 • 1 escapes
+  169.95  stop • Ledger pursuit • offset 2.9 m
+  169.97  exited Midge GT
+  171.40  delivered Borrowed time +£1250
+  172.47  entered Midge GT #0
+  172.49  drive • Over the moor to Milton Keynes
+  207.48  northing 3 km • Exeter • 55 mph • hp 91 • 1 escapes
+  282.06  northing 4 km • Dartmoor • 50 mph • hp 91 • 1 escapes
+  365.42  northing 5 km • Amesbury • 79 mph • hp 91 • 1 escapes
+  403.70  northing 6 km • Salisbury Plain • 53 mph • hp 91 • 1 escapes
+  472.63  northing 7 km • Vale of White Horse • 79 mph • hp 91 • 1 escapes
+  526.85  northing 8 km • Milton Keynes • 45 mph • hp 91 • 1 escapes
+  549.68  stop • Over the moor to Milton Keynes • offset 2.6 m
+  549.69  drive • V6 roundabouts to Leeds
+  602.55  northing 9 km • Milton Keynes • 40 mph • hp 91 • 1 escapes
+  640.95  northing 10 km • Northampton • 78 mph • hp 91 • 1 escapes
+  671.28  northing 11 km • Leicester • 79 mph • hp 91 • 1 escapes
+  699.86  northing 12 km • Nottingham • 79 mph • hp 91 • 1 escapes
+  734.31  northing 13 km • Steel Valley • 69 mph • hp 91 • 1 escapes
+  824.01  northing 14 km • Sheffield • 29 mph • hp 91 • 1 escapes
+  858.05  northing 15 km • Leeds • 79 mph • hp 91 • 1 escapes
+  868.58  stop • V6 roundabouts to Leeds • offset 2.8 m
+  868.60  manual save
+  868.62  resumed
+  868.63  drive • Pennines, border, high pass and coast
+  891.84  northing 16 km • Ripon • 76 mph • hp 91 • 1 escapes
+  943.18  northing 17 km • Scotch Corner • 48 mph • hp 91 • 1 escapes
+ 1012.58  northing 18 km • Kirkby Stephen • 51 mph • hp 91 • 1 escapes
+ 1091.67  northing 19 km • North Pennines • 72 mph • hp 91 • 1 escapes
+ 1120.91  northing 20 km • North Pennines • 79 mph • hp 91 • 1 escapes
+ 1154.51  northing 21 km • Southern Uplands • 74 mph • hp 91 • 1 escapes
+ 1187.75  northing 22 km • Southern Uplands • 79 mph • hp 91 • 1 escapes
+ 1220.23  northing 23 km • Glasgow • 70 mph • hp 91 • 1 escapes
+ 1254.51  northing 24 km • The Forth Valley • 52 mph • hp 91 • 1 escapes
+ 1321.11  northing 25 km • Perth • 79 mph • hp 91 • 1 escapes
+ 1374.20  northing 26 km • Pitlochry • 79 mph • hp 91 • 1 escapes
+ 1417.80  Herd scattered • 1
+ 1429.58  northing 27 km • Highland Line • 76 mph • hp 91 • 1 escapes
+ 1479.38  northing 28 km • Cairngorms • 51 mph • hp 91 • 1 escapes
+ 1530.77  northing 29 km • Cairngorms • 48 mph • hp 91 • 1 escapes
+ 1589.25  Herd scattered • 8
+ 1590.64  northing 30 km • Cairngorms • 61 mph • hp 91 • 1 escapes
+ 1655.48  northing 31 km • Inverness • 62 mph • hp 91 • 1 escapes
+ 1693.71  northing 32 km • Black Isle • 50 mph • hp 91 • 1 escapes
+ 1746.49  northing 33 km • Easter Ross • 68 mph • hp 91 • 1 escapes
+ 1821.90  northing 34 km • North Coast • 37 mph • hp 91 • 1 escapes
+ 1864.17  stop • Pennines, border, high pass and coast • offset 3.1 m
+ 1864.19  exited Midge GT
+ 1865.98  started One last signal
+ 1866.43  entered Midge GT #0
+ 1866.45  drive • John o’ Groats
+ 1899.99  northing 35 km • North Coast • 35 mph • hp 91 • 1 escapes
+ 1911.00  stop • John o’ Groats • offset 3.0 m
+ 1911.02  exited Midge GT
+ 1912.79  activated fuse
+ 1914.43  entered Midge GT #0
+ 1914.44  drive • The last turn
+ 1987.01  stop • The last turn • offset 2.7 m
+ 1987.02  exited Midge GT
+ 1988.70  activated dial
+ 1989.45  entered Midge GT #0
+ 1989.47  drive • B855 / Dunnet Head
+ 2012.85  northing 36 km • North Coast • 36 mph • hp 91 • 1 escapes
+ 2033.10  reached north coast
+ 2035.56  stop • B855 / Dunnet Head • offset 2.9 m
+ 2035.57  exited Midge GT
+ 2036.98  delivered One last signal +£2800
+ 2039.27  signed the Dunnet Head coast book
+end • 122161 simulation frames, max path deviation 4.1639924, 27.708218022325084 miles, deliveries [0, 1, 7], escapes 1, contacts 1, runtime 14.255071997642517s

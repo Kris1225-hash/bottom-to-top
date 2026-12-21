@@ -1,0 +1,51 @@
+Pitlochry to Newtonmore • Apple M5 Pro • Metal RT • Old A9 and Loch Road
+    0.02  northing 25 km • Pitlochry • 0 mph • hp 100 • 0 escapes
+started The quiet mile
+entered Marten RX #0
+    2.67  drive • Pitlochry to Blair
+    4.98  northing 26 km • Pitlochry • 50 mph • hp 100 • 0 escapes
+Over budget • 371 • update 0.1992083271034062, encode 17.906958295498043, GPU 2.4405000149272382 ms • 0 tiles
+checkpoint deer
+09-gate  1920x1080  Metal RT  371835 tris / 364952 RT tris / 12 BLAS  1.377 ms CPU  3.258 ms GPU  165.6 MiB Metal
+Over budget • 2574 • update 0.5616249982267618, encode 27.47779164928943, GPU 2.9639583663083613 ms • 0 tiles
+   46.10  stop • Pitlochry to Blair • offset 3.2 m
+exited Marten RX
+00-verge  1920x1080  Metal RT  379344 tris / 345423 RT tris / 11 BLAS  1.363 ms CPU  2.994 ms GPU  161.5 MiB Metal
+01-wide  1920x1080  Metal RT  413675 tris / 344170 RT tris / 11 BLAS  2.111 ms CPU  2.927 ms GPU  161.7 MiB Metal
+02-focus  1920x1080  Metal RT  415877 tris / 344997 RT tris / 11 BLAS  1.348 ms CPU  3.242 ms GPU  161.7 MiB Metal
+Survey • Blair Atholl Stag • £175
+Shutter • [46752, 62616, 16522, 15682] surviving pixels • hooves [1127, 2385, 607, 538] • Stag saved   +£175   •   £250 on delivery
+04-stag  1920x1080  Metal RT  415877 tris / 344997 RT tris / 11 BLAS  0.903 ms CPU  2.330 ms GPU  161.8 MiB Metal
+Survey • Blair Atholl Hind • £110
+Shutter • [61379, 83765, 0, 0] surviving pixels • hooves [1545, 3174, 0, 0] • Hind saved   +£110
+05-hind  1920x1080  Metal RT  445664 tris / 351590 RT tris / 11 BLAS  1.163 ms CPU  4.446 ms GPU  162.0 MiB Metal
+manual save
+resumed
+    0.02  northing 26 km • Highland Line • 0 mph • hp 100 • 0 escapes
+entered Marten RX #0
+    1.00  drive • Old A9
+Over budget • 3083 • update 0.10054162703454494, encode 17.305374960415065, GPU 2.886166679672897 ms • 0 tiles
+Over budget • 3119 • update 0.08345831884071231, encode 23.89337500790134, GPU 3.5206250031478703 ms • 0 tiles
+Over budget • 3133 • update 0.07979170186445117, encode 34.37620837939903, GPU 2.9943750123493373 ms • 0 tiles
+Over budget • 3828 • update 0.07937505142763257, encode 17.556333332322538, GPU 2.5845833588391542 ms • 0 tiles
+Over budget • 3880 • update 0.12004165910184383, encode 35.53225001087412, GPU 2.5137916672974825 ms • 0 tiles
+   32.75  northing 27 km • Highland Line • 49 mph • hp 100 • 0 escapes
+10-pass  1920x1080  Metal RT  314779 tris / 288003 RT tris / 13 BLAS  1.687 ms CPU  3.435 ms GPU  144.4 MiB Metal
+Over budget • 5347 • update 0.055708340369164944, encode 66.12329167546704, GPU 2.9205000028014183 ms • 0 tiles
+Over budget • 5661 • update 0.05695829167962074, encode 1.7375000170432031, GPU 18.31174996914342 ms • 0 tiles
+   69.88  stop • Old A9 • offset 2.7 m
+exited Marten RX
+delivered The quiet mile +£2350
+12-delivery  1920x1080  Metal RT  353368 tris / 327564 RT tris / 12 BLAS  1.659 ms CPU  2.393 ms GPU  149.4 MiB Metal
+entered Marten RX #0
+   74.58  drive • Loch Road
+   94.71  northing 28 km • Cairngorms • 63 mph • hp 100 • 0 escapes
+Over budget • 8596 • update 0.09454163955524564, encode 1.079416659194976, GPU 33.329833357129246 ms • 0 tiles
+13-loch  1920x1080  Metal RT  417180 tris / 292738 RT tris / 13 BLAS  1.077 ms CPU  4.067 ms GPU  147.8 MiB Metal
+  172.80  stop • Loch Road • offset 2.7 m
+PASS • Newtonmore • £2985 • 0 contacts • 2 records
+Road sections • 13218 simulation ticks • 13218 draws • CPU encode + update ms mean 1.820  p50 1.481  p95 3.709  p99 7.056  max 66.179 ms • GPU ms mean 3.305  p50 2.980  p95 5.184  p99 6.994  max 33.330 ms
+Sampled footprint 937 MiB • Metal 171 MiB • 0 missing centre tiles
+First timed draw • CPU 28.540 ms • GPU 20.783 ms
+Later draws over 16.67 ms on either stage • 12 of 13217
+Forestry camera • 529 live ticks • Metal RT

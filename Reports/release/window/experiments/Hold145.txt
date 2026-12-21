@@ -1,0 +1,14 @@
+MTKView / actual Mac window • Apple M5 Pro
+Touring • internal 1920x1080 • drawable 1280x720
+710 presented buffers, 627 measured after warm-up, target 67 Hz • screen maximum 200 Hz
+frame interval mean 18.393  p50 15.001  p95 15.559  p99 20.064  max 1015.279 ms
+CPU update + command encode mean 1.128  p50 1.084  p95 1.684  p99 2.148  max 2.623 ms
+GPU command buffer mean 1.466  p50 1.333  p95 2.335  p99 4.011  max 6.021 ms
+Mean observed MTKView callback cadence 54.37 Hz
+Samples >20 ms 9   >33.4 ms 3
+Metal drawable presentation cadence 7.72 Hz over 39 intervals • 587 dropped • 0 missing timestamps • 0 non-increasing
+Display interval mean 129.615  p50 15.000  p95 20.000  p99 20.000  max 4419.975 ms
+Display intervals >20 ms 1   >33.4 ms 1
+GPU allocation 126943232 bytes • phys_footprint 387171600 bytes
+Streamed 249 tile meshes • missing centre frames 0
+Input replay running normally • last position SIMD2<Float>(-5.201024, 110.773476)

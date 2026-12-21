@@ -1,0 +1,146 @@
+"""Exercise the offline release audit against good and deliberately broken logs.
+
+Run python3 -B Tests/ReleaseChecks.py in the project. No Metal device needed.
+The only writes are to a temporary directory. Gameplay never reads these files.
+"""
+import contextlib
+import csv
+import io
+import re
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+REPORTS = ROOT/'Reports'/'release'
+sys.path.insert(0, str(ROOT/'Tools'))
+import CheckDrive
+import CheckStops
+
+
+class MissionLogs(unittest.TestCase):
+    def log(self, key):
+        return (REPORTS/'missions'/(key + '.txt')).read_text()
+
+    def test_every_activity(self):
+        for key in CheckStops.CASES:
+            with self.subTest(key=key):
+                self.assertGreater(CheckStops.validate(key, self.log(key)), 0)
+
+    def test_broken_or_incomplete(self):
+        for key, (_, _, required) in CheckStops.CASES.items():
+            text = self.log(key)
+            for label, replacement in [
+                ('unfinished', text.split('PASS')[0]),
+                ('event', text.replace(required[0], 'omitted')),
+                ('preset', text.replace('1920x1080', '1280x720', 1)),
+                ('aborted', text + '\nFAIL • interrupted\n')
+            ]:
+                with self.subTest(key=key, issue=label), self.assertRaises(ValueError):
+                    CheckStops.validate(key, replacement)
+
+    def test_a_station_unlock_must_cycle(self):
+        for key in ['studios', 'studios-touring']:
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                CheckStops.validate(key, self.log(key).replace('station order and wrap checked', 'skipped'))
+
+    def test_shadow_control_and_reflections(self):
+        with self.assertRaises(ValueError):
+            CheckStops.validate('headlamps', self.log('headlamps').replace('touring  1920', 'other  1920'))
+        text = self.log('gallery')
+        with self.assertRaises(ValueError):
+            CheckStops.validate('gallery', re.sub(r' / \d+ RT tris', ' / 0 RT tris', text, count=1))
+        with self.assertRaises(ValueError):
+            CheckStops.validate('gallery', re.sub(r'\d+ pixels changed >8', '0 pixels changed >8', text))
+        self.assertEqual(CheckStops.validate('gallery', text), 25)
+
+    def test_other_route_is_not_a_substitute(self):
+        for a, b in [('wicker', 'bus-cabin'), ('grid-west', 'grid-east'),
+                     ('crane-m1', 'crane-west'), ('market', 'market-retry'),
+                     ('old-a9', 'drumochter'), ('studios', 'studios-touring')]:
+            for key, swapped in [(a, b), (b, a)]:
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    CheckStops.validate(key, self.log(swapped))
+
+    def test_ferry_duplicates_and_missing_resume(self):
+        text = self.log('ferries')
+        for altered in [text.replace('scilly-b', 'scilly-a'),
+                        text.replace('manual reload true', 'manual reload false', 1),
+                        text.replace('island manual save, reload', 'no save', 1)]:
+            with self.assertRaises(ValueError):
+                CheckStops.validate('ferries', altered)
+
+    def test_render_coverage(self):
+        for key in ['inn','darts','wicker','market','market-retry','bus-cabin',
+                    'pilot','soundings','crane-m1','crane-west','old-a9','drumochter']:
+            text = re.sub(r'\b\d+ (draws|render steps|rendered steps|drawn ticks|timed steps)\b',
+                          r'1 \1', self.log(key))
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                CheckStops.validate(key, text)
+
+
+class MainlandLogs(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.path = Path(temp.name)
+        for name in ['drive-save.txt', 'drive-resume.txt', 'trace-save.csv',
+                     'trace-resume.csv', 'slow.csv']:
+            shutil.copyfile(REPORTS/'rt'/name, self.path/name)
+
+    def audit(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            return CheckDrive.check(self.path)
+
+    def change(self, filename, old, new):
+        file = self.path/filename
+        data = file.read_text()
+        self.assertIn(old, data)
+        file.write_text(data.replace(old, new, 1))
+
+    def test_full_runs_agree(self):
+        preset, rt = self.audit()
+        with contextlib.redirect_stdout(io.StringIO()):
+            other, touring = CheckDrive.check(REPORTS/'touring')
+        self.assertEqual((preset, other), ('Metal RT', 'Touring'))
+        self.assertEqual(rt, touring)
+
+    def test_missing_dunnet_signature(self):
+        self.change('drive-resume.txt', 'signed the Dunnet Head coast book', 'left without signing')
+        with self.assertRaisesRegex(ValueError, 'out of order'):
+            self.audit()
+
+    def test_missing_tiles(self):
+        self.change('drive-save.txt', 'missing-centre frames 0', 'missing-centre frames 1')
+        with self.assertRaisesRegex(ValueError, 'missing tiles'):
+            self.audit()
+
+    def test_no_fast_forward(self):
+        self.change('drive-save.txt', 'render every 1 simulation frames', 'render every 10 simulation frames')
+        with self.assertRaisesRegex(ValueError, 'full packaged replay'):
+            self.audit()
+
+    def test_reload_gap(self):
+        file = self.path/'trace-resume.csv'
+        with file.open(newline='') as f:
+            rows = list(csv.DictReader(f))
+        rows[0]['x'] = str(float(rows[0]['x'])+20)
+        with file.open('w',newline='') as f:
+            w = csv.DictWriter(f, fieldnames=rows[0].keys())
+            w.writeheader()
+            w.writerows(rows)
+        with self.assertRaisesRegex(ValueError, 'discontinuity'):
+            self.audit()
+
+    def test_dropped_interval(self):
+        file = self.path/'slow.csv'
+        rows = file.read_text().splitlines()
+        file.write_text('\n'.join(rows[:-1])+'\n')
+        with self.assertRaisesRegex(ValueError, 'timing mismatch'):
+            self.audit()
+
+
+if __name__ == '__main__':
+    unittest.main()

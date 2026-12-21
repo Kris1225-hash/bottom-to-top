@@ -1,0 +1,5 @@
+Reports and separate test profiles in Build/Stops-gsji460k
+PASS studios • 12 labelled frames
+PASS studios-touring • 12 labelled frames
+PASS gallery • 25 labelled frames
+3 of 3 packaged checks passed
