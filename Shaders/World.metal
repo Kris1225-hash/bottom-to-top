@@ -523,7 +523,11 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
         }
     }
     float x=dist/fr.viewY.w;
-    float fog=1.-exp(-x*x*(3.8+fr.storm.x*4.6)-x*(.43+fr.storm.x*.84));
+    // Keep backlit ridges legible through the first layer of valley haze.
+    // Return to opaque fog before a whole tile can disappear over the horizon.
+    float upper=smoothstep(44.,161.,p.y)*(1.-smoothstep(.61,1.,x));
+    float thickness=(x*x*(3.8+fr.storm.x*4.6)+x*(.43+fr.storm.x*.84));
+    float fog=1.-exp(-thickness*(1.-upper*.58*(1.-.73*fr.storm.x)));
     shaded=mix(shaded,horizon(fr),saturate(fog));
     if(fr.lantern.w>0.) shaded+=coastalMist(d,dist,fr);
     return half4(half3(finishColor(shaded)),1);

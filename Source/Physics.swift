@@ -70,6 +70,7 @@ extension Game {
         let x=world.centerX(p.y)
         if abs(p.x-x)>1530 {return true}
         if inlet(p)<20 && world.floorY(p)<0.78 {return true}
+        if HillLoch.contains(p) && catalog.groundMesh(p)<HillLoch.level-0.095 {return true}
         return false
     }
     func walk(_ dt:Float,_ i:Control){

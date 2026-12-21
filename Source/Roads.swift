@@ -146,10 +146,12 @@ final class Network {
     var drawing=[Tile:[Segment]]()
     var priorityRoads=[String:Set<Int>]()
     var byZ=[Float]()
+    private(set) var valleys=ValleyFloor()
     static let cell:Float=32
     var linkspans=[Linkspan]()
     init() {
         createMainland();createDistricts();indexNetwork()
+        valleys=ValleyFloor(roads)
         for d in districts {
             if let pier=ports.first(where:{$0.scene==d.port}) {
                 let dock=pier.from+V2(0,9)

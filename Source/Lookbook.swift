@@ -102,6 +102,28 @@ extension QA {
                 g.state.pos=xz(eye)+dir(angle)*4.5
                 try shot("studies",name,eye,r.at(V3(0,h,0)),fov)
             }
+            // These views are in world space so changes to topography can
+            // be measured against exactly the same horizon and road line.
+            func vista(_ name:String,_ eye:V3,_ target:V3,_ lens:Float,_ hour:Float=15.1)throws {
+                guard wanted.contains("studies") || wanted.contains(name) else {return}
+                setup(hour)
+                g.state.pos=xz(eye)+unit(xz(eye-target))*4.5
+                try shot("studies",name,eye,target,lens)
+            }
+            try vista("solway",V3(968,28,20105),V3(1190,13,20280),0.81,16.8)
+            try vista("pass-of-drum",V3(1390,grade(27360)+2.7,27360),V3(1200,grade(27360)+36,27575),0.982,13.88)
+            try vista("summit-south",V3(1140,grade(27620)+3.2,27620),V3(1450,112,27310),0.79,15.5)
+            try vista("loch-road",V3(1020,grade(28220)+3.35,28220),V3(1190,grade(28220)+3.5,28440),0.845,15.83)
+            try vista("loch-north",V3(1165,grade(28400)+66,28130),V3(1160,grade(28400)+11,28455),0.92,14.95)
+            try vista("loch-east",V3(1370,grade(28280)+3.57,28280),V3(1088,79,28480),0.763,16.55)
+            try vista("loch-strand",V3(1092,72,28340),V3(1229,87,28441),0.774,11.45)
+            try vista("forest-north",V3(1140,grade(29910)+4.32,29910),V3(1225,grade(29910)+15,30193),0.942,12.95)
+            try vista("slochd",V3(1250,grade(30290)+4.42,30290),V3(1060,grade(30290)+21,30536),0.808,16.78)
+            try vista("black-isle",V3(773,21,31480),V3(628,38,31836),0.78,14.36)
+            try vista("helmsdale",V3(1620,grade(33620)+3.8,33620),V3(1760,36,33776),0.89,16.12)
+            try vista("braes",V3(1760,grade(33960)+5.72,33960),V3(1870,22,33992),0.915,12.17)
+            try vista("the-head",V3(1572,34,36433),V3(1410,40,36316),0.64,17.16)
+            try vista("south-point",V3(142,8,-102),V3(7,10,7),0.834,13.2)
             try study("entry-leeds",4925.874,15368.874,3.66419,34.8,1.34,-10.16,2.69,0.72,16.95)
             try study("river-street",4707,13559,pi,38,3.0,-12.1,11.2,0.793,16.07)
             try study("weighhouse",4681.7,13565,pi,11,3.48,-3.75,3.51,0.63,18.6)

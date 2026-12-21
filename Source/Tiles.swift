@@ -78,13 +78,12 @@ final class TileBuilder {
             let a=v3(lo)
             mesh.quad(a,a+V3(0,0,span),a+V3(span,0,span),a+V3(span,0,0),rgb(0x298c9d),.water)
         }
-        if abs(tile.mid.y-28400)<305 && abs(tile.mid.x-1165)<174 {
-            let h=grade(28400)-6
-            let a=v3(lo,h)
-            let b=lo+V2(repeating:span)
-            if b.x>1060 && lo.x<1260 && b.y>28190 && lo.y<28620 {
-                let p=V3(max(a.x,1060),a.y,max(a.z,28190)),q=V3(min(b.x,1260),h,min(b.y,28620))
-                mesh.quad(p,V3(p.x,h,q.z),q,V3(q.x,h,p.z),rgb(0x1a7880),.water)
+        if HillLoch.vicinity(tile.mid) {
+            let low=simd_max(lo,HillLoch.center-HillLoch.half)
+            let high=simd_min(lo+Tile.side,HillLoch.center+HillLoch.half)
+            if high.x>low.x && high.y>low.y {
+                let p=v3(low,HillLoch.level),q=v3(high,HillLoch.level)
+                mesh.quad(p,V3(p.x,p.y,q.z),q,V3(q.x,q.y,p.z),rgb(0x1a7880),.water)
             }
         }
     }

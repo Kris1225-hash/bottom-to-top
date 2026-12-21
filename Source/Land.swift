@@ -48,19 +48,25 @@ func inlet(_ p:V2)->Float {
         let banks=abs(z-20295)-443+sin(x*0.012)*53+sin(x*0.037)*7
         return max(west,banks)
     }
-    if z>=31000 && z<31650 && x>360 {
-        return abs(z-31413+sin((x-800)*0.004)*38)-68+max(0,520-x)
-    }
-    if z>31930 && z<32380 && x>520 {
-        return abs(z-32172+sin(x*0.008)*43)-47+max(0,610-x)
-    }
-    if z>32680 && z<33180 && x>740 {
-        return abs(z-32970+sin(x*0.011)*44)-55+max(0,945-x)
-    }
-    if z>33000 {
-        let east:Float = min(2540,1360+0.595*(z-33000))+sin(z*0.014)*42-x
-        let northern:Float = 35432+32*sin(x*0.016)+max(0,1-sq((x-1460)/537))*1010-z
-        return min(east,northern)
+    // Combine the firths with the open coast. Cutting one distance field
+    // off where another begins used to leave a wall east of Dornoch.
+    if z>30900 {
+        var shore:Float=1000
+        if z<31830 {
+            shore=abs(z-31413+sin((x-800)*0.004)*38)-68+max(0,520-x)
+        }
+        if z>31750 && z<32550 {
+            shore=min(shore,abs(z-32172+sin(x*0.008)*43)-47+max(0,610-x))
+        }
+        if z>32470 && z<33400 {
+            shore=min(shore,abs(z-32970+sin(x*0.011)*44)-55+max(0,945-x))
+        }
+        if z>32600 {
+            let east=min(2540,1360+0.595*(z-33000))+sin(z*0.014)*42-x
+            let northern=35432+32*sin(x*0.016)+max(0,1-sq((x-1460)/537))*1010-z
+            shore=min(shore,max(32990-z,east),northern)
+        }
+        return shore
     }
     return 1000
 }
@@ -145,7 +151,7 @@ extension Network {
         let k=clamp(z*0.125,0,Float(byZ.count-2))
         return mix(byZ[Int(k)],byZ[Int(k)+1],k-Float(Int(k)))
     }
-    func terrain(_ p:V2,edge known:Float?=nil)->Float {
+    func terrain(_ p:V2,edge known:Float?=nil,plotSurvey:Bool=false)->Float {
         let z=p.y,h=grade(z)
         let edge=known ?? edgeDistance(p)
         if (edge<=4 && !isBridge(p)) || LizardYard.contains(p,5.7) {return h}
@@ -170,9 +176,22 @@ extension Network {
         let away=ease(35,415,flank)
         let swell=ramp*local+mountain*(0.07*ramp+away*ease(5,32,edge))
         var ground=h+flatten*swell
-        if z>27850 && z<28900 {
-            let lake=length((p-V2(1165,28400))*V2(1,0.41))
-            ground=mix(ground,grade(28400)-7+(lake-88)*0.1,ease(122,85,lake)*ramp)
+        // The plot survey is a fixed input to the street generator. A
+        // changed acceptance test here would reshuffle all later car IDs.
+        if !plotSurvey && p.x>0 && z>16384 && z<35840 {
+            let far=edge>23 ? mix(edge,valleys.clearance(p),ease(23,30,edge)):edge
+            let strength=ease(0,100,p.x)*ease(16384,17200,z)*(1-ease(34900,35840,z))
+            let base=ramp*local+mountain*(0.037*ramp+away*0.47*ease(11,244,far))
+            ground=mix(ground,h+flatten*base,strength)
+            ground+=Upland.relief(p,far,coast)
+            if HillLoch.vicinity(p) {ground=HillLoch.floor(p,far,ground)}
+        }
+        if !plotSurvey && z>19300 && z<21400 && p.x>0 && p.x<1500 && edge>17 {
+            // Gentle hills behind the tidal flats instead of a sheer shelf
+            // at the western limit of the compressed Solway inlet.
+            let shores=ease(19300,19700,z)*(1-ease(20900,21400,z))*(1-ease(1130,1500,p.x))
+            let shelf=0.08+0.43*ease(6,324,coast)
+            ground=mix(ground,h+swell*shelf,shores*ease(17,110,valleys.clearance(p)))
         }
         if coast<58 {
             let cliff=ease(-10,39,coast)
@@ -217,10 +236,22 @@ extension Network {
             }
         }
         let rock=rgb(k>10 ? 0x797671:0x857f6b)
-        c=lerp(c,rock,ease(14,65,height-grade(p.y)))
-        if height>148 {c=lerp(c,rgb(0xe9e4d9),ease(154,197,height+n*25))}
+        let dy=height-grade(p.y)
+        if p.x>0 && p.y>25000 && p.y<35000 {
+            if dy>13 {c=Upland.exposed(p,height,dy,c)}
+        } else {
+            c=lerp(c,rock,ease(14,65,dy))
+            if height>148 {c=lerp(c,rgb(0xe9e4d9),ease(154,197,height+n*25))}
+        }
+        if HillLoch.vicinity(p) {
+            let strand=abs(height-HillLoch.level)
+            if strand<3 && e>9 {c=lerp(c,rgb(0x84735e)*(0.73+n*0.39),1-ease(0.3,3,strand))}
+        }
         if inlet(p)<36 && e>6 {c=lerp(c,rock,1-ease(10,36,inlet(p)))}
-        if height<2.3 {c=rgb(0xe0c58e)*(0.9+n*0.14)}
+        if height<2.3 {
+            let tidal=p.y>16900 || p.x < -3500
+            c=rgb(tidal ? 0x787464:0xb29066)*(0.67+n*0.28+0.22*patches)
+        }
         return c
     }
 }

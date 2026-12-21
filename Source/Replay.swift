@@ -54,6 +54,15 @@ struct Trail {
             append(sample.p,width)
         }
     }
+    static func glen(_ w:Network,byLoch:Bool)->Trail {
+        var t=Trail(byLoch ? "Loch Road":"A9",27)
+        t.follow(w,w.place("dal",-98).s,w.place("dal").s)
+        if byLoch {t.roads(w,["dal","water0","water1","water2","water3","newton"])}
+        else {t.follow(w,w.place("dal").s,w.place("newton").s)}
+        t.follow(w,w.place("newton").s,w.place("newton",95).s)
+        t.plan()
+        return t
+    }
     mutating func plan(){
         guard path.count>10 else {pace=path.map{_ in 5};return}
         // Use equal distances for sight lines and lane changes.

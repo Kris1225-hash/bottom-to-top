@@ -26,6 +26,7 @@ import simd
         }
         let catalog=Catalog(w)
         industrialSites(catalog)
+        highlands(catalog)
         let sites=catalog.zebras.values.sorted{$0.id<$1.id}
         let byTown=Dictionary(grouping:sites,by:{$0.town})
         precondition(sites.count>=100 && byTown.count>=50)
@@ -318,6 +319,48 @@ import simd
 }
 
 extension AtlasTest {
+    static func highlands(_ c:Catalog) {
+        let w=c.world
+        var high:Float=0,error:Float=0,checks=0,visible=0
+        for road in w.roads where road.points.first!.p.x>0 {
+            for (j,sample) in road.points.enumerated() where sample.p.y>16600 {
+                let p=sample.p
+                if !isBridge(p) {
+                    precondition(abs(w.terrain(p)-grade(p.y))<0.001,"Raised road \(road.code) \(p)")
+                }
+                if j%37 != 0 || p.y>35700 {continue}
+                for d:Float in [-114,38,215] {
+                    let q=p+right(sample.f)*d
+                    guard q.x>0 && q.x<5310 else {continue}
+                    let actual=min(398,w.nearest(q,extended:true).edge)
+                    let field=w.valleys.clearance(q)
+                    error=max(error,abs(actual-field));checks+=1
+                    precondition(abs(actual-field)<10,"Incorrect valley field \(q), \(field) vs \(actual)")
+                }
+            }
+        }
+        for ridge in Upland.ridges {
+            let p=ridge.centre,h=w.terrain(p)
+            precondition(h.isFinite)
+            if h>230 {visible+=1}
+            high=max(high,h)
+        }
+        precondition(visible>=6 && high>300 && checks>200)
+        let sw=HillLoch.center-HillLoch.half,ne=HillLoch.center+HillLoch.half
+        var rim:Float=99
+        for i in 0...430 {
+            let t=Float(i)/430
+            let x=mix(sw.x,ne.x,t),z=mix(sw.y,ne.y,t)
+            for pitch:Float in [4,8,16] {
+                for p in [V2(x,sw.y),V2(x,ne.y),V2(sw.x,z),V2(ne.x,z)] {
+                    rim=min(rim,c.groundMesh(p,pitch)-HillLoch.level)
+                }
+            }
+        }
+        precondition(rim>0.1,"Exposed edge of the loch, \(rim)")
+        precondition(c.groundMesh(HillLoch.center)<HillLoch.level-9)
+        print("Highland bounds",checks,"samples • largest clearance error",error,"• high summits",visible,"• maximum",high,"• dry margin",rim)
+    }
     static func industrialSites(_ c:Catalog) {
         let w=c.world
         let items=c.yards.values.flatMap{$0}

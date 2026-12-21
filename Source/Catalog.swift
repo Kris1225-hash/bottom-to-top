@@ -532,7 +532,7 @@ extension Catalog {
                         let base=sample.p+lat*(margin+depth/2+rng.range(3.9,city ? 9.2:6.8))
                         let size=V3(width,height,depth)
                         let clearance=length(xz(size))*0.47
-                        if !busy(base,clearance) && w.edgeDistance(base)>clearance && inlet(base)>20 && (abs(w.terrain(base)-grade(z))<4) {
+                        if !busy(base,clearance) && w.edgeDistance(base)>clearance && inlet(base)>20 && (abs(w.terrain(base,plotSurvey:true)-grade(z))<4) {
                             var which:Feature=city ? rng.pick([.office,.city,.city]):industry ? rng.pick([.works,.warehouse,.mill,.mill]):country ? .croft:.cottage
                             var sign=""
                             if rng.chance(0.085) && !city {which = .pub;sign=rng.pick(pubs)}
@@ -639,6 +639,7 @@ extension Catalog {
         walkSurfaces[Tile(p,32)]?.contains(where:{$0.height(at:p) != nil})==true
     }
     func contactY(_ p:V2)->Float {
+        if HillLoch.contains(p,5) {return groundMesh(p)}
         if MeltShop.inside(p) {return kelham.level}
         if let room=studio(p) {
             if room.inside(p) {return room.level+0.14}
