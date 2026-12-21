@@ -139,7 +139,7 @@ func run()throws {
             label(c,"BEFORE",margin,height+margin+44,40,lemon,false,"AvenirNext-Heavy",3)
             label(c,"AFTER",mid,height+margin+44,40,mint,false,"AvenirNext-Heavy",3)
             label(c,title,margin+260,height+margin+41,55,cream,false,"AvenirNext-DemiBold",-0.55)
-            label(c,"BOTTOM TO TOP",full-margin,height+margin+42,42,cream,true,"AvenirNext-Heavy",2.8)
+            label(c,"HARD SHOULDER FM",full-margin,height+margin+42,42,cream,true,"AvenirNext-Heavy",2.8)
             for (i,frame) in [first,second].enumerated() {
                 let x=i==0 ? margin:mid
                 c.draw(frame,in:CGRect(x:x,y:margin,width:width,height:height))

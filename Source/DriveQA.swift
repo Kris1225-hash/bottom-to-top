@@ -13,7 +13,7 @@ extension QA {
         if opt.has("--drivers-eye") {s.camera.cam=3}
         let field=part=="wheel" || part=="bells"
         let tester=field ? RoadTest.fieldSession(g,bellsFirst:part=="bells"):RoadTest(g,part:part)
-        log("Bottom to Top • packaged input verification • \(part)")
+        log("Hard Shoulder FM • packaged input verification • \(part)")
         // The report is shareable. Never embed a user's home directory in it.
         let binary=Bundle.main.executableURL?.lastPathComponent ?? "unknown"
         log("executable \(Bundle.main.bundleURL.lastPathComponent)/Contents/MacOS/\(binary)")
@@ -136,7 +136,7 @@ extension QA {
         if !ok {throw GameError.message("drive verification failed")}
     }
     func bench()throws {
-        log("Bottom to Top  /  offscreen Metal • \(r.device.name) • actual GPU timestamps / fixed 60Hz input")
+        log("Hard Shoulder FM  /  offscreen Metal • \(r.device.name) • actual GPU timestamps / fixed 60Hz input")
         let total=clamp(opt.int("--frames",1200),60,180000)
         if opt.has("--tour") {try tourBench(min(total,1500));return}
         var usage="quality,frame,footprint_B,metal_B,rt_triangles,meshes\n"

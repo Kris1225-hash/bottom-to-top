@@ -210,7 +210,7 @@ struct LightTable:View {
                 RoundedRectangle(cornerRadius:1).fill(gold).frame(width:8,height:25)
                 RoundedRectangle(cornerRadius:1).fill(mint).frame(width:8,height:25)
             }.rotationEffect(.degrees(14))
-            Text("BOTTOM TO TOP").font(.custom("AvenirNext-Heavy",size:16)).tracking(1.4)
+            Text("HARD SHOULDER FM").font(.custom("AvenirNext-Heavy",size:16)).tracking(1.4)
             Divider().frame(height:18)
             Text("Light table").foregroundStyle(muted).font(.system(size:15,weight:.medium))
             Spacer()
@@ -333,7 +333,7 @@ struct LightTable:View {
             let w=min(1280,max(960,size.width-64)),h=min(w*(9/16)+230,max(640,size.height-100))
             let win=NSWindow(contentRect:NSRect(x:0,y:0,width:w,height:h),
                              styleMask:[.titled,.closable,.miniaturizable,.resizable],backing:.buffered,defer:false)
-            win.title="Bottom to Top   ·   Light table"
+            win.title="Hard Shoulder FM   ·   Light table"
             win.isReleasedWhenClosed=false
             win.appearance=NSAppearance(named:.darkAqua)
             win.backgroundColor=NSColor(srgbRed:0.031,green:0.088,blue:0.104,alpha:1)

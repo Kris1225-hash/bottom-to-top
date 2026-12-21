@@ -1,29 +1,29 @@
-# Bottom to Top
+# Hard Shoulder FM
 
 A single-player road trip for Apple silicon Macs. Start on foot by the pub at Lizard Point in Cornwall. Cross Britain at your own pace, take work from the local radio station and sign the coast book at Dunnet Head.
 
 ## Start the game
 
-Open **Play/Bottom to Top.app** in the original project folder. **Play/Road book.pdf** has keyboard and DualSense controls, three northbound map strips, sixteen jobs and three ferry routes. Its tabs work offline in Preview. The app, guide and movies are local deliverables. To build the game from a source checkout, run these commands from this directory.
+Open **Play/Hard Shoulder FM.app** in the original project folder. **Play/Road book.pdf** has keyboard and DualSense controls, three northbound map strips, sixteen jobs and three ferry routes. Its tabs work offline in Preview. The app, guide and movies are local deliverables. To build the game from a source checkout, run these commands from this directory.
 
 ```sh
 ./build.sh
 ./run.sh
 ```
 
-**Play/Bottom to Top - Mac.zip** is the portable local copy. Unzip it and open the app. The archive contains the road book, [first drive notes](FirstDrive.txt) and [credits](ATTRIBUTION.md). Each road book save stays in your home folder.
+**Play/Hard Shoulder FM - Mac.zip** is the portable local copy. Unzip it and open the app. The archive contains the road book, [first drive notes](FirstDrive.txt) and [credits](ATTRIBUTION.md). Each road book save stays in your home folder.
 
-**Play/Bottom to Top - Source.zip** contains a separate offline copy for editing. Unzip it in a fresh folder and open Terminal there. Use the same build commands above. The [workshop guide](art/WORKSHOP.md#offline-source-copy) explains the editable Blender files and the original artwork reference. To check the unpacked files before editing, run `shasum -a 256 -c SHA256SUMS`.
+**Play/Hard Shoulder FM - Source.zip** contains a separate offline copy for editing. Unzip it in a fresh folder and open Terminal there. Use the same build commands above. The [workshop guide](art/WORKSHOP.md#offline-source-copy) explains the editable Blender files and the original artwork reference. To check the unpacked files before editing, run `shasum -a 256 -c SHA256SUMS`.
 
 To package a build yourself, run `./package.sh`. It creates a new zip under Build, unpacks it, verifies the file hashes and signature and runs the extracted executable's asset check. Supply the parent of an app bundle, a new zip path and an optional path to the guide as arguments to change the defaults. For example, run `./package.sh Build Build/Second.zip "Play/Road book.pdf"`. A source-only checkout can build the game without the PDF.
 
 The arm64 build targets macOS 14 or later. It uses the Swift compiler and SDK in Apple's developer tools. Development and testing took place on an M5 Pro. The build imports district data and compiles the game concurrently, then signs the app locally. The Metal shaders compile on the Mac when the game opens. No installer, administrator privileges, sign-in or internet connection is needed to play. The source checkout includes the baked meshes. Blender is optional for editing them.
 
-For a short look at the game, open **Play/Bottom to Top.mp4** for the northbound drive or **Play/B-side.mp4** for a minute of driving, jobs and music. **Play/Two bells.mp4** follows the evening bus. The [film guide](Reports/release/films/README.md) lists the recordings and explains how to reproduce them.
+For a short look at the game, open **Play/Hard Shoulder FM.mp4** for the northbound drive or **Play/B-side.mp4** for a minute of driving, jobs and music. **Play/Two bells.mp4** follows the evening bus. The [film guide](Reports/release/films/README.md) lists the recordings and explains how to reproduce them.
 
 For the model changes, open **Play/Comparisons/Light table.app** and drag left or right on the image. The first four keys on the number row jump to wet Truro, the ferry, night Milton Keynes and Kessock Bridge. [Viewer controls and build steps](art/WORKSHOP.md#browse-the-pairs-on-a-mac) are in the workshop guide.
 
-The [Mac release report](Reports/release/README.md) brings together the complete drive logs, hardware readings, test results and matched artwork. The [Blender workshop](art/WORKSHOP.md) covers editable scenes and export checks.
+The original builds and test records used the working title **Bottom to Top**. The repository address, macOS bundle identifier and save folder are unchanged. The [Mac release report](Reports/release/README.md) brings together the complete drive logs, hardware readings, test results and matched artwork. The [Blender workshop](art/WORKSHOP.md) covers editable scenes and export checks.
 
 ## Your first ten minutes
 
@@ -324,7 +324,7 @@ The game scales the internal image to the drawable. Metal RT checks device suppo
 
 ## Reproduce the checks
 
-The [packaged activity suite](Reports/release/missions/README.md) covers 28 cases. Run `python3 Tools/CheckStops.py --app "Build/Bottom to Top.app"` after building to repeat them on a Mac with hardware rays. To check the archived evidence without launching the game, run `python3 Tools/CheckStops.py --audit Reports/release/missions` and `python3 -B Tests/ReleaseChecks.py`.
+The [packaged activity suite](Reports/release/missions/README.md) covers 28 cases. Run `python3 Tools/CheckStops.py --app "Build/Hard Shoulder FM.app"` after building to repeat them on a Mac with hardware rays. To check the archived evidence without launching the game, run `python3 Tools/CheckStops.py --audit Reports/release/missions` and `python3 -B Tests/ReleaseChecks.py`.
 
 ```sh
 ./test.sh --metal

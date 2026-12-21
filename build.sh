@@ -5,7 +5,7 @@ cd "${0:A:h}"
 export CLANG_MODULE_CACHE_PATH="$PWD/Build/Modules"
 mkdir -p "$CLANG_MODULE_CACHE_PATH"
 stage=$(mktemp -d "$PWD/Build/Assembly-XXXXXX")
-app="$stage/Bottom to Top.app"
+app="$stage/Hard Shoulder FM.app"
 bin="$app/Contents/MacOS"
 resources="$app/Contents/Resources"
 mkdir -p "$bin" "$resources" "$CLANG_MODULE_CACHE_PATH"
@@ -29,14 +29,14 @@ if [[ -f Artwork/Coast.icns ]]; then cp Artwork/Coast.icns "$resources/"; fi
     "$stage/Bake" "$resources/Districts"
 ) &
 bake_pid=$!
-swiftc -swift-version 5 -O -whole-module-optimization -num-threads 10 -target arm64-apple-macosx14.0 -module-name BottomToTop Source/*.swift -o "$bin/BottomToTop"
+swiftc -swift-version 5 -O -whole-module-optimization -num-threads 10 -target arm64-apple-macosx14.0 -module-name HardShoulderFM Source/*.swift -o "$bin/HardShoulderFM"
 wait "$bake_pid"
 codesign --force --sign - --timestamp=none "$app"
 codesign --verify --strict "$app"
 if [[ "${1:-}" == "--metal" ]]; then
-    "$bin/BottomToTop" --check-bundle --metal
+    "$bin/HardShoulderFM" --check-bundle --metal
 else
-    "$bin/BottomToTop" --check-bundle
+    "$bin/HardShoulderFM" --check-bundle
 fi
 "$stage/Bake" --install
-echo "Built $PWD/Build/Bottom to Top.app"
+echo "Built $PWD/Build/Hard Shoulder FM.app"

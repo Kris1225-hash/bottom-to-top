@@ -46,7 +46,7 @@ extension Bake {
         }
         let old=root.appendingPathComponent("Previous",isDirectory:true)
         try fm.createDirectory(at:old,withIntermediateDirectories:true)
-        let name="Bottom to Top.app"
+        let name="Hard Shoulder FM.app"
         let next=stage.appendingPathComponent(name)
         let live=root.appendingPathComponent(name)
         let previous=old.appendingPathComponent(name)

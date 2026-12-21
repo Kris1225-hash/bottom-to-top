@@ -12,14 +12,14 @@ if ! git diff --quiet "$revision" --; then
     echo "There are tracked edits. Commit the intended changes before packing a revision." >&2
     exit 1
 fi
-destination="${1:-Build/Bottom to Top - Source.zip}"
+destination="${1:-Build/Hard Shoulder FM - Source.zip}"
 if [[ -e "$destination" || -L "$destination" ]]; then
     echo "Choose a fresh destination. $destination already exists." >&2
     exit 1
 fi
 mkdir -p Build "${destination:h}"
 work=$(mktemp -d "$PWD/Build/Sources-XXXXXX")
-name="Bottom to Top - Source"
+name="Hard Shoulder FM - Source"
 copy="$work/$name"
 mkdir -p "$copy"
 git archive --format=tar "$revision" | tar -xf - -C "$copy"

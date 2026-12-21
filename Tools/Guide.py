@@ -37,8 +37,8 @@ grid='#163C47'
 thin='#335461'
 ink='#112935'
 pg = canvas.Canvas(str(output), pagesize=(W,H), pageCompression=1, invariant=1)
-pg.setTitle('Bottom to Top   /   Road book')
-pg.setAuthor('Bottom to Top')
+pg.setTitle('Hard Shoulder FM   /   Road book')
+pg.setAuthor('Hard Shoulder FM')
 pg.setSubject('Driving controls, the mainland route, sixteen jobs and three sailings')
 
 def box(x,y,w,h,colour):
@@ -105,8 +105,8 @@ def begin(index):
     box(0,0,W,49,deep)
     box(30,17,5,16,yellow)
     box(38,17,5,16,teal)
-    text('BOTTOM TO TOP',54,32,21,'tower')
-    text('ROAD BOOK',188,31,12,'sign',soft)
+    text('HARD SHOULDER FM',54,32,21,'tower')
+    text('ROAD BOOK',229,31,12,'sign',soft)
     for i,(label,pos) in enumerate(zip(pages,[456,584,716,820]),1):
         colour=yellow if i==index else soft
         text(f'{i:02}',pos,31,12,'sign',colour)
@@ -125,7 +125,7 @@ def first():
     picture('card13',0,49,469,284)
     box(0,330,469,3,teal)
     text('LIZARD POINT     /     CORNWALL',30,365,14,'sign',yellow)
-    text('BOTTOM TO TOP',27,448,86,'tower')
+    text('HARD SHOULDER FM',27,448,80,'tower',limit=417)
     text('DUNNET HEAD     /     CAITHNESS',30,475,14,'sign',yellow)
     lines('Pick Start journey. Walk to Nel’s call by the pub and take the tape. Get in the red Midge GT. Keep left and choose a studio. Stop and hand over the tape on foot.',30,513,405,15,21,cream,4)
     text('FIRST GEAR',503,104,47,'tower')

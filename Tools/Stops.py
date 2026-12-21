@@ -1,4 +1,4 @@
-"""Cut B-side from local Bottom to Top gameplay recordings, with the game's own music."""
+"""Cut B-side from local Hard Shoulder FM gameplay recordings, with the game's own music."""
 from pathlib import Path
 import argparse
 import csv
@@ -47,7 +47,7 @@ def score():
 # Every original-speed source is produced by the package itself. The order of
 # these commands does not influence the replay. Each has its own save slots.
 SOURCES = {
-    'road': ('ClockReel', 'Bottom to Top', '--clip --fps 60'),
+    'road': ('ClockReel', 'Hard Shoulder FM', '--clip --fps 60'),
     'ferry': ('ClockFerries', 'Ferry trips', '--clip --islands --fps 30'),
     'studio': ('ClockStudioReel', 'On air', '--clip --studio --fps 30'),
     'cinema': ('ClockNightCut', 'The long cut', '--long-cut --starlight --night --rain --movie --fps 30'),
@@ -72,7 +72,7 @@ def video(key):
 def capture(app_path, keys):
     bundle = app_path.resolve()
     call('codesign', '--verify', '--strict', bundle)
-    exe = bundle / 'Contents' / 'MacOS' / 'BottomToTop'
+    exe = bundle / 'Contents' / 'MacOS' / 'HardShoulderFM'
     for key in keys:
         folder, _, args = SOURCES[key]
         out = ROOT / 'Build' / folder
@@ -130,7 +130,7 @@ def edit(cuts, target):
     silent = BUILD / 'Pictures.mp4'
     atmos = BUILD / 'Location.f32'
     chapter_file = BUILD / 'Chapters.txt'
-    chapters = [';FFMETADATA1', 'title=Bottom to Top • B-side', 'artist=Tide FM']
+    chapters = [';FFMETADATA1', 'title=Hard Shoulder FM • B-side', 'artist=Tide FM']
     chunk = BUILD / 'Shot.f32'
     ff = ['ffmpeg', '-nostdin', '-y', '-hide_banner', '-loglevel', 'error']
     # Each decoder writes to the same pipe in turn. This keeps the memory
@@ -217,13 +217,13 @@ CUTS = [
     (26, 'cab', 35.40, 0.58, 'The firth'),
     (27, 'road', 52.40, 0.37, 'Kessock Bridge'),
     (28, 'road', 65.40, 0.30, 'Dunnet Head'),
-    (29, 'road', 0.24, 0.04, 'Bottom to Top'),
+    (29, 'road', 0.24, 0.04, 'Hard Shoulder FM'),
 ]
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--app', type=Path, default=ROOT/'Build'/'Bottom to Top.app')
+    parser.add_argument('--app', type=Path, default=ROOT/'Build'/'Hard Shoulder FM.app')
     parser.add_argument('--record', nargs='*', choices=list(SOURCES), help='capture all or named sources')
     parser.add_argument('--score', action='store_true', help='render just the stereo music')
     parser.add_argument('--output', type=Path, default=BUILD/'B-side.mp4')

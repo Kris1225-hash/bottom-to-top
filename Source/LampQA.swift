@@ -8,7 +8,7 @@ extension QA {
         s.start()
         s.photoRequested=true
         s.ui.quality=3
-        log("Bottom to Top • \(r.device.name) • RT from render \(r.device.supportsRaytracingFromRender)")
+        log("Hard Shoulder FM • \(r.device.name) • RT from render \(r.device.supportsRaytracingFromRender)")
         let m=g.world.place("h6s",-51,-2)
         let f=m.f,x=right(f),yaw=yawOf(f)
         func road(_ right:Float,_ ahead:Float)->V2 {m.p+x*right+f*ahead}
@@ -112,7 +112,7 @@ extension QA {
         g.enter(car)
         g.step(1/60,Control())
         s.view=Viewpoint(eye:pt(3.4,2.2,-8.4),target:pt(-1,2.9,8.5),fov:0.8)
-        log("Bottom to Top • \(r.device.name) • ray queries from render \(r.device.supportsRaytracingFromRender)")
+        log("Hard Shoulder FM • \(r.device.name) • ray queries from render \(r.device.supportsRaytracingFromRender)")
         func capture(_ name:String,_ skip:Bool=false)throws->Data {
             _=try frame(name,sync:true,omitStreet:skip)
             return pixels(s.composer.color)

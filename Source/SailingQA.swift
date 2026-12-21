@@ -9,7 +9,7 @@ extension QA {
         guard Set(network.districts.map{$0.id})==Set(["antrim","orkney","scilly"]) else {throw GameError.message("Missing baked ferry route")}
         s.ui.quality=opt.int("--quality",1)
         s.start();g.automatic=false
-        log("Bottom to Top   /   \(r.device.name) • \(s.ui.preset.name) • 60 Hz fixed input • render every \(step) simulation ticks")
+        log("Hard Shoulder FM   /   \(r.device.name) • \(s.ui.preset.name) • 60 Hz fixed input • render every \(step) simulation ticks")
         log("CLI test uses a fresh mainland port fixture before each boarding. No warps besides the ferry service.")
         for d in network.districts {
             if opt.has("--scilly") && d.id != "scilly" {continue}

@@ -2,26 +2,41 @@ import Foundation
 import simd
 
 extension Canvas {
-    func brand(_ x:Float,_ y:Float,_ scale:Float=1) {
+    // Hand-lettered radio dial. The taller centre marks form a pair
+    // of broken lane lines, with the needle at Tide's frequency.
+    func brand(_ x:Float,_ y:Float,_ scale:Float=1,_ t:Float=0) {
         let a=scale
-        for (i,c) in [Int(0x182c35),0xe96136,0xfff1cc].enumerated() {
+        for (i,c) in [Int(0x07141f),0xe75c32,0xfff1d1].enumerated() {
             let d=Float(2-i)*4*a
-            text("BOTTOM",x+d,y+d,92*a,c,.black,.left,1,-3*a,0.17,574*a)
-            text("TOP",x+160*a+d,y+109*a+d,111*a,c,.black,.left,1,-3*a,0.17,395*a)
+            text("HARD",x+19*a+d,y+d,101*a,c,.black,.left,1,-3*a,0.145,407*a)
+            text("SHOULDER",x+d,y+118*a+d,82*a,c,.black,.left,1,-2.7*a,0.145,603*a)
         }
-        for i in 0...2 {box(x+Float(i)*4*a,y+(195+Float(2-i)*10)*a,(141-Float(i)*4)*a,5*a,orange,1,a)}
-        box(x+9*a,y+116*a,137*a,66*a,orange,1,12*a)
-        text("TO",x+80*a,y+129*a,40*a,tar,.black,.center,1,-1.1*a,0.17)
-        for i in 0..<3 {box(x+(567+Float(i)*16)*a,y+111*a,9*a,109*a,i==0 ? orange:i==1 ? lemon:mint,1,19*a)}
+        for i in 0...35 {
+            let u=Float(i)
+            let power=sin((u+1.6)*0.43+t*1.85)+0.58*cos(u*1.77+t*3.4)
+            let h=(7+abs(power)*32*(0.15+0.85*sin(pi*u/35)))*a
+            let px=x+(461+8.5*u)*a
+            let col=i<13 ? mint:i<25 ? lemon:orange
+            box(px,y+57*a-h*0.5,5.3*a,h,col,1,1.9*a)
+        }
+        box(x+629*a,y+119*a,146*a,88*a,tar,1,14*a)
+        box(x+625*a,y+113*a,146*a,88*a,lemon,1,14*a)
+        text("FM",x+699*a,y+132*a,49*a,tar,.black,.center,1,-0.9*a,0.14,116*a)
+        for i in 0...75 {
+            let w:Float=i%5==0 ? 2.5:1.2
+            let h:Float=i%5==0 ? 13:6
+            box(x+(4+Float(i)*10.03)*a,y+234*a,w*a,h*a,parchment,i%5==0 ? 0.86:0.56)
+        }
+        box(x+356*a,y+224*a,6*a,30*a,orange,1)
     }
     func title(_ g:Game,_ ui:Panels) {
         fade(0,0,1200,900,0x06131f,0.91,0,false)
         fade(0,665,1600,235,0x06131f,0,0.82)
         let bob=2.4*sin(ui.seconds*1.18)
-        text("C O A S T W I R E     /     0 1",87,72,14,mint,.black,.left,1,1)
-        box(387,78,268,1.4,mint,0.7)
-        brand(78,122+bob,0.94)
-        text("THE LIZARD     ↑     DUNNET HEAD",86,374,15,parchment,.black,.left,1,2.15)
+        disc(V2(92,75),6,orange,0.83+0.17*sin(ui.seconds*2))
+        text("ON AIR     /     TIDE  97.4",113,68,14,mint,.black,.left,1,1.8)
+        brand(89,111+bob,0.93,ui.seconds)
+        text("THE LIZARD     ↑     DUNNET HEAD",89,377,15,parchment,.black,.left,1,2.15)
         let choices=ui.titleItems
         for (i,item) in choices.enumerated() {
             let y=468+Float(i)*58

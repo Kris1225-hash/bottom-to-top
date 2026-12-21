@@ -70,7 +70,7 @@ final class Session {
     var view:Viewpoint
     var cameraLock:Viewpoint?
     var latestSave:Archive?
-    var saveQueue=DispatchQueue(label:"Bottom to Top • Road book",qos:.utility)
+    var saveQueue=DispatchQueue(label:"Hard Shoulder FM • Road book",qos:.utility)
     var screenshotSave:URL?
     init(_ c:Catalog,_ bank:SaveBank)throws {
         game=Game(c,bank);composer=try Composer(c)

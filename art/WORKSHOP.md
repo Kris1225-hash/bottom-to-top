@@ -4,7 +4,7 @@ The editable scenes in **art/Studio** use one Blender collection per model and d
 
 ## Offline source copy
 
-**Play/Bottom to Top - Source.zip** includes the committed game source, models, reports and editable studios. Open an existing file such as **art/Studio/motors.blend** directly in Blender. Use a copy for edits. No add-on or sign-in is required. The normal game build can use the baked geometry without opening Blender.
+**Play/Hard Shoulder FM - Source.zip** includes the committed game source, models, reports and editable studios. Open an existing file such as **art/Studio/motors.blend** directly in Blender. Use a copy for edits. No add-on or sign-in is required. The normal game build can use the baked geometry without opening Blender.
 
 The archive includes the source revision in **Reference/Revision.txt** and an earlier game snapshot in **Reference/Original.tar**. The comparison tool extracts that snapshot into a new build folder. These commands work from the unzipped source folder on an Apple silicon Mac with developer tools, Python 3 and Metal ray tracing.
 

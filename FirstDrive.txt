@@ -1,7 +1,7 @@
-BOTTOM TO TOP     /     THE FIRST TEN MINUTES
+HARD SHOULDER FM     /     THE FIRST TEN MINUTES
 The Lizard     •     Truro     •     Milton Keynes     •     Dunnet Head
 
-Open Bottom to Top.app on an Apple silicon Mac with macOS 14 or newer.
+Open Hard Shoulder FM.app on an Apple silicon Mac with macOS 14 or newer.
 The game runs offline. Road book.pdf has a map, controls, the job list
 and ferry crossings. It opens in Preview and works without the game.
 

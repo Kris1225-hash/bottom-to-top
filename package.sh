@@ -4,17 +4,17 @@ set -euo pipefail
 cd "${0:A:h}"
 root="$PWD"
 source_root="${1:-Build}"
-destination="${2:-Build/Bottom to Top - Mac.zip}"
+destination="${2:-Build/Hard Shoulder FM - Mac.zip}"
 guide="${3:-Play/Road book.pdf}"
-app="Bottom to Top.app"
+app="Hard Shoulder FM.app"
 if [[ -e "$destination" ]]; then
     echo "Choose a new output name. $destination already exists." >&2
     exit 1
 fi
 mkdir -p Build "${destination:h}"
 work=$(mktemp -d "$PWD/Build/Bundle-XXXXXX")
-edition="$work/Bottom to Top"
-out="$work/unpacked/Bottom to Top"
+edition="$work/Hard Shoulder FM"
+out="$work/unpacked/Hard Shoulder FM"
 mkdir -p "$edition"
 codesign --verify --strict "$source_root/$app"
 ditto "$source_root/$app" "$edition/$app"
@@ -36,7 +36,7 @@ ditto -x -k "$work/Mac.zip" "$work/unpacked"
 cd "$out"
 shasum -a 256 -c "$work/files.sha256" > "$work/checks.txt"
 codesign --verify --strict "$app"
-"./$app/Contents/MacOS/BottomToTop" --check-bundle
+"./$app/Contents/MacOS/HardShoulderFM" --check-bundle
 cd "$root"
 mv -n "$work/Mac.zip" "$destination"
 [[ ! -e "$work/Mac.zip" ]] || { echo "Output path changed during packaging" >&2; exit 1; }

@@ -34,7 +34,7 @@ final class PadPanel {
             if time<=0 || hold>0.86 {
                 time=0.45
                 let message="""
-                Bottom to Top • native GameController input • \(title)
+                Hard Shoulder FM • native GameController input • \(title)
                 Left X/Y min \(low.x), \(low.y) max \(high.x), \(high.y)
                 Right X/Y min \(low.z), \(low.w) max \(high.z), \(high.w)
                 Trigger maximum left \(peak.x) right \(peak.y)
@@ -53,7 +53,7 @@ extension Canvas {
     func livePad(_ lab:PadPanel) {
         box(0,0,1600,900,0x0a1923,0.97)
         let ps=lab.current?.sony == true
-        text("BOTTOM TO TOP    /    INPUT TEST",76,59,17,mint,.black,.left,1,1.9)
+        text("HARD SHOULDER FM    /    INPUT TEST",76,59,17,mint,.black,.left,1,1.9)
         text(lab.title,73,95,50,parchment,.black,.left,1,-1)
         text(!lab.focused ? "PAUSED":lab.current==nil ? "DISCONNECTED":"LIVE",1525,106,22,lab.current==nil ? coral:mint,.black,.right,1,2)
         let grid=0x385761,ink=0x152e39

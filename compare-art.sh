@@ -51,7 +51,7 @@ old_build=$!
 swiftc -swift-version 5 Tools/Compare.swift -o "$root/Compare"
 wait "$old_build"
 old="$root/Build/Bottom to Top.app/Contents/MacOS/BottomToTop"
-new="$source_dir/Bottom to Top.app/Contents/MacOS/BottomToTop"
+new="$source_dir/Hard Shoulder FM.app/Contents/MacOS/HardShoulderFM"
 for group in "${groups[@]}"; do
     select_group=()
     compare_views=()

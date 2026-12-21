@@ -62,7 +62,7 @@ final class ReelWriter {
         mux.standardInput=FileHandle.nullDevice
         mux.arguments=["-nostdin","-y","-hide_banner","-loglevel","error","-i",video.path,"-f","f32le","-ar","48000","-ac","2","-i",sound.path,
                        "-map","0:v:0","-map","1:a:0","-c:v","copy","-c:a","aac","-af",af,"-b:a","192k","-movflags","+faststart",
-                       "-metadata","title=Bottom to Top • a journey on the coast road",final.path]
+                       "-metadata","title=Hard Shoulder FM • a journey on the coast road",final.path]
         try mux.run();mux.waitUntilExit()
         guard mux.terminationStatus==0 else {throw GameError.message("Mux failed")}
         try FileManager.default.removeItem(at:video)
@@ -74,9 +74,9 @@ extension QA {
     func clip()throws {
         let island=opt.has("--islands")
         s.ui.latest=nil;s.ui.hasSave=false;s.ui.quality=clamp(opt.int("--quality",r.ray==nil ? 1:3),0,3)
-        let name=island ? "Ferry trips":"Bottom to Top"
+        let name=island ? "Ferry trips":"Hard Shoulder FM"
         let writer=try ReelWriter(self,name)
-        log("Bottom to Top • native gameplay export • \(r.device.name) • \(s.ui.preset.name) • \(writer.fps) fps, 60 Hz game ticks • cuts at original speed")
+        log("Hard Shoulder FM • native gameplay export • \(r.device.name) • \(s.ui.preset.name) • \(writer.fps) fps, 60 Hz game ticks • cuts at original speed")
         let initial=ProcessInfo.processInfo.systemUptime
         func time()->Double {Double(writer.ticks)/60}
         func mark(_ label:String,_ frame:Int) {

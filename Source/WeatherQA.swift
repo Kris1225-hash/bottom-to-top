@@ -36,7 +36,7 @@ extension QA {
         var csv="tick,seconds,x,z,rain,water,speed_mps,spray,cpu_ms,gpu_ms,footprint_B,metal_B\n"
         var cpu=[Double](),gpu=[Double](),wetGPU=[Double]()
         var memory:UInt64=0
-        log("Bottom to Top • \(r.device.name) • \(s.ui.preset.name) • rolling from Helston through Truro")
+        log("Hard Shoulder FM • \(r.device.name) • \(s.ui.preset.name) • rolling from Helston through Truro")
         func paired()throws {
             let original=s.view
             let x=g.state.pos,f=g.state.direction,side=right(f)

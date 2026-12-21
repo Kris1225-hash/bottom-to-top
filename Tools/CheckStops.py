@@ -1,7 +1,7 @@
 """Run packaged activity checks, or audit their short text records offline.
 
 Examples from the project root
-    python3 Tools/CheckStops.py --app "Build/Bottom to Top.app" studios studios-touring
+    python3 Tools/CheckStops.py --app "Build/Hard Shoulder FM.app" studios studios-touring
     python3 Tools/CheckStops.py --audit Reports/release/missions
 """
 import argparse
@@ -149,7 +149,7 @@ def run_case(key, app, root):
     out.mkdir()
     log = out/'process.log'
     with log.open('wb') as stream:
-        proc = subprocess.run([app/'Contents/MacOS/BottomToTop', *options.split(), '--out', out],
+        proc = subprocess.run([app/'Contents/MacOS/HardShoulderFM', *options.split(), '--out', out],
                               cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT)
     if proc.returncode:
         raise ValueError(f'{key} • app exit {proc.returncode} • {log}')

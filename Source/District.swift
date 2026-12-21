@@ -28,7 +28,7 @@ struct DistrictPlan:Codable {
     var dock:V2 {position(berth)+localOffset}
     func validate()throws {
         func valid(_ ok:Bool,_ field:String)throws {
-            guard ok else {throw NSError(domain:"Bottom to Top",code:2,userInfo:[NSLocalizedDescriptionKey:"Invalid district \(id), field \(field)"])}
+            guard ok else {throw NSError(domain:"Hard Shoulder FM",code:2,userInfo:[NSLocalizedDescriptionKey:"Invalid district \(id), field \(field)"])}
         }
         try valid(!id.isEmpty && !nodes.isEmpty,"identity")
         try valid(nodes[berth] != nil && nodes[jobGateA] != nil && nodes[jobGateB] != nil,"port or gate")

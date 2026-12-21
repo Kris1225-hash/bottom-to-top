@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>CFBundleName</key><string>Bottom to Top</string>
-<key>CFBundleDisplayName</key><string>Bottom to Top</string>
-<key>CFBundleExecutable</key><string>BottomToTop</string>
+<key>CFBundleName</key><string>Hard Shoulder FM</string>
+<key>CFBundleDisplayName</key><string>Hard Shoulder FM</string>
+<key>CFBundleExecutable</key><string>HardShoulderFM</string>
 <key>CFBundleIdentifier</key><string>local.coastwire.bottomtotop</string>
-<key>CFBundleVersion</key><string>1</string>
-<key>CFBundleShortVersionString</key><string>0.1</string>
+<key>CFBundleVersion</key><string>2</string>
+<key>CFBundleShortVersionString</key><string>0.2</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSHighResolutionCapable</key><true/>

@@ -128,7 +128,7 @@ final class MacGame:NSObject,NSApplicationDelegate,NSWindowDelegate,MTKViewDeleg
         let rect=NSRect(x:0,y:0,width:1280,height:720)
         let mask:NSWindow.StyleMask=[.titled,.closable,.miniaturizable,.resizable]
         window=NSWindow(contentRect:rect,styleMask:mask,backing:.buffered,defer:false)
-        window.title="Bottom to Top"
+        window.title="Hard Shoulder FM"
         window.appearance=NSAppearance(named:.darkAqua)
         window.delegate=self
         window.backgroundColor=NSColor(calibratedRed:0.044,green:0.079,blue:0.113,alpha:1)
@@ -157,7 +157,7 @@ final class MacGame:NSObject,NSApplicationDelegate,NSWindowDelegate,MTKViewDeleg
         let sub=NSMenu();app.submenu=sub
         sub.addItem(withTitle:"Toggle Full Screen",action:#selector(NSWindow.toggleFullScreen(_:)),keyEquivalent:"f")
         sub.addItem(.separator())
-        sub.addItem(withTitle:"Quit Bottom to Top",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
+        sub.addItem(withTitle:"Quit Hard Shoulder FM",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
         NSApp.mainMenu=main
         session.quit={NSApp.terminate(nil)}
         if autoStart {

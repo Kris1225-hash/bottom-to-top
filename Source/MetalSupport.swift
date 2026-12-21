@@ -42,7 +42,7 @@ struct ShadowGeometry {
         structure = try require(d.makeAccelerationStructure(size: sizes.accelerationStructureSize), "no acceleration structure")
         scratch = try require(d.makeBuffer(length: max(256,sizes.buildScratchBufferSize), options: .storageModePrivate),"no scratch")
         let encoder = try require(cb.makeAccelerationStructureCommandEncoder(),"no AS encoder")
-        encoder.label = "Bottom to Top • Build shadow triangles"
+        encoder.label = "Hard Shoulder FM • Build shadow triangles"
         encoder.build(accelerationStructure: structure, descriptor: spec, scratchBuffer: scratch, scratchBufferOffset: 0)
         encoder.endEncoding()
     }

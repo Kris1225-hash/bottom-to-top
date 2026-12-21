@@ -42,7 +42,7 @@ final class QA {
     func snap(_ name:String,_ rtOff:Bool=false)throws{_=try frame(name,sync:true,disableRT:rtOff)}
     func gallery()throws {
         s.ui.latest=nil;s.ui.hasSave=false;s.ui.quality=opt.int("--quality",1)
-        log("Bottom to Top • \(r.device.name) • RT from render \(r.device.supportsRaytracingFromRender) • ray pipeline \(r.ray != nil)")
+        log("Hard Shoulder FM • \(r.device.name) • RT from render \(r.device.supportsRaytracingFromRender) • ray pipeline \(r.ray != nil)")
         s.update(1/60);try snap("00-title")
         s.start();try snap("01-on-foot")
         let test=RoadTest(g)

@@ -88,7 +88,7 @@ def chart(folder=REPORT):
     rect(0, 0, 1570, 972, INK)
     rect(58, 37, 24, 6, MODES[0][2])
     rect(86, 37, 24, 6, MODES[1][2])
-    text(127, 47, 'BOTTOM TO TOP     /     MAC ROAD TEST', 16, MIST, 700, spacing=2)
+    text(127, 47, 'HARD SHOULDER FM     /     MAC ROAD TEST', 16, MIST, 700, spacing=2)
     text(58, 109, 'The Lizard to Dunnet Head', 49, PAPER, 700)
     text(right, 55, 'APPLE M5 PRO     /     1920 × 1080', 17, MIST, 700, 'end', 1.3)
     text(right, 93, f'{full:,} frames per drive     •     low power mode', 20, PAPER, 500, 'end')

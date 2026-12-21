@@ -8,7 +8,7 @@ source_dir="${1:-Build}"
 root="${2:-Build/RayCost}"
 site="${3:-bowes}"
 frames="${4:-540}"
-app="$source_dir/Bottom to Top.app/Contents/MacOS/BottomToTop"
+app="$source_dir/Hard Shoulder FM.app/Contents/MacOS/HardShoulderFM"
 mkdir -p "$root"
 for mode in both none sun mirror; do
     "$app" --bench --tour --quality 3 --frames "$frames" --site "$site" --probe-rt "$mode" --out "$root/$mode" >"$root/$mode.log" || {

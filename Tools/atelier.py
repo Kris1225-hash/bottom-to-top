@@ -1,4 +1,4 @@
-"""Build editable Blender models and export evaluated geometry for Bottom to Top.
+"""Build editable Blender models and export evaluated geometry for Hard Shoulder FM.
 
 Run through ./models.sh. All author's points are in game space. Blender
 collections are display racks only, so an asset's rack position never changes

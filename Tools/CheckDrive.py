@@ -70,7 +70,7 @@ def check_leg(root, leg):
     log = (root / f'drive-{leg}.txt').read_text()
     expect(log.rstrip().endswith('PASS'), f'{tag} incomplete')
     expect(f'packaged input verification • {leg}' in log and
-           '.app/Contents/MacOS/BottomToTop' in log and
+           re.search(r'^executable .+\.app/Contents/MacOS/(HardShoulderFM|BottomToTop)$', log, re.M) and
            'render every 1 simulation frames' in log, f'{tag} needs a full packaged replay')
     i = 0
     for event in STOPS[leg]:

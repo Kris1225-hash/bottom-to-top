@@ -33,7 +33,7 @@ struct Options {
 @main enum Launch {
     static func main(){
         do {try boot()} catch {
-            fputs("Bottom to Top • \(error.localizedDescription)\n",stderr)
+            fputs("Hard Shoulder FM • \(error.localizedDescription)\n",stderr)
             exit(1)
         }
     }
