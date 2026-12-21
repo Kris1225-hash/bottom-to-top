@@ -1,0 +1,44 @@
+ok    Options works with the left stick resting at 0.16
+ok    a full push walks with the left stick resting at 0.16
+ok    Options works with R2 resting at 5%
+ok    Square brakes while R2 is still down from before the map
+ok    the stick steers while R2 is still down from before the map
+ok    Options works while R2 is still down from before the map
+ok    R2, the stick and Cross held since a menu do nothing on the street
+ok    all three work once they have been let go
+ok    a pad resting just off centre doesn't count as in use
+ok    Options pauses a new journey with the left stick resting at 0.16
+ok    Square brakes after closing the map with R2 held down
+ok    a double tap on New journey still asks before starting over
+ok    Cross still confirms New journey once the question has been up
+ok    a double tap on Cross opens a relay and keeps every fuse
+ok    four quick taps at a relay don't fail the job
+ok    testing a wrong board after turning a tile still costs a fuse
+ok    D-pad left tunes in to Control
+ok    Square opens the Tape box from a receipt
+ok    Square twice on a receipt leaves Control on the air
+ok    Circle to look back doesn't close an arrest that has just come up
+ok    Cross closes the arrest card after a moment
+ok    Circle to look back doesn't drop a job as it fails
+ok    Options on a failed job doesn't drop it
+ok    Circle still drops a failed job once the card has been up
+ok    holding Cross through the last missed lift leaves the result up
+ok    a double tap on Triangle gets into the car
+ok    one tap on Triangle gets in
+ok    a double tap on Triangle gets out of the car
+ok    one tap on Triangle gets out
+ok    an idle pad with a drifting stick doesn't take over the prompts
+ok    that pad switching off doesn't pause a keyboard player
+ok    pushing the left stick down selects the next row
+ok    a drifting stick doesn't scroll a list
+ok    a stick still pushed when a call opens doesn't change Jo's reply
+ok    right on the Audio row leaves the graphics preset alone
+ok    right on the Quality row changes the preset
+ok    the HUD switches off from pause
+ok    the HUD comes back
+ok    the frame timings can be shown
+ok    the frame timings can be hidden
+ok    Triangle tests the controller
+ok    holding Options returns to Controls
+ok    Double parked shows DualSense controls
+PASS • controller edges

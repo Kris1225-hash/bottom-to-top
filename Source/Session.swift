@@ -11,6 +11,29 @@ final class Session {
     let padPanel=PadPanel()
     var padRouter=PadRouter()
     var pad=PadInput()
+    private var seenByPad:GameMode?
+    private var padAge:Float=0
+    private var vehicleTap:Float=0
+    // A second press aimed at the old screen must not spend a fuse,
+    // abandon a job, change the radio or start another journey.
+    private func acceptPad(_ key:String,_ context:PadContext,_ hardware:PadSample?)->Bool {
+        switch ui.page {
+        case .confirm:return key != "return" || ui.modalTime>=0.34
+        case .tapes:return key != "t" || ui.modalTime>=0.34
+        case .play:break
+        default:return true
+        }
+        if context == .street && key=="f" {return vehicleTap<=0}
+        switch game.mode {
+        case .failed,.busted,.wrecked:
+            if hardware?.held.contains(.menu)==true {return false}
+            return padAge>=0.42
+        case .relay:
+            if key=="return" && padAge<0.34 && game.relay?.turns==0 {return false}
+        default:break
+        }
+        return true
+    }
     var padContext:PadContext {
         switch ui.page {
         case .title,.pause,.confirm:return .menu
@@ -51,13 +74,23 @@ final class Session {
         }
         if padPanel.visible {
             padPanel.sample(hardware,Float(clamp(delta,0,0.10)))
-            if padPanel.hold>0.92 {press("return")}
+            if padPanel.hold>0.92 {
+                press("return")
+                _=padRouter.decode(hardware,padContext,0)
+            }
             return
         }
-        let context=padContext
-        pad=padRouter.decode(hardware,context,Float(clamp(delta,0,0.1)))
+        let context=padContext,dt=Float(clamp(delta,0,0.1))
+        vehicleTap=max(0,vehicleTap-dt)
+        if game.mode != seenByPad {padAge=0;seenByPad=game.mode}
+        else {padAge+=dt}
+        pad=padRouter.decode(hardware,context,dt)
+        if !ui.padActive {pad=PadInput();return}
         if let key=pad.press {
+            if !acceptPad(key,context,hardware) {pad.press=nil;return}
+            let aboard=game.state.motoring
             press(key)
+            if key=="f" && aboard != game.state.motoring {vehicleTap=0.34}
             if context != .help && ui.page == .help {ui.padGuide=true}
             if padContext != context {pad=PadInput()}
         }
@@ -128,6 +161,8 @@ final class Session {
         case "Quality":ui.cycleQuality();quality(ui.quality)
         case "Quit":quit?()
         case "Audio":ui.audio.toggle()
+        case "Show HUD":ui.showHUD.toggle()
+        case "Frame timings":ui.timing.toggle()
         case "Road atlas":openMap()
         case "Postcards":openAlbum()
         case "Tape box":openTapes()
@@ -233,7 +268,14 @@ final class Session {
                 ui.cursor=(ui.cursor+(dn ? 1:-1)+choices.count)%choices.count;g.sound?(.blip)
             } else if forward {action(choices[ui.cursor])}
             else if back && ui.page == .pause {show(.play)}
-            else if key=="left" || key=="right" {ui.cycleQuality(key=="left" ? -1:1);quality(ui.quality)}
+            else if key=="left" || key=="right" {
+                if choices[ui.cursor]=="Audio" {ui.audio=key=="right";g.sound?(.blip)}
+                else if choices[ui.cursor]=="Show HUD" {ui.showHUD=key=="right"}
+                else if choices[ui.cursor]=="Frame timings" {ui.timing=key=="right"}
+                else if choices[ui.cursor]=="Quality" || ui.page == .title {
+                    ui.cycleQuality(key=="left" ? -1:1);quality(ui.quality)
+                }
+            }
             else if key=="m" && ui.page == .pause && g.mode == .street && g.lens==nil {openMap()}
             else if key=="o" && ui.page == .pause && g.mode == .street && g.lens==nil {openAlbum()}
             else if key=="n" && ui.page == .pause && g.mode == .street && g.lens==nil {openTapes()}
@@ -501,7 +543,7 @@ final class Session {
                 g.tickCrane(dt,axis)
                 view=camera.update(g,dt)
                 lastPose=nil;time=0
-                if g.mode != .crane {held.removeAll();padRouter=PadRouter();pad=PadInput()}
+                if g.mode != .crane {held.removeAll();pad=PadInput()}
             }
             else if g.mode == .field {
                 g.tickRecorder(dt)

@@ -54,6 +54,14 @@ struct Panels {
     var resumeSec:Float=0
     var contactClock:Float=0
     var preset:Quality {Quality.all[quality]}
+    func promptText(_ original:String)->String {
+        guard padActive else {return original}
+        if original=="Get out on foot  /  F" {return "Get out on foot  /  "+padName("Y")}
+        if original=="Use F to drive the Kestrel" {return "Use "+padName("Y")+" to drive the Kestrel"}
+        if original.hasPrefix("E in the green") {return padName("A")+original.dropFirst()}
+        if original.hasPrefix("F   /   ") {return padName("Y")+original.dropFirst()}
+        return original
+    }
     var titleItems:[String] {hasSave ? ["Continue","New journey","Controls","Quality","Quit"]:["Start journey","Controls","Quality","Quit"]}
     func pauseItems(_ g:Game)->[String] {
         if g.mode != .street || g.lens != nil {
@@ -65,7 +73,7 @@ struct Panels {
         if g.state.job != nil {choices+=["Restart job","Abandon job"]}
         if g.state.ride != nil {choices+=["End lift"]}
         if g.state.blackbird?.order != nil {choices+=["Cancel Bev’s order"]}
-        return choices+["Return to road","Controls","Quality","Audio","Title screen"]
+        return choices+["Return to road","Controls","Quality","Audio","Show HUD","Frame timings","Title screen"]
     }
     func rowHeight(_ g:Game)->Float {min(48,546/Float(pauseItems(g).count))}
     func atlasGroups(_ g:Game)->[String] {
@@ -646,11 +654,7 @@ extension Canvas {
             }
         }
         if g.noticeClock>0 && !g.notice.isEmpty {
-            var notice=g.notice
-            if ui.padActive {
-                if notice=="Get out on foot  /  F" {notice="Get out on foot  /  "+ui.padName("Y")}
-                if notice=="Use F to drive the Kestrel" {notice="Use "+ui.padName("Y")+" to drive the Kestrel"}
-            }
+            let notice=ui.promptText(g.notice)
             let width=min(660,font.width(notice,15,.bold)+50)
             panel(800-width*0.5,809,width,43,7,tar,0.89)
             text(notice,800,822,15,parchment,.bold,.center,1,0,0,641)

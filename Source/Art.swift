@@ -1,6 +1,13 @@
 import Foundation
 import simd
 
+// The wing rigs use metres throughout, including the two positions of
+// the neck on the standing and flying birds. Facing +Z, +X is right.
+enum GullRig {
+    static let neck=V3(0,0.018,0.178),perch=V3(0,0.373,0.095)
+    static let shoulder=V3(0.050,0.012,0.045),wrist=V3(0.345,0.046,0.098)
+    static let span:Float=1.48
+}
 // Material batches stay contiguous. A joint lives at its real Blender pivot.
 // Local meshes are immutable so all tile jobs can share them without locking.
 struct ArtFace {
@@ -210,6 +217,7 @@ struct ArtLibrary {
             (["elm","oak","pine","spruce"],3),(["outcrop","heather","gorse"],2),
             (["bentgrass","sedge","buttercup"],1),(["timingarch","pennant"],2),
             (["weighhouse","forklift","stillage","skip","pallet"],2),
+            (["gull"],3),(["quaygull"],2),
             (["kelham"],3),(["gantry","hoist","magnet","toolchest"],2),
             (Portrait.allCases.map(\.rawValue),1),
             (["lanternegress","lightmosaic","railfrieze","maytree","hebe"],2),
@@ -335,6 +343,21 @@ struct ArtLibrary {
                         m.parts.count==joints.count,Set(m.parts.map(\.name))==Set(joints.keys),
                         m.parts.allSatisfy({distance($0.pivot,joints[$0.name]!)<0.0001}) else {
                         throw GameError.message("Invalid joints or triangle budget for " + key.name)
+                    }
+                }
+                if key.name=="gull" || key.name=="quaygull" {
+                    let flying=key.name=="gull"
+                    let limit=flying ? [1650,470,104]:[1380,350]
+                    let left=V3(-1,1,1)
+                    var axes:[String:V3]=["body":.zero,"head":flying ? GullRig.neck:GullRig.perch]
+                    if flying {
+                        axes["armR"]=GullRig.shoulder;axes["armL"]=GullRig.shoulder*left
+                        axes["tipR"]=GullRig.wrist;axes["tipL"]=GullRig.wrist*left
+                    }
+                    guard limit.indices.contains(key.level),m.triangles<=limit[key.level],
+                          m.parts.count==axes.count,Set(m.parts.map(\.name))==Set(axes.keys),
+                          m.parts.allSatisfy({distance_squared($0.pivot,axes[$0.name]!)<1e-8}) else {
+                        throw GameError.message("Invalid gull rig or triangle count")
                     }
                 }
                 if key.name=="kite" {

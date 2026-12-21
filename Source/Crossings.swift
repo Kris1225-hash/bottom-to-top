@@ -52,6 +52,7 @@ extension Game {
         trip.elapsed=min(trip.total,trip.elapsed+dt)
         state.clock+=dt;passage=trip
         weather.advance(&state,dt)
+        gulls.step(self,dt)
         if trip.elapsed>=trip.total {disembark()}
     }
     func disembark() {

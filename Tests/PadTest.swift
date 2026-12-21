@@ -46,7 +46,7 @@ import simd
             (.atlas,.north,"space"),(.atlas,.west,"j"),(.atlas,.l1,"-"),(.atlas,.r1,"="),
             (.workshop,.west,"u"),(.workshop,.north,"y"),(.workshop,.up,"up"),(.workshop,.down,"down"),
             (.workshop,.left,"left"),(.workshop,.right,"right"),(.workshop,.l1,"backcam"),(.workshop,.r1,"c"),
-            (.workshop,.south,"return"),(.workshop,.east,"escape"),(.help,.west,"tab"),
+            (.workshop,.south,"return"),(.workshop,.east,"escape"),(.help,.west,"tab"),(.help,.north,"f8"),
             (.crane,.south,"return"),(.crane,.east,"escape"),(.crane,.menu,"pause"),(.dialog,.left,"left"),(.dialog,.right,"right"),
             (.relay,.l1,"q"),(.relay,.r1,"e"),(.relay,.south,"return"),(.relay,.right,"right"),
             (.survey,.menu,"pause"),(.survey,.south,"return"),(.survey,.east,"escape"),(.survey,.north,"0"),

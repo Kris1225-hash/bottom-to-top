@@ -1,0 +1,7 @@
+Gulls • 44100 Hz • kind 0 • peak 0.083697595 • step 0.033304136
+Gulls • 44100 Hz • kind 1 • peak 0.088689916 • step 0.064480886
+Gulls • 44100 Hz • kind 2 • peak 0.048758313 • step 0.0100073125
+Gulls • 48000 Hz • kind 0 • peak 0.08164259 • step 0.027136207
+Gulls • 48000 Hz • kind 1 • peak 0.08879481 • step 0.056876056
+Gulls • 48000 Hz • kind 2 • peak 0.048310366 • step 0.008961322
+PASS • Gulls • ms per audio second: calling 0.6581625028047711, silent 0.039374997140839696 • SIMD2<Float>(-12.176141, -12.228581)

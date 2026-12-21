@@ -72,7 +72,18 @@ extension Canvas {
             if on {box(108,y,482,ui.rowHeight(g)-2,lemon,1,6)}
             let tow=item=="Return to road" && (g.needsTow || g.state.sounds != nil)
             text(tow ? "Coastguard tow":item,126,y+13,18,on ? tar:parchment,.bold)
-            let value=item=="Quality" ? ui.preset.name:item=="Audio" ? (ui.audio ? "On":"Off"):item=="Return to road" && g.state.trial != nil ? "Ends lap":item=="Return to road" && g.state.job != nil ? "−8 sec":ui.padActive ? "":item=="Road atlas" ? "M":item=="Postcards" ? "O":item=="Tape box" ? "N":item=="Save journey" ? "K":item=="Load manual save" ? "L":item=="Return to road" ? "R":""
+            let value:String
+            switch item {
+            case "Quality":value=ui.preset.name
+            case "Audio":value=ui.audio ? "On":"Off"
+            case "Show HUD":value=ui.showHUD ? "On":"Off"
+            case "Frame timings":value=ui.timing ? "On":"Off"
+            case "Return to road" where g.state.trial != nil:value="Ends lap"
+            case "Return to road" where g.state.job != nil:value="−8 sec"
+            default:
+                let keys=["Road atlas":"M","Postcards":"O","Tape box":"N","Save journey":"K","Load manual save":"L","Return to road":"R"]
+                value=ui.padActive ? "":keys[item,default:""]
+            }
             let rescue=g.state.job != nil ? "Ends job":"£"+String(min(45,g.state.cash))
             text(tow ? rescue:value,565,y+15,14,on ? tar:mint,.bold,.right)
         }
@@ -98,10 +109,10 @@ extension Canvas {
         box(0,0,1600,900,tar,0.95)
         text("DRIVER’S HANDBOOK",80,71,51,parchment,.black,.left,1,-1.7,0.12)
         let switchTo=ui.padGuide ? "KEYBOARD":"CONTROLLER"
-        text(ui.hint("TAB","X")+"   "+switchTo+"       "+ui.hint("ESC","B")+"   BACK",1518,83,16,mint,.black,.right,1,1.3)
+        text(ui.hint("F8","Y")+"   TEST PAD       "+ui.hint("TAB","X")+"   "+switchTo+"       "+ui.hint("ESC","B")+"   BACK",1518,83,16,mint,.black,.right,1,1.3)
         let rows=ui.padGuide ? [
             [("LEFT STICK","Walk or steer"),("RT / LT","Accelerate and brake or reverse"),("RB / RT","Sprint on foot"),("X","Jump or handbrake"),("Y","Enter or exit below 7 mph"),("A","Interact, accept or retry"),("LB / L3","Sound the horn"),("B","Look behind or go back")],
-            [("RIGHT STICK","Look around"),(ui.sony ? "TOUCHPAD / ↑":"↑","Road atlas and jobs"),("↓","Change camera"),("←","Change radio station"),("→","Cycle job routes"),("D-PAD","Navigate a list or relay"),("MENU","Pause, save or load"),("VIEW / R3","Photo mode")],
+            [("RIGHT STICK","Look around"),(ui.sony ? "TOUCHPAD / ↑":"↑","Road atlas and jobs"),("↓","Change camera"),("←","Change radio station"),("→","Cycle job routes"),("D-PAD / L","Lists and relay tiles"),("MENU","Pause, save or load"),("VIEW / R3","Photo mode")],
             [("LB / RB","Rotate a relay tile"),("A","Test the relay or repair"),("X / Y","Tune or repaint in workshop"),("L / R STICK","Pan or zoom on atlas"),("X / Y","Pin or centre on atlas"),("L / R STICK","Lens and zoom or orbit photo"),("↑ / ↓","Change sun or rain in photo"),("A / X / Y","Shoot, hide guide or reset")]
         ] : [
             [("W A S D","Walk or drive"),("SHIFT","Sprint on foot"),("SPACE","Jump or handbrake"),("F","Enter or exit below 7 mph"),("E","Interact, accept or retry"),("R","Return to the road"),("B","Sound the horn"),("X","Look behind")],

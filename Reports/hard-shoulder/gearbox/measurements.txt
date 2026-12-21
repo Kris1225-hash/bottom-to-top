@@ -1,0 +1,100 @@
+Mill • 44100 Hz • model 0 • idle 0.013039745 • pull 0.030809425 • peak 0.1196478 • step 0.04640179
+Mill • 44100 Hz • model 1 • idle 0.013386157 • pull 0.03227847 • peak 0.10791733 • step 0.033104375
+Mill • 44100 Hz • model 2 • idle 0.012890126 • pull 0.030750547 • peak 0.15349203 • step 0.07899121
+Mill • 44100 Hz • model 3 • idle 0.014212794 • pull 0.0338074 • peak 0.110435106 • step 0.036829766
+Mill • 44100 Hz • model 4 • idle 0.011216862 • pull 0.02662032 • peak 0.07625185 • step 0.014436468
+Mill • 44100 Hz • model 5 • idle 0.014274513 • pull 0.03421468 • peak 0.12324109 • step 0.02527979
+Mill • 44100 Hz • model 6 • idle 0.01350892 • pull 0.032494906 • peak 0.10468598 • step 0.023626288
+Mill • 44100 Hz • model 7 • idle 0.014501486 • pull 0.03434637 • peak 0.15983644 • step 0.060645893
+Mill • 44100 Hz • model 8 • idle 0.013830259 • pull 0.033110764 • peak 0.14382465 • step 0.071532
+Mill • 48000 Hz • model 0 • idle 0.01296736 • pull 0.030793188 • peak 0.118919715 • step 0.043048196
+Mill • 48000 Hz • model 1 • idle 0.013574689 • pull 0.032196753 • peak 0.101952694 • step 0.028869145
+Mill • 48000 Hz • model 2 • idle 0.012971243 • pull 0.030762838 • peak 0.15112203 • step 0.07168287
+Mill • 48000 Hz • model 3 • idle 0.014283698 • pull 0.03379191 • peak 0.11396986 • step 0.03429723
+Mill • 48000 Hz • model 4 • idle 0.011133073 • pull 0.026691817 • peak 0.07566351 • step 0.014925057
+Mill • 48000 Hz • model 5 • idle 0.014205729 • pull 0.03438292 • peak 0.12065383 • step 0.026971832
+Mill • 48000 Hz • model 6 • idle 0.013447046 • pull 0.032378472 • peak 0.10130376 • step 0.02256227
+Mill • 48000 Hz • model 7 • idle 0.0143646095 • pull 0.033895448 • peak 0.15581973 • step 0.056439728
+Mill • 48000 Hz • model 8 • idle 0.013625682 • pull 0.03282348 • peak 0.12927574 • step 0.057986774
+Mill • model 0 at 1982 rpm • loudest partial 0.23811385
+Mill • model 0 at 2540 rpm • loudest partial 0.39477673
+Mill • model 0 at 3099 rpm • loudest partial 0.44796965
+Mill • model 0 at 3657 rpm • loudest partial 0.53462696
+Mill • model 0 at 4216 rpm • loudest partial 0.20701142
+Mill • model 0 at 4774 rpm • loudest partial 0.21551643
+Mill • model 0 at 5333 rpm • loudest partial 0.3399061
+Mill • model 0 at 5891 rpm • loudest partial 0.49146187
+Mill • model 0 at 6450 rpm • loudest partial 0.68048817
+Mill • model 1 at 2208 rpm • loudest partial 0.27024716
+Mill • model 1 at 2879 rpm • loudest partial 0.40589285
+Mill • model 1 at 3551 rpm • loudest partial 0.6004709
+Mill • model 1 at 4222 rpm • loudest partial 0.5416428
+Mill • model 1 at 4894 rpm • loudest partial 0.5974374
+Mill • model 1 at 5565 rpm • loudest partial 0.36585805
+Mill • model 1 at 6237 rpm • loudest partial 0.36666942
+Mill • model 1 at 6908 rpm • loudest partial 0.37817693
+Mill • model 1 at 7580 rpm • loudest partial 0.40021387
+Mill • model 2 at 1540 rpm • loudest partial 0.31223843
+Mill • model 2 at 1877 rpm • loudest partial 0.25323004
+Mill • model 2 at 2215 rpm • loudest partial 0.39005366
+Mill • model 2 at 2552 rpm • loudest partial 0.50786775
+Mill • model 2 at 2890 rpm • loudest partial 0.27314696
+Mill • model 2 at 3227 rpm • loudest partial 0.21522142
+Mill • model 2 at 3565 rpm • loudest partial 0.2780286
+Mill • model 2 at 3902 rpm • loudest partial 0.37476104
+Mill • model 2 at 4240 rpm • loudest partial 0.46326622
+Mill • model 3 at 2134 rpm • loudest partial 0.17216776
+Mill • model 3 at 2768 rpm • loudest partial 0.23677689
+Mill • model 3 at 3403 rpm • loudest partial 0.20383258
+Mill • model 3 at 4037 rpm • loudest partial 0.21867321
+Mill • model 3 at 4672 rpm • loudest partial 0.26868078
+Mill • model 3 at 5306 rpm • loudest partial 0.2700608
+Mill • model 3 at 5941 rpm • loudest partial 0.24770443
+Mill • model 3 at 6575 rpm • loudest partial 0.26350832
+Mill • model 3 at 7210 rpm • loudest partial 0.35930014
+Mill • model 4 at 1754 rpm • loudest partial 0.26247182
+Mill • model 4 at 2198 rpm • loudest partial 0.44002298
+Mill • model 4 at 2643 rpm • loudest partial 0.37929013
+Mill • model 4 at 3087 rpm • loudest partial 0.58431697
+Mill • model 4 at 3532 rpm • loudest partial 0.41955408
+Mill • model 4 at 3976 rpm • loudest partial 0.34705308
+Mill • model 4 at 4421 rpm • loudest partial 0.31092983
+Mill • model 4 at 4865 rpm • loudest partial 0.37850994
+Mill • model 4 at 5310 rpm • loudest partial 0.5210376
+Mill • model 5 at 1718 rpm • loudest partial 0.59237903
+Mill • model 5 at 2207 rpm • loudest partial 0.5984317
+Mill • model 5 at 2696 rpm • loudest partial 0.37166625
+Mill • model 5 at 3185 rpm • loudest partial 0.2758075
+Mill • model 5 at 3674 rpm • loudest partial 0.30114326
+Mill • model 5 at 4163 rpm • loudest partial 0.18630804
+Mill • model 5 at 4652 rpm • loudest partial 0.2921161
+Mill • model 5 at 5141 rpm • loudest partial 0.40562093
+Mill • model 5 at 5630 rpm • loudest partial 0.37557766
+Mill • model 6 at 2016 rpm • loudest partial 0.5605261
+Mill • model 6 at 2591 rpm • loudest partial 0.670714
+Mill • model 6 at 3167 rpm • loudest partial 0.3560659
+Mill • model 6 at 3742 rpm • loudest partial 0.5440549
+Mill • model 6 at 4318 rpm • loudest partial 0.22566578
+Mill • model 6 at 4893 rpm • loudest partial 0.4491026
+Mill • model 6 at 5469 rpm • loudest partial 0.4258621
+Mill • model 6 at 6044 rpm • loudest partial 0.5051331
+Mill • model 6 at 6620 rpm • loudest partial 0.662627
+Mill • model 7 at 1214 rpm • loudest partial 0.30825964
+Mill • model 7 at 1478 rpm • loudest partial 0.4143696
+Mill • model 7 at 1743 rpm • loudest partial 0.52795804
+Mill • model 7 at 2007 rpm • loudest partial 0.526677
+Mill • model 7 at 2272 rpm • loudest partial 0.5583275
+Mill • model 7 at 2536 rpm • loudest partial 0.45050132
+Mill • model 7 at 2801 rpm • loudest partial 0.2550897
+Mill • model 7 at 3065 rpm • loudest partial 0.21527533
+Mill • model 7 at 3330 rpm • loudest partial 0.24589154
+Mill • model 8 at 1120 rpm • loudest partial 0.4372973
+Mill • model 8 at 1352 rpm • loudest partial 0.299118
+Mill • model 8 at 1585 rpm • loudest partial 0.35801703
+Mill • model 8 at 1817 rpm • loudest partial 0.5059429
+Mill • model 8 at 2050 rpm • loudest partial 0.47908872
+Mill • model 8 at 2282 rpm • loudest partial 0.5156704
+Mill • model 8 at 2515 rpm • loudest partial 0.54456526
+Mill • model 8 at 2747 rpm • loudest partial 0.46833196
+Mill • model 8 at 2980 rpm • loudest partial 0.2952549
+PASS • Mill • ms per audio second: pulling 1.295445836149156, silent 0.03425833419896662 • SIMD2<Float>(-4.735934, 1.9478021)

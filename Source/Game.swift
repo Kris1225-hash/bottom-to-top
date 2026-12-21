@@ -141,6 +141,7 @@ final class Game {
     var hornClock:Float=0
     var heldBell=false
     var herds=DeerGround.all.map(Herd.init)
+    let gulls:Seabirds
     var lens:SurveyLens?
     var flightView=false
     var tireSpin:Float=0
@@ -168,7 +169,7 @@ final class Game {
     var viaWicker=false
     var gridResult:GridResult?
     init(_ c:Catalog,_ s:SaveBank) {
-        catalog=c;world=c.world;saves=s
+        catalog=c;world=c.world;saves=s;gulls=Seabirds(c)
         state=Run(c)
         refresh()
     }
@@ -189,7 +190,7 @@ final class Game {
         hornClock=0;heldBell=false
         airChoice=0;routeSheet=false;pipGap=0;pipHeld=false;coastPip=0;littleLight=nil
         transfer=nil;mounting=nil
-        herds=DeerGround.all.map(Herd.init);lens=nil;flightView=false
+        herds=DeerGround.all.map(Herd.init);lens=nil;flightView=false;gulls.reset()
         gridResult=nil;displayed=nil;passage=nil;crane=nil;relay=nil;desk=nil;recorder=nil;mode = .street;traffic=[];people=[];dust=[]
         goal=nil;nav=NavPath();crowdClock=0;damageClock=0;flash=0;lean=0;pitch=0;brakeLights=false;throttle=0;camShake=0
         closest=nil;nearbyCar=nil;noticeClock=0;lastArea="";jobChoice=state.job?.film.map{$0.routeB ? 1:0} ?? state.job?.plan ?? 0;tireSpin=0

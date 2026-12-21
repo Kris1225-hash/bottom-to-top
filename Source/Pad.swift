@@ -11,7 +11,7 @@ struct PadSample {
     var kind="Gamepad"
     var sony:Bool {kind=="DualSense" || kind=="DualShock 4"}
     var active:Bool {
-        !held.isEmpty || max(throttle,reverse)>0.04 || max(length_squared(left),length_squared(right)) > 0.145*0.145
+        !held.isEmpty || max(throttle,reverse)>0.1 || max(length_squared(left),length_squared(right)) > 0.21*0.21
     }
     var left=V2.zero,right=V2.zero
     var throttle:Float=0,reverse:Float=0
@@ -63,6 +63,8 @@ struct PadRouter {
         }
         return sample
     }
+    private var needsCentre=false
+    private var heldDirection:PadButton?
     private var repeating:PadButton?
     private var repeatIn:Float=0
     static func stick(_ raw:V2)->V2 {
@@ -72,9 +74,26 @@ struct PadRouter {
         return unit(raw)*(extent*(0.73+0.27*extent))
     }
     mutating func decode(_ pad:PadSample?,_ context:PadContext,_ dt:Float)->PadInput {
-        guard let pad else {self=PadRouter();return PadInput()}
+        guard var pad else {self=PadRouter();return PadInput()}
         var output=PadInput()
         let changed=context != last
+        // A list accepts the D-pad or one stick direction, with hysteresis
+        // and the same repeat clock. Walk into a call with the stick held
+        // and the first reply stays selected until the stick returns.
+        let list=context == .menu || context == .tapes || context == .dialog ||
+                 context == .workshop || context == .relay || context == .album
+        if changed {needsCentre=true;heldDirection=nil}
+        if list {
+            let p=pad.left,travel=abs(p).max()
+            if travel<0.36 {heldDirection=nil;needsCentre=false}
+            let arrows:Set<PadButton>=[.left,.right,.up,.down]
+            if pad.held.isDisjoint(with:arrows) && !needsCentre {
+                if travel>0.62 {
+                    heldDirection=abs(p.y)>=abs(p.x) ? (p.y>0 ? .up:.down):(p.x>0 ? .right:.left)
+                }
+                if let k=heldDirection {pad.held.insert(k)}
+            } else if !pad.held.isDisjoint(with:arrows) {heldDirection=nil}
+        }
         var fresh=pad.held.subtracting(previous)
         previous=pad.held
         last=context
@@ -176,6 +195,7 @@ struct PadRouter {
             else if fresh.contains(.l1) {output.press="backcam"}
         case .help:
             if fresh.contains(.west) {output.press="tab"}
+            else if fresh.contains(.north) {output.press="f8"}
             return output
         case .darts:
             if !fresh.isDisjoint(with:[.left,.up]) {output.press="left"}

@@ -1,0 +1,2 @@
+Gulls • 18118 poses • speed 11.526347 m/s • minimum centre clearance 0.22275066 m • wrist error 0.0 m
+PASS • ten takeoffs and returns, a car horn, stereo image, both ferry directions and inland silence

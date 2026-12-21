@@ -44,6 +44,8 @@ struct Mix {
     var wind:Float=0
     var blue=BlueField()
     var rotor=RotorField()
+    var gull=GullMic()
+    var mill=MillField()
     var scanner=SquelchField()
     var keeper=LastPostField()
     var slip:Float=0
@@ -78,6 +80,7 @@ struct Mix {
         running=ui.audio ? (moving ? 1:0.32):0
         engine=s.driving ? 1:0
         speed=sat(abs(s.speed)/52)
+        if ui.audio && (moving || g.passage != nil) {gull=GullMic(g,view)}
         let motor=MotorReading(s)
         pitch=motor.firing
         gear=motor.selection
@@ -157,6 +160,15 @@ struct Mix {
                 field.near=PassingCar();field.far=PassingCar();field.surf=2.67
             }
         }
+        if let car=s.car,g.passage==nil {
+            // Track the combustion sound from the actual pedal and gearbox.
+            // A camera orbit changes the exhaust/intake mix, never the RPM.
+            let side=view.map {dot(unit(xz($0.eye)-s.pos),s.direction)} ?? -1
+            let hood:Float=cabin>0 ? 0.5:sat(0.5+side*0.5)
+            let pull=g.throttle,drag=(1-ease(0.04,0.21,pull))*ease(3,14,abs(s.speed))
+            mill=MillField(model:car.model.rawValue,gear:gear,rpm:motor.rpm,limit:motor.limit,
+                           throttle:pull,coast:drag,speed:abs(s.speed),gain:engine,hood:hood)
+        }
         if let trip=g.passage {
             engine=1;wind=0.92;pitch=39;strain=0.72;step=0;slip=0;speed=0.27
             running=ui.audio ? 0.92:0;horn=trip.elapsed<0.79 ? 1:0
@@ -171,6 +183,9 @@ final class Synth {
     var motorPhase:Float=0,lfo:Float=0
     private var response=BlueNote()
     private var flight=Rotor()
+    private var combustion=Mill()
+    private var seabird=GullCall()
+    private var openMic:Float=0
     private var scanner=Squelch()
     private var backChannel=BackChannel()
     private var replies=LastPost()
@@ -220,7 +235,8 @@ final class Synth {
         let dt:Float=1/sampleRate
         gain+=(mix.running-gain)*0.001
         rev+=(mix.pitch-rev)*0.002
-        engine+=(mix.engine-engine)*0.00068
+        let diesel:Float=mix.mill.gain>0 ? 0:mix.engine
+        engine+=(diesel-engine)*0.00068
         wind+=(mix.wind-wind)*0.0002
         seed=seed &* 1664525 &+ 1013904223
         let noise=Float(seed>>9)*(1/4194304)-1
@@ -231,6 +247,8 @@ final class Synth {
             let fundamental=wave(&motorPhase,rev*(1+low*0.017))
             let harmonic=sin(tau*(motorPhase*2+fundamental*0.07))*mix.resonance+sin(tau*motorPhase*3)*0.18
             a+=(fundamental+harmonic+0.38*low)*engine*(0.038+mix.strain*0.039)
+        }
+        if mix.engine>0 {
             a+=mix.slip*(mid-noise*0.2)*0.17
         } else if mix.freewheel>0.38 {
             // A short spring tick at each of the hub's 24 ratchet teeth.
@@ -254,7 +272,8 @@ final class Synth {
         if hornGain>0.00001 {a+=hornGain*(0.108*wave(&beepPhase,335)+0.047*sin(beepPhase*tau*1.25))}
         let patrol=V2(siren.x-siren.y,siren.x+siren.y)+flight.sample(dt,mix.rotor)
         let exterior=street.next(mix.field,dt)+patrol
-        let roadside=inside.filter(a,exterior,dt,noise,mid,low)
+        let world=exterior+combustion.sample(dt,mix.mill)+seabird.sample(dt,mix.gull)
+        let roadside=inside.filter(a,world,dt,noise,mid,low)
         a=0
         if cueTime<1.7 {
             cueTime+=dt
@@ -366,12 +385,18 @@ final class Synth {
         var local=m
         if m.unit>=4 {local.tuned=false}
         let air=scanner.sample(dt,local)+backChannel.sample(dt,m)
-        let ping=receiver.sample(mix.listener,dt)+air
+        // Make room for the two short key clicks. Keep a little tyre and
+        // engine noise under the call. Let it return between exchanges.
+        let thistle=m.unit==3 || m.unit==5 || m.unit==6
+        let active=m.tuned && m.active && m.serial != 0
+        let depth:Float=active ? (thistle ? 0.47:0.24):0
+        openMic+=(depth-openMic)*min(1,dt*(depth>openMic ? 146:5.7))
+        let ping=receiver.sample(mix.listener,dt)+air*(thistle ? 2.02:1.42)
         let listening=mix.keeper.clock>=0
         programme+=((listening ? 0:1)-programme)*(listening ? 0.00032:0.000166)
         let answer=replies.sample(dt,mix.keeper)
         let wide=V2(a-stereo,a+stereo)*programme+answer
-        last=(wide+roadside+monitor.next(dt,noise)+ping)*gain
+        last=(wide+roadside*(1-openMic)+monitor.next(dt,noise)+ping)*gain
         return last*presence
     }
 }

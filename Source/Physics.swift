@@ -93,6 +93,7 @@ extension Game {
             state.gearbox=box
         }
         updateWildlife(dt)
+        gulls.step(self,dt)
         if state.projecting || deliveringFilm {tickCinema(dt,input)}
         if mode != .street {return}
         if state.atDeck {advanceDeck(dt)}

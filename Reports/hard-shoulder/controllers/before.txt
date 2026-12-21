@@ -1,0 +1,37 @@
+ok    FINDING 1: Options works with the left stick resting at 0.16
+ok    FINDING 1: a full push walks with the left stick resting at 0.16
+ok    FINDING 1: Options works with R2 resting at 5%
+ok    FINDING 1: Square brakes while R2 is still down from before the map
+ok    FINDING 1: the stick steers while R2 is still down from before the map
+ok    FINDING 1: Options works while R2 is still down from before the map
+ok    R2, the stick and Cross held since a menu do nothing on the street
+ok    all three work once they have been let go
+FAIL  FINDING 7: a pad resting just off centre doesn't count as in use
+ok    FINDING 1: Options pauses a new journey with the left stick resting at 0.16
+ok    FINDING 1: Square brakes after closing the map with R2 held down
+FAIL  FINDING 2: a double tap on New journey still asks before starting over
+ok    Cross still confirms New journey once the question has been up
+FAIL  FINDING 3: a double tap on Cross opens a relay and keeps every fuse
+FAIL  FINDING 3: four quick taps at a relay don't fail the job
+ok    testing a wrong board after turning a tile still costs a fuse
+ok    D-pad left tunes in to Control
+ok    Square opens the Tape box from a receipt
+FAIL  FINDING 4: Square twice on a receipt leaves Control on the air
+FAIL  FINDING 5: Circle to look back doesn't close an arrest that has just come up
+ok    Cross closes the arrest card after a moment
+FAIL  FINDING 5: Circle to look back doesn't drop a job as it fails
+FAIL  FINDING 5: Options on a failed job doesn't drop it
+ok    Circle still drops a failed job once the card has been up
+FAIL  FINDING 5: holding Cross through the last missed lift leaves the result up
+FAIL  FINDING 6: a double tap on Triangle gets into the car
+ok    one tap on Triangle gets in
+FAIL  FINDING 6: a double tap on Triangle gets out of the car
+ok    one tap on Triangle gets out
+FAIL  FINDING 7: an idle pad with a drifting stick doesn't take over the prompts
+FAIL  FINDING 7: that pad switching off doesn't pause a keyboard player
+FAIL  FINDING 8: pushing the left stick down selects the next row
+ok    a drifting stick doesn't scroll a list
+ok    a stick still pushed when a call opens doesn't change Jo's reply
+FAIL  FINDING 9: right on the Audio row leaves the graphics preset alone
+ok    right on the Quality row changes the preset
+15 controller checks failed

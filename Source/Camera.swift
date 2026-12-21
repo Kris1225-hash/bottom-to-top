@@ -463,6 +463,7 @@ extension Mesh {
         if eye.y>35850 {littleLamp(g,eye)}
         if Redway.near(eye,246) {pictureShow(s,eye)}
         ferries(g,eye)
+        seagulls(g.gulls,cam)
         if eye.y<2890 {harbourLife(g,eye,panes)}
         if FirthBank.near(eye,338) {
             creelFleet(s,eye)

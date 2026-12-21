@@ -307,6 +307,8 @@ The game reads extended controllers through GameController. Prompts adapt to the
 
 A trigger held through a menu stays off until you release and squeeze it again. Buttons rearm separately. You can steer, look around, brake or pause straight away, even if a stick drifts. Loss of the active controller pauses street play, the relays, the recorder and the mixing desk. Options also pauses those panels. Circle cancels the panel. **Return to road** in the pause menu ends a timed lap and costs 8 seconds on other jobs.
 
+Use the left stick or D-pad on lists. In Pause, **Show HUD** and **Frame timings** work from the controller. On Controls press Triangle or Y to see the live test. Hold Options or Menu for a second to close it. [Transition tests](Reports/hard-shoulder/controllers) cover held triggers, drifting sticks and double taps across screens.
+
 A [physical DualSense test](Reports/controls/dualsense.png) on this Mac measured [full stick and trigger ranges and 14 buttons](Reports/controls/dualsense.txt). The additional touchpad click shortcut to open or close the atlas has a simulated test. The game does not need touchpad input to play. Only the special launch option `--controller-check --out Build/Input` writes an aggregate input report and screen capture. Normal play and F8 keep readings in memory.
 
 Autosaves and manual saves use separate slots under `~/Library/Application Support/Bottom to Top/Journeys/`. Continue uses the latest readable slot. **Load manual save** explicitly selects the manual slot. Backups protect the previous write. The first preview's road books are readable from their original directory. Test runs use separate profiles. Photo mode writes PNGs to the Journeys/Photos folder.

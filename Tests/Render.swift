@@ -7,6 +7,7 @@ import simd
     }
     static func run()throws{
         if CommandLine.arguments.contains("--bus-door") {try Assemblies.busCamera(Catalog(Network()));return}
+        if CommandLine.arguments.contains("--gulls") {try Assemblies.roosts(Catalog(Network()),try ArtLibrary.bundled.get());return}
         if CommandLine.arguments.contains("--riders") {try Assemblies.transfer(Catalog(Network()));return}
         if CommandLine.arguments.contains("--works") {try Assemblies.worksTest(Catalog(Network()));return}
         if CommandLine.arguments.contains("--rail") {try Assemblies.railway(Catalog(Network()));return}
@@ -19,7 +20,7 @@ import simd
             try Assemblies.radio()
             try Assemblies.acoustics(Catalog(Network()))
             try Assemblies.kite()
-            try Assemblies.scanner();try Assemblies.backChannel()
+            try Assemblies.scanner();try Assemblies.backChannel();try Assemblies.gulls();try Assemblies.mills()
             return
         }
         let samples=PresentationSamples([1:3.00,2:3.01,3:0,4:3.03,6:3.02,7:3.05],1..<8)
@@ -47,6 +48,7 @@ import simd
         try Assemblies.transfer(c)
         try Assemblies.hinges(c)
         try Assemblies.deer(c)
+        try Assemblies.roosts(c,try ArtLibrary.bundled.get())
         try Assemblies.woodGround(c)
         try Assemblies.kitchens(c)
         try Assemblies.household(c)
@@ -63,7 +65,7 @@ import simd
         try Assemblies.cornwall(c)
         try Assemblies.radio()
         try Assemblies.kite()
-        try Assemblies.scanner();try Assemblies.backChannel()
+        try Assemblies.scanner();try Assemblies.backChannel();try Assemblies.gulls();try Assemblies.mills()
         let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/TestSaves")))
         let r=try Renderer(c)
         print("GPU",r.device.name,"ray",r.ray != nil,"warning",r.warning,"startup",ProcessInfo.processInfo.systemUptime-start)
