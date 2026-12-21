@@ -55,9 +55,11 @@ extension Canvas {
             let y=233+Float(i)*ui.rowHeight(g)
             let on=ui.cursor==i
             if on {box(108,y,482,45,lemon,1,6)}
-            text(item,126,y+13,18,on ? tar:parchment,.bold)
+            let tow=item=="Return to road" && (g.needsTow || g.state.sounds != nil)
+            text(tow ? "Coastguard tow":item,126,y+13,18,on ? tar:parchment,.bold)
             let value=item=="Quality" ? ui.preset.name:item=="Audio" ? (ui.audio ? "On":"Off"):item=="Return to road" && g.state.trial != nil ? "Ends lap":item=="Return to road" && g.state.job != nil ? "−8 sec":ui.padActive ? "":item=="Road atlas" ? "M":item=="Postcards" ? "O":item=="Save journey" ? "K":item=="Load manual save" ? "L":item=="Return to road" ? "R":""
-            text(value,565,y+15,14,on ? tar:mint,.bold,.right)
+            let rescue=g.state.job != nil ? "Ends job":"£"+String(min(45,g.state.cash))
+            text(tow ? rescue:value,565,y+15,14,on ? tar:mint,.bold,.right)
         }
         text(ui.hint("ESC","B")+"  Back      ↑ ↓  Select      "+ui.hint("RETURN","A")+"  Choose",110,796,13,grayText,.bold)
         let right:Float=1485
@@ -217,7 +219,7 @@ extension Canvas {
                 last=current
             }
         }
-        if g.routeEnabled && !g.nav.points.isEmpty {
+        if g.routeEnabled && !g.nav.points.isEmpty && s.sounds==nil && !g.needsTow {
             var old=screen(s.pos)
             for loc in g.nav.points {
                 let p=screen(loc)
@@ -228,6 +230,7 @@ extension Canvas {
         var used=[V2]()
         for place in w.towns where visible(place.p) && w.sameLand(place.p,s.pos) {
             let p=screen(place.p)
+            if s.aboard && w.landings.contains(where:{distance_squared($0.point,place.p)*scale*scale<sq(107)}) {continue}
             if scale<0.09 && place.radius<222 {continue}
             if distance(p,origin)<58 || used.contains(where:{abs($0.y-p.y)<26 && abs($0.x-p.x)<150}) {continue}
             used.append(p)
@@ -235,13 +238,21 @@ extension Canvas {
             text(word,p.x+1,p.y+2,12.7,tar,.black,.center,0.91,1.5)
             text(word,p.x,p.y,12.7,parchment,.black,.center,0.93,1.5)
         }
-        for m in g.catalog.markers where visible(m.p) && w.sameLand(m.p,s.pos) && g.streetSite(m) {
+        for m in g.catalog.markers where !s.aboard && visible(m.p) && w.sameLand(m.p,s.pos) && g.streetSite(m) {
             let p=screen(m.p),current=m.id==selected.id
             disc(p,current ? 17:11,tar)
             disc(p,current ? 14:9,siteColor(m))
             text(siteCode(m),p.x,p.y-4.6,9.2,tar,.black,.center)
         }
-        if ui.atlasGroup==4 || scale>0.37 {
+        if s.aboard {pilotChart(g,ui,items,origin,scale,screen)}
+        else if ui.atlasGroup==1 {
+            for m in g.berthSites where visible(m.p) {
+                let a=screen(m.p)
+                disc(a,11.3,tar);disc(a,8.9,mint)
+                text("P",a.x,a.y-4.75,10,tar,.black,.center)
+            }
+        }
+        if !s.aboard && (ui.atlasGroup==4 || scale>0.37) {
             for (i,h) in g.herds.enumerated() where visible(h.origin) && w.sameLand(h.origin,s.pos) {
                 let need=SurveyLens.unrecorded(i,s.sightings ?? 0)
                 let p=screen(h.origin)
@@ -252,7 +263,7 @@ extension Canvas {
             let p=screen(at)
             pin(p,orange,13);text("YOUR PIN",p.x,p.y-33,12,parchment,.black,.center)
         }
-        if s.job==nil && (ui.atlasGroup != 4 || length(ui.pan)*scale>23) {
+        if !s.aboard && s.job==nil && (ui.atlasGroup != 4 || length(ui.pan)*scale>23) {
             let q=origin
             for d:Float in [-1,1] {
                 line(q+V2(9*d,0),q+V2(18*d,0),2,parchment)
@@ -264,12 +275,15 @@ extension Canvas {
         let player=screen(s.pos)
         compass(player,16,s.yaw,tar);compass(player,11,s.yaw,mint)
         panel(34,34,306,80,11,tar,0.94)
-        text("ROAD ATLAS",56,51,24,parchment,.black,.left,1,-0.6,0.08)
+        text(s.aboard ? "PILOT CHART":"ROAD ATLAS",56,51,24,parchment,.black,.left,1,-0.6,0.08)
         text((w.district(s.pos)?.name.uppercased() ?? "MAINLAND")+"    /    "+String(format:"%d M",Int(100/scale)),56,88,10.5,mint,.black,.left,1,1.6)
         compass(V2(970,76),18,0,parchment)
         text("N",970,103,12,parchment,.black,.center)
         box(0,820,1055,80,tar,0.93)
-        if ui.padActive {
+        if s.aboard {
+            let pan=ui.padActive ? "LEFT STICK   Pan     RIGHT STICK   Zoom":"WASD   Pan      + −   Zoom"
+            text(pan+"      "+ui.hint("SPACE","Y")+"   Centre      "+ui.hint("M","B")+"   Back",38,850,14,parchment,.bold)
+        } else if ui.padActive {
             text("LEFT STICK   Pan     RIGHT STICK   Zoom     "+ui.padName("Y")+"   Centre     "+ui.padName("X")+"   Pin     "+ui.padName("B")+"   Back",38,850,14,parchment,.bold)
         } else {
             text("WASD   Pan     + −   Zoom     SPACE   Centre     J / RIGHT CLICK   Pin     M   Back",38,850,14,parchment,.bold)
@@ -294,6 +308,8 @@ extension Canvas {
             } else {text(siteCode(m),1091,y+12,15,siteColor(m),.mono)}
             text(m.title,1135,y+2,16,chosen ? lemon:parchment,.bold,.left,1,0,0,280)
             var hint=m.type == .studio ? "ON FOOT   /   RECORD A MIX":m.type == .port ? (w.crossing(m.id) == nil ? "SERVICE CLOSED":"CAR + FOOT   /   "+w.area(m.p).uppercased()):done ? "COMPLETE":w.area(m.p).uppercased()
+            if m.id.hasPrefix("jetty/") {hint=s.aboard ? "BERTH    /    ALONGSIDE UNDER 4 KT":"ON FOOT    /    USE SIDE PONTOON"}
+            else if s.aboard {hint=m.id==Fairway.archID ? "TIGHT PASSAGE    /    SLOW TO 12 KT":"STOP    /    LISTEN BELOW 2.6 KT"}
             if ui.atlasGroup==4 {
                 let need=SurveyLens.unrecorded(j,s.sightings ?? 0)
                 let wanted=[need.hind ? "HIND   £110":nil,need.stag ? "STAG   £175":nil].compactMap{$0}
@@ -302,7 +318,10 @@ extension Canvas {
             text(hint,1135,y+28,10,grayText,.bold,.left,1,1.1)
             text(metric(distance(m.p,s.pos)),1545,y+13,12,grayText,.mono,.right)
         }
-        if ui.atlasGroup==4 {
+        if s.aboard {
+            text("BROKEN LINE    /    CHANNEL",1084,732,13,lemon,.black,.left,1,1.2)
+            text("Keep clear of rocks, floats and moored boats.",1084,761,14,grayText,.bold)
+        } else if ui.atlasGroup==4 {
             text("FORESTRY SURVEY     \((s.sightings ?? 0).nonzeroBitCount) / \(SurveyLens.opportunities)",1084,738,13,mint,.black,.left,1,1.1)
             text("On the verge, press "+ui.hint("E","A")+" to frame a calm deer.",1084,763,14,parchment,.bold,.left,1,0,0,466)
         } else if selected.type == .postcard {
@@ -313,7 +332,7 @@ extension Canvas {
         let closed=selected.type == .port && w.crossing(selected.id) == nil
         let accept=ui.hint("RETURN","A")
         let collected=selected.type == .postcard && s.collected.contains(selected.id)
-        let prompt=collected ? accept+"    VIEW POSTCARD":closed ? "FERRY ROUTE CLOSED":(s.job?.goals.contains(selected.id) ?? false) ? accept+"    FOLLOW OBJECTIVE":active ? ui.hint("G","R3")+"   CYCLE JOB ROUTES":accept+(ui.atlasGroup==4 ? "    PIN NEAREST ROAD":"    SET WAYPOINT")
+        let prompt=s.aboard ? accept+"    FOLLOW CHANNEL":collected ? accept+"    VIEW POSTCARD":closed ? "FERRY ROUTE CLOSED":(s.job?.goals.contains(selected.id) ?? false) ? accept+"    FOLLOW OBJECTIVE":active ? ui.hint("G","R3")+"   CYCLE JOB ROUTES":accept+(ui.atlasGroup==4 ? "    PIN NEAREST ROAD":"    SET WAYPOINT")
         panel(1084,803,471,54,7,closed ? grayText:lemon)
         text(prompt,1319,821,16,tar,.black,.center,1,0.45)
     }

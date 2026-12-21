@@ -180,3 +180,9 @@ Two related instruments share a desaturated teal chassis #36655C, ivory Bakelite
 ## Atlantic gardens
 
 Use island greens distinct from moorland. Stiff sage and olive leaves #73945E, #466F49 with sunlit tips #9EB16A, dark folded bases #334B36. Papery apricot bark and brown stem skirts. Warm granite walls with silvery lichen. Broken groups of blue-violet agapanthus on strong stems, #6478B6 and #8D9ED5. Clump origins below the centre of the root ball, ground at zero. A wind-blown cabbage tree gets 1,180 / 310 / 86 triangles. A clump of flowers gets 440 / 94. A fan of New Zealand flax gets 260 / 64. Use solid, two-sided leaves with folds and preserve gaps in each canopy. Same adapter and axes.
+
+## Cornish high streets
+
+Let the existing granite and colour-washed homes form the quieter part of the street. Signs belong to actual shopfronts. Give the shops a rhythm of painted pilasters, weatherboards, warm wood, bottle glass and glazed recessed doors. Use a narrow dark-green or oxblood fascia, crisp pale trim, tiny touches of brass and clear gaps under awnings. Build in depth so the passing camera sees the display move against the back of each window. Keep pavement level with the origin and never add solid geometry at head height over a footpath. Canvas can use faded stripes, a weighted wooden front bar and a scalloped valance. The hand-painted hanging sign should be readable side-on from a car. Include the backs and bracing.
+
+For the first shop kit allow 2,600 / 530 triangles for the greengrocer display, 1,150 / 250 for the canvas awning and 1,050 / 245 for the projecting sign. Use Y up, Z towards the pavement, ground at zero, the standard Blender adapter and the town palette roles. Apertures are hollow. Keep the glass line near the rear of a display so the goods remain visible through both day and night lighting.

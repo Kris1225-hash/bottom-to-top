@@ -32,15 +32,15 @@ The continuous mainland spine runs for **44.52 game km**. Together the roads cov
 | Scotland | Run a quiet forestry delivery around Blair, cross the Highlands and the Kessock-style A9 bridge, then fit a fuse, tune the Brough dial and get the last transmission out from Dunnet Head. |
 | Northern Ireland | The fictional Solway freight service takes you or your vehicle to Belfast. Explore 16.12 km of roads and get the press bundle to Larne by Whitehead or the inland A8. |
 | Orkney | Board at North coast pier for South Ronaldsay. Take the barriers north through Burray to Kirkwall across 9.62 km of roads. Make a choice at the works or the west beach on the valve delivery. |
-| Isles of Scilly | Cross from Penryn to Hugh Town. St Mary’s has 11.48 km of roads and lanes, including the Garrison loop, Peninnis, the northern headlands, two flower farms and a working airfield. |
+| Isles of Scilly | Cross from Penryn to Hugh Town. St Mary’s has 11.48 km of roads and lanes, including the Garrison loop, Peninnis, the northern headlands, two flower farms and a working airfield. Pilot the launch to Tresco and walk to the old lifeboat station. |
 
-There are thirteen timed jobs with failure and restart conditions, eight vehicle types, traffic, walkers, patrols, workshops and postcard stops. The car models have separate handling, grip, speed and power. A quick getaway still needs a few seconds out of sight. Getting boxed in at low speed risks an arrest. Pull into a workshop when the chase is over. Vehicles you leave in a district stay in the road book.
+There are fourteen timed jobs with failure and restart conditions, eight vehicle types, traffic, walkers, patrols, workshops and postcard stops. The car models have separate handling, grip, speed and power. A quick getaway still needs a few seconds out of sight. Getting boxed in at low speed risks an arrest. Pull into a workshop when the chase is over. Vehicles you leave in a district stay in the road book.
 
 Mainland driving streams continuously. Use **E** at the mainland terminal or follow the marked ramp approach and stop at the yellow boarding line. Loading, ramp closure and unloading are animated once you board. Ferry passages change districts with a brief fade at sea and can be skipped with **E**. Finish or abandon a job and clear your wanted level before boarding. Each ferry serves a selected part of a coast or island. Most UK streets and islands are outside this map. Both radio studios have playable interiors. Most other buildings are exteriors. There is no multiplayer or weapons system.
 
 ## Petal to the metal
 
-Take a car on the ferry from Penryn, or walk on and use a car from the Strand. Meet Maz on foot at the [counter](Reports/isles/flower-orders.jpg) in Hugh Town. The short route leads to Telegraph. Choose Pelistry with **G** or **R3** for a £485 premium. Both growers expect you to get out at the glasshouse.
+Take a car on the ferry from Penryn, or walk on and use a car from the Strand. Meet Maz on foot at the [counter](Reports/isles/flower-orders.jpg) in Hugh Town. The short route leads to Telegraph. Choose Pelistry with **G** or **D-pad right** during play, or **R3** in the atlas for a £485 premium. Both growers expect you to get out at the glasshouse.
 
 [Carry the crate](Reports/isles/09-petals.jpg) back to your car. **F** or **Triangle** puts it on a roof carrier. Stay still and tap **E** or **Cross** as the moving line enters each green band. Miss and the cleat sticks briefly. The first strap holds the crate against sideways roll, the second against braking. Leaving the straps loose is quicker. Watch the load indicator on bends, especially on loose ground. The job pays £1,670 plus £6 per remaining point of freshness. A ruined load or an expired clock lets you retry from Hugh Town.
 
@@ -50,14 +50,26 @@ The [Pelistry playtest](Reports/isles/flower-flight.txt) rendered every tick of 
 
 ## Inshore launches
 
-Leave the car and walk down either Scilly ferry lane, at Penryn or Hugh Town. Turn at the yellow **Pilot Boat** sign. Follow the [footbridge](Reports/pilot/01-gangway.jpg) to the lower wooden pontoon. Press **F** or **Triangle** to cast off. The floating launch is separate from your parked car. The two coastal play areas are linked by ferry.
+Find **Pilot boat** under **Services** in the road atlas. Leave the car and walk down either Scilly ferry lane, at Penryn or Hugh Town. Turn at the yellow **Pilot Boat** sign. Follow the [footbridge](Reports/pilot/01-gangway.jpg) to the lower wooden pontoon. Press **F** or **Triangle** to cast off. The floating launch is separate from your parked car. The two coastal play areas are linked by ferry.
 
 * Use **W / S** or **R2 / L2** for power and reverse, **A / D** or the left stick to steer. The stern drifts around a bend. **Space / Square** slows you to a stop. **C** or D-pad down changes between the stern, high chase and helm views.
+* **M** or **D-pad up** opens the [pilot chart](Reports/soundings/04-chart.jpg). Select a berth or a passage. Use **G** or **D-pad right** to cycle courses or clear the line during free sailing. The dashed line shows the channel and the arrow points to the next leg. You can cut across or leave the channel. Your old road destination returns when you tie up.
 * At Penryn, follow the marked channel past the ferry. Follow the Lizard’s coast west to find [the sea arch](Reports/pilot/20-duck.jpg). Watch for submerged rocks. You can pass through the centre.
 * From Hugh Town, the second pontoon is on Tresco. Stop alongside it facing either way, below four knots, and press **F / Triangle** to step ashore. The launch stays where you leave it. The pier leads to an old lifeboat house. There are no drivable roads on this island.
 * Save and load as on the road. **R** calls the coastguard for a tow back to Penryn or Hugh Town for up to £45. A coastguard course correction turns you inshore near the outer limit.
 
 The [Penryn run](Reports/pilot/penryn.txt) used the signed executable for 14,279 input and render steps including a manual save and reload, both passages under the rock bridge and the return walk. [Hull and boarding checks](Reports/pilot/input.txt) also cover all three landings.
+
+## Soundings
+
+Take the Penryn ferry to St Mary’s. Select **Soundings** under Jobs, leave your car and meet [Joss](Reports/soundings/01-joss.jpg) halfway down the Hugh Town side gangway. Press **E / Cross** to read the offer, then again to accept. There are 5 minutes 25 seconds on the clock.
+
+1. Use **F / Triangle** on the pontoon. The short route runs east of the island. To go west for an extra £625, use **G / D-pad right** before the first successful reading or choose the [Western Channel](Reports/soundings/07-chart.jpg) on the chart.
+2. Stop 4–19 m from the yellow float at less than 2.6 knots. Press **E / Cross** to listen. Tap the same button three times, once on each high note when the line is in the [green band](Reports/soundings/16-rhythm.jpg). Moving away drops the connection. You keep good readings.
+3. Moor at Tresco facing along the pontoon. Follow the rails through [the garden](Reports/soundings/25-garden.jpg), go inside and press **E / Cross** at the desk. Match the two [traces](Reports/soundings/27-carrier.jpg). **A / D** controls pitch and **W / S** adjusts phase. The left stick does both. When the match holds, press **E / Cross** to lock it. Repeat for the second band. **F / Triangle** lets you step away.
+4. Return to Hugh Town, moor, walk up the gangway and give Joss the log. Earn £1,840 plus £80 for each unused miss and any western premium. Three misses across the two instruments, losing the launch, calling for a tow or running out of time ends the attempt. Retry or abandon from the offer point. Saves keep the channel, readings and tuning.
+
+The [inner run](Reports/soundings/inner.txt) and [western run](Reports/soundings/west.txt) exercise both saves and the whole trip. The [course tests](Reports/soundings/course.txt) check nominal hull clearance in both directions and the failure paths.
 
 ## Getting in and out
 
@@ -212,6 +224,8 @@ The game scales the internal image to the drawable. Metal RT checks device suppo
 ./run.sh --crossings --quality 1 --out Build/Ferries
 ./run.sh --flowers --quality 3 --every --out Build/FlowerFlight
 ./run.sh --pilot --quality 3 --every --out Build/PilotBoat
+./run.sh --soundings --quality 1 --night --every --out Build/Inner
+./run.sh --soundings --quality 3 --west --every --movie --sony --fps 60 --out Build/Outer
 ./run.sh --album --quality 3 --out Build/AlbumProof
 ./run.sh --walking --quality 3 --out Build/HighStreet
 ./run.sh --studio --quality 1 --out Build/StudioRaster

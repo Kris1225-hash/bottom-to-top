@@ -1,0 +1,326 @@
+ok    Lizard opens in the clear
+ok    First Cornish shower reaches the city
+ok    Rainfall remains bounded over the road graph, ferry districts and 40 minutes
+ok    Tarmac darkens after rain starts
+ok    Water reaches storm saturation
+ok    Wet road outlasts the shower
+ok    A mid-shower road book preserves weather independently of grip
+ok    Older saves begin from their recorded wetness
+ok    Sun dries the road sooner and resuming preserves timing
+ok    Complete dry-down after clear weather
+ok    Reference camera keeps the old weather for matched comparisons
+ok    forty harbour fixtures over deep water
+ok    Penryn dry walk, obstruction 0.0, step 0.020450473
+ok    Penryn railing opening stops cars
+ok    walk through the opening onto the Penryn pontoon
+ok    Penryn boards with 0.27197742 m clearance
+ok    accelerate cleanly at Penryn
+ok    no stepping out at sea
+ok    reload moving launch at Penryn without changing the fleet
+ok    launch slows to rest
+ok    sternway under reverse thrust
+ok    Penryn tow to home boat station
+ok    cannot moor across the pontoon
+ok    can moor parallel in reverse
+ok    Penryn stern cannot sweep through the pontoon under helm
+ok    Hugh Town dry walk, obstruction 0.0, step 0.020892859
+ok    Hugh Town railing opening stops cars
+ok    walk through the opening onto the Hugh Town pontoon
+ok    Hugh Town boards with 0.27231264 m clearance
+ok    accelerate cleanly at Hugh Town
+ok    no stepping out at sea
+ok    reload moving launch at Hugh Town without changing the fleet
+ok    launch slows to rest
+ok    sternway under reverse thrust
+ok    Hugh Town tow to home boat station
+ok    cannot moor across the pontoon
+ok    can moor parallel in reverse
+ok    Hugh Town stern cannot sweep through the pontoon under helm
+ok    Tresco dry walk, obstruction 0.0, step 0.03999901
+ok    walk through the opening onto the Tresco pontoon
+ok    Tresco boards with 0.2720685 m clearance
+ok    accelerate cleanly at Tresco
+ok    no stepping out at sea
+ok    reload moving launch at Tresco without changing the fleet
+ok    launch slows to rest
+ok    sternway under reverse thrust
+ok    Tresco tow to home boat station
+ok    cannot moor across the pontoon
+ok    can moor parallel in reverse
+ok    Tresco stern cannot sweep through the pontoon under helm
+ok    sea arch has an open channel with solid feet • minimum 2.665441
+ok    Tresco station footpath through open gates • obstruction 0.0
+ok    planing speed 41.23226 kt independent from all road stats
+ok    analogue starboard turn with lateral inertia
+ok    striking a fender under power damages hull and leaves it in the water
+ok    chart 0 clear in both directions, 5130 positions, minimum 0.271945 at SIMD2<Float>(519.50134, 980.57043)
+ok    chart 1 clear in both directions, 1397 positions, minimum 0.21371889 at SIMD2<Float>(-22178.23, 1181.0)
+ok    chart 2 clear in both directions, 2510 positions, minimum 0.2720685 at SIMD2<Float>(-22485.0, 2198.43)
+ok    chart 3 clear in both directions, 2818 positions, minimum 0.21371889 at SIMD2<Float>(-22178.23, 1181.0)
+ok    chart 4 clear in both directions, 1876 positions, minimum 0.2720685 at SIMD2<Float>(-22503.0, 2198.43)
+ok    Hugh Town opens a course from the berth
+ok    Hugh Town chart and road directions survive reload
+ok    Hugh Town chart selects return course
+ok    Hugh Town free sailing hides course
+ok    Hugh Town restores shore destination
+ok    Penryn opens a course from the berth
+ok    Penryn chart and road directions survive reload
+ok    Penryn chart selects return course
+ok    Penryn free sailing hides course
+ok    Penryn restores shore destination
+ok    Inner • can’t change a half-recorded log
+ok    Inner • 13503 input frames, two berths and no contacts
+ok    Inner • valid journey, manual reload mid-recording and between bands
+ok    Inner • exact fee +£2080 once, back on foot
+ok    Western • can’t change a half-recorded log
+ok    Western • 14521 input frames, two berths and no contacts
+ok    Western • valid journey, manual reload mid-recording and between bands
+ok    Western • exact fee +£2705 once, back on foot
+ok    reject recovered buoy samples with an unstarted tape
+ok    reject desk controls out at sea
+ok    reject a lost recorder
+ok    reject a log without receiver data
+ok    opening the throttle disconnects the receiver
+ok    a double tap during mute counts once
+ok    three off-beat readings fail the job
+ok    retry resets the boat, recorder, money and clock
+ok    tow cannot shortcut a survey
+ok    abandon returns launch and crew to the first pier
+ok    island guidance offers Soundings after the flower flight
+ok    0 interaction reaches brief
+ok    0 accept
+ok    0 timeout
+ok    0 retry restores vehicle, cash, timer and position
+ok    0 abandon returns clean state
+ok    1 interaction reaches brief
+ok    1 accept
+ok    1 timeout
+ok    1 retry restores vehicle, cash, timer and position
+ok    1 abandon returns clean state
+ok    2 interaction reaches brief
+ok    2 accept
+ok    2 timeout
+ok    2 retry restores vehicle, cash, timer and position
+ok    2 abandon returns clean state
+ok    3 interaction reaches brief
+ok    3 accept
+ok    3 timeout
+ok    3 retry restores vehicle, cash, timer and position
+ok    3 abandon returns clean state
+ok    4 interaction reaches brief
+ok    4 accept
+ok    4 timeout
+ok    4 retry restores vehicle, cash, timer and position
+ok    4 abandon returns clean state
+ok    5 interaction reaches brief
+ok    5 accept
+ok    5 timeout
+ok    5 retry restores vehicle, cash, timer and position
+ok    5 abandon returns clean state
+ok    6 interaction reaches brief
+ok    6 accept
+ok    6 timeout
+ok    6 retry restores vehicle, cash, timer and position
+ok    6 abandon returns clean state
+ok    7 interaction reaches brief
+ok    7 accept
+ok    7 timeout
+ok    7 retry restores vehicle, cash, timer and position
+ok    7 abandon returns clean state
+ok    8 interaction reaches brief
+ok    8 accept
+ok    8 timeout
+ok    8 retry restores vehicle, cash, timer and position
+ok    8 abandon returns clean state
+ok    9 interaction reaches brief
+ok    9 accept
+ok    9 timeout
+ok    9 retry restores vehicle, cash, timer and position
+ok    9 abandon returns clean state
+ok    10 interaction reaches brief
+ok    10 accept
+ok    10 timeout
+ok    10 retry restores vehicle, cash, timer and position
+ok    10 abandon returns clean state
+ok    11 interaction reaches brief
+ok    11 accept
+ok    11 timeout
+ok    11 retry restores vehicle, cash, timer and position
+ok    11 abandon returns clean state
+ok    12 interaction reaches brief
+ok    12 accept
+ok    12 timeout
+ok    12 retry restores vehicle, cash, timer and position
+ok    12 abandon returns clean state
+ok    13 interaction reaches brief
+ok    13 accept
+ok    13 timeout
+ok    13 retry restores vehicle, cash, timer and position
+ok    13 abandon returns clean state
+ok    4873 positions on deer tracks clear of hedges, solid trees, lanes and flocks
+ok    All herds watch a quiet car, scatter on a horn and settle after it passes
+ok    Speed through Blair alarms the same deer seen on foot
+ok    Fixed step retires the last interpolated view
+ok    Retry clears transient herd alarm and horn
+ok    A pre-survey journey decodes with an empty checklist
+ok    All nine atlas pins route to a road in reach of the herd
+ok    No shutter while standing in traffic
+ok    Lose the patrol first
+ok    Free roam can open the camera without a delivery
+ok    All fifteen marks pay once, even after repeat photographs
+ok    Camera keeps the delivery clock running
+ok    Five cumulative seconds above 52 mph fail the survey run
+ok    Retry restores the original marks, cash, gate and grace period
+ok    A9 • 3397 ticks to Newtonmore on tarmac without damage
+ok    A9 • loch visible against terrain on 180 / 183 samples
+ok    Loch Road • 4689 ticks to Newtonmore on tarmac without damage
+ok    Loch Road • loch visible against terrain on 146 / 146 samples
+ok    Feet stop at the visible loch shore
+ok    Car bounces back onto the strand
+ok    Exit on the dry side when the driver's door opens into water
+ok    Kestrel stays locked without the keys
+ok    crane cannot be used from outside
+ok    gallery walk and vehicle barrier
+ok    rail keeps visitors out from below the load
+ok    accessible ramp, max grass penetration 0.0, rise per quarter metre 0.04364586
+ok    patrol blocks crane controls
+ok    gallery starts the live hoist
+ok    empty hook counts once even on double tap
+ok    park, save and reload retain the miss and retry point
+ok    lift interlock rejects input during the missed-lift warning
+ok    third missed lift fails
+ok    new shift restores all three attempts
+ok    deadlines run at the crane
+ok    picking up the chest alone never grants keys
+ok    bad release keeps the chest on the magnet
+ok    slot grants the precise drop bonus and returns to street
+ok    unlock starts the two-car pursuit
+ok    buyer refuses a watched delivery
+ok    buyer inspects damage
+ok    replay finds a free bay and keeps the paint
+ok    cancel returns custom Kestrel to its original spot
+ok    3059 pairs of rotated car hulls • worst remaining overlap 0.0 m
+ok    V6 requires a car
+ok    old V6 bay moved, player changes preserved
+ok    arch clears all parked cars, post is solid
+ok    pre-club road books open with empty bests
+ok    West first • forward, sideways, reverse and out-of-order sweeps
+ok    West first • count only signed arms, H6 free on return
+ok    West first • red lights hold car, closed course
+ok    West first • dismount ends a run
+ok    West first • retry keeps course
+ok    West first • no recovery shortcut
+ok    West first • off the line
+ok    West first • reopen traffic and restore car
+ok    West first • bundled Vesper recording
+ok    West first • reject truncated ghost
+ok    West first • reject duplicate beam
+ok    West first • reject invalid position
+ok    West first • short way around north/south rotation wrap
+ok    West first • mid-lap save, H6 return and closure, 0 recovery ticks
+ok    West first • all gates, bonus and personal ghost
+ok    West first • personal best persists
+ok    West first • slower van keeps the rally ghost
+ok    East first • forward, sideways, reverse and out-of-order sweeps
+ok    East first • count only signed arms, H6 free on return
+ok    East first • red lights hold car, closed course
+ok    East first • dismount ends a run
+ok    East first • retry keeps course
+ok    East first • no recovery shortcut
+ok    East first • off the line
+ok    East first • reopen traffic and restore car
+ok    East first • bundled Vesper recording
+ok    East first • reject truncated ghost
+ok    East first • reject duplicate beam
+ok    East first • reject invalid position
+ok    East first • short way around north/south rotation wrap
+ok    East first • mid-lap save, H6 return and closure, 0 recovery ticks
+ok    East first • all gates, bonus and personal ghost
+ok    East first • personal best persists
+ok    East first • slower van keeps the rally ghost
+ok    Scilly adds 16 cars once to active and retry saves, preserving old IDs and damage
+ok    second restore cannot duplicate island cars
+ok    Pelistry is a selectable alternate harvest
+ok    empty hands cannot cash in at the airport
+ok    harvest requires walking to the counter
+ok    Pelistry harvest pays its premium just once
+ok    vehicle entry mounts the crate
+ok    early tug locks the cleat against repeated taps
+ok    catch the first band
+ok    one strap, spring velocity, lean and retry point round-trip through the road book
+ok    cleats lock while moving
+ok    second band releases interaction back to the street
+ok    roadside recovery keeps straps and charges eight seconds
+ok    straps resist lateral roll and fore-aft slip independently
+ok    airfreight requires dismount
+ok    leaving the car puts the crate back in both hands
+ok    a large unrestrained impact destroys the load
+ok    flower retry rewinds the clock, payment, car and picking
+ok    flower counter pays £1670 plus £6 per remaining point on the short route
+ok    one shipment produces one payment
+ok    post twin continuous at 60 Hz, peak gap 0.9759929 m, speed error 0.1526413 m/s, rotor step 1.2368164 rad
+ok    airport manoeuvring clears perimeter by 8.450012 m and sock by 39.458244 m, obstruction 0.0
+ok    gear height over streamed grass 0.08600044 m, air 3.1718311 m and Peninnis light 37.49804 m
+ok    complete taxi, flight over the sound, flare, roll-out and shutdown
+ok    paid shipment makes the tower camera available
+ok    optional camera stays on foot
+ok    airborne schedule survives road book without forcing the camera
+ok    walking away interrupts tracking immediately
+ok    tower camera stands down when the flight leaves the field
+ok    all job IDs match the ledger and have a receipt
+ok    wanted player cannot start a take
+ok    winding house requires getting out of the car
+ok    pack up without taking a shot
+ok    gain has an upper stop
+ok    overloaded input spoils the first take
+ok    direction and gain stay on their rails
+ok    signal loss follows clipping across both sites
+ok    third spoiled take ends the contract
+ok    retry restores the old mix, cash and three chances
+ok    recording keeps the job clock running
+ok    repeat record cannot reset a rolling take
+ok    wheel stroke levels saved into job
+ok    no duplicate take bonus
+ok    manual save carries the first performance without replacing the radio
+ok    studio requires both location recordings
+ok    slightly imperfect second take earns the smaller bonus
+ok    Southwave cannot cut the Tide FM order
+ok    studio loads both saved performances
+ok    studio clock expires without publishing a draft
+ok    editing only the kick or switching kit cannot meet the brief
+ok    muting either location source blocks broadcast
+ok    discard keeps original broadcast and the takes
+ok    existing artist receives the job and two take bonuses without another first broadcast reward
+ok    switching to studio drums retains the location kit across saves and studios
+ok    studio can restore the location kit for free
+ok    2 river split 44s • £900
+ok    5 summit split 95s • £1675
+ok    2 forest split 79s • £1400
+ok    5 ridge split 80s • £2355
+ok    0 east studio detour 34s • £720
+ok    6 quiet mile 97s • £2100
+ok    6 quiet mile by the Old A9 113s • £2100
+ok    3 grid west first 150s • £1850
+ok    3 grid east first 231s • £1850
+ok    4 receiving and M1 escape 103s • £2597
+ok    4 dispatch and A629 escape 163s • £2882
+ok    east relay opens unsolved
+ok    a blown fuse persists across backing out
+ok    third bad test fails the job
+ok    retry resets switches and spares
+ok    clock runs while patching
+ok    standing still during a pursuit leads to arrest
+ok    arrest retry restores alarm and ledger
+ok    fragile cargo fails before total vehicle loss
+ok    race fails when abandoning the car
+ok    load with wanted level and checkpoint
+ok    retry after load
+ok    recover readable backup on invalid primary
+ok    all 14 garage approaches, paint, one tune charge and repairs
+ok    all 21 enamel boards available on foot with a single reward
+ok    preview read migrates parked vehicles and checkpoint
+ok    new version leaves preview save untouched
+ok    native save takes precedence over imported preview
+ok    Wendron relocates unchanged parking positions while retaining paint, condition and moved cars
+ok    Wendron migration updates the retry point independently
+325 passed • 0 failed

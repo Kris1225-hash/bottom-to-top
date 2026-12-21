@@ -259,7 +259,7 @@ extension Catalog {
     func countryCollision(_ p:V2,_ radius:Float,_ jump:Float=0)->V2 {
         guard world.edgeDistance(p)>3.0 else {return .zero}
         let band=V2(repeating:radius+5.5),low=Tile(p-band),high=Tile(p+band)
-        var shift=V2.zero
+        var shift=SoundWatch.stonework(p,radius,jump)
         for j in low.z...high.z {for i in low.x...high.x {
             for piece in fields(Tile(i,j)).pieces where jump<piece.climb &&
                 distance_squared(piece.center,p)<sq(radius+5.5) {

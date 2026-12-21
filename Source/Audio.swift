@@ -22,6 +22,7 @@ struct Mix {
     var station:Int=0
     var recording=RadioCut()
     var monitoring=false
+    var listener=ListeningMix()
     var held=false
     var field=SoundField()
     var mic:Microphone?
@@ -74,6 +75,10 @@ struct Mix {
             wind=0.71+power*0.34;step=0;slip=0
         }
         if SoundWatch.inside(s.pos) {wind*=0.12}
+        if s.sounds != nil && moving {
+            listener=ListeningMix(s,view.map{xz($0.horizontal)} ?? right(s.direction))
+            if s.atScope || s.sounds?.reading==true {station=0}
+        }
         if let trip=g.passage {
             engine=1;wind=0.92;pitch=39;strain=0.72;step=0;slip=0;speed=0.27
             running=ui.audio ? 0.92:0;horn=trip.elapsed<0.79 ? 1:0
@@ -94,6 +99,7 @@ final class Synth {
     private var inside=CabinSound()
     private var street=StreetSound()
     private var monitor=Headphones()
+    private var receiver=SeaTone()
     var cueTime:Float=99,cue=Sound.blip
     var cuePhase:Float=0,beepPhase:Float=0
     let scales:[[Float]]=[[110,87.307,130.813,98],[82.407,110,97.999,73.416],[73.416,92.499,82.407,110]]
@@ -211,7 +217,8 @@ final class Synth {
             a+=radio*(lowNote*0.064+chord*0.020+lead+rhythm)
             stereo=radio*(0.012*modulation*chord+lead*0.24)
         }
-        last=(V2(a-stereo,a+stereo)+roadside+monitor.next(dt,noise))*gain
+        let ping=receiver.sample(mix.listener,dt)
+        last=(V2(a-stereo,a+stereo)+roadside+monitor.next(dt,noise)+ping)*gain
         return last*presence
     }
 }

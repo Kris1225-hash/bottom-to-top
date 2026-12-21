@@ -229,7 +229,15 @@ final class Game {
         let p=state.pos
         var best:Float=100, carBest:Float=25
         closest=nil;nearbyCar=nil
-        if state.aboard {goal=nil;return}
+        if state.aboard || state.sounds != nil || atRemoteStation {
+            goal=seaGoal()
+            if let m=goal {
+                if !state.aboard && state.sounds != nil && ((m.id==Sounding.watch && workstationInReach) || (m.id==Sounding.back && distance_squared(m.p,p)<sq(3.17))) {closest=m}
+                if state.aboard {nav.sail(world,state,m)}
+                else {nav.points=[p,m.p];nav.distance=distance(p,m.p);nav.choice="@water";nav.target=m.p}
+            } else if !nav.points.isEmpty {nav=NavPath()}
+            return
+        }
         if let lap=state.trial {
             goal=catalog.course(lap.east).gates[min(GridCourse.count,lap.marks.count)]
             return
@@ -257,11 +265,14 @@ final class Game {
         } else if state.goal=="@pin",let at=state.pin,world.sameLand(p,at) {
             let text=world.area(at)
             goal=Site(id:"@pin",type:.board,title:"Pin  /  "+text,p:at,yaw:0,story:-1)
+        } else if let id=state.goal,let pier=Fairway.port(id),state.vesselAt(pier) {
+            goal=launchGoal(pier)
         } else if let id=state.goal,let idx=catalog.lookup[id] {
             goal=catalog.markers[idx]
         } else if let d=world.district(p) {
             let job=d.key("job")
             if let k=catalog.lookup[job],!state.done.contains(catalog.markers[k].story) {goal=catalog.markers[k]}
+            else if state.inSound && !state.done.contains(Sounding.job) {goal=catalog.site(Sounding.start)}
             else {goal=catalog.site(d.localPier)}
         } else if !state.firstCar && !state.done.contains(0) && state.maxZ<300 {
             goal=catalog.site("reel")
@@ -277,6 +288,8 @@ final class Game {
         }
     }
     func target(_ id:String?) {
+        if state.aboard {chooseChart(id);return}
+        if state.sounds != nil {pickChannel(id);return}
         if let j=state.job {
             if let id,let n=j.goals.firstIndex(of:id) {jobChoice=n} else {jobChoice+=1}
             refresh();say("Route • \(goal?.title ?? "North")")
@@ -291,6 +304,8 @@ final class Game {
         guard mode == .street else {return}
         flightView=false
         if state.aboard {moor();return}
+        if state.atScope {state.job?.survey?.console=false;refresh();return}
+        if state.sounds != nil && landing == nil {say("Use the pilot boat on the pontoon");return}
         if let j=landing {boardLaunch(j);return}
         if var car=state.car {
             if abs(state.speed)>3 {say("Slow below 7 mph to get out");return}
@@ -359,6 +374,7 @@ final class Game {
         case .street:break
         }
         refresh()
+        if state.sounds != nil {soundAction();return}
         if state.aboard {moor();return}
         if state.trial != nil {return}
         if flightView {flightView=false;return}
@@ -414,6 +430,7 @@ final class Game {
         state.job=ActiveJob(id:id,time:c.seconds,carID:state.car?.id ?? -1)
         state.goal=nil;jobChoice=0;mode = .street;showIntro=0
         say(c.name+"  /  "+c.sender,3)
+        if id==Sounding.job {state.job?.survey=Sounding()}
         if id==1 {wanted(1,"Ledger alarm")}
         if id==2 {raceCount=1}
         if id==GridCourse.job {stageGrid()}
@@ -513,7 +530,7 @@ final class Game {
     }
     func recover(penalty:Bool=true){
         flightView=false
-        if state.aboard || (state.leftAtTresco == true && SoundWatch.onIsland(state.pos)) {lifeboat(penalty);return}
+        if needsTow || state.sounds != nil {lifeboat(penalty);return}
         let h=world.nearest(state.pos,extended:true)
         guard h.id>=0 else {return}
         if penalty && state.trial != nil {fail("Roadside rescue ends the timed lap");return}

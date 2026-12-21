@@ -5,7 +5,7 @@ import simd
 // path, target, time or steering correction is passed to the simulation.
 struct SeaLeg {
     enum Task {
-        case steps(V2),helm,make(V2,Float,Float),save,moor,align(Float),press(String),wait(Int)
+        case steps(V2),helm,make(V2,Float,Float),save,moor,align(Float),press(String),wait(Int),signal(Int),calibrate(Int)
     }
     let name:String,task:Task
     init(_ id:String,_ action:Task){name=id;task=action}
@@ -96,7 +96,8 @@ final class SeaTest {
             g.store()
             let book=try g.saves.load()
             g.restore(book)
-            if !run.aboard || run.pos != at || run.yaw != f || run.speed != v || run.helm?.hull != h?.hull ||
+            if run.aboard != s.aboard || run.atScope != s.atScope || run.sounds?.samples != s.sounds?.samples ||
+                run.sounds?.channel != s.sounds?.channel || run.pos != at || run.yaw != f || run.speed != v || run.helm?.hull != h?.hull ||
               run.helm?.turn != h?.turn || run.job?.stage != s.job?.stage || run.parked.map({$0.id}) != s.parked.map({$0.id}) {
                 issue="wrong state at reload"
             }
@@ -111,6 +112,15 @@ final class SeaTest {
             else if key=="g" {g.target(nil)}
             else {g.action()}
             return (Control(),true)
+        case .signal(let count):
+            guard let r=run.sounds,r.reading else {issue="receiver stopped";return (Control(),false)}
+            if r.inGate && r.pulse>0.48 && r.muted<=0 {g.action()}
+            return (Control(),(run.sounds?.samples ?? 0)>=count)
+        case .calibrate(let band):
+            guard let r=run.sounds,r.console else {issue="desk offline";return (Control(),false)}
+            let adjustment=simd_clamp((r.signal-V2(r.dial,r.phase))*18,V2(repeating:-1),V2(repeating:1))
+            if r.hooked {g.action()}
+            return (Control(gas:adjustment.y,steer:adjustment.x),(run.sounds?.channel ?? 0)>=band)
         case .wait(let n):return (Control(),age>=n)
         case .align(let target):
             guard let h=s.helm else {issue="not in a boat";return (Control(),false)}
@@ -155,5 +165,64 @@ final class SeaTest {
             issue=problem+" at \(id), \(run.pos), yaw \(run.yaw), speed \(run.speed), \(g.notice)"
         }
         if done {cursor+=1;age=0}
+    }
+}
+
+extension SeaTest {
+    func soundings(_ west:Bool) {
+        guard let base=g.world.jetty(.hugh),let north=g.world.jetty(.tresco) else {issue="missing sounding piers";return}
+        script=[]
+        let joss=base.world(-6)
+        let o=Scilly.centre
+        add("01-caller",.steps(joss))
+        add("02-brief",.press("e"));add("03-listen",.press("e"))
+        if west {add("04-outer",.press("g"))}
+        add("05-deck",.steps(base.point));add("06-cast",.helm)
+        point("07-breakwater",o+V2(25,221),10.4,7)
+        if west {
+            point("08-port",o+V2(-46,276),14,9)
+            point("09-islet",o+V2(-244,259),18)
+            point("10-roadstead",o+V2(-459,328),21)
+            point("11-outer",o+V2(-527,511),18)
+            stop("12-yellow",SoundWatch.west+V2(10,-9),15)
+        } else {
+            point("09-channel",o+V2(67,366),19)
+            point("11-inner",o+V2(82,484),17)
+            stop("12-yellow",SoundWatch.east+V2(-10,-9),12)
+        }
+        add("13-respond",.press("e"));add("14-copy",.signal(1))
+        add("15-save",.save)
+        add("16-rhythm",.signal(2));add("17-finish",.signal(3))
+        add("18-clear",.wait(75))
+        if west {
+            point("19-bryher",o+V2(-514,845),18)
+            point("20-cove",o+V2(-452,1057),20)
+            stop("21-cable",north.boat-V2(45,0),11)
+        } else {
+            point("19-inner",o+V2(109,787),18)
+            point("20-cove",o+V2(39,994),20)
+            point("20-cleat",o+V2(-96,1117),16)
+            stop("21-cable",north.boat+V2(47,0),13)
+        }
+        add("22-align",.align(west ? pi/2:-pi/2))
+        stop("23-pier",north.boat,5.1)
+        add("24-land",.moor)
+        add("25-watch",.steps(SoundWatch.controls))
+        add("26-console",.press("e"))
+        add("27-carrier",.calibrate(1))
+        add("28-switch",.save)
+        add("29-log",.calibrate(2))
+        add("30-return",.steps(north.point));add("31-board",.helm)
+        point("32-east",north.boat+V2(46,0),9,5)
+        point("33-headland",o+V2(-76,1118),19)
+        point("34-inlet",o+V2(79,968),21)
+        point("35-narrows",o+V2(115,742),20)
+        point("36-light",o+V2(74,457),20)
+        point("37-approach",o+V2(29,291),16)
+        stop("38-walls",base.boat+base.ahead*78,12)
+        add("39-align",.align(yawOf(-base.ahead)))
+        stop("40-tie",base.boat,7.4);add("41-home",.moor)
+        add("42-foot",.steps(joss))
+        add("43-joss",.press("e"))
     }
 }

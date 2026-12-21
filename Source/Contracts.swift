@@ -30,7 +30,8 @@ let contracts:[Contract]=[
     .init(id:9,name:"Between tides",sender:"RONA / HARBOUR RADIO",brief:"This valve is older than the van. Bring it over the barriers to Kirkwall. Pass the works or swing west to the beach for an extra fee. Protect the glass.",start:"orkney/job",seconds:366,payment:1825,zone:"SOUTH RONALDSAY",tint:0xffbd70,receipt:"The harbour can hear all the way to Hoy."),
     .init(id:10,name:"Iron and bronze",sender:"NEL / TIDE FM",brief:"Record the wheel at Wheal South and the bells in Truro. Pick either order. Bring both to my desk at Tide FM before we go live. Three bad takes lose the slot.",start:"fieldwork",seconds:375,payment:1650,zone:"KYNANCE",tint:0xffbd70,receipt:"Cornwall is on 95.7 FM. You can now use Iron and Bronze at either studio."),
     .init(id:11,name:"Grid fifteen",sender:"KIT / SPLIT CLUB",brief:"One lap, all fifteen roundabouts. Choose your first turn, then cross each beam clockwise in the same car. Beat the pace car or your own best time. H6 appears twice. Only the first pass counts.",start:"fifteen",seconds:450,payment:1350,zone:"MILTON KEYNES",tint:0xfcc956,receipt:"All fifteen beams passed."),
-    .init(id:12,name:"Petal to the metal",sender:"MAZ / FLOWER FLIGHT",brief:"Last freight flight of the day. Fetch the Telegraph flowers or take the long way to Pelistry for a bigger fee. Strap the crate down while parked. Hard turns bruise the blooms. Carry them to the airfield counter.",start:"scilly/job",seconds:289,payment:1670,zone:"HUGH TOWN",tint:0xf9cc5a,receipt:"Maz has the flowers. They’ll be in the mainland markets by morning.")
+    .init(id:12,name:"Petal to the metal",sender:"MAZ / FLOWER FLIGHT",brief:"Last freight flight of the day. Fetch the Telegraph flowers or take the long way to Pelistry for a bigger fee. Strap the crate down while parked. Hard turns bruise the blooms. Carry them to the airfield counter.",start:"scilly/job",seconds:289,payment:1670,zone:"HUGH TOWN",tint:0xf9cc5a,receipt:"Maz has the flowers. They’ll be in the mainland markets by morning."),
+    .init(id:13,name:"Soundings",sender:"JOSS / SOUND WATCH",brief:"Borrow the launch. Take three readings at a yellow buoy in the Inner Channel or go west for an extra £625. Land on Tresco, tune both bands at the watch house and get the log back to this pier. Three misses lose the signal.",start:"scilly/sound",seconds:325,payment:1840,zone:"HUGH TOWN PIER",tint:0x6fe4be,receipt:"Clear as a bell. That low rumble under the tide is the whole island singing.")
 ]
 struct ActiveJob:Codable {
     var id:Int
@@ -40,6 +41,7 @@ struct ActiveJob:Codable {
     var fuses:Int?
     var spoiled:Int?
     var flowers:FlowerBox?
+    var survey:Sounding?
     var iron,bronze:FieldTake?
     var quality:Float=100
     var bonus:Int=0
@@ -57,6 +59,7 @@ struct ActiveJob:Codable {
         case 4:return [stage==0 ? "yardKey":stage==1 ? "getaway":"buyer"]
         case 5:return stage==0 ? ["passRoad","passTrail"]:["passDrop"]
         case 6:return stage==0 ? ["deer"]:["ridgeLine"]
+        case Sounding.job:return stage==0 ? [Sounding.eastID,Sounding.westID]:[stage==1 ? Sounding.watch:Sounding.back]
         case 12:return stage==0 ? ["scilly/A","scilly/B"]:["scilly/end"]
         case 8:return stage==0 ? ["antrim/A","antrim/B"]:["antrim/end"]
         case 9:return stage==0 ? ["orkney/A","orkney/B"]:["orkney/end"]
@@ -76,6 +79,7 @@ struct ActiveJob:Codable {
         case 4:return stage==0 ? "Use the crane inside Kelham Works":stage==1 ? "Get into the Kestrel in the yard":hot ? "Lose the patrol in the Kestrel":"Park the Kestrel at the breakers"
         case 5:return stage==0 ? "Cross the A66 crest or take the ridge":"Unload the generator on foot"
         case 6:return stage==0 ? "Pass through the forest gate":bits==1 ? "Photo banked   •   52 mph to the summit":"Keep under 52 mph to the summit"
+        case Sounding.job:return stage==0 ? "Take three readings aboard the launch":stage==1 ? "Tune the receiver on Tresco":"Return the log to Hugh Town pier"
         case 12:return stage==0 ? "Collect flowers on foot at either farm":"Bring the flowers to Air Freight on foot"
         case 8:return stage==0 ? "Cross Whitehead or the A8 uplands":"Take the bundle to Larne on foot"
         case 9:return stage==0 ? "Take the works or the west beach":"Hand over the valve in Kirkwall"
@@ -200,6 +204,11 @@ final class SaveBank {
     }
     private func decode(_ data:Data)throws->Archive {
         let a=try JSONDecoder().decode(Archive.self,from:data)
+        if a.run.sounds != nil {
+            guard let start=a.checkpoint,start.job==nil,start.inSound,!start.motoring,start.leftAtTresco != true else {
+                throw GameError.message("Missing start of the survey")
+            }
+        }
         if a.run.trial != nil {
             guard let initial=a.checkpoint,initial.job==nil,initial.trial==nil,
                   initial.car?.id==a.run.car?.id,initial.car?.model==a.run.car?.model else {
@@ -217,7 +226,7 @@ final class SaveBank {
             guard (3...Run.currentRevision).contains(r.revision),abs(r.pos.x)<50000,abs(r.pos.y)<50000,r.law.level>=0,r.law.level<=3,
                   r.job.map({contracts.indices.contains($0.id)}) ?? true, (0...3).contains(r.station) || (r.station==4 && r.cut != nil),
                   r.pin.map({abs($0.x)<50000 && abs($0.y)<50000}) ?? true,
-                  r.validGridArchive,r.vesselOK,
+                  r.validGridArchive,r.vesselOK,r.validSounding,
                   r.parked.count<4000,r.parked.allSatisfy({abs($0.p.x)<50000 && abs($0.p.y)<50000}) else {
                 throw GameError.message("Incompatible road book")
             }

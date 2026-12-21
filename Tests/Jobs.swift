@@ -13,6 +13,7 @@ enum JobTestError:Error {case fail(String)}
         }
         try weatherTests(c,check)
         try harbourTests(c,check)
+        try soundingTests(c,check)
         func fixture(_ id:Int)->Game {
             let g=Game(c,bank)
             g.automatic=false

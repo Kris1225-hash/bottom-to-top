@@ -83,6 +83,10 @@ enum SoundWatch {
         return q.x < 150 && q.y>1094 && q.y<2660 && q.x > -845
     }
     static func install(_ c:Catalog) {
+        if let j=c.world.jetty(.hugh) {
+            c.mark("scilly/sound",.job,"Soundings",j.world(-6),j.yaw,13)
+            c.addWall(OBB(j.world(-6,0.954),V2(0.51,0.50),j.yaw),1.84,j.deck(-6))
+        }
         c.reserve(OBB(centre-V2(0,23),V2(29,83)))
         c.reserve(OBB(jetty+V2(0,49),V2(10,87)))
         for s:Float in [-1,1] {
@@ -90,6 +94,7 @@ enum SoundWatch {
             c.addWall(OBB(centre+V2(s*3.375,-5.85),V2(2.25,0.33)),5.3,level)
         }
         c.addWall(OBB(centre+V2(0,5.85),V2(9,0.33)),5.3,level)
+        for p in grove {c.addWall(OBB(p,V2(0.4,0.4)),2.85,c.groundMesh(p),2)}
         c.addWall(OBB(cabinet,V2(3.23,1.14)),1.82,level)
         for s:Float in [-1,1] {
             c.addWall(OBB(centre+V2(s*3.76,1),V2(0.87,6.48)),1.53,level)
@@ -160,5 +165,39 @@ struct SeaMark {
             for z in -1...1 {for x in -1...1 {grouped[t.offset(x,z),default:[]].append(m)}}
         }
         return grouped
+    }()
+}
+
+extension SoundWatch {
+    // Keep the middle five metres of the slip clear all the way to sea.
+    // The grove and its tree collision share one deterministic planting.
+    static let borders:[OBB] = {
+        var beds=[OBB]()
+        for side:Float in [-1,1] {
+            for limits in [0...4,6...11,13...15] {
+                let z = -9.26-Float(limits.lowerBound+limits.upperBound+1)*1.13
+                beds.append(OBB(centre+V2(3.52*side,z),V2(0.45,Float(limits.count)*2.26)))
+            }
+        }
+        return beds
+    }()
+    static func stonework(_ p:V2,_ radius:Float,_ jump:Float)->V2 {
+        guard jump<0.365,abs(p.x-centre.x)<6,abs(p.y-centre.y+27)<22 else {return .zero}
+        var shift=V2.zero
+        for slab in borders {shift+=slab.push(p+shift,radius:radius)}
+        return shift
+    }
+    static let grove:[V2] = {
+        var positions=[V2]()
+        for side:Float in [-1,1] {
+            var rng=RNG(side<0 ? 7122:9072)
+            for n in 0...6 {
+                let x=rng.range(6.7,10.7)
+                let z=3.95-Float(n)*7.87
+                positions.append(centre+V2(side*x,z+rng.range(-2.4,2.4)))
+                if n%2==1 {positions.append(centre+V2(side*(x+3.39),z+rng.range(-2.4,2.4)))}
+            }
+        }
+        return positions
     }()
 }

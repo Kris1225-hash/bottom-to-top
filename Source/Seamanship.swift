@@ -5,6 +5,7 @@ import simd
 // equipment. Both launch and road vehicle use Run's position and yaw.
 struct Helm:Codable {
     let start:Jetty.Port
+    var landGoal:String?
     var revs:Float=0
     var turn:Float=0
     var hull:Float=100
@@ -18,7 +19,7 @@ extension Run {
     var launchTint:Int {inSound ? 0xe15322:0xe96a28}
     var vesselOK:Bool {
         guard let h=helm else {return true}
-        return car==nil && trial==nil && (job==nil || job?.id==13) && law.level==0 &&
+        return car==nil && trial==nil && (job==nil || job?.id==Sounding.job) && law.level==0 &&
             inSound==(h.start != .penryn) && SailingGround.limit(pos)>0 && inlet(pos)<3 &&
             (0...100).contains(h.hull) && (0...1).contains(h.revs) && abs(h.turn)<2 &&
             abs(speed)<40 && abs(slide)<26 && abs(steer)<1.01 && h.meters>=0 && h.meters<1e8
@@ -112,12 +113,14 @@ extension Game {
     }
     func boardLaunch(_ deck:Jetty) {
         guard !state.motoring,deck.onDeck(state.pos),state.vesselAt(deck.port) else {return}
-        guard state.job==nil || state.job?.id==13 else {say("Finish the road job first");return}
+        guard state.job==nil || state.job?.id==Sounding.job else {say("Finish the road job first");return}
         guard state.law.level==0 else {say("Lose the patrol first");return}
         guard world.hullRoom(deck.boat,deck.ahead)>0 else {say("The launch is blocked");return}
         transfer=nil;displayed=nil;flightView=false
         state.pos=deck.boat;state.yaw=yawOf(deck.ahead)
-        state.helm=Helm(start:deck.port)
+        let old=state.goal
+        state.helm=Helm(start:deck.port,landGoal:old.flatMap{Fairway.port($0)==nil ? $0:nil})
+        state.goal=nil
         state.velocity = .zero;state.lift=0;state.airborne=0
         state.steer=0;state.speed=0;state.slide=0
         if deck.inScilly {state.leftAtTresco=false}
@@ -129,11 +132,13 @@ extension Game {
         guard let j=mooring else {say("Come alongside a floating pontoon");return}
         guard abs(dot(j.axis,state.direction))>0.79 else {say("Turn parallel to the deck");return}
         guard length(V2(state.slide,state.speed))<2.12 else {say("Slow to 4 knots");return}
+        state.job?.survey?.reading=false
         tieUp(j);sound?(.couple);say("Made fast at "+j.title)
         emit("moored • "+j.title);store(true)
     }
     func tieUp(_ j:Jetty) {
         displayed=nil
+        if let h=state.helm {state.goal=h.landGoal}
         state.helm=nil;state.pos=j.step;state.yaw=yawOf(-j.outward)
         if j.inScilly {state.leftAtTresco=j.port == .tresco}
         state.speed=0;state.steer=0;state.slide=0;state.velocity = .zero;state.lift=0;state.airborne=0

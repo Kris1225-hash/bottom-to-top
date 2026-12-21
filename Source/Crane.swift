@@ -190,6 +190,7 @@ extension Game {
         return false
     }
     func objective(_ key:String)->Site {
+        if let marine=marineSite(key) {return marine}
         let site=catalog.site(key)
         guard key=="getaway",let car=state.parked.first(where:{$0.id==catalog.theftID}) else {return site}
         return Site(id:key,type:site.type,title:"Kestrel ’71",p:car.p,yaw:car.yaw,story:site.story)

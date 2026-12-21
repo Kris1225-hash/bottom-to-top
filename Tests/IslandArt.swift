@@ -6,6 +6,7 @@ extension Assemblies {
         let book=try ArtLibrary.bundled.get()
         var levels=0
         let limits:[String:[Int]]=["glasshouse":[3200,680,140],"paperwhites":[2300,400],"postplane":[5500,1100,230],
+            "cordyline":[1180,310,86],"agapanthus":[440,94],"harakeke":[260,64],
             "watchhouse":[5200,1250,260],"perch":[1600,394,86],"pontoon":[2200,490,92],
             "listening_post":[3400,670],"listener":[1520,330],"cargo_hatch":[3100,680,116],"pilotrib":[4200,960,192],"coble":[2000,440],"canbuoy":[620,112]]
         for (name,budgets) in limits {
@@ -63,6 +64,37 @@ extension Assemblies {
             }
         }
         guard energy.min()>4 && peak<0.7 else {throw GameError.message("propeller signal clipped or silent")}
+        guard let dock=c.world.jetty(.hugh) else {throw GameError.message("no pilot berth")}
+        g.fresh();g.state.pos=dock.step;g.toggleVehicle()
+        g.state.job=ActiveJob(id:Sounding.job,time:300,carID:-1)
+        g.state.job?.survey=Sounding()
+        g.state.clock=0;g.state.pos=SoundWatch.east-V2(11,0)
+        func period(_ mix:ListeningMix)->(V2,Float,Float) {
+            var channel=SeaTone(),power=V2.zero,peak:Float=0,difference:Float=0
+            for _ in 0..<9600 {
+                let x=channel.sample(mix,1/48000)
+                power+=x*x;peak=max(peak,abs(x).max());difference+=abs(x.x-x.y)
+            }
+            return (power,peak,difference)
+        }
+        let rightward=V2(1,0)
+        let left=period(ListeningMix(g.state,-rightward)),right=period(ListeningMix(g.state,rightward))
+        guard left.0.x>60*left.0.y,right.0.y>60*right.0.x,left.0.x>1,right.0.y>1,left.1<0.24,right.1<0.24 else {
+            throw GameError.message("recorder approach ping must follow the camera")
+        }
+        var r=Sounding()
+        r.reading=true;r.pulse=0.5;g.state.job?.survey=r
+        let pulse=ListeningMix(g.state,rightward)
+        guard pulse.pitch==957,period(pulse).1<0.28 else {throw GameError.message("off-pitch or clipped recorder")}
+        r.console=true;r.reading=false;g.state.job?.survey=r
+        let loose=period(ListeningMix(g.state,rightward))
+        r.dial=r.signal.x;r.phase=r.signal.y;r.dwell=0.58
+        g.state.job?.survey=r
+        let sync=period(ListeningMix(g.state,rightward))
+        guard loose.2>12,sync.2<0.005,sync.0.min()>10,sync.1<0.105 else {
+            throw GameError.message("matched carrier must cancel the stereo beat")
+        }
+        print("PASS • stereo bearing reverses • 957 Hz peak \(period(pulse).1) • matched carrier cancels beat")
         print("PASS • \(levels) island asset levels • 2 solid counters • 576000 stereo samples • aircraft Doppler \(a.pitch) to \(b.pitch) Hz, peak \(peak)")
     }
 }

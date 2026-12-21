@@ -65,9 +65,18 @@ extension TileBuilder {
             mesh.box(V3(0,2.49,0),V3(1.97,0.54,0.143),edge,.paint)
             let title=j.port == .tresco ? "WATCH HOUSE":"PILOT BOAT"
             for s:Float in [-1,1] {mesh.label(title,V3(0,2.49,s*0.076),V2(1.86,0.414),0xffdd89,0x15384a,back:s<0)}
+            if j.port == .hugh {
+                mesh.t=Basis(j.at(-6,Jetty.half),j.yaw)
+                mesh.box(V3(0,1.793,0),V3(0.104,1.54,0.087),ink,.metal)
+                mesh.box(V3(0,2.523,0),V3(1.773,0.508,0.09),light,.paint)
+                mesh.label("SOUND WATCH",V3(0,2.524,-0.053),V2(1.724,0.42),0x1f514f,0xffddb5,back:true)
+                mesh.box(V3(0,2.86,0),V3(0.36,0.145,0.172),ink,.paint)
+                mesh.box(V3(0,2.867,-0.02),V3(0.249,0.11,0.156),light,.glow)
+                mesh.lamps.append(j.at(-6,1.3,2.86))
+            }
             mesh.t = .identity
         }
-        if Tile(SoundWatch.centre)==tile {watchHouse(library)}
+        if Tile(SoundWatch.centre)==tile {watchHouse(library);garden(library)}
         for m in SeaMark.fixtures where m.kind == .light && Tile(m.p)==tile {
             guard let model=library["perch",min(lod,2)] else {continue}
             mesh.drawModel(model,Basis(v3(m.p),m.yaw),ArtPaint(paint:rgb(m.colour),stone:rgb(0x848373),trim:light,accent:edge))
@@ -95,6 +104,16 @@ extension Mesh {
         guard !g.world.landings.isEmpty,let library=ArtLibrary.shared else {return}
         let s=g.visible,time=s.clock
         if Scilly.owns(eye) {
+            listeningPost(s,eye)
+            if let j=g.world.jetty(.hugh),distance_squared(j.point,eye)<sq(78) {
+                let p=j.at(-6,0.954,0.008)
+                let delta=s.pos-xz(p)
+                let body=yawOf(-j.axis)
+                let angleTo=angle(yawOf(delta)-body)
+                let look=clamp(angleTo,-0.96,0.96)*(1-ease(3,9,length(delta)))
+                human(p,body+look*0.31,0,0,10,1.022,detail:distance_squared(j.point,eye)<sq(28),
+                      time:time,glance:look*0.59+0.088*sin(time*0.962))
+            }
             for p in [SoundWatch.east,SoundWatch.west] {
                 let d=distance_squared(p,eye)
                 guard d<sq(280),let m=library["listener",d<sq(72) ? 0:1] else {continue}
@@ -265,5 +284,68 @@ extension Camera {
         let target=v3(s.pos+f*(cam==1 ? 5.8:4.95),1.28)
         let bank=root.x.y*0.24
         return Viewpoint(eye:eye,target:target,fov:0.96+speed*0.09,bank:bank)
+    }
+}
+
+extension TileBuilder {
+    func garden(_ library:ArtLibrary) {
+        let bank=rgb(0x9f9989),pale=rgb(0xbbb39f),ink=rgb(0x263e45)
+        let pitch=Float(4 << atlas.terrainLOD(tile,lod))
+        let yard=SoundWatch.centre
+        var rng=RNG(42008)
+        func plant(_ id:String,_ p:V2,_ scale:Float,_ turn:Float,_ lift:Float=0) {
+            let far=id=="cordyline" ? 2:1
+            if let m=library[id,min(lod,far)] {
+                let root=Basis(v3(p,atlas.groundMesh(p,pitch)+lift),turn)
+                mesh.drawModel(m,root.scaled(V3(repeating:scale)),ArtPaint())
+            }
+        }
+        for p in SoundWatch.grove {plant("cordyline",p,rng.range(0.74,1.33),rng.range(-0.83,0.52))}
+        guard medium else {return}
+        mesh.t = .identity
+        func point(_ p:V2,_ h:Float)->V3 {v3(p,atlas.groundMesh(p,pitch)+h)}
+        for s:Float in [-1,1] {
+            for k in 0...15 {
+                let start=yard+V2(3.52*s,-9.26-Float(k)*2.26)
+                let end=start-V2(0,2.26)
+                if k==5 || k==12 {continue}
+                mesh.segment(point(start,0.047),point(end,0.047),0.411,bank,.stone,0.56)
+                mesh.segment(point(start,0.322),point(end,0.322),0.451,pale,.stone,0.076)
+                if k%5==0 {
+                    let a=point(start,0.38)
+                    mesh.segment(a,a+up*0.296,0.195,ink,.paint)
+                    mesh.segment(a+up*0.22,a+up*0.265,0.22,rgb(0xffd182),.glow)
+                }
+                for j in 0..<3 {
+                    let p=lerp(start,end,Float(j)/3)+V2(rng.range(0.59,1.16)*s,0)
+                    plant(j==2 && k%2==0 ? "harakeke":"agapanthus",p,rng.range(0.74,1.32),rng.range(-0.83,0.64))
+                }
+                for _ in 0..<2 {
+                    let p=start+V2(rng.range(1.7,5.8)*s,-rng.range(0.1,2.21))
+                    plant("harakeke",p,rng.range(0.86,1.64),rng.range(-0.81,0.71))
+                }
+            }
+            for _ in 0..<10 {
+                let p=yard+V2(rng.range(5.4,8.71)*s,rng.range(-8,6))
+                plant(rng.chance(0.43) ? "harakeke":"agapanthus",p,rng.range(0.67,1.24),rng.range(-1,0.52))
+            }
+        }
+    }
+}
+extension Mesh {
+    func listeningPost(_ s:Run,_ eye:V2) {
+        guard distance_squared(eye,SoundWatch.cabinet)<sq(24) && !s.atScope else {return}
+        // The idle display glows through the front gates from the ramp.
+        t=Basis(v3(SoundWatch.cabinet,SoundWatch.level),pi)
+        let live=s.sounds != nil
+        func signal(_ i:Int)->V3 {
+            let u=Float(i)/52
+            let phase=u*3.1+0.39*s.clock
+            let envelope=live ? Float(0.137):0.028
+            let v=sin(phase*tau)*envelope+0.011*sin(phase*tau*2.7)
+            return V3((u-0.5)*0.889,1.407+v,0.287)
+        }
+        for i in 0..<52 {beam(signal(i),signal(i+1),0.009,rgb(live ? 0x6ee2a1:0x478368),.glow)}
+        t = .identity
     }
 }

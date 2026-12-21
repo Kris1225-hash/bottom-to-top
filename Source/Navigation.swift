@@ -2,6 +2,7 @@ import Foundation
 import simd
 
 struct NavPath {
+    var water:[V2]=[]
     var points:[V2]=[]
     var distance:Float=0
     var choice:String=""

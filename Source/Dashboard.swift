@@ -65,15 +65,17 @@ struct Panels {
     }
     func rowHeight(_ g:Game)->Float {pauseItems(g).count>11 ? 45:48}
     func atlasGroups(_ g:Game)->[String] {
+        if g.state.aboard {return ["Pilot chart"]}
         let tabs=["Jobs","Services","Cards","Ports"]
         return g.world.district(g.state.pos)==nil ? tabs+["Deer"]:tabs
     }
     func tabWidth(_ g:Game)->Float {480/Float(atlasGroups(g).count)}
     func atlasItems(_ g:Game)->[Site] {
         let c=g.catalog, w=g.world, p=g.state.pos
+        if g.state.aboard {return g.chartSites}
         let available:[Site]
         switch atlasGroup {
-        case 1:available=c.markers.filter{$0.type == .studio}+c.markers.filter{$0.type == .garage}
+        case 1:available=g.berthSites+c.markers.filter{$0.type == .studio}+c.markers.filter{$0.type == .garage}
         case 2:available=c.markers.filter{$0.type == .postcard}
         case 3:available=c.markers.filter{$0.type == .port}
         case 4:available=SurveyLens.sites
@@ -140,6 +142,7 @@ extension Canvas {
             }
         case .play:
             if let lens=g.lens {surveyPanel(g,view,ui,lens)}
+            else if g.state.atScope && g.mode == .street,let r=g.state.sounds {receiver(g,ui,r)}
             else if ui.showHUD && g.flightView && g.mode == .street {flightCard(g,ui)}
             else if ui.showHUD && g.mode == .street {street(g,view,ui)}
             if let machine=g.crane,let j=g.state.job {craneBoard(g,view,ui,machine,j)}
@@ -217,6 +220,9 @@ extension Canvas {
         if s.pos.y<3600 {
             chartDocks(g,base,scale,map)
         }
+        if s.aboard && g.routeEnabled && g.goal != nil {
+            chartLine(g.nav.points,map,base,scale)
+        }
         if g.routeEnabled && g.goal != nil && !s.aboard && !SoundWatch.onIsland(s.pos) {
             var prev=map(s.pos)
             for p in g.nav.points.prefix(130) {
@@ -254,8 +260,15 @@ extension Canvas {
         }
         if let m=g.goal {
             let goal=map(m.p)
+            if s.aboard && distance_squared(goal,base)<sq(99) {
+                ring(goal,8.7,2,lemon)
+                disc(goal,3.4,lemon)
+            }
             let v=goal-base
-            if length(v)>92 {pin(base+unit(v)*98,lemon,6.4)}
+            if length(v)>92 {
+                let bearing=s.aboard && g.nav.next>8 ? map(s.pos+dir(s.yaw+g.nav.turn)*35)-base:v
+                pin(base+unit(bearing)*98,lemon,6.4)
+            }
         }
         if !s.driving {
             for car in s.parked where distance_squared(car.p,s.pos)<sq(50) {
@@ -280,7 +293,8 @@ extension Canvas {
         fade(0,0,1600,182,0x091624,0.32,0)
         fade(0,644,1600,256,0x051420,0,0.39)
         if s.aboard {boatHUD(g,view,ui);return}
-        let tags=s.job?.goals.map{g.objective($0)} ?? (g.goal.map{[$0]} ?? [])
+        let foot=g.goal.map{[$0]} ?? []
+        let tags=s.sounds != nil ? foot:(s.job?.goals.map{g.objective($0)} ?? foot)
         let studio=g.catalog.studio(s.pos)
         let inside=studio?.inside(s.pos)==true
         for m in tags where (!inside || m.id==studio?.id) && s.trial==nil {
@@ -324,7 +338,8 @@ extension Canvas {
         let labelWidth=min(310,font.width(place,23,.black)+20)
         text(place,298,805,23,0x061319,.black,.left,0.92,0,0.08,labelWidth)
         text(place,296,803,23,parchment,.black,.left,1,0,0.08,labelWidth)
-        text(road+"   /   "+w.county(s.pos).uppercased(),298,840,12,mint,.black,.left,1,1.5,0,335)
+        let location=g.atRemoteStation ? (SoundWatch.inside(s.pos) ? "SOUND WATCH":"SLIPWAY"):g.landing != nil ? "PONTOON":road
+        text(location+"   /   "+w.county(s.pos).uppercased(),298,840,12,mint,.black,.left,1,1.5,0,335)
         if let lap=s.trial {gridHUD(g,lap)}
         else if let job=s.job {
             let tint=job.contract.tint
@@ -345,6 +360,11 @@ extension Canvas {
             text(status.uppercased(),62,127,12,tint,.bold,.left,1,0.6,0,381)
             box(58,152,396,3,0x304047)
             box(58,152,396*sat(job.time/job.contract.seconds),3,tint)
+        } else if let m=g.closest,m.type == .job,m.id != g.goal?.id,!s.driving,contracts.indices.contains(m.story) {
+            panel(38,36,368,90,11,tar,0.90)
+            box(39,50,5,62,mint)
+            text("JOB  "+siteCode(m)+"    /    "+contracts[m.story].sender,60,52,11.5,mint,.black,.left,1,1,0,318)
+            text(m.title,60,79,24,parchment,.black,.left,1,0,0.065,318)
         } else if let goal=g.goal {
             let name=goal.title
             let desc=goal.type == .job || goal.type == .sprint ? "JOB  "+siteCode(goal):goal.type == .finish ? "NORTH COAST":"WAYPOINT"
@@ -420,10 +440,14 @@ extension Canvas {
             text(ui.hint("SHIFT","RB") + "   "+pace+"      "+ui.hint("M","↑")+"   Map",1432,830,13,parchment,.bold,.center)
         }
         var prompt="",keyName="E"
-        if let pier=g.landing {
+        if let m=g.closest,m.id==Sounding.back {
+            prompt="Give Joss the log"
+        } else if let pier=g.landing {
             keyName="F";prompt="Board pilot boat  /  "+pier.title
         } else if g.securingFlowers {
             prompt="Tighten a strap in the green band"
+        } else if g.workstationInReach && s.job?.id==Sounding.job && s.job?.stage==1 {
+            prompt="Tune the receiver"
         } else if let m=g.closest {
             if s.driving && m.type != .port && m.type != .garage && m.type != .record && m.type != .sprint && m.id != "buyer" {keyName="F";prompt="Get out  /  "+m.title}
             else {

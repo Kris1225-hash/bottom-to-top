@@ -65,6 +65,12 @@ final class Camera {
     }
     func recenter(_ g:Game) {yaw=g.state.yaw;orbit=0;last=nil;lift=0;recent=0}
     @discardableResult func update(_ g:Game,_ dt:Float)->Viewpoint {
+        if g.state.atScope {
+            last=nil
+            let face=v3(SoundWatch.cabinet,SoundWatch.level+1.407)-V3(0,0,0.28)
+            viewpoint=Viewpoint(eye:face-V3(0,0,0.958),target:face,fov:0.846)
+            return viewpoint
+        }
         if let trip=g.passage {last=nil;return trip.view}
         if g.flightView {last=nil;return g.visible.flight.tower}
         if g.crane != nil {
@@ -379,7 +385,7 @@ extension Mesh {
         }
         if s.aboard {pilotLaunch(s)}
         else if let player=s.car {drawCar(player.model,s.pos,s.yaw,player.color,player.id,true,g.brakeLights,player.hp)}
-        else if g.recorder==nil && g.lens==nil && !driverVisible && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.contactY(s.pos))>2.24) {human(v3(s.pos,g.catalog.contactY(s.pos)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock,carry:s.job?.flowers)}
+        else if !s.atScope && g.recorder==nil && g.lens==nil && !driverVisible && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.contactY(s.pos))>2.24) {human(v3(s.pos,g.catalog.contactY(s.pos)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock,carry:s.job?.flowers)}
         t = .identity
         for d in g.dust {crown(d.p,V3(repeating:d.size*min(1,d.life*4)),d.color,4,.matte)}
     }

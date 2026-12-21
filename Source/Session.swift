@@ -138,10 +138,24 @@ final class Session {
         }
     }
     func openMap(){
-        ui.atlasGroup=0;ui.pan = .zero;ui.zoom=1
+        let afloat=game.state.aboard
+        ui.atlasGroup=(!afloat && game.goal?.id.hasPrefix("jetty/")==true) ? 1:0
+        ui.pan = .zero;ui.zoom=afloat ? (game.state.inSound ? 0.91:0.76):1
         ui.atlasRow=ui.atlasItems(game).firstIndex(where:{$0.id==game.goal?.id}) ?? 0
+        if afloat {
+            let centre=game.state.inSound ? Scilly.centre+V2(-222,590):V2(272,384)
+            ui.pan=centre-ui.atlasItems(game)[ui.atlasRow].p
+        }
         if game.state.goal=="@pin",let at=game.state.pin {ui.pan=at-ui.atlasItems(game)[ui.atlasRow].p}
         show(.atlas)
+    }
+    func atlasSelect(_ index:Int) {
+        let items=ui.atlasItems(game)
+        guard items.indices.contains(ui.atlasRow),items.indices.contains(index) else {return}
+        if game.state.aboard {
+            ui.pan+=items[ui.atlasRow].p-items[index].p
+        } else {ui.pan = .zero}
+        ui.atlasRow=index
     }
     func hover(_ p:V2,_ down:Bool=false){
         guard !padPanel.visible else {return}
@@ -174,13 +188,14 @@ final class Session {
             }
         } else if ui.page == .atlas && down {
             if p.x>=1075 && p.x<1568 && p.y>117 && p.y<164 {
+                if game.state.aboard {openMap();return}
                 ui.atlasGroup=clamp(Int((p.x-1086)/ui.tabWidth(game)),0,ui.atlasGroups(game).count-1)
                 ui.atlasRow=0;ui.pan = .zero
             } else if p.x>1070 && p.y>177 && p.y<709 {
                 let items=ui.atlasItems(game)
                 let start=max(0,min(ui.atlasRow-3,items.count-9))
                 let row=start+Int((p.y-179)/59.5)
-                if items.indices.contains(row){ui.atlasRow=row;ui.pan = .zero}
+                if items.indices.contains(row){atlasSelect(row)}
             } else if p.x>=1084 && p.y>728 && p.y<784 && ui.atlasGroup==2 {press("o")}
             else if p.x>=1084 && p.y>800 {press("return")}
         }
@@ -233,9 +248,10 @@ final class Session {
         case .atlas:
             let items=ui.atlasItems(g)
             if back || key=="m" || key=="tab" {show(.play)}
-            else if key=="up" || key=="down" {ui.atlasRow=(ui.atlasRow+(key=="down" ? 1:-1)+items.count)%items.count;ui.pan = .zero}
+            else if key=="up" || key=="down" {atlasSelect((ui.atlasRow+(key=="down" ? 1:-1)+items.count)%items.count)}
             else if key=="left" || key=="right" {
                 let n=ui.atlasGroups(g).count
+                if n==1 {openMap();return}
                 ui.atlasGroup=(ui.atlasGroup+(key=="left" ? -1:1)+n)%n
                 ui.atlasRow=0;ui.pan = .zero
             }
@@ -244,9 +260,10 @@ final class Session {
             else if key=="space" {ui.pan=g.state.pos-items[ui.atlasRow].p}
             else if key=="o" && ui.atlasGroup==2 {openAlbum(items[ui.atlasRow].id)}
             else if key=="j" {dropPin(V2(519,455))}
-            else if key=="g" && g.state.job != nil {g.target(nil);show(.play)}
+            else if key=="g" && (g.state.job != nil || g.state.aboard) {g.target(nil);show(.play)}
             else if (key=="return" || key=="e") && (items[ui.atlasRow].type != .port || g.world.crossing(items[ui.atlasRow].id) != nil) {
                 let id=items[ui.atlasRow].id
+                if g.state.aboard {g.chooseChart(id);show(.play);return}
                 if ui.atlasGroup==2 && g.state.collected.contains(id) {openAlbum(id);return}
                 if let j=g.state.job,!j.goals.contains(id) {toast("Choose a current objective or press "+ui.hint("G","R3")+" to cycle");return}
                 if ui.atlasGroup==4 {
@@ -256,6 +273,14 @@ final class Session {
             }
         case .play:
             if g.lens != nil {photographer(key);return}
+            if g.state.atScope && g.mode == .street {
+                if key=="escape" {show(.pause)}
+                if key=="f" {g.toggleVehicle();camera.recenter(g);held.removeAll()}
+                if key=="k" || key=="f5" {g.store()}
+                if key=="l" || key=="f9" {g.load();camera.recenter(g)}
+                if key=="e" || key=="return" {g.action();jump=false}
+                return
+            }
             if g.mode == .crane {
                 g.craneInput(key)
                 if g.mode != .crane {held.removeAll();pad=PadInput();lastPose=nil;time=0}
@@ -284,7 +309,7 @@ final class Session {
             case "escape":show(.pause)
             case "e","return":
                 g.action()
-                if g.mode != .street || g.lens != nil {held.removeAll();jump=false;lastPose=nil;time=0}
+                if g.mode != .street || g.lens != nil || g.state.atScope {held.removeAll();jump=false;lastPose=nil;time=0}
             case "f":
                 let afloat=g.state.aboard
                 g.toggleVehicle()
@@ -303,7 +328,7 @@ final class Session {
             case "m","tab":openMap()
             case "o":openAlbum()
             case "g":
-                if g.state.job != nil || g.state.goal != nil {g.target(nil)}
+                if g.state.aboard || g.state.job != nil || g.state.goal != nil {g.target(nil)}
                 else {g.target(g.world.district(g.state.pos)?.localPier ?? "end")}
             case "t":
                 g.state.station=(g.state.station+1)%(g.state.cut==nil ? 4:stations.count)
@@ -391,12 +416,16 @@ final class Session {
                 if driving != lastDriving {
                     camera.recenter(g);lastDriving=driving
                 }
-                if !driving && (h != 0 || v != 0) {camera.spin(h*dt*2.55,-v*dt*0.87,false)}
-                if pad.right != .zero {camera.spin(pad.right.x*dt*2.85,-pad.right.y*dt*1.23,driving)}
+                if !driving && !g.state.atScope && (h != 0 || v != 0) {camera.spin(h*dt*2.55,-v*dt*0.87,false)}
+                if !g.state.atScope && pad.right != .zero {camera.spin(pad.right.x*dt*2.85,-pad.right.y*dt*1.23,driving)}
                 camera.back=held.contains("x") || pad.rear
                 var input=Control()
                 input.gas=clamp(y+(driving ? v+pad.gas:pad.left.y),-1,1)
                 input.steer=clamp(x+pad.left.x+(driving ? h:0),-1,1)
+                if g.state.atScope {
+                    input.gas=clamp(y+v+pad.left.y,-1,1)
+                    input.steer=clamp(x+h+pad.left.x,-1,1)
+                }
                 input.brake=held.contains("space") || pad.brake
                 input.horn=held.contains("b") || pad.horn
                 input.run=held.contains("shift") || pad.run
@@ -441,6 +470,7 @@ extension Session {
     func dropPin(_ screen:V2) {
         guard !padPanel.visible else {return}
         guard ui.page == .atlas, screen.x>0 && screen.x<1040 && screen.y>0 && screen.y<820 else {return}
+        if game.state.aboard {toast("Select a channel or a berth from the pilot chart");return}
         if game.state.job != nil {toast("Finish or drop the job before placing a pin");return}
         let items=ui.atlasItems(game)
         guard items.indices.contains(ui.atlasRow) else {return}
@@ -450,6 +480,7 @@ extension Session {
            distance(ground.p,p)*ui.zoom*0.54<16, game.pin(ground.p) {
             show(.play);return
         }
+        if let j=game.berthSites.first(where:{distance($0.p,p)*ui.zoom*0.54<13}) {game.target(j.id);show(.play);return}
         if let site=game.catalog.markers.filter({game.streetSite($0) && game.world.sameLand($0.p,game.state.pos)}).min(by:{distance_squared($0.p,p)<distance_squared($1.p,p)}),distance(site.p,p)*ui.zoom*0.54<17 {
             if site.type == .port && game.world.crossing(site.id)==nil {toast("That ferry route is closed");return}
             game.target(site.id)
