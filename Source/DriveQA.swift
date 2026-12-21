@@ -99,7 +99,7 @@ extension QA {
             }
         }
         r.phases=nil
-        if part=="full" || part=="resume" || part=="live" {try snap("99-dunnet-head")}
+        if g.state.reached && (part=="full" || part=="resume" || part=="live" || part=="keepers") {try snap("99-dunnet-head")}
         if field {try snap(part+"-on-air")}
         try usage.write(to:out.appendingPathComponent("memory-"+part+".csv"),atomically:true,encoding:.utf8)
         try hitches.write(to:out.appendingPathComponent("stalls-"+part+".csv"),atomically:true,encoding:.utf8)
@@ -127,13 +127,17 @@ extension QA {
         if let ending=g.state.story?.ending {log("Dunnet broadcast • "+ending.title)}
         let expected=part=="full" || part=="resume" || part=="live"
         let passenger=part != "lift" || (tester.reloaded && g.state.lifts?.home==[0] && g.state.ride==nil)
+        let keepers=part != "keepers" || tester.keepersArrived(g)
+        if part=="keepers" {
+            log("Saves \(tester.saves) • reloads \(tester.resumes) • signed on foot \(g.state.reached && g.atBookOnFoot) • home \(g.state.lifts?.home ?? []) • clean rides \(g.state.lifts?.credits ?? 0)")
+        }
         let broadcast=part != "live" || (g.state.story?.ending == .collect && g.state.story?.consent==true)
         let valid=(!expected || (g.state.reached && tester.reloaded && g.state.done.contains(0) && g.state.done.contains(1) && g.state.done.contains(7) && g.state.escapes>0 && distance(g.state.pos,w.nodes["head"]!)<16))
         let saved=part != "save" || (tester.saveMark != nil && g.state.done.contains(0) && g.state.done.contains(1) && g.state.escapes>0)
         let complete=step != 1 || (rendered==tester.frames && r.stream.missingCentre==0)
         let mixed = !field || (g.state.done.contains(10) && tester.reloaded && g.state.cut?.field==true &&
             g.state.station==4 && g.state.cash==3090 && g.catalog.studio(g.state.pos)?.atDesk(g.state.pos)==true)
-        let ok=tester.finished && tester.issue==nil && valid && saved && complete && largest<6 && mixed && passenger && broadcast
+        let ok=tester.finished && tester.issue==nil && valid && saved && complete && largest<6 && mixed && passenger && keepers && broadcast
         log(ok ? "PASS":"FAIL")
         try saveLog("drive-"+part+".txt")
         if !ok {throw GameError.message("drive verification failed")}

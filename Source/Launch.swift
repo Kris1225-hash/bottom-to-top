@@ -91,12 +91,14 @@ struct Options {
             }
             return
         }
-        let testing=["--blues","--double","--panels","--workshop","--lifts","--story","--bus","--bus-plates","--long-cut","--prints","--plover","--darts","--kessock","--market","--soundings","--pilot","--flowers","--doors","--cockpit","--wildlife","--forge","--grid","--streetlights","--weather","--field","--walking","--headlamps","--album","--studio","--controller-check","--smoke","--lookbook","--benchmark-window","--gallery","--crossings","--verify","--bench","--clip","--audit","--record"].contains(where:options.has)
+        let testing=["--home","--headland","--blues","--double","--panels","--workshop","--lifts","--story","--bus","--bus-plates","--long-cut","--prints","--plover","--darts","--kessock","--market","--soundings","--pilot","--flowers","--doors","--cockpit","--wildlife","--forge","--grid","--streetlights","--weather","--field","--walking","--headlamps","--album","--studio","--controller-check","--smoke","--lookbook","--benchmark-window","--gallery","--crossings","--verify","--bench","--clip","--audit","--record"].contains(where:options.has)
         if testing {try FileManager.default.createDirectory(at:options.out,withIntermediateDirectories:true)}
         let bank=SaveBank(testing ? options.out.appendingPathComponent("TestProfile"):nil)
         let c=Catalog(Network()),session=try Session(c,bank)
         let r=session.composer.renderer
         if !r.warning.isEmpty {print(r.warning)}
+        if options.has("--home") && !options.has("--clip") {try QA(session,options).homeProof();return}
+        if options.has("--headland") {try QA(session,options).headland();return}
         if options.has("--blues") {try QA(session,options).blueLights();return}
         if options.has("--double") && !options.has("--clip") {try QA(session,options).doubleParked();return}
         if options.has("--panels") {try QA(session,options).panelWork();return}

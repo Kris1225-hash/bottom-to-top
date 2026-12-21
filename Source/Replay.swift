@@ -100,7 +100,7 @@ struct Trail {
     }
 }
 enum DriveAction {
-    case walk(V2,Float),car,action,pips(Bool),tie(Int),keys([String]),hoist(Bool),drive(Trail),hold(Float),save,load,waitForGuard,inspect,releaseCable,waitForYard,waitForLaw
+    case walk(V2,Float),car,action,pips(Bool),lift(Int,Bool),signal,tie(Int),keys([String]),hoist(Bool),drive(Trail),hold(Float),save,load,waitForGuard,inspect,releaseCable,waitForYard,waitForLaw
 }
 final class RoadTest {
     var actions=[DriveAction]()
@@ -117,6 +117,12 @@ final class RoadTest {
     var issue:String?
     var saveMark:Run?
     var reloaded=false
+    var saves=0,resumes=0
+    func keepersArrived(_ g:Game)->Bool {
+        finished && issue==nil && saves==2 && resumes==2 && reloaded && g.state.contacts==0 &&
+        g.state.lifts?.home==[0,1,2,3,4] && g.state.lifts?.credits==5 && g.state.ride==nil &&
+        g.state.escapes==0 && g.state.reached && g.mode == .arrived && g.atBookOnFoot && g.littleLight==nil
+    }
     var walkVia:V2?
     var printed=""
     var onEvent:((String)->Void)?
@@ -132,6 +138,9 @@ final class RoadTest {
         case .car:return "enter/leave"
         case .save:return "save"
         case .load:return "resume"
+        case .signal:return "two pips by the lamp"
+        case .pips(let home):return home ? "Maz gets out":"Maz gets in"
+        case .lift(let i,let home):return Lift.line[i].name+(home ? " gets out":" gets in")
         default:return "hold"
         }
     }
@@ -153,7 +162,7 @@ final class RoadTest {
         }
         let truro=main("truron",80),bodmin=main("tamar",38),mk=main("h8n",55)
         let halfway=main("leeds",44), late=main("wick",28)
-        if part=="lift" {
+        if part=="lift" || part=="keepers" {
             // Roll in from the left lane, pulling onto the existing apron
             // over the last 17 metres. No on-foot, car or passenger staging.
             func apron(_ name:String,_ id:String,_ from:Float,_ to:Float) {
@@ -175,6 +184,51 @@ final class RoadTest {
             actions += [.save,.load]
             apron("Red Soil   /   Exeter","shop1",breakAt,drop)
             actions += [.pips(true),.hold(1.8)]
+            if part=="keepers" {
+                let route=[("downs",60),("exetern",151),("bicester",-67),("h5n",71),
+                           ("sherwood",-152),("wetherby",32),("penrithn",92),("glasgow",103),
+                           ("perthn",114),("aviemore",43)]
+                func forecourt(_ k:Int)->(V2,V2,Float) {
+                    let along=main(route[k].0,Float(route[k].1))
+                    return (c.site("shop"+String(k)).p,w.sample(w.main,along).f,along)
+                }
+                // Sight lines from each apron to the first usable gap in the
+                // hedge. Leave room to straighten the car before the footway.
+                let exit:[Float] = [22,19,22,14,18,17,18,16,17]
+                let approach:[Float] = [31,22,22,14,15,18,15,18,0]
+                let outSpeed:[Float] = [40,6.4,6.4,10,11,8.5,40,40,40]
+                let inSpeed:[Float] = [6.4,6.4,40,10,11,40,40,40,40]
+                for k in 2...10 {
+                    let (p,f,d)=forecourt(k-1)
+                    let end=k==10
+                    let name=end ? "The last traveller":Lift.line[k/2].name
+                    var leg=Trail(name,33)
+                    // Let the cross traffic through at Bicester and Penrith.
+                    if k==3 {actions.append(.hold(5))}
+                    if k==7 {actions.append(.hold(1.8))}
+                    leg.append(p-f*2.4);leg.append(p+f*(k==3 ? 0.2:4))
+                    let leave=exit[k-2]
+                    let target=end ? w.main.meters:forecourt(k).2
+                    let reach=approach[k-2]
+                    leg.follow(w,d+leave,target-(end ? 0:reach))
+                    if !end {
+                        let (q,n,_)=forecourt(k)
+                        leg.append(q-n*4);leg.append(q+n*2.4)
+                    }
+                    leg.plan()
+                    for j in leg.pace.indices.prefix(50) {leg.pace[j]=min(leg.pace[j],outSpeed[k-2])}
+                    for j in leg.pace.indices.suffix(49) {leg.pace[j]=min(leg.pace[j],inSpeed[k-2])}
+                    actions.append(.drive(leg))
+                    if end {
+                        actions += [.hold(1.4),.signal,.hold(1.1),.car,.hold(0.95),
+                                    .walk(c.keeper.point(2.44,-7.45),1.18)]
+                        walk("end");actions += [.hold(1.12),.action]
+                    } else {
+                        actions += [.lift(k/2,k%2==1),.hold(1.9)]
+                        if k==5 {actions += [.save,.load]}
+                    }
+                }
+            }
             return
         }
         if part=="live" {
@@ -300,6 +354,30 @@ final class RoadTest {
                     advance(g)
                 }
             }
+        case .lift(let who,let home):
+            input.brake=true
+            if elapsedAction>16 {stop("could not board or alight "+Lift.line[who].name+" • "+g.notice,g);return input}
+            if elapsedAction>0.50 && point==0 {point=1;input.horn=true}
+            else if elapsedAction>1.37 && point==1 {point=2;input.horn=true}
+            else if point==2 {
+                let finished=home ? g.state.lifts?.home.contains(who)==true:
+                    (g.state.ride?.index==who && g.state.ride?.phase == .travelling)
+                if finished {
+                    note(Lift.line[who].name+(home ? " is home":" buckled in"))
+                    advance(g)
+                }
+            }
+        case .signal:
+            input.brake=true
+            if elapsedAction>19 {stop("no answer from the small light • "+g.notice,g);return input}
+            if elapsedAction>0.56 && point==0 {point=1;input.horn=true}
+            else if elapsedAction>1.34 && point==1 {point=2;input.horn=true}
+            else if point==2,let shot=g.littleLight {
+                if shot.replies != [0,1,2,3,4] {stop("missing reply at the light",g);return input}
+                point=3;note("five replies due")
+            } else if point==3,g.littleLight?.lit==false {point=4;note("the small light goes out")}
+            else if point==4,g.littleLight?.lit==true {point=5;note("the light comes back on")}
+            else if point==5,g.littleLight==nil {advance(g)}
         case .tie(let count):
             if (g.state.job?.flowers?.straps ?? -1)>=count {advance(g);return input}
             if elapsedAction>4 {stop("could not secure flowers",g);return input}
@@ -333,14 +411,16 @@ final class RoadTest {
         case .hold(let seconds):
             if elapsedAction>=seconds {advance(g)}
         case .save:
-            g.store();saveMark=g.state;advance(g)
+            g.store();saveMark=g.state;saves+=1;advance(g)
         case .load:
             do {
                 let a=try g.saves.load()
                 if let saved=saveMark {
-                    guard a.run.pos==saved.pos && a.run.cash==saved.cash && a.run.car?.id==saved.car?.id && a.run.done==saved.done && a.run.job?.flowers==saved.job?.flowers && a.run.shift==saved.shift && a.run.tow==saved.tow else {stop("save mismatch",g);return input}
+                    guard a.run.pos==saved.pos && a.run.cash==saved.cash && a.run.car?.id==saved.car?.id && a.run.done==saved.done && a.run.job?.flowers==saved.job?.flowers && a.run.shift==saved.shift && a.run.tow==saved.tow,
+                          a.run.lifts?.home==saved.lifts?.home,a.run.lifts?.clean==saved.lifts?.clean,
+                          a.run.ride?.index==saved.ride?.index,a.run.ride?.phase==saved.ride?.phase else {stop("save mismatch",g);return input}
                 }
-                g.restore(a);reloaded=true;advance(g)
+                g.restore(a);reloaded=true;resumes+=1;advance(g)
             } catch {stop("no saved route",g)}
         case .drive(let trail):
             guard g.state.driving else {stop("not in a car",g);return input}

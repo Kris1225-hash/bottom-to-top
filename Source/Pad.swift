@@ -167,7 +167,8 @@ struct PadRouter {
             else if fresh.contains(.north) {output.press="f"}
             return output
         case .dialog:
-            if fresh.contains(.north) {output.press="tab"}
+            if !fresh.isDisjoint(with:[.l1,.l3]) {output.press="b"}
+            else if fresh.contains(.north) {output.press="tab"}
             else if fresh.contains(.west) {output.press="n"}
             else if fresh.contains(.left) {output.press="left"}
             else if fresh.contains(.right) {output.press="right"}

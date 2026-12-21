@@ -152,6 +152,7 @@ extension Canvas {
                 }
             }
         case .play:
+            if g.mode == .street && g.littleLight != nil {return}
             if let lens=g.lens {surveyPanel(g,view,ui,lens)}
             else if let lamp=g.state.show,g.mode == .street {showPanel(ui,g.state,lamp)}
             else if g.state.atOche && g.mode == .street,let d=g.state.darts {dartPanel(g,ui,d,view)}
@@ -591,6 +592,11 @@ extension Canvas {
             if g.bikeInReach {alternative="Ride  /  Plover"}
             else if let i=g.nearbyCar,!g.deliveringFilm {alternative="Drive  /  "+s.parked[i].model.name}
         }
+        let besideBook=g.atSmallLight
+        if besideBook && s.driving && prompt.isEmpty {keyName="F";prompt="Get out  /  Dunnet Head"}
+        if besideBook && prompt.isEmpty {keyName="B";prompt=g.coastPip>0 ? "One more pip":"Two pips for the keeper"}
+        let horn=besideBook && keyName != "B"
+        if horn {alternative=g.coastPip>0 ? "One more pip":"Two pips for the keeper"}
         if ui.padActive {
             switch keyName {
             case "WASD":
@@ -612,7 +618,7 @@ extension Canvas {
                 text(label,start+gap+26,747,16,parchment,.bold)
             }
             let first=tipWidth(keyName,prompt)
-            let enter=ui.hint("F","Y")
+            let enter=horn ? ui.hint("B","LB"):ui.hint("F","Y")
             let size=first+(alternative.map{tipWidth(enter,$0)} ?? 0)
             let left=800-size*0.5
             panel(left,729,size,54,9,tar,0.91)

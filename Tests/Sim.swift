@@ -40,6 +40,9 @@ import simd
         if part=="--junctions" {TrafficTest.fixtures(c);return}
         if part=="--seed",let seed=Int(CommandLine.arguments.last ?? "") {TrafficTest.trip(c,seed);return}
         let session=part=="--bells" || part=="--wheel"
+        // Match Session.start, including the first idle tick and its
+        // spawning of road traffic before the player can give input.
+        if part=="keepers" {g.fresh();g.step(1/60,Control())}
         let test=session ? RoadTest.fieldSession(g,bellsFirst:part=="--bells"):RoadTest(g,part:part)
         test.onEvent={print($0);fflush(stdout)}
         g.event={test.note($0)}
@@ -55,6 +58,7 @@ import simd
             }
         }
         print("end • \(test.frames) simulation frames, max path deviation \(test.maxDeviation), \(g.state.miles) miles, deliveries \(g.state.done), escapes \(g.state.escapes), contacts \(g.state.contacts), runtime \(-start.timeIntervalSinceNow)s")
+        if part=="keepers" && !test.keepersArrived(g) {exit(1)}
         if part=="live" && (!test.reloaded || !g.state.reached || g.state.story?.ending != .collect) {exit(1)}
         if part=="lift" && (!test.reloaded || g.state.lifts?.home != [0] || g.state.ride != nil) {exit(1)}
         if session && (!g.state.done.contains(10) || !test.reloaded || g.state.cut?.field != true) {exit(1)}

@@ -16,6 +16,7 @@ struct Mix {
     var speed:Float=0
     var wind:Float=0
     var blue=BlueField()
+    var keeper=LastPostField()
     var slip:Float=0
     var step:Float=0
     var freewheel:Float=0
@@ -110,6 +111,15 @@ struct Mix {
             listener=ListeningMix(s,view.map{xz($0.horizontal)} ?? right(s.direction))
             if s.atScope || s.sounds?.reading==true {station=0}
         }
+        if moving,let moment=g.littleLight {
+            engine=0;speed=0;wind=2.32;step=0;slip=0
+            // Keep the record spinning, including the player's own track.
+            // Duck the programme downstream without changing its station.
+            if ui.audio {
+                keeper=LastPostField(moment)
+                field.near=PassingCar();field.far=PassingCar();field.surf=2.67
+            }
+        }
         if let trip=g.passage {
             engine=1;wind=0.92;pitch=39;strain=0.72;step=0;slip=0;speed=0.27
             running=ui.audio ? 0.92:0;horn=trip.elapsed<0.79 ? 1:0
@@ -123,6 +133,8 @@ final class Synth {
     var gain:Float=0,engine:Float=0,rev:Float=54,wind:Float=0
     var motorPhase:Float=0,lfo:Float=0
     private var response=BlueNote()
+    private var replies=LastPost()
+    private var programme:Float=1,hornGain:Float=0
     var pace:Float=0,radio:Float=0,station=0
     var pawl:Float=0,shuttle:Float=0,flywheel:Float=0
     var seed:UInt32=9439
@@ -198,7 +210,8 @@ final class Synth {
             a+=impact*(0.041*noise+0.079*mid+0.046*motor)+motor*0.0102
         }
         let siren=response.sample(dt,mix.blue)
-        if mix.horn>0 {a+=0.108*wave(&beepPhase,335)+0.047*sin(beepPhase*tau*1.25)}
+        hornGain+=(mix.horn-hornGain)*(mix.horn>0 ? 0.012:0.004)
+        if hornGain>0.00001 {a+=hornGain*(0.108*wave(&beepPhase,335)+0.047*sin(beepPhase*tau*1.25))}
         let exterior=street.next(mix.field,dt)+V2(siren.x-siren.y,siren.x+siren.y)
         let roadside=inside.filter(a,exterior,dt,noise,mid,low)
         a=0
@@ -309,7 +322,11 @@ final class Synth {
         a+=winch.sample(dt,noise,mix.yard,mix.winching,mix.cable,mix.locks,mix.misses)
         a+=link.sample(dt,noise)
         let ping=receiver.sample(mix.listener,dt)
-        last=(V2(a-stereo,a+stereo)+roadside+monitor.next(dt,noise)+ping)*gain
+        let listening=mix.keeper.clock>=0
+        programme+=((listening ? 0:1)-programme)*(listening ? 0.00032:0.000166)
+        let answer=replies.sample(dt,mix.keeper)
+        let wide=V2(a-stereo,a+stereo)*programme+answer
+        last=(wide+roadside+monitor.next(dt,noise)+ping)*gain
         return last*presence
     }
 }

@@ -126,6 +126,7 @@ extension Canvas {
     }
     func dialog(_ g:Game,_ ui:Panels){
         if g.mode == .shop {workOrder(g,ui);return}
+        if g.mode == .arrived {airCoast(g,ui);return}
         box(0,0,1600,900,0x06121d,0.44)
         if case .brief(let id)=g.mode {
             if g.routeSheet && g.sceneRoute != nil {
@@ -153,7 +154,6 @@ extension Canvas {
             detail="Roadside recovery costs £100. Find a workshop for a full repair."
             footer="E   Call recovery";color=coral
         case .summary(let id,let pay):airReceipt(g,ui,id,pay);return
-        case .arrived:airCoast(g,ui);return
         default:return
         }
         if ui.padActive {

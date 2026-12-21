@@ -73,6 +73,7 @@ final class ReelWriter {
 extension QA {
     func clip()throws {
         if opt.has("--double") {try recoveryReel();return}
+        if opt.has("--home") {try homeReel();return}
         if opt.has("--first-fare") {try firstFare();return}
         let island=opt.has("--islands"),live=opt.has("--live") && !island
         s.ui.latest=nil;s.ui.hasSave=false;s.ui.quality=clamp(opt.int("--quality",r.ray==nil ? 1:3),0,3)
@@ -398,5 +399,84 @@ extension QA {
         try writer.close()
         log("PASS • \(driver.frames) input ticks • 2 saves reloaded • \(g.state.contacts) contacts • £\(Vane.fee+Vane.reward) • \(writer.count) video frames • \(writer.ticks*800) stereo samples per channel")
         try saveLog("double-reel.txt")
+    }
+}
+
+extension QA {
+    // One unbroken journey. Only the choice of frames and exterior angles
+    // belong to the film. No passenger, vehicle, weather or clock changes.
+    func homeReel()throws {
+        s.ui.quality=clamp(opt.int("--quality",3),0,r.ray==nil ? 2:3)
+        s.start();g.automatic=false;s.camera.cam=0
+        let writer=try ReelWriter(self,"The small light")
+        let driver=RoadTest(g,part:"keepers")
+        let dt:Float=1/60
+        log("The small light • \(r.device.name) • \(s.ui.preset.name) • 60 Hz drive • \(writer.fps) fps, real time cuts")
+        var shot="",driving=false,north=false
+        var homeFor:Float=0
+        s.press("t")
+        while !driver.finished && driver.issue==nil && driver.frames<210000 {
+            try autoreleasepool {
+                let action=driver.actions[driver.index],age=driver.elapsedAction
+                let input=driver.tick(g)
+                if !driver.finished && driver.issue==nil {g.step(dt,input)}
+                let run=g.state
+                var next="",cam=0,door:Float=0,passenger:Float=0
+                if driver.frames<187 {next="The Lizard"}
+                switch action {
+                case .pips(false):next="Maz • Tin Can";door=1
+                case .lift(let i,let home):
+                    if i==1 && home && age>1.0 {next="Kit • Milton Keynes";door = -1}
+                    if i==2 && !home && age>1.58 {next="Sal • the first bus";door=1}
+                    if i==3 && home && age>1.17 {next="Ray • Glasgow";door = -1}
+                    if i==4 && home {next="Joss • Aviemore";door=1;homeFor=2.4}
+                case .hold where homeFor>0:
+                    next="Joss • Aviemore";door=1;homeFor-=dt
+                case .drive:
+                    homeFor=0
+                    if let ride=run.ride,ride.phase == .travelling {
+                        if ride.index==0 && !driver.reloaded && (1.8...5.2).contains(age) {
+                            next="Maz • the passenger seat";cam=3;passenger=ease(1.93,3.05,age)
+                        } else if ride.index==1 && (8130...8203).contains(run.pos.y) && abs(run.speed)>4 {next="City of roundabouts"}
+                        else if ride.index==2 && (14428...14522).contains(run.pos.y) {next="Northbound"}
+                        else if ride.index==3 && (20233...20315).contains(run.pos.y) {next="North of the border";cam=3}
+                    } else if (31296...31400).contains(run.pos.y) {next="A9 • across the water";cam=1}
+                    if run.pos.y>36262 {north=true}
+                case .signal:north=true
+                default:break
+                }
+                if north {next="The last traveller"}
+                let cut=next != shot
+                if cut || driving != run.driving {
+                    if cut && !next.isEmpty {
+                        log(String(format:"%6.2fs    ",Double(writer.ticks)/60)+next+" • tick \(driver.frames) • \(g.world.area(run.pos))")
+                    }
+                    shot=next;driving=run.driving;s.camera.cam=cam;s.camera.recenter(g)
+                }
+                if passenger>0 {
+                    s.camera.recent=3;s.camera.orbit = -1.255*passenger;s.camera.lift=0.047*passenger
+                }
+                s.view=s.camera.update(g,dt);s.ui.seconds+=dt
+                if door != 0 {
+                    let f=dir(run.yaw),side=right(f),base=run.pos
+                    s.view=Viewpoint(eye:g.world.groundPoint(base+f*(door*4.5)-side*5.1,1.52),
+                                     target:g.world.groundPoint(base-side*1.05,0.96),fov:0.681)
+                }
+                if !next.isEmpty {try writer.push(self,cut)} else {writer.cue=nil}
+            }
+        }
+        if let issue=driver.issue {throw GameError.message(issue)}
+        guard driver.keepersArrived(g) else {
+            throw GameError.message("Five lifts, two reloads and a signature required")
+        }
+        for _ in 0..<320 {
+            try autoreleasepool {
+                s.view=s.camera.update(g,dt);s.ui.seconds+=dt
+                try writer.push(self)
+            }
+        }
+        try writer.close()
+        log("PASS • \(driver.frames) source ticks, \(driver.saves) saves and \(driver.resumes) reloads, five clean lifts, zero contacts, signed on foot • \(writer.count) frames")
+        try saveLog("home-reel.txt")
     }
 }

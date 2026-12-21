@@ -97,7 +97,7 @@ final class Session {
         toast("\(q.name)   /   \(q.width) × \(q.height)")
     }
     func show(_ page:Page){
-        if page != .play {game.lens?.shutter=false}
+        if page != .play {game.lens?.shutter=false;game.littleLight=nil;game.coastPip=0}
         ui.page=page;ui.cursor=0;ui.modalTime=0;held.removeAll();jump=false
     }
     func start(_ archive:Archive?=nil){
@@ -208,6 +208,7 @@ final class Session {
         }
     }
     func press(_ key:String) {
+        if key != "b" && game.littleLight != nil {game.littleLight=nil;camera.recenter(game)}
         if key=="f8" || padPanel.visible {
             if key=="f8" || key=="escape" || key=="return" {
                 game.lens?.shutter=false
@@ -355,7 +356,10 @@ final class Session {
             if g.mode == .relay {g.relayInput(key);held.removeAll();return}
             if g.mode == .desk {g.deskInput(key);held.removeAll();jump=false;return}
             if g.mode != .street {
-                if case .summary=g.mode,key=="n" {
+                if g.mode == .arrived && key=="b" {
+                    g.firstPipFromBook()
+                    camera.recenter(g)
+                } else if case .summary=g.mode,key=="n" {
                     g.action();camera.recenter(g);openTapes(true)
                 } else if g.conversation != nil && (up || dn) && !g.routeSheet {
                     g.replyBy(up ? -1:1)
@@ -484,6 +488,10 @@ final class Session {
                 g.workshop.turn((axis("r","q")+pad.right.x)*dt*1.66,pad.right.y*dt*1.27)
                 g.noticeClock-=dt;g.workshop.stamp=max(0,g.workshop.stamp-dt)
                 view=g.workshop.viewpoint(g.state.car?.model ?? .hatch)
+                lastPose=nil;time=0
+            }
+            else if g.mode == .arrived {
+                view=camera.update(g,dt)
                 lastPose=nil;time=0
             }
             else if g.mode == .desk {g.tickDesk(dt)}

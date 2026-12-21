@@ -39,6 +39,17 @@ struct SeaRock {
             SeaRock(.seastack,1329,36463,0.24,V3(1.47,0.91,1.36),0.84,-0.08,-0.14),
             SeaRock(.skerry,1307,36458,-0.56,V3(2.7,1.52,2.1)),
             SeaRock(.skerry,1626,36427,1.13,V3(1.85,1.64,1.33)),
+            // A long shelf breaks the Pentland swell into two runs of
+            // white water. The pair of tipped sandstone stacks separate
+            // as you walk east from the coast book towards the tower.
+            SeaRock(.seastack,1445,36493,0.79,V3(1.9,1.88,1.59),0.43,-0.075,0.105),
+            SeaRock(.seastack,1434,36502,1.95,V3(0.75,1.35,0.88),0.29,0.105,0.195),
+            SeaRock(.skerry,1461,36486,1.55,V3(2.48,2.1,1.52),0.61),
+            SeaRock(.skerry,1426,36512,1.67,V3(2.8,1.7,1.18),0.18),
+            SeaRock(.skerry,1443,36526,-0.34,V3(1.34,2.31,2.3),0.13),
+            SeaRock(.seastack,1576,36488,1.97,V3(2.75,1.12,1.68),0.48,0.07,-0.22),
+            SeaRock(.seaarch,1602,36482,0.14,V3(1.71,1.93,1.57),0.81,0.04,0.036),
+            SeaRock(.skerry,1551,36474,0.13,V3(2.16,1.62,2.31),0.3),
             // Keep the approach to each stern berth clear.
             SeaRock(.skerry,1030,20314,1.4,V3(2.4,1.36,1.84)),
             SeaRock(.skerry,1006,20306,-1.1,V3(1.35,0.87,1.1)),

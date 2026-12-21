@@ -240,7 +240,7 @@ final class Renderer {
         stats.triangles=visible.reduce(0){$0+$1.count/3}
         stats.batches=visible.count
         stats.loaded=stream.active;stats.uploaded=stream.uploads
-        frame.lightStreet(map.casters)
+        frame.lightStreet(map.casters,game)
         if distance_squared(xz(view.eye),V2(5430,8574))<sq(205) {
             frame.arcade=arcadeLights;frame.blades=bladeLights
         }
@@ -375,7 +375,7 @@ extension Renderer {
         let map=stream.batches(seat.rear,q)
         var rear=FrameUniforms(game,seat.rear,q,Float(mirror.width)/Float(mirror.height))
         rear.arcade=front.arcade;rear.blades=front.blades
-        rear.lightStreet(map.casters)
+        rear.lightStreet(map.casters,game)
         rear.trafficLamps=front.trafficLamps
         rear.beamL=front.beamL;rear.beamR=front.beamR
         rear.rear=front.rear;rear.across=front.across

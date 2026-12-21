@@ -267,6 +267,21 @@ float3 water(float3 p,float3 d,float dist,float3 mask,float shadow,constant Fram
         foam*=1.-.86*smoothstep(100.,336.,dist);
         c+=float3(.019,.053,.051)*coast*wave*sun;
     }
+    // Long rakes of foam in the Pentland Firth. The largest crests
+    // stay visible from the high cliff. Reduce the sky contribution only
+    // between crests, preserving the sun path and reflected geometry.
+    if(p.z>36352. && p.x>0. && dist>97.) {
+        float gale=smoothstep(97.,246.,dist)*smoothstep(36352.,36422.,p.z);
+        float t=fr.eyeTime.w;
+        float swell=.079*p.x+.382*(p.z-36400.)+.65*t+3.7*band;
+        float rake=smoothNoise(float2(.071*p.x+.029*t,.175*p.z-.067*t));
+        float comb=sin(swell+2.*rake)*.5+.5;
+        float low=(.82+.18*comb)*(.83+.39*rake);
+        float3 blue=float3(.036,.201,.241)*(.21+.79*sun)*low;
+        c=mix(c,blue,gale*.48*(1.-.88*bounce.w)*(1.-sparkle));
+        float crest=smoothstep(.86,.985,comb)*smoothstep(.58,.79,rake);
+        foam=max(foam,gale*(.22+.15*fr.storm.x)*crest);
+    }
     if(any(fr.wake.zw!=float2(0.))) foam=max(foam,foamTrail(p.xz,k,fr));
     float3 white=mix(float3(.832,.927,.93),float3(1.,.887,.773),fr.weather.x*.52);
     c=mix(c,white*(.22+.78*sun),foam);

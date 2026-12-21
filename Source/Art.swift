@@ -183,11 +183,11 @@ struct ArtLibrary {
             (["hatch","coupe","van","rally","taxi","classic","patrol","truck","wren","northline","recovery"],3),
             (["granite","harbour","inn","brick","grit","harl","croft","linen","island","grid","forge"],3),
             (["lizard","dunnet","tide","firth","firthhome","netloft","ferryinn","creeler"],3),
-            (["chapel","service"],3),(["callbox","tape","relay","postcard","fieldkit"],2),
+            (["chapel","service","coastbook"],3),(["callbox","tape","relay","postcard","fieldkit"],2),
             (["belfry","stronghold"],3),(["megalith","lintel","endpost","grazer"],2),
             (["three_spires","wheal","coinage"],3),(["recordfair","escapement","pasties","posies","rackwax","racktime","rackbread","rackrose"],2),
             (["turnboard","yieldpost","refuge","belisha","waypost"],2),
-            (["pillar","bench","bin","shelter","barrow"],2),
+            (["pillar","bench","bin","shelter","barrow","dyke"],2),
             (["wheelie","logshed","herbpair","airer"],2),(["plover"],2),(["cyclegrip","cyclelid"],1),
             (["lastcup","freehub","secondspin"],2),(["cupblade","gearblade","waxblade"],2),
             (["pots","fishboxes","drying","lifering"],2),
@@ -337,6 +337,20 @@ struct ArtLibrary {
                         throw GameError.message("Invalid joints or triangle budget for " + key.name)
                     }
                 }
+                if key.name=="dyke" {
+                    guard (0...1).contains(key.level),m.triangles<=[860,152][key.level],
+                          m.parts.count==1,m.parts[0].pivot == .zero else {
+                        throw GameError.message("Caithness dyke origin or triangle count")
+                    }
+                }
+                if key.name=="coastbook" {
+                    guard (0...2).contains(key.level),m.triangles<=[5000,990,170][key.level],
+                          m.parts.count==2,m.parts.contains(where:{$0.name=="body" && $0.pivot == .zero}),
+                          m.parts.contains(where:{$0.name=="bulb" && distance($0.pivot,V3(0,2.29,-0.14))<0.001}),
+                          m.parts.allSatisfy({p in p.pieces.allSatisfy{($0.material == .lamp)==(p.name=="bulb")}}) else {
+                        throw GameError.message("Coast book, lantern pivot or emissive batch")
+                    }
+                }
                 if key.name=="plover" {
                     let points:[String:V3]=["body":.zero,"wheelB":V3(0,0.345,-0.535),
                         "wheelF":V3(0,0.345,0.535),"fork":V3(0,0.345,0.535),
@@ -384,6 +398,7 @@ struct ArtPaint {
     var trim=rgb(0xf4efe2),accent=rgb(0xf4a12c)
     var car=false,lights=false,stop=false,response=false
     var clock:Float=0
+    var bookBulb=false
     var trainHead=false
     var naturalStone=false
     var portrait=false
@@ -427,6 +442,7 @@ struct ArtPaint {
             if material == .matte && (b.channel==9 || b.channel==13) {material = .bark}
         }
         if beacon && material == .lamp {material = .belisha}
+        if bookBulb && !lights && material == .lamp {material = .metal;tint=rgb(0x624f40)}
         if blade {
             if material == .glow {material = .neon}
             if material == .lit {material = .lightbox}

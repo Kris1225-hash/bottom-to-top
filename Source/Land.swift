@@ -253,6 +253,15 @@ extension Network {
             let shelf=0.08+0.43*ease(6,324,coast)
             ground=mix(ground,h+swell*shelf,shores*ease(17,110,valleys.clearance(p)))
         }
+        if !plotSurvey && z>36272 && abs(p.x-1398)<186 {
+            let q=p-V2(1398,36318.66)
+            let station=1-ease(0,14,length(simd_max(abs(q)-V2(17.5,16.6),.zero)))
+            ground=mix(ground,h,station)
+            // A long shallow dip towards the cliff lets you see water
+            // from the plateau. Keep the original road, cliff and soundings.
+            let drop=ease(21,87,q.y)*ease(-8,18,coast)*(1-ease(76,186,abs(q.x)))
+            ground-=drop*(12.6+1.7*medium)
+        }
         if coast<58 {
             var cliff=ease(-10,39,coast)
             if !plotSurvey && edge>6 && coast > -18 && coast<55 {
@@ -336,6 +345,13 @@ extension Network {
             let turf=lerp(rgb(0x687443),rgb(0xa89a4a),sat(n*0.48+patches*0.55))
             let stone=ledge*(0.75+0.33*n+0.38*patches)
             c=lerp(c,lerp(turf,stone,exposure),hard*ease(6,15,e)*(1-ease(9,25,d)))
+        }
+        if p.y>36215 && e>1.3 && p.y<36420 && abs(p.x-1398)<190 {
+            let q=length(p-V2(1398,36318.66))
+            let hue=lerp(rgb(0x616644),rgb(0xa79753),sat(n*0.57+patches*0.53))
+            let clumps=0.74*ease(0.57,0.82,noise(p*0.094+V2(8.1,3.4)))
+            let moor=lerp(hue,rgb(0x925675),clumps)
+            c=lerp(c,moor,(1-ease(47,96,q))*ease(1.3,4,e)*ease(16,34,inlet(p)))
         }
         if height<2.3 {
             let tidal=p.y>16900 || p.x < -3500

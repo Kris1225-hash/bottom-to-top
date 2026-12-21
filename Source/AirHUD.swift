@@ -165,23 +165,39 @@ extension Canvas {
     }
 
     func airCoast(_ g:Game,_ ui:Panels) {
-        let s=g.state
-        let cut=s.story?.ending
-        let line=cut?.coda ?? AirLine("tape","The coast book is signed. Wick’s got one more slot if you fancy putting your journey on the radio.")
-        panel(208,171,1184,558,16,tar,0.985)
-        airPortrait(line.voice,252,221,275,ui.seconds)
-        text(line.name,254,522,24,mint,.black,.left,1,1.07,0.065,273)
-        text("COAST BOOK SIGNED    /    "+(cut?.title.uppercased() ?? "NORTH COAST"),573,224,14.4,lemon,.black,.left,1,1.34,0,743)
-        text("DUNNET HEAD",566,275,60,parchment,.black,.left,1,-2.11,0.106,740)
-        _=airText(line.words,572,385,740,124,22.5,parchment,.bold)
-        let facts=[("MILES",String(format:"%.1f",s.miles)),("JOBS",String(s.deliveries)),("ESCAPES",String(s.escapes)),("CARS SOLD",String(s.blackbird?.delivered ?? 0))]
-        for (i,p) in facts.enumerated() {
-            let x=572+Float(i)*187
-            text(p.0,x,531,11.5,mint,.black,.left,1,1.36)
-            text(p.1,x,558,25,parchment,.mono)
+        let s=g.state,line=s.coastEntry
+        let ink=0x071923
+        let cut=s.story?.ending?.title.uppercased() ?? "NORTH COAST"
+        // Let the light and the real weather mark the end of this run.
+        // The roadside book stays visible underneath the last line.
+        box(0,0,231,900,ink,0.969)
+        fade(231,0,392,900,ink,0.969,0.864,false)
+        fade(623,0,412,900,ink,0.864,0,false)
+        fade(0,708,1600,192,ink,0,0.58)
+        let x:Float=82
+        box(x,119,41,5,lemon)
+        text("COAST BOOK SIGNED    /    "+cut,x+60,112,15,lemon,.black,.left,1,1.38,0,496)
+        text("DUNNET HEAD",x-5,162,71,parchment,.black,.left,1,-2.8,0.071,579)
+        text("THE LIZARD     ↑     CAITHNESS",x+1,264,14.5,mint,.black,.left,1,2.21)
+        airPortrait(line.voice,x,341,128,ui.seconds)
+        text(line.name,x+154,339,16,mint,.black,.left,1,1.18,0,387)
+        _=airText(line.words,x+154,376,411,149,21.2,parchment,.bold,1.47)
+        var facts=[("MILES",String(format:"%.1f",s.miles))]
+        for (label,n) in [("JOBS",s.deliveries),("LIFTS HOME",s.lifts?.home.count ?? 0),("ESCAPES",s.escapes),("CARS SOLD",s.blackbird?.delivered ?? 0)] where n>0 && facts.count<4 {
+            facts.append((label,String(n)))
         }
-        box(254,621,1090,1,0x475356)
-        text(ui.hint("E","A")+"    Keep exploring",254,664,17.5,lemon,.black)
-        text("THE LIZARD     ↑     DUNNET HEAD",1342,668,12.6,grayText,.black,.right,1,1.73)
+        box(x,565,547,1,0x60858c)
+        for (i,p) in facts.enumerated() {
+            let start=x+Float(i)*146
+            text(p.0,start,600,12.7,mint,.black,.left,1,1.38)
+            text(p.1,start-1,631,33,parchment,.mono)
+        }
+        let k=key(ui.hint("E","A"),x,767,lemon,35)
+        text("Keep exploring",x+k+15,774,18.4,parchment,.bold)
+        if g.atBookOnFoot {
+            let second=x+k+52+font.width("Keep exploring",18.4,.bold)
+            let pip=key(ui.hint("B","LB"),second,767,mint,35)
+            text("Two pips at the lamp",second+pip+15,774,17.2,parchment,.bold)
+        }
     }
 }

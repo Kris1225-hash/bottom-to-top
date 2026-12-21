@@ -25,6 +25,7 @@ struct Tail:Codable,Equatable {
     var signal:Float=0
     var exposure:Float=0
     var followed:Float=0
+    var stationary:Float? // old road books have no stalled-traffic clock
     var pulse:Float=0
     var payout:Float=0
     var locks=0
@@ -79,7 +80,7 @@ struct Tail:Codable,Equatable {
               (0...1.2).contains(exposure),(0...290).contains(followed),(0...4).contains(pulse),
               (0...7.36).contains(payout),(0...2).contains(locks),(0...2).contains(misses),
               (0...290).contains(offRoad),(0...255).contains(cue),(0...2).contains(diversion) else {return false}
-        guard (step == .follow || signal==0),!late || (speed==0 && followed>=10) else {return false}
+        guard (0...12.1).contains(stationary ?? 0),(step == .follow || signal==0),!late || (speed==0 && followed>=10) else {return false}
         if let page {
             guard step == .choose,!inspected,Vane.slipText.indices.contains(page) else {return false}
         }
@@ -268,6 +269,14 @@ extension Game {
         let old=path.pose(world,t.metres)
         let desired=lorryLimit(old,t)
         t.speed+=clamp(desired-t.speed,-dt*10.5,dt*3.82)
+        if t.speed<0.08 && path.metres-t.metres>0.11 {
+            let blocked=(t.stationary ?? 0)+dt
+            t.stationary=blocked
+            if blocked>12 {
+                fail("The transporter can’t get through. Restart for a clear run.")
+                return false
+            }
+        } else {t.stationary=nil}
         t.metres=min(path.metres,t.metres+t.speed*dt)
         let truck=path.pose(world,t.metres)
         let delta=state.pos-truck.p,gap=length(delta)

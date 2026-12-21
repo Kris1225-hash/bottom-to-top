@@ -145,8 +145,7 @@ extension Game {
         state.story?.heard.insert("twoSisters")
     }
     func signedBook() {
-        guard let coda=state.story?.ending?.coda else {return}
-        logCut("Dunnet Head   /   Postscript",[coda],1)
+        logCut("Dunnet Head   /   Postscript",[state.coastEntry],1)
     }
     func airCheckpoint() {
         guard let j=state.job else {return}
@@ -196,6 +195,7 @@ extension Game {
     }
     func tickAir(_ dt:Float,_ input:Control) {
         guard mode == .street,!state.atDeck,!state.atScope,!state.atOche,!state.projecting,!flightView,lens==nil else {return}
+        if littleLight != nil {return}
         if state.story?.queue.isEmpty==false {state.story?.advance(dt)}
         if state.job != nil {airCheckpoint()}
         if state.story?.ending != nil && state.job==nil && state.story?.queue.isEmpty==true {pamOnLineTwo()}
@@ -222,6 +222,7 @@ extension Game {
             }
         }
         pipGap=max(0,pipGap-dt)
+        if signalCoast(input,dt) {pipHeld=input.horn;return}
         if input.horn && !pipHeld && state.driving && state.mph<=3 && state.job==nil && state.law.level==0 && state.blackbird?.order==nil {
             if pipGap>0 && hornClock>=0.54 {
                 pipGap=0

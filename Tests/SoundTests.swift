@@ -173,6 +173,7 @@ extension Assemblies {
         print("Kelham RMS • idle \(ambient) • trolley left \(motor)")
         mix.field=pair;mix.field.rain=1;mix.engine=1;mix.speed=1;mix.slip=1;mix.pitch=142
         try patrolAcoustics(c)
+        try lastPost(c)
         mix.blue.near=BlueField.Patrol(place:V2(0,8),level:1,pan:0.72,bend:1.08,open:1,rush:1,urge:1)
         mix.blue.far=BlueField.Patrol(place:V2(-2,-7),level:1,pan:0.61,bend:0.93,open:1,rush:1,urge:1)
         mix.station=4;mix.strain=1;mix.horn=1;mix.cue = .crash
@@ -311,5 +312,61 @@ extension Assemblies {
             print(String(format:"PASS • two moving crews • %d Hz • peak %.4f • max sample step %.5f • right/left RMS %.2f",
                          hz,high,jump,sqrt(energy.y/energy.x)))
         }
+    }
+}
+
+extension Assemblies {
+    static func lastPost(_ c:Catalog)throws {
+        let people=[1,5,0,3,2,4]
+        var light=SmallLight(start:c.keeper.post,replies:people,driving:true)
+        let address=LastPostField(light)
+        guard address.count==6,(0..<6).map(address.who)==people,
+              LastPostField(nil).clock<0 else {throw GameError.message("Order of answering horns")}
+        for hz in [44_100,48_000] {
+            let dt:Float=1/Float(hz)
+            var synth=LastPost(),field=LastPostField(),peak:Float=0,previous=V2.zero
+            var pairs=[Float](repeating:0,count:6),latch=V2.zero,pan=V2.zero
+            var biggest:Float=0
+            for i in 0..<(hz*13) {
+                let t=Float(i)*dt
+                if i%(hz/60)==0 {
+                    light.age=t
+                    field=LastPostField(t<light.end ? light:nil)
+                }
+                let x=synth.sample(dt,field)
+                guard x.x.isFinite && x.y.isFinite else {throw GameError.message("Nonfinite coast reply")}
+                let step=abs(x-previous).max()
+                biggest=max(biggest,step);peak=max(peak,abs(x).max());previous=x
+                if t>=1.4 && t<6.08 {
+                    let k=min(5,Int((t-1.4)/0.78))
+                    pairs[k]+=length_squared(x)*dt;pan+=x*x*dt
+                }
+                if abs(t-light.off)<0.145 {latch.x+=length_squared(x)*dt}
+                if abs(t-light.on)<0.145 {latch.y+=length_squared(x)*dt}
+                if (t<1.32 || (t>light.off+0.54 && t<light.on-0.19) || t>12.33) && abs(x).max()>0.00001 {
+                    throw GameError.message("The silent gap in the reply filled up")
+                }
+            }
+            guard peak<0.20,biggest<0.095,pairs.allSatisfy({$0>0.000004}),latch.min()>0.000001,pan.min()>0.00003 else {
+                throw GameError.message("Last post • \(hz)Hz, peak \(peak), max step \(biggest), replies \(pairs), switch \(latch)")
+            }
+            print("answering horns • \(hz) Hz • peak \(peak) • max step \(biggest) • six calls, two switches")
+        }
+        // The closing exchange must not retune, mute or restart a record.
+        let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/LightAudio")))
+        g.fresh();g.automatic=false
+        g.enter(Parked(id:0,p:c.keeper.point(0,-13),yaw:0,model:.hatch,color:Vehicle.hatch.paint))
+        g.state.station=3
+        var ui=Panels()
+        ui.page = .play;ui.audio=true
+        let before=Mix(g,ui)
+        light.age=0.08;g.littleLight=light;g.hornClock=0.47
+        let moment=Mix(g,ui)
+        g.littleLight=nil
+        let after=Mix(g,ui)
+        guard before.engine==1,moment.engine==0,moment.horn>0,after.engine==1,
+              moment.station==before.station,after.station==moment.station,
+              moment.keeper.count==6,moment.field.surf>before.field.surf,
+              before.keeper.clock<0,after.keeper.clock<0 else {throw GameError.message("Radio or surf lost under the light")}
     }
 }

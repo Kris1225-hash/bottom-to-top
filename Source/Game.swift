@@ -151,6 +151,8 @@ final class Game {
     var jobChoice=0
     var airChoice=0
     var routeSheet=false
+    var littleLight:SmallLight?
+    var coastPip:Float=0
     var pipGap:Float=0
     var pipHeld=false
     var showIntro:Float=14
@@ -180,7 +182,7 @@ final class Game {
         displacedDrivers.removeAll(keepingCapacity:true)
         sceneNumber &+= 1
         hornClock=0;heldBell=false
-        airChoice=0;routeSheet=false;pipGap=0;pipHeld=false
+        airChoice=0;routeSheet=false;pipGap=0;pipHeld=false;coastPip=0;littleLight=nil
         transfer=nil;mounting=nil
         herds=DeerGround.all.map(Herd.init);lens=nil;flightView=false
         gridResult=nil;displayed=nil;passage=nil;crane=nil;relay=nil;desk=nil;recorder=nil;mode = .street;traffic=[];people=[];dust=[]
@@ -284,11 +286,16 @@ final class Game {
                 catalog.restoreStreetFurniture(&run,type:13)
                 run.revision=22
             }
+            if run.revision==22 {
+                catalog.restoreStreetFurniture(&run,type:14)
+                run.revision=23
+            }
             catalog.fitPlover(&run)
             return run
         }
         state=upgraded(a.run);checkpoint=a.checkpoint.map(upgraded);resetScene();showIntro=0
         say(state.projecting ? "Back at the projector":state.aboard ? "Back at the helm":state.atOche ? "Back at the board":"Back on the road");emit("resumed")
+        if a.run.revision<23 && state.tow != nil {clearTowLane()}
     }
     func load(){
         do {restore(try saves.load())} catch {say("No readable manual save")}
@@ -529,6 +536,7 @@ final class Game {
         emit("entered \(car.model.name) #\(car.id)")
     }
     func action(){
+        littleLight=nil;coastPip=0
         switch mode {
         case .call:takeCall();return
         case .sailing:disembark();return
@@ -627,7 +635,15 @@ final class Game {
         state.job=ActiveJob(id:id,time:c.seconds,carID:state.car?.id ?? -1)
         state.goal=nil;jobChoice=0;mode = .street;showIntro=0
         say(c.name+"  /  "+c.sender,3)
-        if id==Vane.job {startTail()}
+        if id==Vane.job {
+            startTail()
+            guard clearTowLane() else {
+                if let prior=checkpoint {state=prior}
+                checkpoint=nil;refresh()
+                say("Vane’s route is full. Move parked vehicles out of the lane.",5)
+                return
+            }
+        }
         if id==Sounding.job {state.job?.survey=Sounding()}
         if id==Redway.job {
             state.job?.film=FilmRun()

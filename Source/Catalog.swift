@@ -118,6 +118,7 @@ final class Catalog {
     var roadGuide=RoadGuide()
     let steel:SteelValley
     let haul:TowPath
+    private(set) var keeper:HeadKeeper!
     var recoveryLots=[Tile:[RecoveryLot]]()
     let pastures=PastureCache()
     private var walkSurfaces=[Tile:[Forecourt]]()
@@ -264,6 +265,8 @@ final class Catalog {
             lot.install(self)
             recoveryLots[Tile(lot.mid),default:[]].append(lot)
         }
+        keeper=HeadKeeper(self)
+        keeper.install(self)
     }
     func site(_ id:String)->Site { markers[lookup[id]!] }
     func reserve(_ shape:OBB) {
@@ -817,6 +820,9 @@ extension Catalog {
     func setDetail(_ p:V2) {contourLimit[Tile(p)]=0}
     func install(_ slab:Forecourt,_ tile:Tile) {
         aprons[tile,default:[]].append(slab)
+        walkSurface(slab)
+    }
+    func walkSurface(_ slab:Forecourt) {
         let a=slab.a,b=slab.b,c=slab.c,d=slab.d
         let lo=Tile(xz(simd_min(simd_min(a,b),simd_min(c,d))),32)
         let hi=Tile(xz(simd_max(simd_max(a,b),simd_max(c,d))),32)

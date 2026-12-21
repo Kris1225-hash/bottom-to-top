@@ -339,6 +339,28 @@ import simd
                 }
             }
         }
+        // The B855 runs directly onto gravel. Check both wheel paths at
+        // 5 cm spacing and an extra lane either side for the turning area.
+        let post=catalog.keeper!,end=w.main.meters
+        var rise:Float=0,joins=0
+        for across:Float in [-2.2,-1.36,-0.6,0.7,1.35,2.2] {
+            var previous:Float?
+            for k in 0...300 {
+                let at=w.sample(w.main,end-15+Float(k)*0.05,lane:false)
+                let p=at.p+right(at.f)*across,h=catalog.contactY(p)
+                if let last=previous {rise=max(rise,abs(h-last))}
+                if k>=185 {
+                    guard let gravel=post.parking.compactMap({$0.height(at:p)}).max() else {
+                        fatalError("gap on the B855 at \(p)")
+                    }
+                    precondition(abs(h-gravel)<0.018 && length(catalog.obstruction(p,1.03))==0,"B855 turning area")
+                    joins+=1
+                }
+                previous=h
+            }
+        }
+        precondition(rise<0.025,"step into the car park")
+        print("B855 •",joins,"gravel contacts • maximum rise in 5 cm",rise)
         precondition(paving>500)
         precondition(catalog.walks.count==2)
         var paths=0

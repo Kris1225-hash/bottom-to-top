@@ -14,7 +14,8 @@ final class QA {
         s=session;opt=o;out=o.out;s.game.automatic=false
         // Controlled stills and short, independently posed scenes.
         // Continuous drives and the window benchmark use moving fronts.
-        if ["--blues","--panels","--workshop","--lifts","--story","--doors","--cockpit","--wildlife","--lookbook","--gallery","--tour","--studio","--walking","--streetlights","--headlamps","--field","--album"].contains(where:o.has) {
+        if !o.has("--clip") && !o.has("--verify") &&
+            ["--home","--headland","--blues","--panels","--workshop","--lifts","--story","--doors","--cockpit","--wildlife","--lookbook","--gallery","--tour","--studio","--walking","--streetlights","--headlamps","--field","--album"].contains(where:o.has) {
             s.game.weather = .staged
         }
     }

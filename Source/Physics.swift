@@ -13,6 +13,7 @@ extension Game {
         if mode == .crane {tickCrane(d,V2(input.steer,input.gas));return}
         guard mode == .street,state.tow?.page==nil else {return}
         let dt=clamp(d,0.001,1/30)
+        if littleLight != nil {holdCoast(input,dt)}
         state.clock+=dt
         if let age=state.railAge {
             state.railAge=age+dt>=BranchTrain.finish ? nil:age+dt
@@ -43,7 +44,7 @@ extension Game {
         let before=state.pos
         if state.atDeck || state.atScope || state.atOche || state.projecting || state.shift?.insert != nil || state.tow?.step == .lower {state.velocity = .zero}
         else if state.aboard {pilot(dt,input)}
-        else if handingOver || state.ride?.stopping==true || state.busLocked || state.driving && state.shift?.finished==true {
+        else if littleLight != nil || handingOver || state.ride?.stopping==true || state.busLocked || state.driving && state.shift?.finished==true {
             state.speed=0;state.velocity = .zero;state.slide=0;brakeLights=true
             pitch*=max(0,1-dt*7);lean*=max(0,1-dt*7)
         } else if state.trial?.waiting == true {
@@ -56,7 +57,7 @@ extension Game {
         if !state.motoring && moved<1 {state.foot+=moved}
         if state.pos.x > -3500 {state.maxZ=max(state.maxZ,state.pos.y)}
         if state.driving {state.record=max(state.record,abs(state.speed))}
-        if !state.projecting && input.horn && hornClock<0 && (!deliveringFilm || !heldBell) {
+        if !state.projecting && input.horn && hornClock<0 && (!(deliveringFilm || atSmallLight) || !heldBell) {
             hornClock=deliveringFilm ? 0.29:0.55;sound?(state.cycling ? .cycleBell:.beep)
             if deliveringFilm {ringArchive()}
         }

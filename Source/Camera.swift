@@ -37,6 +37,7 @@ final class Camera {
     var smoothed:Float=0
     var last:V2?
     var footYaw:Float=0
+    private var coastSeconds:Float=0
     private var atDoor:Viewpoint?
     private var doorElapsed:Float=0
     private var gettingIn=false
@@ -64,8 +65,25 @@ final class Camera {
         else {yaw=angle(yaw+dx)}
         lift=clamp(lift+dy,-0.28,0.84)
     }
-    func recenter(_ g:Game) {yaw=g.state.yaw;orbit=0;last=nil;lift=0;recent=0}
+    func recenter(_ g:Game) {coastSeconds=0;yaw=g.state.yaw;orbit=0;last=nil;lift=0;recent=0}
     @discardableResult func update(_ g:Game,_ dt:Float)->Viewpoint {
+        if g.mode == .arrived {
+            last=nil
+            coastSeconds=min(coastSeconds+dt,22)
+            let p=v3(SmallLight.post(g.catalog),g.catalog.contactY(SmallLight.post(g.catalog)))
+            let t=ease(-0.25,22,coastSeconds)
+            // The old lamp and the last patch of tarmac stay in the right
+            // hand part of the frame, beyond the reader's entry in the book.
+            viewpoint=Viewpoint(eye:p+V3(-7-5*t,30+9*t,-48+t),
+                                target:p+V3(3.4+t*0.8,7,22+4*t),fov:0.77)
+            return viewpoint
+        }
+        coastSeconds=0
+        if g.mode == .street,let light=g.littleLight,let frame=coastView(g,light) {
+            last=nil
+            viewpoint=frame
+            return viewpoint
+        }
         if let page=g.visible.tow?.page,g.mode == .street {
             last=nil
             viewpoint=carbonView(g,page)
@@ -327,8 +345,15 @@ struct FrameUniforms {
             }
         }
     }
-    mutating func lightStreet(_ tiles:[Batch]){
-        guard sun.w<0.97 else {return}
+    mutating func lightStreet(_ tiles:[Batch],_ game:Game?=nil){
+        // The cage casts a shadow. Place the finite light under its lower
+        // rim, just beyond the face, to illuminate the pages from above.
+        var reader:V3?
+        if eyeTime.z>36186,let game,game.littleLight?.lit != false,let book=game.catalog.keeper {
+            let point=book.lamp+V3(0,-0.093,-0.311)
+            if distance_squared(point,V3(eyeTime.x,eyeTime.y,eyeTime.z))<sq(118) {reader=point}
+        }
+        guard sun.w<0.97 || reader != nil else {return}
         var close=[(Float,V3)]()
         let eye=V3(eyeTime.x,eyeTime.y,eyeTime.z)
         let ahead=V3(lookFov.x,lookFov.y,lookFov.z)
@@ -341,13 +366,15 @@ struct FrameUniforms {
                 }
             }
         }
+        if let reader {close.append((-1,reader))}
         guard !close.isEmpty else {return}
         close.sort{$0.0<$1.0}
         let range=close.count>12 ? sqrt(close[12].0):144
         withUnsafeMutableBytes(of:&lamps) { storage in
             let list=storage.bindMemory(to:V4.self)
             for (index,item) in close.prefix(12).enumerated() {
-                let fade=(1-ease(range*0.69,range,sqrt(item.0)))*(1-sun.w)
+                let fade=item.0<0 ? mix(1.07,0.31,sun.w)*(1-ease(90,118,distance(item.1,eye))):
+                    (1-ease(range*0.69,range,sqrt(item.0)))*(1-sun.w)
                 list[index]=V4(item.1,fade)
             }
         }
@@ -427,6 +454,7 @@ extension Mesh {
         reset()
         eyeForPortraits=cam.eye
         let s=g.visible,eye=xz(cam.eye)
+        if eye.y>35850 {littleLamp(g,eye)}
         if Redway.near(eye,246) {pictureShow(s,eye)}
         ferries(g,eye)
         if eye.y<2890 {harbourLife(g,eye,panes)}
@@ -530,7 +558,7 @@ extension Mesh {
         }
         plover(s,g.catalog,eye,&fr,power,g.mounting)
         if s.aboard {pilotLaunch(s,panes)}
-        else if let player=s.car {drawCar(player.model,s.pos,s.yaw,player.color,player.id,true,g.brakeLights,player.hp,rim:player.rimID,wear:player.wear)}
+        else if let player=s.car {drawCar(player.model,s.pos,s.yaw,player.color,player.id,true,g.brakeLights && g.littleLight==nil,player.hp,running:g.littleLight==nil,rim:player.rimID,wear:player.wear)}
         else if !s.cycling && s.shift?.insert==nil && g.mounting==nil && !s.atDeck && !s.atScope && !s.atOche && g.recorder==nil && g.lens==nil && !driverVisible && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.contactY(s.pos))>2.24) {human(v3(s.pos,g.catalog.contactY(s.pos)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock,carry:s.job?.flowers,staff:s.shift != nil && s.job?.stage==2)}
         t = .identity
         for d in g.dust {crown(d.p,V3(repeating:d.size*min(1,d.life*4)),d.color,4,.matte)}
@@ -648,5 +676,48 @@ extension Camera {
         let at=lerp(target,last.target,step)
         let fov=mix(near ? 0.809:0.822,last.fov,step)
         return Viewpoint(eye:eye,target:at,fov:fov,bank:last.bank*step)
+    }
+}
+
+extension Camera {
+    // A second pip turns the lens round. Stay broadside when Jo uses the
+    // rubber horn on foot. A car further away can fill the other half of
+    // the frame with a much smaller offset from the lamp.
+    func coastView(_ g:Game,_ shot:SmallLight)->Viewpoint? {
+        let c=g.catalog,post=SmallLight.post(c)
+        let pos=shot.start,range=distance(post,pos)
+        let f=range<0.01 ? V2(0,1):unit(post-pos)
+        let h=c.contactY(post),lamp=v3(post,h+1.39)
+        let subject=v3(pos,c.contactY(pos)+(shot.driving ? 0.96:1.08))
+        let long=shot.driving && g.state.car?.model == .wren
+        let t=shot.age/shot.end
+        let away=(shot.driving ? mix(1.35,3.38,ease(2,11,range)):0.29)-0.21*t
+        let side:Float=long ? 5.20:shot.driving ? mix(3.92,2.55,ease(2,11,range)):3.28
+        let floor=0.24*ease(3.7,15,range)
+        let height:Float=(long ? 2.75:shot.driving ? 1.71:1.39)+floor
+        func open(_ eye:V3,_ point:V3)->Bool {
+            let count=Int(ceil(distance(eye,point)*1.55))
+            for i in 0..<count {
+                let q=lerp(eye,point,Float(i)/Float(count)),p=xz(q)
+                if c.contactY(p)>q.y-0.115 {return false}
+                if let walls=c.walls[Tile(p,32)],walls.contains(where:{
+                    $0.type != 14 && ($0.screensCamera || $0.maxHeight>1.3) &&
+                    $0.base+$0.maxHeight>q.y && $0.shape.distanceTo(p)<0.12
+                }) {return false}
+                for car in g.state.parked where distance_squared(car.p,p)<64 {
+                    if car.box.distanceTo(p)<0.17 && c.contactY(car.p)+1.58>q.y {return false}
+                }
+            }
+            return true
+        }
+        for sign:Float in [1,-1] {
+            let place=post+away*f+right(f)*(side*sign)
+            let eye=v3(place,h+height)
+            if !open(eye,lamp) || !open(eye,subject) {continue}
+            let between=unit(lamp-eye)+unit(subject-eye)
+            let fov:Float=long ? 0.91:shot.driving ? 0.788:0.871
+            return Viewpoint(eye:eye,target:eye+between*3.4,fov:fov)
+        }
+        return nil
     }
 }
