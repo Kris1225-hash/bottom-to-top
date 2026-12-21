@@ -188,8 +188,18 @@ extension Assemblies {
                     let base=Basis(v3(lot.p,lot.height),lot.yaw)
                     mesh.reset()
                     let plan=StreetPlan(lot,kind)
-                    guard mesh.frontage(lot,base),mesh.count==3*plan.bays*plan.tiers*item.triangles ||
-                            (mesh.count>3*plan.bays*plan.tiers*item.triangles && !lot.sign.isEmpty) else {
+                    var expectedTriangles=plan.bays*plan.tiers*item.triangles
+                    if lod<2 && kind == .grid && Redway.near(lot.p,31) {
+                        for bay in 0..<plan.bays {
+                            for panel in Redway.panels(lot,plan,bay) {
+                                guard let art=library[panel.work.rawValue,lod] else {throw GameError.message("Missing grid wall panel")}
+                                let boxes=panel.work == .lobby ? (lod==0 ? 3:0):2
+                                expectedTriangles+=art.triangles+boxes*12
+                            }
+                        }
+                    }
+                    guard mesh.frontage(lot,base),mesh.count==3*expectedTriangles ||
+                            (mesh.count>3*expectedTriangles && !lot.sign.isEmpty) else {
                         throw GameError.message("Missing town mesh \(kind) \(lod)")
                     }
                     for j in stride(from:0,to:mesh.count,by:3) where mesh.v[j].normal.w<0 {

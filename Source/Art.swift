@@ -207,7 +207,7 @@ struct ArtLibrary {
             (["weighhouse","forklift","stillage","skip","pallet"],2),
             (["kelham"],3),(["gantry","hoist","magnet","toolchest"],2),
             (Portrait.allCases.map(\.rawValue),1),
-            (["lanternegress","lightmosaic","railfrieze"],2),
+            (["lanternegress","lightmosaic","railfrieze","maytree","hebe"],2),
             (["picturehouse","lantern","filmcan","reelpost","clubseat","sheffieldrack","rushbox","courtlamp","courtbed"],2),
             (["courier","grip"],1),(["walker0","walker1","walker2","walker3"],2)
         ]
@@ -221,6 +221,7 @@ struct ArtLibrary {
         return library
     }
     static let filmAssets:[String:(Int,Int)]=[
+        "maytree":(1080,258),"hebe":(556,96),
         "lanternegress":(448,124),"lightmosaic":(496,144),"railfrieze":(496,144),
         "lantern":(2020,580),"picturehouse":(1560,440),"filmcan":(376,108),
         "rushbox":(1260,360),"reelpost":(500,126),"clubseat":(350,92),

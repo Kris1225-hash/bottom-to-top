@@ -31,6 +31,29 @@ func cinemaTests(_ c:Catalog,_ check:(Bool,String)->Void)throws {
         check(seated && clearance>2 && rise<0.011,"Redway \(road) clear over \(samples) samples at 0.1 m, rise \(rise), gap \(clearance)")
         check(margin>0.05,"Redway \(road) asphalt stays clear of V6 and motor traffic, edge \(margin)")
     }
+    var doors=0,art=0,service=true
+    for tile in c.tiles.keys.sorted() where Redway.near(tile.mid,98) {
+        for lot in c.tiles[tile] ?? [] where lot.frontage == .grid && Redway.near(lot.p,31) {
+            let plan=StreetPlan(lot,.grid)
+            for bay in 0..<plan.bays {
+                for panel in Redway.panels(lot,plan,bay) {
+                    guard panel.work == .lobby else {art+=1;continue}
+                    let step=panel.p+panel.f*0.79
+                    let rise=lot.height+panel.fitY*0.06-c.contactY(step)
+                    service=service && c.clearForFoot(step,0.39) && c.paved(step)
+                        && rise<0.145 && rise>0 && panel.fitY*2.12>=2.01
+                    doors+=1
+                }
+            }
+        }
+    }
+    check(service && doors>72 && art>=5,"\(doors) doors on paving, \(art) murals and pedestrian clearance at each rain hood")
+    let paths=c.redwayWalks.filter{$0.half<1.3}
+    check(paths.count>25 && paths.allSatisfy{path in
+        let at=path.p+path.f*path.depth
+        return (Redway.onPath(at) || Redway.landings.contains{$0.shape.distanceTo(at)<0.001})
+            && (0...18).allSatisfy{c.clearForFoot(path.p+path.f*(Float($0)*path.depth/18),0.435)}
+    },"\(paths.count) unobstructed garden links to the redway or a neighbouring square")
     let props=c.redwayProps.values.flatMap{$0}
     check(props.allSatisfy{a in
         props.allSatisfy{b in a.p==b.p || a.box.penetration(b.box)<=0}

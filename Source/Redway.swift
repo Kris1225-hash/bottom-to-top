@@ -128,9 +128,94 @@ enum Redway {
         return close.contains(where:{$0.distance2(p)<w*w})
     }
 
+    // The glazing and its walk share the exact same bay transform.
+    // Each end excludes the recessed street arcade.
+    struct Panel {
+        enum Work:String {case lobby="lanternegress",coast="lightmosaic",rail="railfrieze"}
+        let work:Work
+        let p,f:V2
+        let fitX,fitY:Float
+    }
+    static func panels(_ lot:Lot,_ plan:StreetPlan,_ bay:Int)->[Panel] {
+        let (v,s)=plan.shape(bay,0)
+        let f=dir(lot.yaw),r=right(f)
+        let centre=lot.p+r*v.x+f*v.z
+        var group=[Panel]()
+        func hang(_ item:Panel.Work,_ p:V2,_ face:V2,_ span:Float) {
+            // Keep the narrow passage between the two H6 return walls
+            // open. Two opposing rain hoods would span its entire width.
+            if (lot.seed==6817 && face.x>0.9) || (lot.seed==6818 && face.x < -0.9) {return}
+            if near(p,2) {
+                group.append(Panel(work:item,p:p,f:face,fitX:min(span/9.52,item == .lobby ? 1.27:1.13),fitY:clamp(s.y*1.11,item == .lobby ? 0.951:0.82,1.06)))
+            }
+        }
+        let lighthouse=(lot.seed==261 && bay==2) || lot.seed==1565
+        hang(lighthouse ? .coast:lot.seed==6814 ? .rail:.lobby,centre-f*(7*s.z),-f,s.x*16.83)
+        for side:Float in [-1,1] where side<0 ? bay==0:bay==plan.bays-1 {
+            let face=r*side
+            let end=centre+face*(9*s.x)-f*(1.1*s.z)
+            let span=11.8*s.z
+            let n=clamp(Int(span/11.5),1,4)
+            for j in 0..<n {
+                let x=(Float(j)-Float(n-1)/2)*span/Float(n)
+                let poster=lot.seed==260 && side>0 && j != 1
+                hang(poster ? (j==0 ? .coast:.rail):.lobby,end+right(face)*x,face,span/Float(n)-0.67)
+            }
+        }
+        return group
+    }
+
+    struct Walk {
+        let p,f:V2
+        let half,depth:Float
+        var shape:OBB {OBB(p+f*depth*0.5,V2(half*2,depth),yawOf(f))}
+    }
+    static func promenade(_ c:Catalog)->[Panel] {
+        var facades=[Panel]()
+        func strip(_ p:V2,_ f:V2,_ half:Float,_ depth:Float) {
+            let walk=Walk(p:p,f:f,half:half,depth:depth)
+            c.redwayWalks.append(walk)
+            c.reserve(walk.shape)
+        }
+        // Keep the catalogue order deterministic even on parallel builds.
+        for key in c.tiles.keys.sorted() where near(key.mid,98) {
+            for lot in c.tiles[key] ?? [] where lot.frontage == .grid && near(lot.p,31) {
+                let plan=StreetPlan(lot,.grid)
+                for bay in 0..<plan.bays {
+                    for panel in panels(lot,plan,bay) {
+                        let p=panel.p,f=panel.f
+                        facades.append(panel)
+                        guard panel.work == .lobby else {continue}
+                        var length:Float=0
+                        var connected=false
+                        for i in 1...76 {
+                            let d=Float(i)*0.25
+                            let q=p+f*d
+                            if onPath(q,-0.37) || landings.contains(where:{$0.shape.distanceTo(q)<0}) {
+                                length=d;connected=true;break
+                            }
+                            if c.world.edgeDistance(q)<2.81 {break}
+                            let b=OBB(q,V2(1.94,0.34),yawOf(f))
+                            if (c.walls[Tile(q,32)] ?? []).contains(where:{$0.shape.penetration(b)>0.018}) {break}
+                            length=d
+                        }
+                        if length<0.34 {continue}
+                        let h=clamp(panel.fitX*1.72,1.36,2.04)
+                        let pad=min(length,1.68)
+                        strip(p-f*0.058,f,h,pad+0.058)
+                        if connected && length>pad+0.1 {
+                            strip(p+f*pad,f,0.986,length-pad)
+                        }
+                    }
+                }
+            }
+        }
+        return facades
+    }
+
     enum Item:String {
         case picturehouse,lantern,rushbox,reelpost,clubseat,sheffieldrack
-        case bench,bin,limetree,streetlamp,planter
+        case bench,bin,limetree,streetlamp,planter,maytree,hebe
         var size:V3 {
             switch self {
             case .picturehouse:return V3(7.87,5.59,2.29)
@@ -141,6 +226,8 @@ enum Redway {
             case .sheffieldrack:return V3(0.93,0.82,0.16)
             case .bench:return V3(1.93,0.92,0.67)
             case .bin:return V3(0.56,1.06,0.56)
+            case .maytree:return V3(0.266,3.08,0.266)
+            case .hebe:return V3(3.26,0.79,1.07)
             case .limetree:return V3(0.67,7,0.67)
             case .streetlamp:return V3(0.192,4,0.192)
             case .planter:return V3(2.7,1.23,1.14)
@@ -222,6 +309,7 @@ enum Redway {
             c.redwayProps[Tile(item.p),default:[]].append(item)
         }
         props.forEach(place)
+        let facades=promenade(c)
 
         // A second row of lights lines the paths outside the cinema.
         // Leave the grass open at junctions, beside benches and behind
@@ -251,11 +339,45 @@ enum Redway {
                 gap-=d
             }
         }
+        // A low planted edge on alternate bays. Check the full bed
+        // against the path, pavements, building and footway. All solid
+        // objects are installed before choosing the bigger lime trees.
+        var beds=RNG(17041)
+        var blossom=[V2]()
+        func plant(_ p:V2,_ f:V2) {
+            let item=Prop(item:.hebe,p:p,yaw:yawOf(f),tint:beds.int(961))
+            let box=item.box
+            guard near(p),c.world.edgeDistance(p)>4.67,
+                  (c.walls[Tile(p,32)] ?? []).allSatisfy({$0.shape.penetration(box) < -0.174}),
+                  c.redwayWalks.allSatisfy({$0.shape.penetration(box) < -0.162}),
+                  landings.allSatisfy({$0.shape.penetration(box) < -0.103}) else {return}
+            for x:Float in [-1.465,-0.75,0,0.75,1.465] {
+                let q=p+right(f)*x
+                if onPath(q,1.08) || c.paved(q) || abs(c.contactY(q)-c.contactY(p))>0.063 {return}
+            }
+            place(item)
+        }
+        func apple(_ p:V2) {
+            guard near(p),open(p,1.96),
+                  blossom.allSatisfy({distance_squared($0,p)>sq(5.3)}) else {return}
+            let item=Prop(item:.maytree,p:p,yaw:beds.range(0,tau),tint:beds.int(997))
+            place(item)
+            blossom.append(p)
+        }
+        for panel in facades where panel.work == .lobby {
+            let f=panel.f,r=right(f),p=panel.p
+            for side:Float in [-1,1] {
+                let q=p+r*(4.04*side)
+                if beds.f()<0.55 {plant(q+f*1.11,f)}
+                if beds.f()<0.42 {apple(q+f*beds.range(4.85,7.82))}
+            }
+        }
         for j in 0..<17 {for i in 0..<20 {
             let p=V2(5448+Float(i)*9.89,8445+Float(j)*8.81)+V2(dice.range(-0.97,0.97),dice.range(-0.98,0.98))
             let style=dice.f(),yaw=dice.range(0,tau),variation=dice.int(918)
             guard style<0.64,near(p),open(p,2.6) else {continue}
-            place(Prop(item:.limetree,p:p,yaw:yaw,tint:variation))
+            if variation%3==0 {apple(p)}
+            else {place(Prop(item:.limetree,p:p,yaw:yaw,tint:variation))}
         }}
     }
 }

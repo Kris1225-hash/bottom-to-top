@@ -108,6 +108,7 @@ final class Catalog {
     var household=[Tile:[HouseholdItem]]()
     private var redways=false
     var redwayProps=[Tile:[Redway.Prop]]()
+    var redwayWalks=[Redway.Walk]()
     let pastures=PastureCache()
     private var walkSurfaces=[Tile:[Forecourt]]()
     private var terraces=[Tile:[SiteLevel]]()
@@ -730,7 +731,9 @@ struct Forecourt {
 }
 extension Catalog {
     func paved(_ p:V2)->Bool {
-        if redways && Redway.onPath(p) {return true}
+        if redways && Redway.near(p,4) {
+            if Redway.onPath(p) || redwayWalks.contains(where:{$0.shape.distanceTo(p)<=0}) {return true}
+        }
         if FirthBank.surface(p) != nil {return true}
         return walkSurfaces[Tile(p,32)]?.contains(where:{$0.height(at:p) != nil})==true
     }
@@ -752,7 +755,10 @@ extension Catalog {
         if edge>2.62 && FirthBank.near(p) {y=groundMesh(p)}
         if redways && Redway.near(p) {
             if Redway.onPath(p,0.08) {y=Redway.surface(p,groundMesh(p))}
-            else if edge>2.62 {y=groundMesh(p)}
+            else if edge>2.62 {
+                y=groundMesh(p)
+                if redwayWalks.contains(where:{$0.shape.distanceTo(p)<=0}) {y+=0.019}
+            }
         }
         if let slabs=walkSurfaces[Tile(p,32)] {
             for slab in slabs {if let top=slab.height(at:p) {y=max(top,y)}}

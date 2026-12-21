@@ -8,7 +8,7 @@ private struct RedPanel {
     let mesh:Mesh
     let floor:ForestFloor
     let detail:Bool
-    func draw(_ a:V2,_ b:V2,_ c:V2,_ d:V2,_ color:V3,_ material:Paint,_ lift:Float) {
+    func draw(_ a:V2,_ b:V2,_ c:V2,_ d:V2,_ color:V3,_ material:Paint,_ lift:Float,_ lip:Int?=nil) {
         let lo=(simd_min(simd_min(a,b),simd_min(c,d))-floor.origin)/floor.pitch
         let hi=(simd_max(simd_max(a,b),simd_max(c,d))-floor.origin)/floor.pitch
         let n=floor.steps
@@ -37,6 +37,17 @@ private struct RedPanel {
             func at(_ p:V3)->V3 {v3(xz(p),Redway.surface(xz(p),p.y)+lift)}
             func submit() {
                 guard poly.count>=3 else {return}
+                if let lip {
+                    let start=rim[lip],edge=unit(rim[lip+1]-start)
+                    var prev=poly.last!
+                    for q in poly {
+                        defer {prev=q}
+                        if abs(cross2(xz(prev)-start,edge))>0.0016 ||
+                           abs(cross2(xz(q)-start,edge))>0.0016 ||
+                           distance_squared(q,prev)<0.000009 {continue}
+                        mesh.quad(at(prev),prev-up*0.012,q-up*0.012,at(q),color*0.81,.stone)
+                    }
+                }
                 let u=at(poly[0])
                 for i in 2..<poly.count {
                     let v=at(poly[i-1]),w=at(poly[i])
@@ -108,7 +119,7 @@ private struct RedPanel {
                 func trim(_ lower:Float,_ upper:Float,_ tint:V3,_ h:Float,_ m:Paint) {
                     let u=sign>0 ? upper:lower,v=sign>0 ? lower:upper
                     draw(a+r*((wa-u)*sign),b+s*((wb-u)*sign),
-                         b+s*((wb-v)*sign),a+r*((wa-v)*sign),tint,m,h)
+                         b+s*((wb-v)*sign),a+r*((wa-v)*sign),tint,m,h,m == .stone ? (sign>0 ? 2:0):nil)
                 }
                 trim(-0.072,0.027,edge,0.004,.stone)
                 if detail {trim(0.048,0.112,stripe,0.008,.mark)}
@@ -140,6 +151,16 @@ extension TileBuilder {
         guard Redway.near(tile.mid,66) else {return}
         let panel=RedPanel(mesh:mesh,floor:ForestFloor(nodes,tile,steps),detail:detail)
         Redway.Branch.allCases.forEach(panel.sew)
+        let floor=panel.floor
+        for link in atlas.redwayWalks where abs(link.p-tile.mid).max()<85 {
+            let tint=rgb(link.half<1.13 ? 0xa69e92:0xb0a899)
+            YardStrip(p:link.p,f:link.f,half:link.half,depth:link.depth,color:tint).draw(floor,mesh,0.019)
+            if !detail {continue}
+            for sign:Float in [-1,1] {
+                let rim=link.p+right(link.f)*((link.half-0.076)*sign)
+                YardStrip(p:rim,f:link.f,half:0.049,depth:link.depth,color:rgb(0x7d7263)).draw(floor,mesh,0.024)
+            }
+        }
     }
 }
 
@@ -179,6 +200,14 @@ extension TileBuilder {
             var name=item.item.rawValue
             var tone=ArtPaint()
             switch item.item {
+            case .hebe:
+                tone.accent=rgb([0xb0c360,0xcb7f57,0xa4b343,0xc08e47,0x60975e][item.tint%5])
+                if item.tint%2==0 {root=root.moved(.zero,pi)}
+            case .maytree:
+                var dice=RNG(item.tint)
+                let diameter=dice.range(0.92,1.067)
+                root=root.scaled(V3(diameter,dice.range(0.956,1.1),diameter))
+                tone.paint=rgb([0xf6aaa8,0xfff7da,0xe6808b,0xfcb2b8][item.tint%4])
             case .limetree:
                 let pitch=Float(4 << atlas.terrainLOD(tile,lod))
                 root.p.y=atlas.groundMesh(p,pitch)
@@ -279,41 +308,26 @@ extension Mesh {
 extension Mesh {
     // Use only the unbroken walls behind the recessed ground-floor
     // arcade. Each side terminates 2.2 m short of the street face.
-    func gardenLobby(_ lot:Lot,_ bay:Int,_ count:Int,_ frame:Basis,_ scale:V3,_ tone:ArtPaint) {
+    func gardenLobby(_ lot:Lot,_ plan:StreetPlan,_ bay:Int,_ tone:ArtPaint) {
         guard let book=ArtLibrary.shared else {return}
-        let lobby="lanternegress",coast="lightmosaic",rail="railfrieze"
         var trim=tone
         trim.trim=lerp(tone.wall,rgb(0x577280),0.48)
         trim.rooms=true
-        func hang(_ name:String,_ mid:Basis,_ width:Float) {
-            guard let panel=book[name,lod],Redway.near(xz(mid.p),2) else {return}
-            let fitX=min(width/9.52,name==lobby ? 1.27:1.13)
-            let fitY=min(1.06,scale.y*1.11)
-            let root=mid.moved(V3(0,0,0.007))
+        for face in Redway.panels(lot,plan,bay) {
+            guard let panel=book[face.work.rawValue,lod] else {continue}
+            let fitX=face.fitX,fitY=face.fitY
+            let root=Basis(v3(face.p+face.f*0.007,lot.height),yawOf(face.f))
             drawModel(panel,root.scaled(V3(fitX,fitY,1)),trim)
-            if name != lobby {
-                t=root
+            t=root
+            if face.work != .lobby {
                 box(V3(0,3.46*fitY+0.04,0.074),V3(fitX*9.56,0.11,0.185),rgb(0x293338),.metal)
                 box(V3(0,3.46*fitY-0.024,0.132),V3(fitX*9.33,0.018,0.053),rgb(0xffe4a3),.lamp)
                 lamps.append(root.at(V3(0,3.46*fitY-0.051,0.286)))
-            }
-        }
-        let rear=frame.moved(V3(0,0,-7*scale.z),pi)
-        let name:String
-        if lot.seed==261 && bay==2 {name=coast}
-        else if lot.seed==6814 {name=rail}
-        else if lot.seed==1565 {name=coast}
-        else {name=lobby}
-        hang(name,rear,scale.x*16.83)
-        for side:Float in [-1,1] where side<0 ? bay==0:bay==count-1 {
-            let end=frame.moved(V3(side*9*scale.x,0,-1.1*scale.z),pi/2*side)
-            let span=11.8*scale.z
-            let n=clamp(Int(span/11.5),1,4)
-            for j in 0..<n {
-                let x=(Float(j)-Float(n-1)/2)*span/Float(n)
-                let poster=lot.seed==260 && side>0 && j != 1
-                let item=poster ? (j==0 ? coast:rail):lobby
-                hang(item,end.moved(V3(x,0,0)),span/Float(n)-0.67)
+            } else if lod==0 {
+                // Dark rain hood with a pale soffit and a brass drip.
+                box(V3(0,2.315*fitY,0.438),V3(2.61*fitX,0.095,0.91),rgb(0x32414d),.metal)
+                box(V3(0,2.304*fitY,0.894),V3(2.59*fitX,0.045,0.055),rgb(0xcb9d5c),.metal)
+                box(V3(0,2.261*fitY,0.39),V3(1.884*fitX,0.024,0.4),rgb(0xffdfa5),.lamp)
             }
         }
         t = .identity

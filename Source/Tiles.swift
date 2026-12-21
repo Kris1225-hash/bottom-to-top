@@ -501,7 +501,7 @@ final class TileBuilder {
             let e=w.edgeDistance(p)
             if e<1 || (city && e<3) || LizardYard.contains(p,0.7) || atlas.busy(p,0.35) || patch.covered(p,0.62) {continue}
             let h=atlas.ground(p,e)
-            if h<0 || atlas.paved(p) || (Headland.reach(p)>0.05 && inlet(p)-Headland.seam(p)<9.5) {continue}
+            if h<0 || atlas.paved(p) || Redway.onPath(p,1.35) || (Headland.reach(p)>0.05 && inlet(p)-Headland.seam(p)<9.5) {continue}
             let size=rng.range(0.23,0.62)
             if rng.chance(north ? 0.12:0.034) {
                 let tint=rng.f()
