@@ -1,0 +1,79 @@
+Bottom to Top • packaged input verification • resume
+executable Build/Bundle-kc0HlY/unpacked/Bottom to Top/Bottom to Top.app/Contents/MacOS/BottomToTop
+Metal Apple M5 Pro • Touring • 60 Hz fixed input • render every 1 simulation frames
+initial SIMD2<Float>(-7.9, 8.0) • driving false • 0 jobs • profile TestProfile
+    0.02  resumed
+    0.03  northing 15 km • Leeds • 1 mph • hp 100 • 1 escapes
+    0.03  drive • Pennines, border, high pass and coast
+   23.13  northing 16 km • Ripon • 79 mph • hp 100 • 1 escapes
+   66.30  northing 17 km • Scotch Corner • 48 mph • hp 100 • 1 escapes
+11-pennines  1920x1080  Touring  258226 tris / 0 RT tris / 0 BLAS  0.386 ms CPU  1.712 ms GPU  107.0 MiB Metal
+  130.45  northing 18 km • Kirkby Stephen • 38 mph • hp 100 • 1 escapes
+  228.07  northing 19 km • North Pennines • 79 mph • hp 100 • 1 escapes
+  257.30  northing 20 km • North Pennines • 79 mph • hp 100 • 1 escapes
+12-border  1920x1080  Touring  348357 tris / 0 RT tris / 0 BLAS  0.731 ms CPU  1.148 ms GPU  117.0 MiB Metal
+  290.04  northing 21 km • Southern Uplands • 79 mph • hp 100 • 1 escapes
+  323.03  northing 22 km • Southern Uplands • 79 mph • hp 100 • 1 escapes
+  355.17  northing 23 km • Glasgow • 79 mph • hp 100 • 1 escapes
+13-central  1920x1080  Touring  390903 tris / 0 RT tris / 0 BLAS  0.512 ms CPU  1.809 ms GPU  113.2 MiB Metal
+  391.37  northing 24 km • The Forth Valley • 47 mph • hp 100 • 1 escapes
+  475.34  northing 25 km • Perth • 79 mph • hp 100 • 1 escapes
+  518.62  northing 26 km • Pitlochry • 31 mph • hp 100 • 1 escapes
+  569.07  Herd scattered • 1
+  586.08  northing 27 km • Highland Line • 53 mph • hp 100 • 1 escapes
+  595.38  Herd scattered • 4
+14-highlands  1920x1080  Touring  270570 tris / 0 RT tris / 0 BLAS  0.404 ms CPU  1.869 ms GPU  102.1 MiB Metal
+  639.97  northing 28 km • Cairngorms • 52 mph • hp 100 • 1 escapes
+  654.07  Herd scattered • 5
+  693.46  northing 29 km • Cairngorms • 55 mph • hp 100 • 1 escapes
+  708.40  Herd scattered • 7
+  742.38  Herd scattered • 8
+  743.93  northing 30 km • Cairngorms • 55 mph • hp 100 • 1 escapes
+  809.36  northing 31 km • Inverness • 51 mph • hp 100 • 1 escapes
+15-bridge  1920x1080  Touring  240108 tris / 0 RT tris / 0 BLAS  0.322 ms CPU  1.468 ms GPU  106.6 MiB Metal
+  870.50  northing 32 km • Black Isle • 52 mph • hp 100 • 1 escapes
+  920.69  northing 33 km • Easter Ross • 51 mph • hp 100 • 1 escapes
+  992.30  northing 34 km • North Coast • 39 mph • hp 100 • 1 escapes
+ 1010.51  Herd scattered • 9
+ 1031.72  stop • Pennines, border, high pass and coast • offset 3.2 m
+ 1031.74  exited Midge GT
+ 1033.53  started One last signal
+ 1033.98  entered Midge GT #0
+ 1033.99  drive • John o’ Groats
+16-wick  1920x1080  Touring  150330 tris / 0 RT tris / 0 BLAS  0.546 ms CPU  1.045 ms GPU  80.3 MiB Metal
+ 1064.97  northing 35 km • North Coast • 39 mph • hp 100 • 1 escapes
+ 1086.81  stop • John o’ Groats • offset 3.0 m
+ 1086.82  exited Midge GT
+ 1088.60  activated fuse
+ 1090.24  entered Midge GT #0
+ 1090.25  drive • The last turn
+ 1149.22  stop • The last turn • offset 2.7 m
+ 1149.24  exited Midge GT
+ 1151.31  activated dial
+ 1152.06  entered Midge GT #0
+ 1152.08  drive • B855 / Dunnet Head
+17-approach  1920x1080  Touring  362767 tris / 0 RT tris / 0 BLAS  0.402 ms CPU  1.479 ms GPU  123.7 MiB Metal
+ 1171.03  northing 36 km • North Coast • 42 mph • hp 100 • 1 escapes
+18-lighthouse  1920x1080  Touring  268993 tris / 0 RT tris / 0 BLAS  0.364 ms CPU  1.594 ms GPU  109.4 MiB Metal
+ 1189.96  reached north coast
+ 1192.55  stop • B855 / Dunnet Head • offset 2.9 m
+ 1192.57  exited Midge GT
+ 1193.97  delivered One last signal +£2800
+ 1196.26  signed the Dunnet Head coast book
+99-dunnet-head  1920x1080  Touring  166004 tris / 0 RT tris / 0 BLAS  0.464 ms CPU  3.330 ms GPU  101.5 MiB Metal
+simulated 71753 ticks / 1196.3 s • 71753 rendered • wall 192.93 s
+max movement per tick 2.6581597 m incl. enter/exit • contacts 0 • jobs [0, 1, 7] • escapes 1
+position SIMD2<Float>(1399.2343, 36316.242) • miles 27.7036 • on foot 131 m • loaded true • coast true
+generated 8090 tiles with 10 workers • missing-centre frames 0 • mesh peak 84081696 bytes
+CPU simulation + commands incl streaming mean 0.736  p50 0.595  p95 1.579  p99 2.364  max 62.180 ms
+GPU command buffers mean 1.684  p50 1.512  p95 3.159  p99 4.091  max 6.661 ms
+CPU or GPU over 16.67 ms • 7 of 71753 • 7 after first 90 renders • excludes image writes and presentation
+peak phys_footprint 438354904 bytes • peak Metal allocation 146374656 bytes
+Timing includes replay, command allocation, commit and wait. No PNG writes or presentation.
+Main thread CPU incl. submit + wait  mean 0.729  p50 0.608  p95 1.542  p99 2.071  max 4.603 ms
+Wall through simulation + encode    mean 0.741  p50 0.598  p95 1.591  p99 2.378  max 62.235 ms
+Wall for command buffer commit      mean 0.007  p50 0.005  p95 0.015  p99 0.024  max 12.105 ms
+Wall for command buffer completion  mean 1.921  p50 1.729  p95 3.412  p99 4.455  max 93.549 ms
+Serial elapsed incl. submit + wait  mean 2.670  p50 2.401  p95 4.380  p99 5.665  max 94.525 ms
+Serial over 16.67 ms • 18 total • 17 after 90
+PASS

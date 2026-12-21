@@ -1,4 +1,5 @@
 """Make the release chart from the two verified packaged drive logs."""
+import argparse
 import csv
 from collections import defaultdict
 from html import escape
@@ -18,8 +19,8 @@ SAMPLES = ('gpu_ms', 'cpu_ms', 'footprint_B')
 INK, PAPER, MIST, RULE = '#0a222b', '#fff6da', '#acc5c8', '#31505a'
 
 
-def inputs(mode):
-    root = REPORT / mode
+def inputs(mode, folder):
+    root = folder/mode
     start = 0
     starts = {}
     series = defaultdict(list)
@@ -52,7 +53,7 @@ def inputs(mode):
     return start, starts['resume'], result
 
 
-def chart():
+def chart(folder=REPORT):
     svg = ['<svg xmlns="http://www.w3.org/2000/svg" width="1570" height="972" viewBox="0 0 1570 972">',
            '<style>text{font-family:"Helvetica Neue",Helvetica,sans-serif}</style>']
 
@@ -67,14 +68,14 @@ def chart():
     def line(x, y, u, v, hue, width=1):
         svg.append(f'<path d="M{x:.2f},{y:.2f} L{u:.2f},{v:.2f}" stroke="{hue}" stroke-width="{width}"/>')
 
-    full, change, series = inputs(MODES[0][0])
+    full, change, series = inputs(MODES[0][0], folder)
     samples = [series]
     for key, _, _ in MODES[1:]:
-        total, restart, rows = inputs(key)
+        total, restart, rows = inputs(key, folder)
         if (total, restart) != (full, change):
             raise ValueError('different replay durations')
         samples.append(rows)
-    with (REPORT/'intervals.csv').open('w', newline='') as f:
+    with (folder/'intervals.csv').open('w', newline='') as f:
         writer = csv.DictWriter(f, fieldnames=list(series[0]), lineterminator='\n')
         writer.writeheader()
         for group in samples:
@@ -116,14 +117,16 @@ def chart():
             line(x, y1, x, y2, '#86a7aa' if special else RULE, 2 if special else 1)
         if special:
             text(x, 262, 'RESTART', 13, MIST, 700, 'middle', 1)
-    for ms in (0, 3, 6, 9, 12):
-        y = 495 - ms*18.5
+    # Keep the same scales for normal runs and allow for slower hardware.
+    gpu_peak = max(r['gpu_median_ms'] for rows in samples for r in rows)
+    gpu_tick = max(3, math.ceil(gpu_peak / 4))
+    gpu_scale = 222 / (gpu_tick*4)
+    for ms in range(0, gpu_tick*4+1, gpu_tick):
+        y = 495 - ms*gpu_scale
         line(left, y, right, y, RULE)
         text(left-19, y+6, f'{ms} ms', 16, MIST, 500, 'end')
     for rows, (_, title, hue) in zip(samples, MODES):
-        if max(r['gpu_median_ms'] for r in rows) > 12:
-            raise ValueError('increase GPU axis range')
-        points = ' '.join(f"{left+dx*(i+.5):.2f},{495-r['gpu_median_ms']*18.5:.2f}" for i,r in enumerate(rows))
+        points = ' '.join(f"{left+dx*(i+.5):.2f},{495-r['gpu_median_ms']*gpu_scale:.2f}" for i,r in enumerate(rows))
         svg.append(f'<polyline points="{points}" fill="none" stroke="{hue}" stroke-width="3.6" '
                    'stroke-linecap="round" stroke-linejoin="round"/>')
     text(58, 572, 'Frames over 16.67 ms', 29, PAPER, 700)
@@ -131,15 +134,16 @@ def chart():
     for j, (rows, (_, title, hue)) in enumerate(zip(samples, MODES)):
         total = sum(r['serial_misses'] for r in rows)
         text(1150+188*j, 570, f'{title}   {total}', 19, hue, 600)
-    for count in (0, 20, 40, 60):
-        y = 798 - count*2.5
+    miss_peak = max(r['serial_misses'] for rows in samples for r in rows)
+    miss_tick = 20 if miss_peak <= 70 else 10*math.ceil(miss_peak/30)
+    miss_scale = 150 / (3*miss_tick)
+    for count in range(0, 3*miss_tick+1, miss_tick):
+        y = 798 - count*miss_scale
         line(left, y, right, y, RULE)
         text(left-19, y+6, str(count), 16, MIST, 500, 'end')
     for j, (rows, (_, _, hue)) in enumerate(zip(samples, MODES)):
         for i, row in enumerate(rows):
-            h = row['serial_misses']*2.5
-            if h > 175:
-                raise ValueError('increase miss axis range')
+            h = row['serial_misses']*miss_scale
             rect(left+dx*i+dx*(.07+.44*j), 798-h, dx*.42, h, hue)
     for m in range(0, 36, 5):
         text(at(60*m), 828, f'{m} min', 17, MIST, 500, 'middle')
@@ -147,9 +151,12 @@ def chart():
     text(58, 897, 'Simulation time runs continuously across the Leeds save. Each leg excludes its first 90 frames here.', 19, PAPER, 500)
     text(58, 932, 'Serial time includes the CPU and the wait for Metal. The offscreen run excludes screen presentation and image export.', 18, MIST)
     svg.append('</svg>')
-    subprocess.run(['rsvg-convert', '--output', str(REPORT/'drive.png')],
+    subprocess.run(['rsvg-convert', '--output', str(folder/'drive.png')],
                    input='\n'.join(svg).encode(), check=True)
 
 
 if __name__ == '__main__':
-    chart()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--folder', type=Path, default=REPORT,
+                        help='parent of the touring and rt sample folders for the M5 Pro drive')
+    chart(parser.parse_args().folder)
