@@ -277,6 +277,23 @@ float mixerLamp(float3 v,float3 normal) {
 float3 boothLighting(float3 p,float3 n,float3 c,float3 shaded,constant Frame &fr) {
     if(fr.studio.w==0.) return shaded;
     float3 r=p-fr.studio.xyz;
+    if(fr.studio.w < -1.5) {
+        if(abs(r.x)>7.63 || abs(r.z)>7.24 || r.y<-.03 || r.y>8.57) return shaded;
+        // Positions of the four pendant shades in the oak trusses. Warm
+        // work light at the stalls, cool skylight along the centre aisle.
+        float3 q=float3(abs(r.x),r.y,abs(r.z));
+        float3 toward=float3(3.35,3.53,3.20)-q;
+        float3 normal=n*float3(r.x<0.?-1.:1.,1.,r.z<0.?-1.:1.);
+        float shop=mixerLamp(toward*.70,normal);
+        float sun=fr.sun.w*(1.-.51*fr.storm.x);
+        float centre=1.-smoothstep(.55,4.2,q.z);
+        float3 fill=mix(float3(.130,.101,.086),float3(.058,.139,.150),sun);
+        float3 bounce=c*(fill+float3(.19,.18,.16)*centre*sun+
+                  float3(1.42,.849,.282)*shop*(1.-.45*sun));
+        float aperture=max(smoothstep(5.,7.55,r.x)*(1.-smoothstep(2.45,3.17,q.z)),
+                           smoothstep(5.,7.25,q.z)*(1.-smoothstep(1.26,1.63,q.x)));
+        return mix(shaded*.79+bounce,shaded,aperture*.87);
+    }
     if(fr.studio.w<0.) {
         if(abs(r.x)>14.97 || abs(r.z)>12.76 || r.y<-.025 || r.y>10.8) return shaded;
         float3 toward=float3(r.x>0. ? 11.5:-11.5,2.45,3.)-r;
@@ -558,6 +575,23 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
         c*=1.-.29*wet;
         c=mix(c,reflected,wet*(.05+.22*rim));
         shine=.01+wet*.21;
+    } else if(m==39) {
+        // Dry encaustic flags in Coinage Market. The small inlaid diamonds
+        // and grout soften into the clay colour beyond the entrance.
+        float2 at=(p.xz-float2(361.5,1426.))*2.35;
+        float2 delta=abs(fract(at)-.5);
+        float seams=smoothstep(.462,.5,max(delta.x,delta.y));
+        float parity=fract(dot(floor(at),float2(.5)));
+        float3 clay=mix(c,float3(.57,.285,.172),parity*1.7);
+        float border=min(abs(abs(at.x)-15.),abs(abs(at.y)-14.));
+        float2 mid=abs(fract(at+.5)-.5);
+        float inlay=1.-smoothstep(.168,.188,mid.x+mid.y);
+        float3 design=mix(clay*mix(1.,.65,seams),float3(.12,.245,.234),inlay);
+        design=mix(design,float3(.105,.235,.226)*(1.-.2*seams),1.-smoothstep(.44,.47,border));
+        design=mix(design,float3(.9,.686,.305),1.-smoothstep(.028,.068,abs(border-.58)));
+        c=mix(design,float3(.671,.493,.339),smoothstep(15.,42.,dist));
+        c+=.025*grain+.067*(hash2(floor(at))-.5);
+        shine=.035;
     } else if(m==2 || m==22) {
         // Oblique bedding in steep exposures. Project in the vertical
         // plane so a narrow cliff does not stretch the grass texture.

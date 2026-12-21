@@ -48,7 +48,7 @@ struct SoundField {
         guard g.desk==nil && g.recorder==nil else {return}
         works=ForgeSound(g,axis)
         if Scilly.owns(s.pos),s.dispatched != nil {plane=Propellers(g,axis)}
-        let inside=MeltShop.inside(s.pos) || g.catalog.studio(s.pos)?.inside(s.pos)==true
+        let inside=Coinage.underRoof(s.pos) || SoundWatch.inside(s.pos) || MeltShop.inside(s.pos) || g.catalog.studio(s.pos)?.inside(s.pos)==true
         let shelter:Float=inside ? 0.08:s.driving ? 0.68:1
         rain=s.rain*shelter
         surf=(1-ease(13,125,inlet(s.pos)))*shelter

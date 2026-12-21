@@ -213,6 +213,7 @@ final class Catalog {
             landing.obstacles {shape,h,y in addWall(shape,h,y,5)}
         }
         if w.jetty(.tresco) != nil {SoundWatch.install(self)}
+        Coinage.install(in:self)
         dressStreets()
         paintCrossings()
         timeBeams()

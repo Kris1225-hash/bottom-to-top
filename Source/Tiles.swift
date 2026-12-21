@@ -35,6 +35,7 @@ final class TileBuilder {
                 mesh.decorate(placed)
             }
         }
+        if tile==Coinage.tile {mesh.coinageHall()}
         if medium,let stands=atlas.stands[tile] {
             for item in stands {mesh.streetAsset(item)}
         }

@@ -107,7 +107,9 @@ final class Composer {
         bloom.bind(final,color,diffusion)
         let p=xz(cam.eye)
         let room=game.catalog.studio(p)
-        let sheltered=(room.map{$0.inside(p) && cam.eye.y < $0.level+4.10} ?? false) || (MeltShop.inside(p) && cam.eye.y<game.catalog.kelham.level+10.1)
+        let sheltered=(Coinage.underRoof(p) && cam.eye.y<Coinage.level+5.3) ||
+                      (SoundWatch.inside(p) && cam.eye.y<SoundWatch.level+3.5) ||
+                      (room.map{$0.inside(p) && cam.eye.y < $0.level+4.10} ?? false) || (MeltShop.inside(p) && cam.eye.y<game.catalog.kelham.level+10.1)
         var cfg=V4(game.visible.clock,sheltered ? 0:game.visible.rain,game.flash,diffusion)
         final.setFragmentBytes(&cfg,length:MemoryLayout<V4>.stride,index:0)
         var glass=Glass(cam.seat,Float(color.width)/Float(color.height),game.visible.speed)

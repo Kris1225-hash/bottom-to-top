@@ -1,6 +1,54 @@
 import Foundation
 import simd
 @main struct AtlasTest {
+
+    static func market(_ c:Catalog) {
+        var points=0,sills=0
+        var maxRise:Float=0,minFloor=Float.infinity,maxFloor:Float = -100
+        // Swept wide couriers, both directions and slightly off-centre.
+        func cross(_ a:V2,_ b:V2,_ label:String) {
+            var y=c.contactY(a)
+            let n=Int(ceil(20*distance(a,b)))
+            for i in 0...n {
+                let p=lerp(a,b,Float(i)/Float(n))
+                let h=c.contactY(p),delta=abs(h-y)
+                if delta>0.091 || length(c.obstruction(p,0.406))>0.001 {
+                    print("Blocked hall path",label,"at",p,"height",y,h,"push",c.obstruction(p,0.406))
+                    exit(1)
+                }
+                maxRise=max(maxRise,delta)
+                y=h;points+=1
+            }
+        }
+        for side:Float in [-0.166,0,0.166] {
+            cross(Coinage.point(-9.5,side),Coinage.point(9.36,side),"cross passage")
+            cross(Coinage.point(side,14.5),Coinage.point(side,-6.69),"main aisle")
+        }
+        for side:Float in [-1,1] {
+            cross(Coinage.point(9*side,-5.45),Coinage.point(9*side,11),"alley")
+            cross(Coinage.point(1.55*side,10),Coinage.point(1.55*side,-5.4),"arch")
+        }
+        for i in -37...37 {
+            let x=Float(i)*0.18
+            for j in -40...40 {
+                let q=Coinage.point(x,Float(j)*0.18)
+                let h=c.contactY(q)
+                guard abs(h-Coinage.level)<0.003,c.paved(q),distance(q,Coinage.point(Coinage.local(q).x,Coinage.local(q).y))<0.001 else {
+                    print("hall floor",q,h,Coinage.level);exit(1)
+                }
+                minFloor=min(minFloor,h);maxFloor=max(maxFloor,h)
+                sills+=1
+            }
+        }
+        for p in Coinage.posts {
+            precondition(length(c.obstruction(Coinage.point(p.x,p.y),0.32))>0.3)
+        }
+        for wall in [V2(0,-7.73),V2(-5,7.71),V2(5,7.71),V2(-7.17,-2),V2(7.24,3)] {
+            precondition(length(c.obstruction(Coinage.point(wall.x,wall.y),0.32))>0.28)
+        }
+        for car in c.vehicles {precondition(Coinage.floor.penetration(car.box)<0)}
+        print("PASS • \(points) walking probes around Coinage Market, max 5 cm step \(maxRise) m • \(sills) samples of the floor \(minFloor)...\(maxFloor) m")
+    }
     static func main() {
         let w=Network()
         print("main \(Int(w.main.meters)) m, all \(Int(w.roads.reduce(0.0){$0+$1.meters})) m, \(w.roads.count) edges, \(w.nodes.count) nodes, \(w.circles.count) circles, \(w.branches.count) detours")
@@ -25,6 +73,7 @@ import simd
             }
         }
         let catalog=Catalog(w)
+        market(catalog)
         industrialSites(catalog)
         highlands(catalog)
         let sites=catalog.zebras.values.sorted{$0.id<$1.id}
