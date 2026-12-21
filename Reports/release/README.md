@@ -38,7 +38,7 @@ The [workshop](../../art/WORKSHOP.md) explains how to edit the Blender scenes. R
 
 ## What was tested
 
-* The [28 packaged activity checks](missions/README.md) cover job choices, retries, awkward saves, ferries, radio, weather and lighting. The two studio runs use the corrected fixture. See the [audit output](missions/verified.txt).
+* The [28 packaged activity checks](missions/README.md) cover job choices, retries, awkward saves, ferries, radio, weather and lighting. See the [audit output](missions/verified.txt) and [single batch with the corrected studio tests](archive/activities/README.md).
 * All [13 groups](checked.txt) passed and passed again on the [clean build](archive/recheck/suite.txt). They include [810 job and save checks](checks/jobs.txt), [82 controller checks](checks/controls.txt), [renderer and pose checks](checks/renderer.txt), and [5,660 traffic checks](checks/junctions.txt).
 * The [separate traffic runs](traffic/README.md) finished 96 of 96 seeded journeys. These are simulations without a renderer. The [ferry approach test](checks/ferry-road.txt) covered 108 departures. The [sailing suite](checks/sailing.txt) includes walk-on passengers and saved games on the islands.
 * A physical [DualSense](../controls/dualsense.txt) produced readings on both sticks, both triggers and 14 buttons. The player also confirmed it worked. Touchpad click was tested in simulation. Scripted controller runs use the game's input path with generated samples.

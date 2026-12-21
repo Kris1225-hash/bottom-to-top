@@ -1,0 +1,76 @@
+Apple M5 Pro • Metal RT • Wren 24 • service 24 via West Street • 60 Hz simulation
+Fixed rain 0.56 • standing water 0.74 • checked on every step including reload
+    0.02  northing 13 km • Sheffield • 0 mph • hp 100 • 0 escapes
+00-office  1920x1080  Metal RT  344069 tris / 254616 RT tris / 13 BLAS  0.534 ms CPU  3.082 ms GPU  131.8 MiB Metal
+01-west  1920x1080  Metal RT  344261 tris / 254616 RT tris / 13 BLAS  0.625 ms CPU  3.863 ms GPU  132.0 MiB Metal
+clocked in • 24 • Wren 474
+03-depot  1920x1080  Metal RT  344229 tris / 254584 RT tris / 13 BLAS  0.766 ms CPU  7.136 ms GPU  132.0 MiB Metal
+signed on 24 via West Street
+entered Wren 24 #474
+04-board  1920x1080  Metal RT  304089 tris / 255284 RT tris / 13 BLAS  0.710 ms CPU  7.231 ms GPU  132.0 MiB Metal
+    5.02  drive • Melt Shop
+05-road  1920x1080  Metal RT  710196 tris / 256484 RT tris / 13 BLAS  0.693 ms CPU  4.301 ms GPU  135.7 MiB Metal
+06-approach  1920x1080  Metal RT  879896 tris / 251942 RT tris / 12 BLAS  0.751 ms CPU  3.854 ms GPU  148.8 MiB Metal
+07-doors  1920x1080  Metal RT  849042 tris / 234803 RT tris / 11 BLAS  0.668 ms CPU  5.655 ms GPU  147.2 MiB Metal
+   17.88  stop • Melt Shop • door offset -0.60 m • kerb gap 0.31 m • -0.9°
+doors released • Melt Shop • clean stop
+08-curb-0  1920x1080  Metal RT  874563 tris / 235061 RT tris / 11 BLAS  0.814 ms CPU  4.646 ms GPU  147.3 MiB Metal
+09-reader  1920x1080  Metal RT  875391 tris / 235337 RT tris / 11 BLAS  1.065 ms CPU  4.464 ms GPU  147.3 MiB Metal
+validated ticket 1
+validated ticket 2
+validated ticket 3
+doors secured • 3 aboard
+   26.73  drive • Picture Palace
+   45.18  stop • Picture Palace • door offset -0.60 m • kerb gap 0.31 m • -0.9°
+doors released • Picture Palace • clean stop
+08-curb-1  1920x1080  Metal RT  951530 tris / 309495 RT tris / 13 BLAS  0.707 ms CPU  6.318 ms GPU  149.0 MiB Metal
+validated ticket 4
+validated ticket 5
+doors secured • 5 aboard
+   52.17  drive • West Street
+12-branch  1920x1080  Metal RT  860573 tris / 264681 RT tris / 11 BLAS  0.622 ms CPU  3.715 ms GPU  143.8 MiB Metal
+   76.12  stop • West Street • door offset -0.59 m • kerb gap 0.33 m • -0.1°
+doors released • West Street • clean stop
+08-curb-2  1920x1080  Metal RT  845292 tris / 169225 RT tris / 10 BLAS  0.814 ms CPU  5.590 ms GPU  140.7 MiB Metal
+validated ticket 6
+manual save
+resumed
+11-resume  1920x1080  Metal RT  830058 tris / 164147 RT tris / 10 BLAS  1.043 ms CPU  4.542 ms GPU  140.7 MiB Metal
+validated ticket 7
+doors secured • 7 aboard
+   83.17  drive • Cutlers’ Row
+13-cut  1920x1080  Metal RT  787103 tris / 165970 RT tris / 11 BLAS  0.470 ms CPU  3.504 ms GPU  141.1 MiB Metal
+  110.41  stop • Cutlers’ Row • door offset -0.58 m • kerb gap 0.31 m • -0.3°
+doors released • Cutlers’ Row • clean stop
+08-curb-3  1920x1080  Metal RT  679297 tris / 194763 RT tris / 12 BLAS  0.654 ms CPU  4.322 ms GPU  134.1 MiB Metal
+validated ticket 8
+doors secured • 8 aboard
+  116.06  drive • Steel End
+  162.65  stop • Steel End • door offset -0.59 m • kerb gap 0.31 m • -0.8°
+doors released • Steel End • clean stop
+08-curb-4  1920x1080  Metal RT  966103 tris / 271162 RT tris / 13 BLAS  0.815 ms CPU  4.127 ms GPU  152.8 MiB Metal
+10-change  1920x1080  Metal RT  977410 tris / 274931 RT tris / 13 BLAS  1.120 ms CPU  5.337 ms GPU  152.8 MiB Metal
+doors secured • 0 aboard
+14-terminus  1920x1080  Metal RT  994312 tris / 280877 RT tris / 13 BLAS  1.167 ms CPU  3.869 ms GPU  155.0 MiB Metal
+exited Wren 24
+15-ramp  1920x1080  Metal RT  308335 tris / 300260 RT tris / 12 BLAS  0.823 ms CPU  8.665 ms GPU  152.5 MiB Metal
+16-staff  1920x1080  Metal RT  352114 tris / 306088 RT tris / 12 BLAS  1.400 ms CPU  6.503 ms GPU  152.5 MiB Metal
+16a-grip  1920x1080  Metal RT  303129 tris / 294516 RT tris / 12 BLAS  1.312 ms CPU  6.495 ms GPU  152.5 MiB Metal
+16b-seat  1920x1080  Metal RT  307823 tris / 294516 RT tris / 12 BLAS  0.897 ms CPU  8.041 ms GPU  152.5 MiB Metal
+staff locked into the box
+16c-thumb  1920x1080  Metal RT  299629 tris / 293984 RT tris / 12 BLAS  0.876 ms CPU  4.928 ms GPU  152.5 MiB Metal
+16d-lock  1920x1080  Metal RT  301901 tris / 293952 RT tris / 12 BLAS  0.721 ms CPU  5.214 ms GPU  152.5 MiB Metal
+17-red  1920x1080  Metal RT  320432 tris / 300347 RT tris / 12 BLAS  1.018 ms CPU  4.628 ms GPU  152.5 MiB Metal
+rail passengers aboard • 8
+18-green  1920x1080  Metal RT  318684 tris / 298599 RT tris / 12 BLAS  1.015 ms CPU  5.836 ms GPU  152.5 MiB Metal
+first bell
+19-first  1920x1080  Metal RT  317952 tris / 297867 RT tris / 12 BLAS  0.913 ms CPU  5.266 ms GPU  152.5 MiB Metal
+guard cleared • 8 aboard • 5 clean stops
+delivered Clocking off +£1945
+20-pay  1920x1080  Metal RT  317750 tris / 297665 RT tris / 12 BLAS  0.908 ms CPU  5.253 ms GPU  152.5 MiB Metal
+21-guard  1920x1080  Metal RT  311493 tris / 291408 RT tris / 12 BLAS  0.817 ms CPU  4.937 ms GPU  152.5 MiB Metal
+22-depart  1920x1080  Metal RT  308471 tris / 288386 RT tris / 12 BLAS  0.814 ms CPU  6.328 ms GPU  152.5 MiB Metal
+PASS • 12370 live steps • 2027 on foot • 1786 m • 8 riders • 5 clean stops • third stop save and resume • train cleared • zero contacts or hazards
+Rendered 12370 timed steps at 1920 × 1080 • peak sampled footprint 984220704 B • Metal 162480128 B
+Encode CPU • mean 0.796  p50 0.741  p95 1.241  p99 1.638  max 22.857 ms
+GPU • mean 4.763  p50 4.271  p95 7.828  p99 10.979  max 21.362 ms

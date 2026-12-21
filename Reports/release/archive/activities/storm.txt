@@ -1,0 +1,25 @@
+Bottom to Top • Apple M5 Pro • Metal RT • rolling from Helston through Truro
+01-sun  1920x1080  Metal RT  353391 tris / 288263 RT tris / 11 BLAS  29.159 ms CPU  157.502 ms GPU  145.7 MiB Metal
+tick 1 • rain 0.001 • water 0.000 • 26.0 mph • 0 particles
+02-edge  1920x1080  Metal RT  336387 tris / 282213 RT tris / 11 BLAS  1.086 ms CPU  3.187 ms GPU  160.0 MiB Metal
+tick 335 • rain 0.381 • water 0.190 • 60.9 mph • 112 particles
+03-downpour  1920x1080  Metal RT  396434 tris / 485842 RT tris / 13 BLAS  1.206 ms CPU  4.435 ms GPU  180.1 MiB Metal
+tick 2308 • rain 0.960 • water 0.952 • 38.1 mph • 146 particles
+control  1920x1080  Metal RT  394708 tris / 486538 RT tris / 13 BLAS  1.187 ms CPU  3.792 ms GPU  180.1 MiB Metal
+spray  1920x1080  Metal RT  395000 tris / 486538 RT tris / 13 BLAS  1.104 ms CPU  3.266 ms GPU  180.1 MiB Metal
+146 airborne particles • 243253 world pixels differ by at least 3/255 under the same shutter
+Paused spray toggle • ABBA • 180 per condition after 80 warm-ups
+Draw spray off • CPU encode mean 1.576  p50 1.432  p95 2.496  p99 4.745  max 5.300 ms
+Draw spray off • GPU mean 4.551  p50 4.071  p95 6.380  p99 7.020  max 7.960 ms
+Draw spray on • CPU encode mean 1.618  p50 1.483  p95 2.948  p99 3.601  max 5.505 ms
+Draw spray on • GPU mean 4.646  p50 4.154  p95 6.231  p99 6.629  max 7.352 ms
+04-clearing  1920x1080  Metal RT  354049 tris / 287258 RT tris / 11 BLAS  1.668 ms CPU  4.597 ms GPU  158.7 MiB Metal
+tick 3996 • rain 0.150 • water 0.647 • 57.3 mph • 389 particles
+05-dry  1920x1080  Metal RT  407659 tris / 379849 RT tris / 13 BLAS  0.958 ms CPU  3.273 ms GPU  162.8 MiB Metal
+tick 5670 • rain 0.000 • water 0.100 • 61.1 mph • 0 particles
+6397 ticks • 4691 spray ticks • 482/1536 peak • 0 ticks at cap • 0 contacts
+CPU update + encode  mean 1.625  p50 1.446  p95 2.781  p99 4.658  max 22.160 ms
+GPU full drive       mean 3.917  p50 3.713  p95 6.177  p99 7.092  max 25.134 ms
+GPU water > 0.68     mean 4.307  p50 3.929  p95 6.541  p99 7.189  max 25.134 ms
+Peak sampled process footprint 954.3 MiB
+PASS • dry, storm, spray, residual water, dry again

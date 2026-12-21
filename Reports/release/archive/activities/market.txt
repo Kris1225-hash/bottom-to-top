@@ -1,0 +1,53 @@
+Apple M5 Pro • Metal RT • north arch / B3274 • simulated DualSense
+Finn SIMD2<Float>(373.6526, 1421.1542) • Marten RX SIMD2<Float>(379.2387, 1421.044) • Bodmin SIMD2<Float>(1380.4757, 2497.1414)
+00-finn  1920x1080  Metal RT  415556 tris / 484427 RT tris / 13 BLAS  0.681 ms CPU  4.359 ms GPU  171.0 MiB Metal
+01-choice  1920x1080  Metal RT  415556 tris / 484427 RT tris / 13 BLAS  0.934 ms CPU  5.629 ms GPU  171.0 MiB Metal
+started Borrowed time
+02-outside  1920x1080  Metal RT  415894 tris / 484765 RT tris / 13 BLAS  0.811 ms CPU  6.133 ms GPU  171.0 MiB Metal
+03-doors  1920x1080  Metal RT  474507 tris / 485435 RT tris / 13 BLAS  0.914 ms CPU  5.207 ms GPU  171.1 MiB Metal
+04-traders  1920x1080  Metal RT  468709 tris / 479321 RT tris / 13 BLAS  1.335 ms CPU  5.303 ms GPU  171.1 MiB Metal
+05-voss  1920x1080  Metal RT  373452 tris / 476786 RT tris / 13 BLAS  0.765 ms CPU  4.236 ms GPU  171.1 MiB Metal
+Voss handed over the marked sleeve
+06-sleeve  1920x1080  Metal RT  373452 tris / 476786 RT tris / 13 BLAS  0.806 ms CPU  3.901 ms GPU  171.1 MiB Metal
+07-flip  1920x1080  Metal RT  487334 tris / 487511 RT tris / 13 BLAS  0.751 ms CPU  7.575 ms GPU  171.4 MiB Metal
+cueing the acetate
+08-instructions  1920x1080  Metal RT  722086 tris / 488942 RT tris / 13 BLAS  1.076 ms CPU  7.019 ms GPU  171.4 MiB Metal
+10-pause  1920x1080  Metal RT  722086 tris / 488942 RT tris / 13 BLAS  1.032 ms CPU  7.921 ms GPU  171.4 MiB Metal
+11-drop1  1920x1080  Metal RT  722264 tris / 489120 RT tris / 13 BLAS  0.954 ms CPU  11.364 ms GPU  171.4 MiB Metal
+cue 1 • 1/3 • 0 scratches
+12-cut1  1920x1080  Metal RT  722264 tris / 489120 RT tris / 13 BLAS  0.904 ms CPU  6.535 ms GPU  171.4 MiB Metal
+manual save
+resumed
+PASS • restored sleeve, phase, arm, recovery time and first cue from the manual save
+11-drop2  1920x1080  Metal RT  720326 tris / 487182 RT tris / 13 BLAS  0.802 ms CPU  8.409 ms GPU  171.4 MiB Metal
+cue 3 • 2/3 • 0 scratches
+12-cut2  1920x1080  Metal RT  720294 tris / 487150 RT tris / 13 BLAS  0.783 ms CPU  8.887 ms GPU  171.4 MiB Metal
+11-drop3  1920x1080  Metal RT  720350 tris / 487206 RT tris / 13 BLAS  0.943 ms CPU  10.050 ms GPU  171.4 MiB Metal
+cue 2 • 3/3 • 0 scratches
+12-cut3  1920x1080  Metal RT  720160 tris / 487016 RT tris / 13 BLAS  0.974 ms CPU  8.280 ms GPU  171.4 MiB Metal
+all three cuts secured • market bonus £950
+wanted 2: Stolen acetate
+13-alarm  1920x1080  Metal RT  485760 tris / 485553 RT tris / 13 BLAS  1.063 ms CPU  5.486 ms GPU  171.7 MiB Metal
+15-wanted  1920x1080  Metal RT  472484 tris / 476319 RT tris / 13 BLAS  0.679 ms CPU  8.202 ms GPU  171.7 MiB Metal
+16-arch  1920x1080  Metal RT  476776 tris / 477089 RT tris / 13 BLAS  0.826 ms CPU  5.955 ms GPU  171.7 MiB Metal
+    0.02  northing 1 km • Truro • 0 mph • hp 100 • 0 escapes
+entered Marten RX #0
+    0.82  drive • Clays and the B3274
+17-getaway  1920x1080  Metal RT  437385 tris / 496903 RT tris / 13 BLAS  1.018 ms CPU  5.158 ms GPU  176.5 MiB Metal
+18-tail  1920x1080  Metal RT  616173 tris / 427847 RT tris / 13 BLAS  0.992 ms CPU  8.261 ms GPU  191.6 MiB Metal
+19-road  1920x1080  Metal RT  354981 tris / 465448 RT tris / 13 BLAS  0.774 ms CPU  4.000 ms GPU  183.6 MiB Metal
+car conflict at SIMD2<Float>(322.4771, 1706.5294), ours SIMD2<Float>(0.37448293, 0.9272338) speed 12.394933, theirs SIMD2<Float>(325.41437, 1709.1172) dir SIMD2<Float>(-0.29491916, -0.9555222) v 8.113926 S 191.19185 on loop7_0 - loop7_1
+Traffic contact  −6  condition 88
+   30.53  northing 2 km • Bodmin Moor • 53 mph • hp 86 • 0 escapes
+evaded after 40s
+20-escape  1920x1080  Metal RT  355937 tris / 367087 RT tris / 13 BLAS  0.762 ms CPU  5.161 ms GPU  161.2 MiB Metal
+21-lockup  1920x1080  Metal RT  388808 tris / 355324 RT tris / 11 BLAS  0.450 ms CPU  3.257 ms GPU  177.2 MiB Metal
+   84.65  stop • Clays and the B3274 • offset 3.2 m
+exited Marten RX
+delivered Borrowed time +£2200
+22-paid  1920x1080  Metal RT  420725 tris / 364976 RT tris / 11 BLAS  0.424 ms CPU  3.818 ms GPU  173.9 MiB Metal
+PASS • 6880 live steps • 660 indoor steps • 0 roof intersections • 2 patrols • 0.0 m worst overlap • 1 escapes • 86% parked car health • 4 contacts • £2200 • Flip Side unlocked
+PASS • simulated DualSense disconnect stops the deck and mission timer
+Rendered 6880 timed steps • peak sampled footprint 1045578832 B • final Metal allocation 182321152 B
+Encode CPU • mean 0.756  p50 0.711  p95 1.168  p99 1.517  max 23.557 ms
+GPU • mean 4.731  p50 4.072  p95 8.607  p99 10.189  max 20.453 ms

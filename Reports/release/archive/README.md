@@ -8,6 +8,8 @@ The [independent replay audit](verified.txt) compares those drives with the two 
 
 All [40 labelled route images](drive-frames.csv) were byte-identical between releases at the same preset. The [image comparison](../../../Tools/FrameDiff.swift) also decoded the PNGs and compared all 82,944,000 pixel pairs. Run it with `--captures` for two folders from the same scripted drive. Use the separate trace check first to establish that both runs reached the same places.
 
+A [separate run of 28 activities](activities/README.md) tested the same signed app and compared all 683 labelled captures with the previous runs.
+
 ## Reading the numbers
 
 These are 1920 × 1080 offscreen timings on the M5 Pro. The game submitted and waited for a command buffer on each of the 125,718 fixed steps per trip. The simulation rate is 60 Hz. The test runs as fast as the Mac can complete each step. Display pacing is measured separately in the [window tests](../README.md#window-presentation).

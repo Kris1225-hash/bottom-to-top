@@ -1,0 +1,16 @@
+Bottom to Top • Apple M5 Pro • ray queries from render true
+street-fill  1920x1080  Metal RT  368802 tris / 378177 RT tris / 11 BLAS  18.694 ms CPU  22.294 ms GPU  158.0 MiB Metal
+street-rays  1920x1080  Metal RT  368802 tris / 378177 RT tris / 11 BLAS  1.020 ms CPU  3.002 ms GPU  158.0 MiB Metal
+night • 61438 darker • 0 brighter • max channel change 91/255
+Nearest streamed bulb 5437.24, 23.81, 8541.02
+ABBA • 540 per condition after 80 warm-ups
+Lamp shadows off • CPU encode mean 1.635  p50 1.403  p95 3.062  p99 4.928  max 6.900 ms
+Lamp shadows off • GPU mean 4.107  p50 3.721  p95 5.877  p99 6.702  max 9.490 ms
+Lamp shadows on • CPU encode mean 1.592  p50 1.372  p95 2.640  p99 4.024  max 8.043 ms
+Lamp shadows on • GPU mean 4.651  p50 4.175  p95 6.313  p99 7.118  max 13.401 ms
+above-fill  1920x1080  Metal RT  366676 tris / 377987 RT tris / 11 BLAS  4.180 ms CPU  3.629 ms GPU  158.0 MiB Metal
+above-rays  1920x1080  Metal RT  366676 tris / 377987 RT tris / 11 BLAS  1.192 ms CPU  7.230 ms GPU  158.0 MiB Metal
+above • 26203 darker • 0 brighter • max channel change 87/255
+sun  1920x1080  Metal RT  366498 tris / 377809 RT tris / 11 BLAS  1.019 ms CPU  3.943 ms GPU  158.0 MiB Metal
+day • 0 darker • 0 brighter • max channel change 0/255
+PASS • shadows at street level and from overhead, dry noon bit-identical

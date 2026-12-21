@@ -1,0 +1,54 @@
+Flower flight • Apple M5 Pro • Metal RT • Telegraph • dock fixture • no warps • fixed 60 Hz
+    0.02  northing 1 km • Falmouth • 0 mph • hp 100 • 0 escapes
+    0.02  entered Midge GT #0
+    0.03  drive • Down the boarding lane
+01-penryn  1920x1080  Metal RT  264984 tris / 312126 RT tris / 14 BLAS  1.408 ms CPU  2.772 ms GPU  155.8 MiB Metal
+   12.38  stop • Down the boarding lane • offset 3.2 m
+   12.40  cast off for Hugh Town with vehicle
+02-ramp  1920x1080  Metal RT  336121 tris / 192203 RT tris / 11 BLAS  1.369 ms CPU  4.128 ms GPU  150.8 MiB Metal
+03-west  1920x1080  Metal RT  396696 tris / 201154 RT tris / 12 BLAS  1.076 ms CPU  4.186 ms GPU  140.0 MiB Metal
+   28.80  landed at Hugh Town
+   29.23  drive • The Strand
+04-hugh-town  1920x1080  Metal RT  320011 tris / 269246 RT tris / 11 BLAS  1.990 ms CPU  3.815 ms GPU  129.2 MiB Metal
+   36.73  stop • The Strand • offset 3.2 m
+   36.75  exited Midge GT
+05-maz  1920x1080  Metal RT  312310 tris / 258848 RT tris / 11 BLAS  1.448 ms CPU  4.370 ms GPU  134.1 MiB Metal
+   40.02  started Petal to the metal
+   41.10  entered Midge GT #0
+   41.12  drive • Telegraph fields
+06-north  1920x1080  Metal RT  307770 tris / 295867 RT tris / 12 BLAS  1.560 ms CPU  5.704 ms GPU  152.1 MiB Metal
+07-fields  1920x1080  Metal RT  241526 tris / 251834 RT tris / 11 BLAS  2.045 ms CPU  8.667 ms GPU  141.8 MiB Metal
+   98.79  northing 2 km • Telegraph • 42 mph • hp 100 • 0 escapes
+08-glass  1920x1080  Metal RT  355819 tris / 309918 RT tris / 12 BLAS  1.378 ms CPU  5.326 ms GPU  152.3 MiB Metal
+  100.34  stop • Telegraph fields • offset 2.9 m
+  100.36  exited Midge GT
+  104.14  packed scilly/A
+09-petals  1920x1080  Metal RT  365343 tris / 320200 RT tris / 13 BLAS  0.858 ms CPU  9.636 ms GPU  153.9 MiB Metal
+10-crate  1920x1080  Metal RT  331303 tris / 358432 RT tris / 13 BLAS  2.928 ms CPU  6.884 ms GPU  153.9 MiB Metal
+  108.24  entered Midge GT #0
+11-buckle  1920x1080  Metal RT  390988 tris / 319266 RT tris / 11 BLAS  4.075 ms CPU  8.246 ms GPU  155.8 MiB Metal
+11-band  1920x1080  Metal RT  390984 tris / 319182 RT tris / 11 BLAS  9.471 ms CPU  5.857 ms GPU  155.8 MiB Metal
+  109.86  Strap 1/2 secured
+  109.89  manual save
+  109.91  resumed
+  110.36  Strap 2/2 secured
+  110.56  drive • Flowers to the airfield
+12-load  1920x1080  Metal RT  380760 tris / 364709 RT tris / 13 BLAS  2.960 ms CPU  8.904 ms GPU  161.7 MiB Metal
+13-coast  1920x1080  Metal RT  359447 tris / 360000 RT tris / 13 BLAS  0.906 ms CPU  5.324 ms GPU  166.4 MiB Metal
+  232.95  stop • Flowers to the airfield • offset 2.8 m
+  232.97  exited Midge GT
+14-deliver  1920x1080  Metal RT  250870 tris / 227686 RT tris / 12 BLAS  1.556 ms CPU  6.095 ms GPU  142.0 MiB Metal
+  235.62  Flower freight dispatched at St Mary’s
+  235.62  delivered Petal to the metal +£2270
+15-receipt  1920x1080  Metal RT  306614 tris / 258447 RT tris / 13 BLAS  3.289 ms CPU  4.712 ms GPU  144.6 MiB Metal
+16-watch  1920x1080  Metal RT  306614 tris / 258447 RT tris / 13 BLAS  2.234 ms CPU  4.703 ms GPU  144.6 MiB Metal
+17-stand  1920x1080  Metal RT  175931 tris / 229319 RT tris / 13 BLAS  1.121 ms CPU  2.366 ms GPU  144.6 MiB Metal
+  235.62  manual save
+  235.62  resumed
+18-taxi  1920x1080  Metal RT  177573 tris / 230215 RT tris / 13 BLAS  1.688 ms CPU  2.860 ms GPU  144.6 MiB Metal
+19-roll  1920x1080  Metal RT  212596 tris / 232991 RT tris / 13 BLAS  1.070 ms CPU  1.925 ms GPU  144.6 MiB Metal
+20-takeoff  1920x1080  Metal RT  255029 tris / 234551 RT tris / 13 BLAS  1.689 ms CPU  1.903 ms GPU  144.6 MiB Metal
+21-mail  1920x1080  Metal RT  4926 tris / 4926 RT tris / 1 BLAS  0.520 ms CPU  2.453 ms GPU  144.6 MiB Metal
+22-return  1920x1080  Metal RT  182505 tris / 231281 RT tris / 13 BLAS  1.437 ms CPU  2.525 ms GPU  144.6 MiB Metal
+23-parked  1920x1080  Metal RT  177823 tris / 231211 RT tris / 13 BLAS  0.887 ms CPU  5.120 ms GPU  144.6 MiB Metal
+PASS • 14138 journey ticks + 15015 flight ticks. Two manual save/reloads, both straps intact, 0 impacts, £2270 paid. Every tick rendered = true, film frames 0.

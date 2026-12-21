@@ -4,7 +4,7 @@ The [28 package checks](verified.txt) include 683 labelled frames. Each case lau
 
 ![Sixteen checks from the driver's door in Truro to the dartboard on the Black Isle](stops.jpg)
 
-The first batch used the signed game at `12c8844`. The studio fixture in that batch assumed every station was available. The [correction and retests](../archive/recheck/README.md) at `195821c` cover the two studio results here. There were no changes to gameplay, rendering or assets. Some checks shared the Mac with other work such as a clean compilation. Use the [separate profiles](../README.md#all-four-presets) for performance comparisons.
+The first batch used the signed game at `12c8844`. The studio fixture in that batch assumed every station was available. The [correction and retests](../archive/recheck/README.md) at `195821c` cover the two studio results here. There were no changes to gameplay, rendering or assets between these two builds. A [second run of all 28 cases](../archive/activities/README.md) used the same signed executable throughout. Some checks shared the Mac with other work such as a clean compilation. Use the [separate profiles](../README.md#all-four-presets) for performance comparisons.
 
 ## Cornwall and offshore
 

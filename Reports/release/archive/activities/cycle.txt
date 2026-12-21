@@ -1,0 +1,22 @@
+00-rack  1920x1080  Metal RT  458344 tris / 386322 RT tris / 12 BLAS  0.550 ms CPU  3.311 ms GPU  160.1 MiB Metal
+mounted Plover
+01-fit  1920x1080  Metal RT  469115 tris / 389270 RT tris / 12 BLAS  0.728 ms CPU  14.173 ms GPU  162.3 MiB Metal
+02-sleeves  1920x1080  Metal RT  457070 tris / 402489 RT tris / 13 BLAS  0.874 ms CPU  22.564 ms GPU  163.4 MiB Metal
+03-saddle  1920x1080  Metal RT  441202 tris / 375058 RT tris / 11 BLAS  0.872 ms CPU  7.469 ms GPU  163.4 MiB Metal
+09-cuff  1920x1080  Metal RT  456982 tris / 402489 RT tris / 13 BLAS  0.848 ms CPU  4.946 ms GPU  163.4 MiB Metal
+10-prop  1920x1080  Metal RT  445461 tris / 400888 RT tris / 13 BLAS  0.630 ms CPU  4.618 ms GPU  163.4 MiB Metal
+11-lid  1920x1080  Metal RT  359771 tris / 386278 RT tris / 12 BLAS  0.863 ms CPU  3.577 ms GPU  163.4 MiB Metal
+04-rolling  1920x1080  Metal RT  366654 tris / 375716 RT tris / 11 BLAS  0.751 ms CPU  7.655 ms GPU  163.5 MiB Metal
+12-speed  1920x1080  Metal RT  456984 tris / 402747 RT tris / 13 BLAS  0.759 ms CPU  12.422 ms GPU  163.5 MiB Metal
+13-right  1920x1080  Metal RT  342501 tris / 403161 RT tris / 13 BLAS  0.782 ms CPU  7.782 ms GPU  163.5 MiB Metal
+05-pedals  1920x1080  Metal RT  444714 tris / 400877 RT tris / 13 BLAS  0.711 ms CPU  10.506 ms GPU  163.5 MiB Metal
+06-moving  1920x1080  Metal RT  445184 tris / 402747 RT tris / 13 BLAS  0.682 ms CPU  6.057 ms GPU  163.5 MiB Metal
+07-aft  1920x1080  Metal RT  377790 tris / 387702 RT tris / 12 BLAS  0.647 ms CPU  4.401 ms GPU  163.5 MiB Metal
+manual save
+resumed
+parked Plover
+manual save
+mounted Plover
+resumed
+08-parked  1920x1080  Metal RT  364078 tris / 385126 RT tris / 12 BLAS  0.475 ms CPU  4.649 ms GPU  163.7 MiB Metal
+PASS • simulated DualSense • 322 ticks • 322 motion frames • moving and parked reload • 0 contacts

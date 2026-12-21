@@ -1,0 +1,64 @@
+Apple M5 Pro • Metal RT • Last orders • simulated DualSense • A9 and back
+    0.02  northing 31 km • Inverness • 0 mph • hp 100 • 0 escapes
+    0.02  drive • Kessock Bridge and Ferry Road
+Above budget • step 1 • drive • 249 new tiles • CPU 29.47262499947101 GPU 17.677833326160908 ms
+00-a9  1920x1080  Metal RT  257451 tris / 185168 RT tris / 11 BLAS  0.836 ms CPU  4.953 ms GPU  138.7 MiB Metal
+   30.57  stop • Kessock Bridge and Ferry Road • offset 3.0 m
+exited Vesper S
+01-stop  1920x1080  Metal RT  381890 tris / 323806 RT tris / 10 BLAS  0.581 ms CPU  2.558 ms GPU  164.8 MiB Metal
+manual save
+resumed
+02-entrance  1920x1080  Metal RT  463154 tris / 336815 RT tris / 11 BLAS  0.601 ms CPU  6.896 ms GPU  165.2 MiB Metal
+03-room  1920x1080  Metal RT  459169 tris / 336072 RT tris / 11 BLAS  0.663 ms CPU  4.535 ms GPU  165.2 MiB Metal
+04-oche  1920x1080  Metal RT  502799 tris / 336621 RT tris / 11 BLAS  0.586 ms CPU  2.989 ms GPU  165.2 MiB Metal
+05-invite  1920x1080  Metal RT  434312 tris / 334939 RT tris / 11 BLAS  0.428 ms CPU  2.802 ms GPU  165.1 MiB Metal
+free throws
+07-aim  1920x1080  Metal RT  434312 tris / 334939 RT tris / 11 BLAS  0.401 ms CPU  2.577 ms GPU  165.1 MiB Metal
+08-draw  1920x1080  Metal RT  434312 tris / 334939 RT tris / 11 BLAS  0.413 ms CPU  2.433 ms GPU  165.1 MiB Metal
+09-flight  1920x1080  Metal RT  434568 tris / 335195 RT tris / 11 BLAS  0.386 ms CPU  2.281 ms GPU  165.1 MiB Metal
+You • BULL • 50 this visit
+10-hit  1920x1080  Metal RT  434600 tris / 335227 RT tris / 11 BLAS  0.477 ms CPU  2.284 ms GPU  165.1 MiB Metal
+06-bull  1920x1080  Metal RT  434600 tris / 335227 RT tris / 11 BLAS  0.554 ms CPU  2.080 ms GPU  165.1 MiB Metal
+Isla • 301 double out
+07-restart  1920x1080  Metal RT  434312 tris / 334939 RT tris / 11 BLAS  0.490 ms CPU  2.244 ms GPU  165.1 MiB Metal
+You • T20 • 241 left
+12-stepback  1920x1080  Metal RT  437002 tris / 337004 RT tris / 11 BLAS  0.570 ms CPU  2.884 ms GPU  165.1 MiB Metal
+manual save
+You • T20 • 181 left
+resumed
+Restored 0.11666667 s into flight 2 on 241 remaining
+You • T20 • 181 left
+You • T20 • 121 left
+12-maximum  1920x1080  Metal RT  435366 tris / 335993 RT tris / 11 BLAS  0.595 ms CPU  5.338 ms GPU  165.1 MiB Metal
+11-behind  1920x1080  Metal RT  504593 tris / 337862 RT tris / 11 BLAS  0.531 ms CPU  2.789 ms GPU  165.1 MiB Metal
+11-aim  1920x1080  Metal RT  504415 tris / 337684 RT tris / 11 BLAS  0.657 ms CPU  2.667 ms GPU  165.1 MiB Metal
+11-throw  1920x1080  Metal RT  504415 tris / 337684 RT tris / 11 BLAS  1.209 ms CPU  3.305 ms GPU  165.1 MiB Metal
+Isla • 1 • 300 left
+11-isla  1920x1080  Metal RT  504383 tris / 337652 RT tris / 11 BLAS  1.103 ms CPU  2.827 ms GPU  165.1 MiB Metal
+Isla • 20 • 280 left
+Isla • 20 • 260 left
+You • T20 • 61 left
+You • T20 • bust
+13-bust  1920x1080  Metal RT  434888 tris / 335515 RT tris / 11 BLAS  0.482 ms CPU  2.928 ms GPU  165.1 MiB Metal
+Isla • 5 • 255 left
+Isla • 20 • 235 left
+Isla • 20 • 215 left
+You • T20 • 61 left
+You • T15 • 16 left
+14-double  1920x1080  Metal RT  435034 tris / 335661 RT tris / 11 BLAS  0.437 ms CPU  2.669 ms GPU  165.1 MiB Metal
+You • D8 • 0 left
+checked out in 8 • £301
+15-end  1920x1080  Metal RT  434603 tris / 335230 RT tris / 11 BLAS  0.537 ms CPU  2.666 ms GPU  165.1 MiB Metal
+manual save
+resumed
+16-leaving  1920x1080  Metal RT  358983 tris / 337900 RT tris / 11 BLAS  0.623 ms CPU  2.426 ms GPU  165.1 MiB Metal
+entered Vesper S #0
+   43.88  drive • Net loft turn and the A9
+25-return  1920x1080  Metal RT  490734 tris / 371101 RT tris / 11 BLAS  0.612 ms CPU  3.575 ms GPU  175.3 MiB Metal
+   83.49  stop • Net loft turn and the A9 • offset 3.0 m
+26-north  1920x1080  Metal RT  524788 tris / 463665 RT tris / 13 BLAS  0.412 ms CPU  3.095 ms GPU  192.5 MiB Metal
+PASS • 7437 ticks • 1136 m • 8 throws • 1 wins • £301 • 0 contacts • 0 pedestrian hazards
+Rendered 7437 timed steps • peak sampled footprint 1020265480 B • final Metal allocation 201883648 B
+Encode CPU • mean 0.597  p50 0.569  p95 0.893  p99 1.164  max 29.473 ms
+GPU • mean 3.516  p50 3.301  p95 5.383  p99 6.701  max 17.678 ms
+Above 16.67 ms on either stage • 1 of 7437 samples • max CPU at step 1 • max GPU at step 1
