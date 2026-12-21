@@ -54,15 +54,19 @@ old="$root/Build/Bottom to Top.app/Contents/MacOS/BottomToTop"
 new="$source_dir/Bottom to Top.app/Contents/MacOS/BottomToTop"
 for group in "${groups[@]}"; do
     select_group=()
+    compare_views=()
     if [[ "$group" == studies ]]; then select_group=(--only studies); fi
     if [[ "$group" == highlights ]]; then
-        select_group=(--only wet-truro,ferry,night-milton-keynes,a9-bridge)
+        # The streamer retains detailed quayside tiles as the ferry casts off.
+        # Keep both approach views from the full gallery before selecting pairs.
+        select_group=(--only wet-truro,truro-terraces,night-milton-keynes,a9-bridge,car-ramp,ferry)
+        compare_views=(wet-truro ferry night-milton-keynes a9-bridge)
     fi
     "$old" --lookbook --quality 3 --out "$root/$group-original" "${select_group[@]}"
     "$new" --lookbook --quality 3 --out "$root/$group-current" "${select_group[@]}"
-    "$root/Compare" "$root/$group-original" "$root/$group-current" "$result/$group"
+    "$root/Compare" "$root/$group-original" "$root/$group-current" "$result/$group" "${compare_views[@]}"
     if [[ "$group" == highlights ]]; then
-        for view in wet-truro ferry night-milton-keynes a9-bridge; do
+        for view in "${compare_views[@]}"; do
             grep -Fxq "$view,true,1920,1080" "$result/$group/matched.csv"
         done
     else

@@ -14,7 +14,7 @@ shasum -a 256 -c SHA256SUMS
 ./compare-art.sh Build Build/Review --four
 ```
 
-Open **Build/Review/highlights** for wet Truro, the ferry, night Milton Keynes and the A9. The four-image run has its own folder so it can sit alongside the full collection. For all 661 views, omit `--four`.
+Open **Build/Review/highlights** for wet Truro, the ferry, night Milton Keynes and the A9. The four-image run has its own folder so it can sit alongside the full collection. It also renders the Truro terrace and boarding ramp into the temporary folder. The renderer retains some detailed shoreline meshes as the ferry departs. Jumping directly to the offshore shot would change the scene. For all 661 views, omit `--four`.
 
 To make another source snapshot from a Git checkout, commit your changes and run `./package-source.sh`. It includes the local scene matching each committed recipe. Regenerate any missing scene with the command below. The packer checks file contents after unzipping and leaves the new archive under **Build**. To select a different name, pass a fresh output path as its first argument. Your saves, raw test captures, Git history and movies stay out of the archive.
 
