@@ -49,7 +49,20 @@ struct PadInput {
 struct PadRouter {
     private var previous=Set<PadButton>()
     private var last:PadContext?
-    private var waitForNeutral=false
+    // A held input must not leak out of a menu. Each button, stick and
+    // trigger returns to service independently, including on reconnect.
+    private var latched=Set<PadButton>()
+    private var steering=V2.zero
+    private var accelerator:Float=0,reverse:Float=0
+    private static func trigger(_ sample:Float,_ saved:inout Float)->Float {
+        if saved>0 {
+            // A trigger with a high resting point can still be squeezed.
+            saved=min(saved,sample)
+            if sample<0.035 || (saved<0.14 && sample>saved+0.16) {saved=0}
+            else {return 0}
+        }
+        return sample
+    }
     private var repeating:PadButton?
     private var repeatIn:Float=0
     static func stick(_ raw:V2)->V2 {
@@ -62,7 +75,7 @@ struct PadRouter {
         guard let pad else {self=PadRouter();return PadInput()}
         var output=PadInput()
         let changed=context != last
-        let fresh=pad.held.subtracting(previous)
+        var fresh=pad.held.subtracting(previous)
         previous=pad.held
         last=context
         output.left=Self.stick(pad.left)
@@ -71,17 +84,26 @@ struct PadRouter {
         output.gas=abs(difference)<0.035 ? 0:clamp(difference,-1,1)
         if changed {
             repeating=nil
-            waitForNeutral=context == .street
-        }
-        if waitForNeutral {
-            if output.left == .zero && output.gas==0 && pad.held.isEmpty {waitForNeutral=false}
-            else {return PadInput()}
+            latched=pad.held
+            steering=output.left == .zero ? .zero:pad.left
+            accelerator=pad.throttle>=0.035 ? pad.throttle:0
+            reverse=pad.reverse>=0.035 ? pad.reverse:0
         }
         if context == .street {
-            output.brake=pad.held.contains(.west)
-            output.horn=pad.held.contains(.l1) || pad.held.contains(.l3)
-            output.rear=pad.held.contains(.east)
-            output.sprint=pad.held.contains(.r1)
+            latched.formIntersection(pad.held)
+            let held=pad.held.subtracting(latched)
+            fresh.subtract(latched)
+            if steering != .zero {
+                // Moving away from a drifting centre also counts as fresh input.
+                if output.left == .zero || distance(pad.left,steering)>0.32 {steering = .zero}
+                else {output.left = .zero}
+            }
+            let gas=Self.trigger(pad.throttle,&accelerator)-Self.trigger(pad.reverse,&reverse)
+            output.gas=abs(gas)<0.035 ? 0:clamp(gas,-1,1)
+            output.brake=held.contains(.west)
+            output.horn=held.contains(.l1) || held.contains(.l3)
+            output.rear=held.contains(.east)
+            output.sprint=held.contains(.r1)
             output.run=output.sprint || output.gas>0.56
             if fresh.contains(.menu) {output.press="escape"}
             else if !fresh.isDisjoint(with:[.up,.touch]) {output.press="m"}

@@ -305,7 +305,7 @@ The game reads extended controllers through GameController. Prompts adapt to the
 | Left stick, right stick, Square, Triangle, R3 in atlas | Left stick, right stick, X, Y, R3 | Pan, zoom, drop a pin, centre, cycle job routes |
 | Left stick, right stick, D-pad up or down, Cross in photo mode | Same sticks and D-pad, A | Lens and zoom, orbit, change time or rain, capture |
 
-Release the triggers and buttons and centre the left stick before resuming. This interlock prevents an accidental launch out of a menu. Loss of the active controller pauses street play, the relays, the recorder and the mixing desk. Options also pauses those panels. Circle cancels the panel. **Return to road** in the pause menu ends a timed lap and costs 8 seconds on other jobs.
+A trigger held through a menu stays off until you release and squeeze it again. Buttons rearm separately. You can steer, look around, brake or pause straight away, even if a stick drifts. Loss of the active controller pauses street play, the relays, the recorder and the mixing desk. Options also pauses those panels. Circle cancels the panel. **Return to road** in the pause menu ends a timed lap and costs 8 seconds on other jobs.
 
 A [physical DualSense test](Reports/controls/dualsense.png) on this Mac measured [full stick and trigger ranges and 14 buttons](Reports/controls/dualsense.txt). The additional touchpad click shortcut to open or close the atlas has a simulated test. The game does not need touchpad input to play. Only the special launch option `--controller-check --out Build/Input` writes an aggregate input report and screen capture. Normal play and F8 keep readings in memory.
 

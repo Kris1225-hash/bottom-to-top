@@ -35,6 +35,7 @@ import simd
         precondition(heldAim.left==V2(1,0) && heldAim.run && heldAim.press=="return")
         precondition(send([.right,.r1,.south],.darts).press==nil)
         _=send([],.street)
+        checkInterlock()
         let routes:[(PadContext,PadButton,String)]=[
             (.street,.south,"e"),(.street,.north,"f"),(.street,.west,"space"),(.street,.up,"m"),
             (.street,.right,"g"),(.street,.down,"c"),(.street,.left,"t"),(.street,.menu,"escape"),
@@ -73,5 +74,49 @@ import simd
         precondition(send([.down],.menu,0.17).press=="down")
         precondition(send([.down],.menu,0.15).press=="down")
         print("PASS • \(routes.count) controller actions, monotone deadzone, trigger mixing, hot-plug interlock, button edges and menu repeat")
+    }
+    static func checkInterlock() {
+        for context:PadContext in [.menu,.atlas,.photo,.dialog,.album,.help,.tapes,.field,.relay,.desk,.workshop,.crane,.darts,.survey,.turntable] {
+            var router=PadRouter()
+            let resting=V2(0.16,0)
+            var pad=PadSample(kind:"DualSense",left:resting,throttle:0.046,held:[.south])
+            func poll(_ context:PadContext = .street)->PadInput {router.decode(pad,context,1/60)}
+            _=poll(context)
+            let first=poll()
+            precondition(first.gas==0 && first.left == .zero && first.press==nil)
+            pad.held=[.menu];pad.right=V2(-0.88,0)
+            let pause=poll()
+            precondition(pause.press=="escape" && pause.right.x < -0.6)
+            pad.held=[.west];pad.left=V2(-0.87,0)
+            let corner=poll()
+            precondition(corner.brake && corner.left.x < -0.6 && corner.gas==0)
+            pad.throttle=0.58
+            precondition(poll().gas>0.5)
+            // Hold both triggers and horn through the transition. Releasing
+            // one must not launch the car on the other one.
+            pad=PadSample(throttle:1,reverse:1,held:[.l1,.east])
+            _=poll(context)
+            let back=poll()
+            precondition(!back.horn && !back.rear && back.gas==0)
+            pad.reverse=0;pad.held=[.l1,.west];pad.left=V2(0.7,0)
+            let slowing=poll()
+            precondition(!slowing.horn && slowing.brake && slowing.left.x>0.46 && slowing.gas==0)
+            pad.reverse=0.72;pad.held=[]
+            precondition(poll().gas < -0.69)
+            pad.throttle=0;pad.reverse=0;pad.held=[.l1]
+            precondition(poll().horn)
+            pad.throttle=1
+            precondition(poll().gas==1)
+            _=poll(context);_=poll()
+            pad.throttle=0.046
+            precondition(poll().gas==0)
+            pad.throttle=1
+            precondition(poll().gas==1)
+            // Disconnecting a driving pad should latch hot-plugged inputs.
+            _=router.decode(nil,.street,1/60)
+            let unplug=poll()
+            precondition(!unplug.horn && unplug.gas==0 && unplug.left == .zero)
+        }
+        print("PASS • 15 controller transitions, stick drift, held triggers, independent rearming and reconnect")
     }
 }
