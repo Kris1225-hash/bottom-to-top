@@ -1,0 +1,16 @@
+1920×1080 Metal RT · equal test lengths · 90 warm-up frames per location excluded
+GPU time comes from Metal command buffers. Wall time includes the serial GPU wait.
+Location             Old GPU  New GPU   Change   Old p99   New p99      CPU  CPU p99  Wall p99   RT tris
+Cornwall coast         3.540    3.478    -1.8%     6.721     6.592    1.127    2.381     8.985    393782
+Wet Truro              4.845    4.571    -5.7%     8.079     7.476    0.907    1.602     8.591    490595
+MK at night            4.535    4.846    +6.9%     7.145     7.839    0.803    1.538     8.907    365519
+Sheffield              3.806    4.021    +5.6%     6.157     7.095    0.854    1.615     8.232    323549
+Pennine rain           4.887    5.030    +2.9%     7.699     9.012    0.952    2.444    11.483    447370
+A9 pass                3.557    4.062   +14.2%     6.035     7.099    0.685    1.517     8.267    311152
+Kessock Bridge         3.610    3.807    +5.4%     5.975     6.374    0.625    1.213     7.027    239637
+Dunnet cliffs          3.115    3.126    +0.4%     5.434     5.267    0.546    1.100     6.092    403070
+Total                  3.987    4.118    +3.3%     7.285     7.614    0.813    1.904     9.044    490595
+4320 samples each. Times in ms. Last column is peak geometry in acceleration structures.
+Peak process memory 990.7 → 1002.9 MiB. Peak Metal allocation 193.8 → 193.8 MiB.
+GPU mean change +3.28%. GPU p99 change +4.51%.
+New serial wall time above 16.67 ms in 2 frames.

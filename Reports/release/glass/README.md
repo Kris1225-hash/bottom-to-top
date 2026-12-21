@@ -4,6 +4,8 @@ The signed Mac game uses the Swift and Metal sources at `f6687b6`. This revision
 
 The [offline source rebuild](source/README.md) matched the complete application, including the signature. Its 66 Blender scenes and the [16 films and score](../films/README.md) are included in the local delivery. The source zip contains the scenes and recording tools. The films live in **Play**.
 
+The [M5 Pro performance report](performance/README.md) compares the original, previous and current art in both run orders. On Metal RT at 1920 × 1080 the current build used **4.04 ms of GPU time** per frame across eight moving scenes, against **4.06 ms** before the art pass. Memory and CPU costs increased. The [preset table](performance/README.md#all-four-presets-on-the-current-build) includes the slow frames.
+
 ## What changed at the helm
 
 [The close comparison](launch/README.md) shows the fault at the foot of the windscreen, how the glass draws now and how to repeat both checks. The amount of geometry drawn stayed constant. The two glass triangles no longer occlude reflected light or cast an opaque shadow.

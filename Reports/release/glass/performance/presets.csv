@@ -1,0 +1,5 @@
+build,preset,frames,mean_cpu_ms,p99_cpu_ms,mean_gpu_ms,p99_gpu_ms,mean_serial_ms,p99_serial_ms,max_serial_ms,over_60Hz,peak_footprint_MiB,peak_metal_MiB,max_triangles,max_rt_triangles
+Presets,Cruise,4320,1.0,2.851,0.778,2.072,2.056,5.378,38.331,5,352.9,84.9,343375,0
+Presets,Touring,4320,0.827,1.872,1.776,4.32,2.844,5.553,8.917,0,411.0,127.6,433212,0
+Presets,Grand tour,4320,0.661,1.528,3.034,6.042,3.904,6.918,8.429,0,499.9,184.8,543403,0
+Presets,Metal RT,4320,0.964,2.549,3.946,7.534,5.32,10.171,142.513,7,1002.2,191.6,478374,490595
