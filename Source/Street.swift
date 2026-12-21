@@ -178,6 +178,8 @@ struct Walker {
     var kerb:Kerb?
     var nextCross:Float=0
     var quay:Int?
+    var garden:Int?
+    var verge:Float=0
 }
 extension Game {
     func carSample(_ ref:LaneRef,_ along:Float,_ lane:Int=0)->RoadSample {
@@ -275,6 +277,7 @@ extension Game {
             people.removeAll{distance_squared($0.p,state.pos)>sq(183)}
             spawnCrowd()
             if FirthBank.near(state.pos,63) {startQuayShift()}
+            if Redway.near(state.pos,139) {startGardenWalks()}
         }
         let playerP=state.pos
         let localRoad=world.nearest(playerP)
@@ -471,7 +474,7 @@ extension Game {
         }
         for idx in people.indices {
             var w=people[idx]
-            if w.quay==nil {w.timer-=dt}
+            if w.quay==nil && w.garden==nil {w.timer-=dt}
             w.panic=max(0,w.panic-dt)
             let d=distance_squared(playerP,w.p)
             let running=state.driving && (abs(state.speed)>5 || hornClock>0)
@@ -482,6 +485,11 @@ extension Game {
                 offences=true
                 let escape=unit(w.p-playerP)
                 w.p+=escape*1.4
+            }
+            if let i=w.garden {
+                walkGarden(&w,catalog.gardenRoutes[i],dt)
+                people[idx]=w
+                continue
             }
             if let i=w.quay {
                 workQuay(&w,QuayShift.routes[i],dt)

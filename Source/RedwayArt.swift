@@ -207,6 +207,11 @@ extension TileBuilder {
                 var dice=RNG(item.tint)
                 let diameter=dice.range(0.92,1.067)
                 root=root.scaled(V3(diameter,dice.range(0.956,1.1),diameter))
+                let mass=lerp(rgb(0x536d31),rgb(0x76924a),dice.f())
+                tone.wall=mass
+                tone.trim=lerp(mass,rgb(0xb9c465),0.57)
+                tone.door=mass*0.61
+                tone.highland=true
                 tone.paint=rgb([0xf6aaa8,0xfff7da,0xe6808b,0xfcb2b8][item.tint%4])
             case .limetree:
                 let pitch=Float(4 << atlas.terrainLOD(tile,lod))

@@ -168,7 +168,11 @@ enum Redway {
     struct Walk {
         let p,f:V2
         let half,depth:Float
-        var shape:OBB {OBB(p+f*depth*0.5,V2(half*2,depth),yawOf(f))}
+        let shape:OBB
+        init(p:V2,f:V2,half:Float,depth:Float) {
+            self.p=p;self.f=f;self.half=half;self.depth=depth
+            shape=OBB(p+f*depth*0.5,V2(half*2,depth),yawOf(f))
+        }
     }
     static func promenade(_ c:Catalog)->[Panel] {
         var facades=[Panel]()
@@ -310,6 +314,7 @@ enum Redway {
         }
         props.forEach(place)
         let facades=promenade(c)
+        c.gardenRoutes=GardenRoute.pairs(c.redwayWalks)
 
         // A second row of lights lines the paths outside the cinema.
         // Leave the grass open at junctions, beside benches and behind
@@ -379,5 +384,94 @@ enum Redway {
             if variation%3==0 {apple(p)}
             else {place(Prop(item:.limetree,p:p,yaw:yaw,tint:variation))}
         }}
+    }
+}
+
+// The frontages share a set of short links with the path network.
+// Neighbouring lobbies on the same side of the same path supply a
+// walk, with no crossing required. Seed the activity from the game
+// clock so people can be restored in view without respawning in pairs.
+extension Redway {
+    struct GardenLink {
+        let branch:Int
+        let side:Float
+        let door:V2
+        let along:Float
+    }
+    struct GardenRoute {
+        struct Bend {let p,out:V2;let metres:Float}
+        let bends:[Bend]
+        let speed,height:Float
+        let coat:Int
+        var distance:Float {bends.last!.metres}
+        func sample(_ s:Float,_ give:Float=0)->V2 {
+            let k=bends.firstIndex(where:{$0.metres>s}) ?? (bends.count-1)
+            if k==0 {return bends[0].p}
+            let a=bends[k-1],b=bends[k]
+            let t=sat((s-a.metres)/(b.metres-a.metres))
+            return lerp(a.p,b.p,t)+lerp(a.out,b.out,t)*give
+        }
+        static func pairs(_ walks:[Walk])->[GardenRoute] {
+            var links=[GardenLink]()
+            for walk in walks where walk.half<1.3 {
+                let p=walk.p+walk.f*walk.depth
+                var best:Float=2.24
+                var found:GardenLink?
+                for (i,nodes) in paths.enumerated() {
+                    var arc:Float=0
+                    for (a,b) in zip(nodes,nodes.dropFirst()) {
+                        let t=nearestT(p,a,b)
+                        let d=p-lerp(a,b,t),span=simd_distance(a,b)
+                        defer {arc+=span}
+                        guard length_squared(d)<best*best && abs(dot(unit(b-a),walk.f))<0.41 else {continue}
+                        best=length(d)
+                        let side=sign(dot(right(b-a),d))
+                        found=GardenLink(branch:i,side:side,door:walk.p-walk.f*0.79,along:arc+t*span)
+                    }
+                }
+                if let found {links.append(found)}
+            }
+            var result=[GardenRoute]()
+            var rng=RNG(36863)
+            for (branch,nodes) in paths.enumerated() {
+                let parts=zip(nodes,nodes.dropFirst()).map{Link($0,$1)}
+                func point(_ s:Float)->V2 {
+                    var u=s
+                    for p in parts {
+                        if u<p.span {return p.a+p.tangent*u}
+                        u-=p.span
+                    }
+                    return nodes.last!
+                }
+                for side:Float in [-1,1] {
+                    let ends=links.filter{$0.branch==branch && $0.side==side}.sorted{$0.along<$1.along}
+                    var j=0
+                    while j+1<ends.count {
+                        let a=ends[j],b=ends[j+1]
+                        let span=b.along-a.along
+                        j+=1
+                        if span<8 || span>61 {continue}
+                        var bends=[Bend(p:a.door,out:.zero,metres:0)]
+                        func add(_ p:V2,_ out:V2) {
+                            let prev=bends.last!
+                            let d=simd_distance(prev.p,p)
+                            if d>0.09 {bends.append(Bend(p:p,out:out,metres:prev.metres+d))}
+                        }
+                        let n=Int(ceil(span/2.25))
+                        for i in 0...n {
+                            let at=a.along+Float(i)*span/Float(n)
+                            let f=unit(point(at+0.93)-point(at-0.93))
+                            let away=right(f)*side
+                            add(point(at)+away*1.271,away)
+                        }
+                        add(b.door,.zero)
+                        result.append(GardenRoute(bends:bends,speed:rng.range(0.96,1.49),
+                                                  height:rng.range(0.948,1.048),coat:rng.int(57)))
+                        j+=1
+                    }
+                }
+            }
+            return result
+        }
     }
 }

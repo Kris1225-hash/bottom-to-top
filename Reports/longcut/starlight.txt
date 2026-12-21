@@ -1,0 +1,54 @@
+Over 16.67 ms at 1 / Freehub • CPU 15.408291656058282 GPU 20.743874949403107
+00-window  1920x1080  Metal RT  453063 tris / 380577 RT tris / 12 BLAS  0.448 ms CPU  4.302 ms GPU  158.3 MiB Metal
+01-pitch  1920x1080  Metal RT  453063 tris / 380577 RT tris / 12 BLAS  0.408 ms CPU  3.399 ms GPU  158.3 MiB Metal
+started The long cut
+02-grid  1920x1080  Metal RT  453063 tris / 380577 RT tris / 12 BLAS  0.561 ms CPU  4.404 ms GPU  160.5 MiB Metal
+mounted Plover
+03-start  1920x1080  Metal RT  429121 tris / 382020 RT tris / 12 BLAS  0.453 ms CPU  5.157 ms GPU  160.6 MiB Metal
+04-join  1920x1080  Metal RT  371332 tris / 395607 RT tris / 13 BLAS  0.380 ms CPU  2.829 ms GPU  164.5 MiB Metal
+05-fork  1920x1080  Metal RT  443582 tris / 352280 RT tris / 11 BLAS  0.572 ms CPU  4.171 ms GPU  166.8 MiB Metal
+06-pass  1920x1080  Metal RT  446833 tris / 406380 RT tris / 13 BLAS  0.791 ms CPU  4.811 ms GPU  173.3 MiB Metal
+06-trail  1920x1080  Metal RT  447504 tris / 406859 RT tris / 13 BLAS  0.596 ms CPU  4.773 ms GPU  173.3 MiB Metal
+07-approach  1920x1080  Metal RT  418560 tris / 371824 RT tris / 11 BLAS  0.304 ms CPU  2.968 ms GPU  179.8 MiB Metal
+Starlight • 325.96 m • 41.50 s • maximum centre offset 0.139 m
+7 garden walkers passed within 8 m • minimum 1.271 m • bell yes
+08-archive  1920x1080  Metal RT  340997 tris / 415193 RT tris / 13 BLAS  0.312 ms CPU  3.823 ms GPU  178.5 MiB Metal
+09-double  1920x1080  Metal RT  341077 tris / 415273 RT tris / 13 BLAS  0.304 ms CPU  3.733 ms GPU  178.5 MiB Metal
+archive released Night post
+parked Plover
+10-shutter  1920x1080  Metal RT  481590 tris / 412707 RT tris / 13 BLAS  0.284 ms CPU  2.430 ms GPU  178.5 MiB Metal
+11-print  1920x1080  Metal RT  493414 tris / 413959 RT tris / 13 BLAS  0.350 ms CPU  3.223 ms GPU  178.5 MiB Metal
+loaded Night post
+12-strap  1920x1080  Metal RT  481662 tris / 412779 RT tris / 13 BLAS  0.267 ms CPU  2.519 ms GPU  178.5 MiB Metal
+mounted Plover
+13-rack  1920x1080  Metal RT  406479 tris / 415841 RT tris / 13 BLAS  0.308 ms CPU  2.812 ms GPU  178.5 MiB Metal
+15-bend  1920x1080  Metal RT  481595 tris / 415113 RT tris / 13 BLAS  0.301 ms CPU  3.253 ms GPU  177.6 MiB Metal
+manual save
+resumed
+15-pass  1920x1080  Metal RT  432929 tris / 407811 RT tris / 12 BLAS  0.460 ms CPU  3.259 ms GPU  174.1 MiB Metal
+16-square  1920x1080  Metal RT  484531 tris / 396217 RT tris / 12 BLAS  0.481 ms CPU  3.398 ms GPU  167.9 MiB Metal
+courtyard • 209.27 m • 26.28 s • maximum centre offset 0.399 m
+2 garden walkers passed within 8 m • minimum 1.221 m • bell yes
+17-parking  1920x1080  Metal RT  478595 tris / 421959 RT tris / 12 BLAS  0.710 ms CPU  3.760 ms GPU  173.7 MiB Metal
+parked Plover
+18-cinema  1920x1080  Metal RT  424120 tris / 413547 RT tris / 12 BLAS  0.733 ms CPU  5.122 ms GPU  174.7 MiB Metal
+19-dial  1920x1080  Metal RT  445507 tris / 438576 RT tris / 13 BLAS  0.736 ms CPU  3.954 ms GPU  174.7 MiB Metal
+threaded projector
+20-cards  1920x1080  Metal RT  438653 tris / 434407 RT tris / 13 BLAS  0.703 ms CPU  3.143 ms GPU  175.0 MiB Metal
+projector rolling
+21-picture-0  1920x1080  Metal RT  438656 tris / 435307 RT tris / 13 BLAS  0.679 ms CPU  3.292 ms GPU  175.0 MiB Metal
+22-change  1920x1080  Metal RT  438062 tris / 434407 RT tris / 13 BLAS  0.686 ms CPU  3.242 ms GPU  175.0 MiB Metal
+21-picture-1  1920x1080  Metal RT  437774 tris / 434629 RT tris / 13 BLAS  0.708 ms CPU  3.117 ms GPU  175.0 MiB Metal
+manual save
+resumed
+21-picture-2  1920x1080  Metal RT  437923 tris / 433341 RT tris / 13 BLAS  0.669 ms CPU  4.163 ms GPU  175.0 MiB Metal
+21-picture-3  1920x1080  Metal RT  439263 tris / 435099 RT tris / 13 BLAS  0.716 ms CPU  3.310 ms GPU  175.0 MiB Metal
+21-picture-4  1920x1080  Metal RT  436665 tris / 433709 RT tris / 13 BLAS  0.672 ms CPU  4.104 ms GPU  175.0 MiB Metal
+screened Night post with 0 splices
+delivered The long cut +£1700
+23-payout  1920x1080  Metal RT  451196 tris / 451059 RT tris / 14 BLAS  0.693 ms CPU  4.935 ms GPU  175.0 MiB Metal
+threaded projector
+PASS • Night post • £1700 • 6762 ticks, 1624 projection ticks • zero contacts or torn splices
+Sampled 6762 frames • 1 over 16.67 ms CPU or GPU • peak footprint 1006142448 bytes • final Metal allocation 183517184 bytes
+Encode CPU • mean 0.518  p50 0.475  p95 0.802  p99 1.036  max 15.408 ms
+GPU • mean 3.596  p50 3.326  p95 4.850  p99 5.544  max 20.744 ms

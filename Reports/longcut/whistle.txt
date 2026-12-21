@@ -1,0 +1,52 @@
+Over 16.67 ms at 1 / Freehub • CPU 33.871166640892625 GPU 124.83674997929484
+00-window  1920x1080  Metal RT  453063 tris / 380577 RT tris / 12 BLAS  1.511 ms CPU  2.196 ms GPU  157.4 MiB Metal
+01-pitch  1920x1080  Metal RT  453063 tris / 380577 RT tris / 12 BLAS  0.510 ms CPU  2.242 ms GPU  157.4 MiB Metal
+started The long cut
+02-grid  1920x1080  Metal RT  453063 tris / 380577 RT tris / 12 BLAS  1.313 ms CPU  2.263 ms GPU  159.6 MiB Metal
+mounted Plover
+03-start  1920x1080  Metal RT  429153 tris / 382052 RT tris / 12 BLAS  0.790 ms CPU  3.609 ms GPU  159.7 MiB Metal
+04-join  1920x1080  Metal RT  371332 tris / 395607 RT tris / 13 BLAS  0.492 ms CPU  2.119 ms GPU  163.5 MiB Metal
+05-fork  1920x1080  Metal RT  442592 tris / 351290 RT tris / 11 BLAS  0.553 ms CPU  2.221 ms GPU  163.5 MiB Metal
+06-trail  1920x1080  Metal RT  479839 tris / 405725 RT tris / 13 BLAS  0.524 ms CPU  3.219 ms GPU  170.5 MiB Metal
+07-approach  1920x1080  Metal RT  408419 tris / 377928 RT tris / 11 BLAS  0.625 ms CPU  2.164 ms GPU  172.8 MiB Metal
+Whistle • 159.44 m • 24.30 s • maximum centre offset 0.163 m
+0 garden walkers passed within 8 m • minimum 15.008 m • bell no
+08-archive  1920x1080  Metal RT  424489 tris / 378560 RT tris / 11 BLAS  0.469 ms CPU  2.204 ms GPU  172.1 MiB Metal
+archive released The last light
+parked Plover
+10-shutter  1920x1080  Metal RT  472508 tris / 377188 RT tris / 11 BLAS  0.758 ms CPU  2.544 ms GPU  172.1 MiB Metal
+11-print  1920x1080  Metal RT  441616 tris / 384404 RT tris / 12 BLAS  0.409 ms CPU  2.524 ms GPU  172.1 MiB Metal
+loaded The last light
+12-strap  1920x1080  Metal RT  472722 tris / 377402 RT tris / 11 BLAS  0.598 ms CPU  3.451 ms GPU  172.1 MiB Metal
+mounted Plover
+13-rack  1920x1080  Metal RT  436867 tris / 390054 RT tris / 12 BLAS  0.872 ms CPU  1.921 ms GPU  172.1 MiB Metal
+15-bend  1920x1080  Metal RT  418413 tris / 379760 RT tris / 11 BLAS  0.361 ms CPU  3.058 ms GPU  172.2 MiB Metal
+15-pass  1920x1080  Metal RT  497268 tris / 369452 RT tris / 10 BLAS  0.558 ms CPU  2.165 ms GPU  171.9 MiB Metal
+manual save
+resumed
+16-square  1920x1080  Metal RT  412967 tris / 382152 RT tris / 11 BLAS  0.540 ms CPU  3.123 ms GPU  174.0 MiB Metal
+courtyard • 158.92 m • 21.12 s • maximum centre offset 0.411 m
+3 garden walkers passed within 8 m • minimum 5.635 m • bell yes
+17-parking  1920x1080  Metal RT  423762 tris / 412978 RT tris / 12 BLAS  0.983 ms CPU  2.516 ms GPU  178.2 MiB Metal
+parked Plover
+18-cinema  1920x1080  Metal RT  438339 tris / 413366 RT tris / 12 BLAS  0.851 ms CPU  2.331 ms GPU  175.4 MiB Metal
+19-dial  1920x1080  Metal RT  437093 tris / 437965 RT tris / 13 BLAS  0.868 ms CPU  3.410 ms GPU  175.4 MiB Metal
+threaded projector
+20-cards  1920x1080  Metal RT  427785 tris / 435626 RT tris / 13 BLAS  0.886 ms CPU  2.299 ms GPU  181.9 MiB Metal
+projector rolling
+21-picture-0  1920x1080  Metal RT  427702 tris / 435718 RT tris / 13 BLAS  1.037 ms CPU  2.242 ms GPU  181.9 MiB Metal
+22-change  1920x1080  Metal RT  426782 tris / 434786 RT tris / 13 BLAS  0.807 ms CPU  2.269 ms GPU  181.9 MiB Metal
+21-picture-1  1920x1080  Metal RT  426193 tris / 434072 RT tris / 13 BLAS  0.974 ms CPU  2.237 ms GPU  181.9 MiB Metal
+manual save
+resumed
+21-picture-2  1920x1080  Metal RT  425514 tris / 433876 RT tris / 13 BLAS  0.740 ms CPU  3.221 ms GPU  181.9 MiB Metal
+21-picture-3  1920x1080  Metal RT  425990 tris / 433721 RT tris / 13 BLAS  0.771 ms CPU  2.246 ms GPU  182.1 MiB Metal
+21-picture-4  1920x1080  Metal RT  425494 tris / 433455 RT tris / 13 BLAS  0.807 ms CPU  2.230 ms GPU  182.1 MiB Metal
+screened The last light with 0 splices
+delivered The long cut +£1150
+23-payout  1920x1080  Metal RT  441929 tris / 449595 RT tris / 14 BLAS  0.719 ms CPU  3.395 ms GPU  182.1 MiB Metal
+threaded projector
+PASS • The last light • £1150 • 5105 ticks, 1540 projection ticks • zero contacts or torn splices
+Sampled 5105 frames • 1 over 16.67 ms CPU or GPU • peak footprint 1010959416 bytes • final Metal allocation 190988288 bytes
+Encode CPU • mean 0.704  p50 0.671  p95 1.084  p99 1.326  max 33.871 ms
+GPU • mean 2.557  p50 2.267  p95 3.403  p99 4.141  max 124.837 ms

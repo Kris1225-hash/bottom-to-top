@@ -109,6 +109,7 @@ final class Catalog {
     private var redways=false
     var redwayProps=[Tile:[Redway.Prop]]()
     var redwayWalks=[Redway.Walk]()
+    var gardenRoutes=[Redway.GardenRoute]()
     let pastures=PastureCache()
     private var walkSurfaces=[Tile:[Forecourt]]()
     private var terraces=[Tile:[SiteLevel]]()

@@ -8,6 +8,11 @@ ok    Redway low clear over 1648 samples at 0.1 m, rise 0.0017671585, gap 2.4201
 ok    Redway low asphalt stays clear of V6 and motor traffic, edge 27.955
 ok    Redway returning clear over 2168 samples at 0.1 m, rise 0.0021333694, gap 2.4503868
 ok    Redway returning asphalt stays clear of V6 and motor traffic, edge 20.472187
+ok    79 doors on paving, 5 murals and pedestrian clearance at each rain hood
+ok    32 unobstructed garden links to the redway or a neighbouring square
+ok    One walker on each of 13 garden routes
+ok    12420 walker samples, minimum wall 0.8701153 m, centre 1.219901 m, yielding 1.6349993 m
+ok    A cyclist's bell shifts the walker to the verge and releases them
 ok    The projector, screens, racks, garden, trees and lights have separate footprints
 ok    Free access from the front of mk/freehub
 ok    Free access from the front of mk/whistle
@@ -29,6 +34,9 @@ ok    No reaching through the back of the archive
 ok    One film tin on the carrier with the right fee
 ok    Leaving the bike behind does not deliver the tin
 ok    Film arrives at its own projector
+ok    Step away with one repair on the print
+ok    Reject a spoiled print stored on the rack
+ok    Reload and rethread without resetting the print or its damage
 ok    Third torn splice ends the show
 ok    A failed projection can restart the whole delivery
 ok    Freeze delivery time at a saved film frame
@@ -45,6 +53,9 @@ ok    No reaching through the back of the archive
 ok    One film tin on the carrier with the right fee
 ok    Leaving the bike behind does not deliver the tin
 ok    Film arrives at its own projector
+ok    Step away with one repair on the print
+ok    Reject a spoiled print stored on the rack
+ok    Reload and rethread without resetting the print or its damage
 ok    Third torn splice ends the show
 ok    A failed projection can restart the whole delivery
 ok    Freeze delivery time at a saved film frame
@@ -56,4 +67,4 @@ ok    An old walker and bicycle clear new street furniture
 ok    Only intersecting vehicles move on upgrade
 ok    Cannot open a projector away from the square
 ok    Locked copies are rejected
-58 cinema checks • 0 failed
+69 cinema checks • 0 failed

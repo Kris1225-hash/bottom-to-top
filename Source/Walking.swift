@@ -9,6 +9,7 @@ struct Kerb {
 }
 extension Walker {
     var strideSpeed:Float {
+        if garden != nil {return timer>0 ? 0:pace}
         if let kerb {return kerb.crossing ? panic>0 ? 4.4:max(1.36,pace):0}
         return panic>0 ? 4.4:timer<0 ? 0:pace
     }
@@ -187,5 +188,70 @@ extension Game {
             }
         }
         w.yaw+=clamp(angle(aim-w.yaw),-dt*4.7,dt*4.7)
+    }
+}
+
+extension Game {
+    func gardenBlocked(_ p:V2)->Bool {
+        if (state.cycleObstacle(p)?.distanceTo(p) ?? 3)<0.42 {return true}
+        if !catalog.clearForFoot(p,0.352) {return true}
+        if state.parked.contains(where:{abs($0.p-p).max()<4 && $0.box.distanceTo(p)<0.411}) {return true}
+        return false
+    }
+
+    func startGardenWalks() {
+        let p=state.pos
+        guard Redway.near(p,139) else {return}
+        let late=state.hours<5.21 || state.hours>23.38
+        let road=world.nearest(Redway.shop)
+        guard road.id>=0 else {return}
+        for (i,path) in catalog.gardenRoutes.enumerated() {
+            if late && i%3 != 1 || people.contains(where:{$0.garden==i}) {continue}
+            let t=(0.67+Float(i)*0.618+state.clock*path.speed/path.distance).truncatingRemainder(dividingBy:2)
+            let sign:Float=t<1 ? 1:-1
+            let along=path.distance*(1-abs(t-1))
+            let at=path.sample(along)
+            let d=distance_squared(at,p)
+            if d>sq(158) || d<sq(2.8) || gardenBlocked(at) {continue}
+            if people.contains(where:{distance_squared($0.p,at)<1.56}) {continue}
+            let aim=(path.sample(along+0.5)-path.sample(along-0.5))*sign
+            people.append(Walker(ref:LaneRef(id:road.id),s:along,p:at,yaw:yawOf(aim),phase:Float(i),
+                          pace:path.speed,timer:0,clothing:path.coat,side:sign,height:path.height,garden:i))
+        }
+    }
+
+    func walkGarden(_ w:inout Walker,_ path:Redway.GardenRoute,_ dt:Float) {
+        guard dt>0 else {return}
+        let give=w.panic>0 && state.cycling
+        let away:Float=give ? 0.417:0
+        w.verge+=clamp(away-w.verge,-dt*0.626,dt*1.32)
+        let next=clamp(w.s+w.side*w.pace*dt,0,path.distance)
+        let wish=path.sample(next,w.verge)
+        // A halted walker can still hear a bell. Ease back onto
+        // the route if a vehicle had displaced them.
+        let dst=w.p+unit(wish-w.p)*min(distance(wish,w.p),dt*2.17)
+        let aim=path.sample(w.s+w.side*0.69,w.verge)-w.p
+        if w.timer>0 {
+            w.timer=max(0,w.timer-dt)
+            if w.timer<0.56 {w.yaw+=clamp(angle(yawOf(aim)-w.yaw),-dt*5.6,dt*5.6)}
+            return
+        }
+        let visit=state.pos
+        let hero=distance_squared(visit,dst)<sq(0.75) && distance_squared(visit,dst)<distance_squared(visit,w.p)
+        if hero {w.timer=0.37;return}
+        if gardenBlocked(dst) {
+            w.timer=1.24;w.side *= -1
+            return
+        }
+        let stride=distance(dst,w.p)
+        w.phase+=Gait(stride/dt).advance(stride,w.height)
+        w.p=dst
+        if distance_squared(wish,dst)>0.001 {return}
+        w.s=next
+        if length_squared(aim)>0.0001 {w.yaw+=clamp(angle(yawOf(aim)-w.yaw),-dt*4.5,dt*4.5)}
+        if next<=0 || next>=path.distance {
+            w.timer=2.56+Float(w.clothing%5)*0.467
+            w.side *= -1
+        }
     }
 }

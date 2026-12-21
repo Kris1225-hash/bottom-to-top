@@ -54,6 +54,44 @@ func cinemaTests(_ c:Catalog,_ check:(Bool,String)->Void)throws {
         return (Redway.onPath(at) || Redway.landings.contains{$0.shape.distanceTo(at)<0.001})
             && (0...18).allSatisfy{c.clearForFoot(path.p+path.f*(Float($0)*path.depth/18),0.435)}
     },"\(paths.count) unobstructed garden links to the redway or a neighbouring square")
+    g.state.pos=Redway.centre;g.state.hours=14.25;g.resetScene()
+    g.startGardenWalks();g.startGardenWalks()
+    let routes=c.gardenRoutes
+    check(routes.count>=12 && g.people.compactMap{$0.garden}.sorted()==Array(routes.indices),"One walker on each of \(routes.count) garden routes")
+    var base:Float=10,yield:Float=10,wall:Float=10,allPaved=true
+    var samples=0
+    for route in routes {
+        let n=Int(ceil(route.distance*12))
+        for i in 0...n {
+            let s=route.distance*Float(i)/Float(n)
+            for step:Float in [0,0.417] {
+                let p=route.sample(s,step)
+                let width=sqrt(Redway.links[Tile(p,16)]?.map{$0.distance2(p)}.min() ?? 36)
+                if step==0 {base=min(base,width);allPaved=allPaved && c.paved(p)}
+                else {yield=min(yield,width)}
+                for slab in c.walls[Tile(p,32)] ?? [] {wall=min(wall,slab.shape.distanceTo(p))}
+                samples+=1
+            }
+        }
+    }
+    check(wall>0.45 && allPaved && base>1.16 && yield>1.55,"\(samples) walker samples, minimum wall \(wall) m, centre \(base) m, yielding \(yield) m")
+    if let i=g.people.firstIndex(where:{$0.garden==1}) {
+        var actor=g.people[i]
+        let path=routes[1],metres=path.distance*0.52
+        actor.s=metres;actor.p=path.sample(metres);actor.timer=0;actor.side=1
+        let h=actor.p
+        g.people=[actor];g.crowdClock=15
+        g.state.bike=Bicycle()
+        g.state.bike?.stand=nil
+        g.state.pos=h+V2(-4,-1.28);g.state.yaw=yawOf(h-g.state.pos)
+        g.hornClock=0.41
+        for _ in 0..<45 {g.updateTraffic(1/60)}
+        let out=g.people[0].verge
+        g.hornClock=0
+        for _ in 0..<213 {g.updateTraffic(1/60)}
+        let back=g.people[0]
+        check(out>0.4 && back.verge<0.01 && back.s>metres+2,"A cyclist's bell shifts the walker to the verge and releases them")
+    }
     let props=c.redwayProps.values.flatMap{$0}
     check(props.allSatisfy{a in
         props.allSatisfy{b in a.p==b.p || a.box.penetration(b.box)<=0}

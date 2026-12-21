@@ -27,14 +27,14 @@ The continuous mainland spine runs for **44.52 game km**. Together the roads cov
 | Area | Where to go and what to do |
 | --- | --- |
 | Cornwall and the south | The Lizard, both studio roads, Helston, Truro, Bodmin, Dartmoor, the A303 and the stones. Deliver a master tape, record the wheel and bells for Tide FM, escape the ledger patrol and race via either timing gate. |
-| Milton Keynes and the Midlands | The H/V grid includes 15 clockwise roundabouts. Borrow a bicycle from Freehub. Repair both relay cabinets on foot in either order. Get the signal through with three fuses. Join the Split Club and set a time round the grid. Drive north along the M1. |
+| Milton Keynes and the Midlands | The H/V grid includes 15 clockwise roundabouts. Borrow a bicycle from Freehub, collect a film and run the outdoor cinema. Repair both relay cabinets on foot in either order. Get the signal through with three fuses. Join the Split Club and set a time round the grid. Drive north along the M1. |
 | Northern England | Work the crane inside Kelham Works, take the Kestrel through a pursuit to the Leeds breakers, then choose the A66 or the rough ridge for a fragile generator. |
 | Scotland | Run a quiet forestry delivery around Blair, cross the Highlands and the Kessock-style A9 bridge, then fit a fuse, tune the Brough dial and get the last transmission out from Dunnet Head. |
 | Northern Ireland | The fictional Solway freight service takes you or your vehicle to Belfast. Explore 16.12 km of roads and get the press bundle to Larne by Whitehead or the inland A8. |
 | Orkney | Board at North coast pier for South Ronaldsay. Take the barriers north through Burray to Kirkwall across 9.62 km of roads. Make a choice at the works or the west beach on the valve delivery. |
 | Isles of Scilly | Cross from Penryn to Hugh Town. St Mary’s has 11.48 km of roads and lanes, including the Garrison loop, Peninnis, the northern headlands, two flower farms and a working airfield. Pilot the launch to Tresco and walk to the old lifeboat station. |
 
-There are fourteen timed jobs with failure and restart conditions, eight vehicle types, traffic, walkers, patrols, workshops and postcard stops. The car models have separate handling, grip, speed and power. A quick getaway still needs a few seconds out of sight. Getting boxed in at low speed risks an arrest. Pull into a workshop when the chase is over. Vehicles you leave in a district stay in the road book.
+There are fifteen timed jobs with failure and restart conditions, eight vehicle types, traffic, walkers, patrols, workshops and postcard stops. The car models have separate handling, grip, speed and power. A quick getaway still needs a few seconds out of sight. Getting boxed in at low speed risks an arrest. Pull into a workshop when the chase is over. Vehicles you leave in a district stay in the road book.
 
 Mainland driving streams continuously. Use **E** at the mainland terminal or follow the marked ramp approach and stop at the yellow boarding line. Loading, ramp closure and unloading are animated once you board. Ferry passages change districts with a brief fade at sea and can be skipped with **E**. Finish or abandon a job and clear your wanted level before boarding. Each ferry serves a selected part of a coast or island. Most UK streets and islands are outside this map. Both radio studios have playable interiors. Most other buildings are exteriors. There is no multiplayer or weapons system.
 
@@ -133,6 +133,22 @@ Look for the chainring sign on the east pavement of V6, just south of H6. You ca
 * Use **W** or **R2** to pedal. Hold **Shift** or **R1** for a burst. The bar under the odometer shows how much sprint you have left. Release the throttle to coast and recover. **S** or **L2** slows you down, then backs up. **Space** or **Square** brakes to a stop.
 * **B** or **L1** rings the bell. **C** or D-pad down cycles the three riding views. Try the [shopfront after dark](Reports/freehub/rolling.jpg). The headlamp turns with the fork.
 * The [grips](Reports/freehub/grips.jpg), [resting pose](Reports/freehub/01-fit.jpg) and [pedalling pose](Reports/freehub/06-moving.jpg) show the first fit and the glove and helmet pass. Those are matching game fixtures played with synthetic controller inputs. More in [the rider checks](Reports/freehub/README.md).
+
+## The long cut
+
+Walk up to **Freehub** and press **E** or **Cross** to read the job. Accept a 149-second delivery, then mount the Plover. Taking the job brings your borrowed bike back to Freehub. Open the atlas to see the red cycle paths. Use **G** or D-pad right to switch the guidance. You can deliver from either shutter regardless of which line you chose.
+
+| Collect | Call from the saddle | Film | Fee |
+| --- | --- | --- | --- |
+| Whistle, first turn off the path | Ring once | *The last light* | £1,150 |
+| Starlight, take the long way round | Ring twice within four seconds | *Night post* | £1,700 |
+
+1. Slow down at the archive. Tap **B** or **L1** for each ring. Park the bike beside the locker and collect the film on foot at the open shutter.
+2. Ride to the square. Park near the projector and walk to the brass dial on its east side. Press **E** or **Cross** to thread the film and stop the delivery clock. Press again to roll.
+3. **W** or **R2** speeds up the projector. **S** or **L2** slows it down. Let go to hold the setting. Watch the next speed on the right and match the gold band after the cut. The third torn splice spoils the print. Retry from Freehub.
+4. **F** or **Triangle** stops the film and restarts the delivery clock. The print keeps its position and any damage. Save with **K** or resume with **L**, even partway through a show.
+
+You can return on foot to screen a delivered film for free with the speed controlled automatically. Once both are unlocked, switch films with **G** or D-pad right before you start. See [the two shorts and test rides](Reports/longcut/README.md).
 
 ## Grid fifteen
 
@@ -292,6 +308,10 @@ The game scales the internal image to the drawable. Metal RT checks device suppo
 ./run.sh --grid --east --quality 3 --out Build/GridEast
 ./run.sh --plover --quality 3 --every --out Build/PloverDay
 ./run.sh --plover --quality 3 --night --every --out Build/PloverNight
+./run.sh --long-cut --quality 3 --every --trace --out Build/Whistle
+./run.sh --long-cut --starlight --night --rain --quality 3 --every --trace --out Build/Starlight
+./run.sh --long-cut --starlight --night --rain --quality 3 --movie --fps 30 --out Build/FilmClub
+./run.sh --prints --quality 3 --out Build/Shorts
 ./run.sh --market --retry --quality 3 --every --out Build/Acetate
 ./run.sh --market --lanes --night --quality 3 --every --out Build/Clays
 ./run.sh --market --lanes --rain --midge --quality 3 --every --out Build/West

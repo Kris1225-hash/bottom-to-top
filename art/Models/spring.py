@@ -5,20 +5,26 @@ maytree · a young crab apple in blossom, y -0.18 to at most 4.74.
   One charcoal trunk 0.17 across from y 0.22 to the fork at 1.48, flaring to 0.24 across at its buried foot, with
   three short copper-tipped shoots. Three upright stems from the fork and five lighter branches off them; the
   thinnest branch is 20 mm across where it leaves its parent. Below y 2.1 nothing is further than 0.25 from the
-  axis; the lowest leaf is at y 2.3. Every mass is held inside a crown radius of 2.22.
+  axis; the lowest leaf is at about y 2.6. Every mass is held inside a crown radius of 2.22.
+  The crown is fourteen rounded masses of leaf, each a full ball (rounded underneath as well as on top): eight of
+  about a metre across on the branch ends, overlapping their neighbours, and six smaller ones lower down along the
+  branches, with gaps left between the main limbs. Thirty clusters of blossom sit on the sides and undersides of
+  those masses, where they show from the path below, pink or white underneath as well as on top.
   Leaves use the woodland channels: 'door' underneath, 'wall' the mass, 'trim' the lit top and most leaf tips.
   Blossom is fixed apple white 0xF8ECE4 and shell pink 0xF2C4C0, with every third cluster live 'paint'; buds are a
   deeper pink 0xE58FA0; a few tips are last year's copper 0xB5673A. All foliage and blossom is 'leaf'.
 
 hebe · three overlapping low shrubs in a bed of dark loam: x +-1.63, z +-0.535, y -0.14 to 0.78.
-  The loam's edge rises from y -0.14 to 0.006, then a 40 mm bevel to its top at y 0.046. The shrubs are bedded in
-  it; the two ends fray into small tufts and single leaf tips; nine pale flower spikes stand above, the tallest to
-  y 0.78. Leaf tips cycle 'accent' (live), lime 0xA9C45A and bronze 0x8A5A32.
+  The loam's edge rises from y -0.14 to 0.006, then a 40 mm bevel to its top at y 0.046. Each shrub is three
+  rounded domes of different sizes and heights run into one another, so no shrub has a single peak. Fifteen
+  leaf tips stand 0.16 clear of each shrub, all round it and over the top, front and back included; they cycle
+  'accent' (live), lime 0xA9C45A and bronze 0x8A5A32. Six pale flower spikes stand above, the tallest to y 0.78.
+  The two ends fray into a small tuft and single tips. Tips are held inside x +-1.60 and z +-0.52.
 
-Every leaf mass is a closed solid with one rim vertex carried onto the axis of a branch or into a neighbouring
-mass; every bud, leaf tip and flower stem starts inside the mass it grows from.
+Every leaf mass is a closed solid with one vertex carried onto the axis of a branch or into a neighbouring mass;
+every bud, leaf tip and flower stem starts inside the mass it grows from.
 
-Triangles, counted by hand:  maytree 1004 / 232 (ceiling 1080 / 258) · hebe 533 / 94 (556 / 96)
+Triangles, counted by hand:  maytree 1000 / 256 (ceiling 1080 / 258) · hebe 552 / 95 (556 / 96)
 """
 from math import cos, sin, tau, pi, sqrt
 
@@ -104,13 +110,9 @@ def anchor(branches, c):
     return best
 
 
-def nearest(points, c):
-    return min(points, key=lambda p: dot(sub(p, c), sub(p, c)))
-
-
 def blob(a, c, r, n, pad, keys, seed=0.0, tie=None):
-    """A mass of leaf or blossom (pad 4n, tuft 2n triangles); keys = (under, side, top). Its rim varies +-12 percent.
-    It rises 0.8 r-up above c and hangs 0.55 r-up below. tie carries the nearest rim vertex to its support."""
+    """A flatter mass of leaf or blossom (pad 4n, tuft 2n triangles); keys = (under, side, top). Its rim varies +-12
+    percent. It rises 0.8 r-up above c and hangs 0.55 r-up below. tie carries the nearest rim vertex to its support."""
     rim, sh = [], []
     for k in range(n):
         t = seed + tau*k/n
@@ -129,6 +131,28 @@ def blob(a, c, r, n, pad, keys, seed=0.0, tie=None):
             out(a, [sh[k], sh[j], hi], c, keys[2])
         else:
             out(a, [rim[k], rim[j], hi], c, keys[2] if k % 2 else keys[1])
+
+
+def ball(a, c, r, n, keys, seed=0.0, tie=None, crown=1.0):
+    """A full rounded mass: a ring low down, the widest ring at c, a ring high up, closed to a point above and below.
+    6n triangles. keys = (underneath, lower half, upper half, top). Each ring varies +-10 percent, differently.
+    It reaches r-up above and below c; crown lowers the top point for a flatter dome. tie carries the nearest vertex
+    of the lower ring to its support."""
+    R = []
+    for lvl, (hh, f0) in enumerate(((-0.5, 0.80), (0.0, 1.0), (0.5, 0.78))):
+        R.append([(c[0] + r[0]*f0*(1.0 + 0.10*sin(2.3*k + 5.0*seed + 1.7*lvl))*cos(seed + tau*k/n), c[1] + hh*r[1],
+                   c[2] + r[2]*f0*(1.0 + 0.10*sin(2.3*k + 5.0*seed + 1.7*lvl))*sin(seed + tau*k/n)) for k in range(n)])
+    if tie:
+        R[0][min(range(n), key=lambda k: dot(sub(R[0][k], tie), sub(R[0][k], tie)))] = tie
+    lo, hi = (c[0], c[1] - r[1], c[2]), (c[0], c[1] + crown*r[1], c[2])
+    for k in range(n):
+        j = (k + 1) % n
+        out(a, [lo, R[0][k], R[0][j]], c, keys[0])
+        out(a, [R[0][k], R[0][j], R[1][j]], c, keys[1])
+        out(a, [R[0][k], R[1][j], R[1][k]], c, keys[1])
+        out(a, [R[1][k], R[1][j], R[2][j]], c, keys[2])
+        out(a, [R[1][k], R[2][j], R[2][k]], c, keys[2])
+        out(a, [R[2][k], R[2][j], hi], c, keys[3])
 
 
 def spike(a, b, tip, w, key):
@@ -165,9 +189,9 @@ CROWN, HIGH = 2.22, 4.74
 
 
 def bloom(i):
-    """Blossom keys for cluster i: every third one takes the live paint."""
+    """Blossom keys for cluster i: pink or white underneath too, and every third one takes the live paint."""
     top = (WHITE, SHELL, LIVE)[i % 3]
-    return (SHELL, top, WHITE if i % 3 == 1 else top)
+    return (SHELL if i % 2 else WHITE, top, WHITE if i % 3 == 1 else top)
 
 
 def maytree(a, lod):
@@ -185,57 +209,51 @@ def maytree(a, lod):
             limb(a, [s[0], s[2], s[3]], 3)                                                        # [27]
         for s in SIDES:
             limb(a, [s[0], s[1], s[2]], 3)                                                        # [45]
-    leaf = (DOOR, WALL, TRIM)
-    pads = []
-    for i, b in enumerate(branches):                                                              # a spray of leaf at the end of every branch
+    masses = []                                                                                   # (centre, radius, up-radius)
+    for i, b in enumerate(branches):                                                              # a rounded mass about a metre across on every branch end
         t = b[-1]
-        r = 0.34 + 0.03*(i % 3)
-        pads.append((held((t[0]*0.96, t[1] + 0.06, t[2]*0.96), r, CROWN, HIGH - 0.5*r), r))
+        r = 0.50 + 0.04*(i % 3)
+        masses.append((held((t[0]*0.92, t[1] - 0.05, t[2]*0.92), r, CROWN, HIGH - 0.8*r - 0.03), r, 0.8*r))
     if lod == 1:
-        for i, (c, r) in enumerate(pads):
-            blob(a, c, (1.1*r, 0.6*r, 1.1*r), 5, False, leaf, seed=0.7*i, tie=anchor(branches, c))   # [80]
-            cc = held((c[0] + 0.75*r*cos(1.1*i), c[1] + 0.12, c[2] + 0.75*r*sin(1.1*i)), 0.2, CROWN, HIGH - 0.2)
-            blob(a, cc, (0.2, 0.14, 0.2), 4, False, bloom(i), seed=0.5*i, tie=c)                  # [64]
+        for i, (c, r, ry) in enumerate(masses):
+            blob(a, c, (1.1*r, 1.1*ry, 1.1*r), 4, True, (DOOR, WALL, TRIM), seed=0.7*i, tie=anchor(branches, c))   # [128]
+        for i in (0, 2, 3, 5, 6):
+            c, r, ry = masses[i]
+            t = 1.3*i
+            cc = held((c[0] + 0.9*r*cos(t), c[1] - 0.2*ry, c[2] + 0.9*r*sin(t)), 0.26, CROWN, HIGH - 0.3)
+            blob(a, cc, (0.26, 0.24, 0.26), 4, False, bloom(i), seed=0.5*i, tie=c)                # [40]
         return
-    pads.append((held((-0.10, 3.45, 0.05), 0.36, CROWN, 4.0), 0.36))                              # two more, in towards the leader
-    pads.append((held((-0.62, 3.25, 0.42), 0.34, CROWN, 4.0), 0.34))
-    centres = [p[0] for p in pads]
-    for i, (c, r) in enumerate(pads):
-        blob(a, c, (r, 0.55*r, r), 6, True, leaf, seed=0.7*i, tie=anchor(branches, c))            # [240] ten pads
-    tufts = []
-    for i, b in enumerate(branches):                                                              # [160] two smaller masses out along each branch
-        for j, f in enumerate((0.48, 0.76)):
-            p = along(b, f)
-            t = 2.4*(2*i + j)
-            r = 0.22 + 0.03*((i + j) % 3)
-            c = held((p[0] + 0.20*cos(t), max(p[1] + 0.12, 2.45), p[2] + 0.20*sin(t)), r, CROWN, HIGH - 0.5*r)
-            tufts.append((c, r))
-            blob(a, c, (r, 0.6*r, r), 5, False, leaf, seed=1.1*(2*i + j), tie=nearest([nearest(centres, c), anchor(branches, c)], c))
+    for i, (bi, f) in enumerate(((0, 0.64), (1, 0.64), (2, 0.64), (3, 0.50), (5, 0.50), (7, 0.50))):   # six smaller ones lower down the branches
+        p = along(branches[bi], f)
+        t = 2.4*i + 0.8
+        r = 0.40 + 0.03*(i % 2)
+        masses.append((held((p[0] + 0.12*cos(t), max(p[1] + 0.10, 2.95), p[2] + 0.12*sin(t)), r, CROWN, 4.0), r, 0.8*r))
+    for i, (c, r, ry) in enumerate(masses):                                                       # [468] eight of 36, six of 30
+        ball(a, c, (r, ry, r), 6 if i < 8 else 5, (DOOR, DOOR if i % 2 else WALL, WALL, TRIM), seed=0.7*i, tie=anchor(branches, c))
+    # thirty clusters of blossom on the sides and undersides of the masses                         [240]
     blossoms = []
-    for i, (c, r) in enumerate(pads):                                                             # [240] thirty clusters of blossom
-        for j in range(2):
-            t = 1.1*i + 2.6*j
-            blossoms.append((held((c[0] + 0.8*r*cos(t), c[1] + (0.10 if j else -0.04), c[2] + 0.8*r*sin(t)), 0.15, CROWN, HIGH - 0.15), c))
-    for i, (c, r) in enumerate(tufts[:10]):
-        t = 0.7 + 1.9*i
-        blossoms.append((held((c[0] + 0.18*cos(t), c[1] + 0.08, c[2] + 0.18*sin(t)), 0.13, CROWN, HIGH - 0.15), c))
-    for i, (c, host) in enumerate(blossoms):
-        r = 0.15 if i < 20 else 0.13
-        blob(a, c, (r, 0.7*r, r), 4, False, bloom(i), seed=0.9*i, tie=host)
-    hosts = [b[0] for b in blossoms] + centres                                                    # [120] forty buds
-    for i, c in enumerate(hosts):
-        t = 2.1*i + 0.4
-        tip = (c[0] + 0.14*cos(t), min(c[1] + 0.13, HIGH), c[2] + 0.14*sin(t))
+    for i, (c, r, ry) in enumerate(masses):
+        for j in range(3 if i < 8 else 1):
+            t = 1.3*i + 2.2*j
+            e = (-0.45, 0.20, -0.15)[(i + j) % 3]
+            h = sqrt(1.0 - e*e)
+            d = (h*cos(t), e, h*sin(t))
+            cc = held((c[0] + 0.95*r*d[0], c[1] + 0.95*ry*d[1], c[2] + 0.95*r*d[2]), 0.20, CROWN, HIGH - 0.2)
+            blossoms.append((cc, d, c))
+    for i, (cc, d, host) in enumerate(blossoms):
+        rr = 0.20 - 0.02*(i % 3)
+        blob(a, cc, (rr, 0.9*rr, rr), 4, False, bloom(i), seed=0.9*i, tie=host)
+    for i, (cc, d, host) in enumerate(blossoms[:24]):                                             # [72] buds standing out of them
+        tip = (cc[0] + 0.24*d[0], min(cc[1] + 0.24*d[1] + 0.06, HIGH), cc[2] + 0.24*d[2])
         if sqrt(tip[0]**2 + tip[2]**2) > CROWN:
-            tip = (c[0], min(c[1] + 0.19, HIGH), c[2])
-        spike(a, (c[0], c[1] + 0.02, c[2]), tip, 0.035, BUD if i % 4 else COPPER)
-    tips = [(c, r) for c, r in pads] + tufts[:14]                                                 # [72] twenty-four leaf tips
-    for i, (c, r) in enumerate(tips):
+            tip = (cc[0], min(cc[1] + 0.26, HIGH), cc[2])
+        spike(a, cc, tip, 0.04, BUD if i % 4 else COPPER)
+    for i, (c, r, ry) in enumerate(masses + masses[:2]):                                          # [48] sixteen leaf tips, up and out
         t = 1.7*i + 1.0
-        tip = (c[0] + (r + 0.10)*cos(t), min(c[1] + 0.16, HIGH), c[2] + (r + 0.10)*sin(t))
+        tip = (c[0] + 0.75*(r + 0.16)*cos(t), min(c[1] + 0.66*ry + 0.16, HIGH), c[2] + 0.75*(r + 0.16)*sin(t))
         if sqrt(tip[0]**2 + tip[2]**2) > CROWN:
-            tip = (c[0], min(c[1] + 0.55*r + 0.12, HIGH), c[2])
-        spike(a, (c[0] + 0.3*r*cos(t), c[1] + 0.04, c[2] + 0.3*r*sin(t)), tip, 0.03, TRIM if i % 5 else COPPER)
+            tip = (c[0], min(c[1] + ry + 0.14, HIGH), c[2])
+        spike(a, (c[0] + 0.45*r*cos(t), c[1] + 0.35*ry, c[2] + 0.45*r*sin(t)), tip, 0.035, TRIM if i % 5 else COPPER)
 
 
 # ----------------------------------------------------------------------------
@@ -266,45 +284,44 @@ def hebe(a, lod):
         out(a, [mid[k], mid[j], top[j], top[k]], core, LOAM2)
     for k in range(1, n - 1):
         out(a, [top[0], top[k], top[k + 1]], core, LOAM)
-    leaf = (HEBE2, HEBE2, HEBE1)
-    shrubs = ((-0.92, -0.07, 1.0), (0.02, 0.09, 1.1), (0.90, -0.05, 0.95))
+    shrubs = ((-0.92, -0.07, 1.0, 1), (0.02, 0.09, 1.1, -1), (0.90, -0.05, 0.95, 1))               # x, z, size, which way it leans
     tipkeys = (ACC, LIME, BRONZE)
+    clamp = lambda p: (max(-1.60, min(1.60, p[0])), min(p[1], 0.76), max(-0.52, min(0.52, p[2])))
     if lod == 1:
-        for i, (x, z, s) in enumerate(shrubs):
-            blob(a, (x, 0.16, z), (0.52*s, 0.50*s, 0.33*s), 6, False, leaf, seed=0.9*i)           # [36] three shrubs
-            if i != 1:                                                                            # [20] the frayed ends
-                sx = -1 if i == 0 else 1
-                blob(a, (x + sx*0.40, 0.12, z + 0.06*sx), (0.26, 0.32, 0.22), 5, False, (HEBE2, HEBE1, tipkeys[i]), seed=0.5*i, tie=(x, 0.16, z))
+        for i, (x, z, s, m) in enumerate(shrubs):
+            c = (x, 0.20, z)
+            blob(a, c, (0.50*s, 0.42*s, 0.32*s), 4, True, (HEBE2, HEBE2, HEBE1), seed=0.9*i + 0.4)   # [48] three low domes
+            d = ((0.3, 0.6, 0.8), (-0.3, 0.6, -0.8), (0.2, 0.7, 0.7))[i]                          # [9] one bold tip each: front, back, front
+            spike(a, (c[0] + 0.3*d[0]*s, 0.30, c[2] + 0.2*d[2]*s), clamp((c[0] + 0.56*d[0]*s, 0.30 + 0.30*d[1], c[2] + 0.50*d[2]*s)), 0.05, tipkeys[i])
         return
-    for i, (x, z, s) in enumerate(shrubs):
-        c = (x, 0.16, z)
-        blob(a, c, (0.50*s, 0.50*s, 0.32*s), 6, True, leaf, seed=0.9*i)                           # [72] the main mound of each, bedded in the loam
-        sides = []
-        for sx in (-1, 1):
-            cc = (x + sx*0.34, 0.13, z - sx*0.06)
-            sides.append(cc)
-            blob(a, cc, (0.33, 0.36, 0.27), 6, True, leaf, seed=0.6*i + sx, tie=c)                # [144] a lower mound each side, run into it
-        for k in range(12):                                                                       # [108] leaf tips round each shrub
-            t = tau*k/12 + 0.4*i
-            host = c if k % 3 == 0 else sides[0 if cos(t) < 0 else 1]
-            rx, rz = (0.50*s, 0.32*s) if k % 3 == 0 else (0.33, 0.27)
-            tx = max(-1.60, min(1.60, host[0] + (rx + 0.10)*cos(t)))                             # tucked in: no tip passes x +-1.60
-            spike(a, (host[0] + 0.6*rx*cos(t), host[1] + 0.06, host[2] + 0.6*rz*sin(t)),
-                  (tx, host[1] + 0.12 + 0.05*(k % 3), host[2] + (rz + 0.08)*sin(t)), 0.03, tipkeys[(k + i) % 3])
-        for k in range(3):                                                                        # [81] pale flower spikes, to different heights
+    for i, (x, z, s, m) in enumerate(shrubs):
+        # three domes of different sizes and heights, run into one another: the shrub has no single peak
+        domes = (((x, 0.22, z), (0.42*s, 0.30*s, 0.30*s)),                                        # every dome's foot stays above the loam's base (y -0.14)
+                 ((x + m*0.30, 0.17, z - m*0.10), (0.30, 0.28, 0.25)),
+                 ((x - m*0.28, 0.13, z + m*0.12), (0.28, 0.24, 0.24)))
+        for j, (c, r) in enumerate(domes):
+            ball(a, c, r, 5, (HEBE2, HEBE2, HEBE1 if j else HEBE2, HEBE1), seed=0.9*i + 1.7*j, tie=domes[0][0] if j else None, crown=0.85)   # [90]
+            for k in range(5):                                                                    # [45] leaf tips standing clear of it, all round and over the top
+                t = tau*k/5 + 0.7*j + 0.4*i
+                e = (0.35, 0.60, 0.85, 0.45, 0.70)[k]
+                h = sqrt(1.0 - e*e)
+                d = (h*cos(t), e, h*sin(t))
+                foot = (c[0] + 0.70*r[0]*d[0], c[1] + 0.70*r[1]*d[1], c[2] + 0.70*r[2]*d[2])
+                tip = clamp((c[0] + (r[0] + 0.16)*d[0], c[1] + (r[1] + 0.16)*d[1], c[2] + (r[2] + 0.16)*d[2]))
+                spike(a, foot, tip, 0.035, tipkeys[(k + i + j) % 3])
+        for k in range(2):                                                                        # [18] pale flower spikes, to different heights
+            c, r = domes[k]
             t = 2.1*k + 1.3*i
-            flower(a, (x + 0.12*cos(t), 0.42, z + 0.09*sin(t)), (x + 0.20*cos(t), 0.66 + 0.06*((k + i) % 3), z + 0.14*sin(t)), SPIKE if (k + i) % 2 else SHELL)
-    # the two ends fray: small tufts, then single tips                                             [70]
-    ends = []
-    for sx, sz in ((-1, 0.10), (-1, -0.16), (1, 0.12), (1, -0.14)):
-        e = (sx*1.36, 0.08, sz)
-        ends.append(e)
-        home = (shrubs[0][0] - 0.34, 0.13, shrubs[0][1] + 0.06) if sx < 0 else (shrubs[2][0] + 0.34, 0.13, shrubs[2][1] - 0.06)
-        blob(a, e, (0.15, 0.22, 0.13), 5, False, (HEBE2, HEBE1, HEBE1), seed=1.3*sz, tie=home)    # [40]
-    for k in range(10):
-        e = ends[k % 4]
-        t = (pi if e[0] < 0 else 0.0) + 0.5*(k % 5 - 2)
-        spike(a, (e[0], 0.10, e[2]), (e[0] + 0.19*cos(t), 0.16 + 0.04*(k % 3), e[2] + 0.19*sin(t)), 0.025, tipkeys[k % 3])   # [30]
+            flower(a, (c[0] + 0.08*cos(t), c[1] + 0.5*r[1], c[2] + 0.06*sin(t)), (c[0] + 0.16*cos(t), 0.66 + 0.06*((k + i) % 3), c[2] + 0.10*sin(t)),
+                   SPIKE if (k + i) % 2 else SHELL)
+    # the two ends fray: a small tuft, then single tips                                            [35]
+    for sx, sz, k0 in ((-1, 0.06, 0), (1, -0.02, 1)):
+        e = (sx*1.37, 0.08, sz)
+        home = (shrubs[0][0] - 0.28, 0.13, shrubs[0][1] + 0.12) if sx < 0 else (shrubs[2][0] + 0.30, 0.15, shrubs[2][1] - 0.10)
+        blob(a, e, (0.15, 0.22, 0.13), 5, False, (HEBE2, HEBE1, HEBE1), seed=1.3*sx, tie=home)    # [20]
+        for k in range(3 if sx < 0 else 2):                                                       # [15]
+            t = (pi if sx < 0 else 0.0) + 0.6*(k - 1)
+            spike(a, (e[0], 0.10, e[2]), clamp((e[0] + 0.21*cos(t), 0.17 + 0.04*k, e[2] + 0.21*sin(t))), 0.03, tipkeys[(k + k0) % 3])
 
 
 def create(a):

@@ -129,11 +129,27 @@ extension QA {
             segment=returning ? "courtyard":far ? "Starlight":"Whistle"
             var driver=RedwayPilot(far,returning,g.state.wet)
             var steps=0,loaded=false
+            var called=false,minimum:Float=200,people=Set<Int>()
             while !driver.done(g.state) && steps<4800 {
                 let c=driver.controls(g.state)
                 var buttons=Set<PadButton>()
                 if c.boost {buttons.insert(.r1)}
                 if c.brake {buttons.insert(.west)}
+                for w in g.people {
+                    guard let member=w.garden else {continue}
+                    let delta=w.p-g.state.pos
+                    let range=length(delta)
+                    minimum=min(range,minimum)
+                    if range<8 {people.insert(member)}
+                    if range<10.35 && dot(delta,g.state.direction)>7.3 &&
+                        driver.remaining>22 && !called && driver.u>18 {
+                        buttons.insert(.l1)
+                        called=true
+                    }
+                    if w.verge>0.32 && dot(delta,g.state.direction)>2.31 && range<7.5 {
+                        try capture(returning ? "15-pass":"06-pass")
+                    }
+                }
                 paused=movie != nil && (returning ? driver.u>49 && driver.remaining>59:driver.u>110 && driver.remaining>53)
                 try tick(buttons,c.gas,V2(c.steer,0))
                 steps+=1
@@ -156,6 +172,7 @@ extension QA {
             paused=false
             try requireState(steps<4800 && driver.done(g.state),"failed to stop")
             log(String(format:"%@ • %.2f m • %.2f s • maximum centre offset %.3f m",segment,driver.u,Float(steps)/60,driver.high))
+            log(String(format:"%d garden walkers passed within 8 m • minimum %.3f m • bell %@",people.count,minimum,called ? "yes":"no"))
             try hold(14)
         }
         try hold(4);try capture("00-window")
