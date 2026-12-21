@@ -1,0 +1,50 @@
+Bottom to Top • packaged input verification • wheel
+executable Bottom to Top.app/Contents/MacOS/BottomToTop
+Metal Apple M5 Pro • Metal RT • 60 Hz fixed input • render every 1 simulation frames
+initial SIMD2<Float>(-7.9, 8.0) • driving false • 0 jobs • profile TestProfile
+00-lizard  1920x1080  Metal RT  258427 tris / 171371 RT tris / 13 BLAS  11.803 ms CPU  14.732 ms GPU  103.4 MiB Metal
+    1.37  started Dead air
+    1.90  entered Midge GT #0
+    2.42  drive • Kynance tape run
+01-tape  1920x1080  Metal RT  268879 tris / 171857 RT tris / 11 BLAS  0.363 ms CPU  1.758 ms GPU  107.1 MiB Metal
+   25.52  stop • Kynance tape run • offset 2.8 m
+   25.53  exited Midge GT
+   26.77  delivered Dead air +£480
+   28.48  started Iron and bronze
+   30.63  entered Midge GT #0
+   30.65  drive • Kynance to Churchtown
+02-kynance  1920x1080  Metal RT  323908 tris / 268520 RT tris / 13 BLAS  0.621 ms CPU  1.761 ms GPU  131.1 MiB Metal
+   61.78  stop • Kynance to Churchtown • offset 3.1 m
+   61.80  exited Midge GT
+   68.88  field monitor • Wheal South
+wheel-record-iron  1920x1080  Metal RT  339418 tris / 248150 RT tris / 11 BLAS  0.227 ms CPU  1.333 ms GPU  146.4 MiB Metal
+   74.90  recorded iron • 100% in range • 4 strikes
+   75.30  manual save
+   75.32  resumed
+   82.29  entered Midge GT #0
+   82.30  drive • A394 to Penryn
+   97.97  northing 1 km • Helston • 56 mph • hp 100 • 0 escapes
+03-wanted  1920x1080  Metal RT  262026 tris / 245877 RT tris / 13 BLAS  0.244 ms CPU  1.924 ms GPU  132.2 MiB Metal
+  147.12  stop • A394 to Penryn • offset 2.8 m
+  147.14  exited Midge GT
+  157.54  field monitor • Truro bells
+wheel-record-bronze  1920x1080  Metal RT  304608 tris / 216858 RT tris / 11 BLAS  0.170 ms CPU  1.538 ms GPU  138.2 MiB Metal
+  164.05  recorded bronze • 100% in range • 3 strikes
+  173.55  entered Midge GT #0
+  173.57  drive • Truro return
+  289.19  stop • Truro return • offset 2.8 m
+  289.21  exited Midge GT
+  294.01  studio entered • Tide FM
+wheel-desk  1920x1080  Metal RT  246960 tris / 228602 RT tris / 13 BLAS  0.367 ms CPU  2.218 ms GPU  127.6 MiB Metal
+  294.77  Tide FM • wheel and bells on 95.7 FM
+  294.77  delivered Iron and bronze +£2260
+wheel-on-air  1920x1080  Metal RT  246960 tris / 228602 RT tris / 13 BLAS  0.247 ms CPU  3.175 ms GPU  127.6 MiB Metal
+simulated 17718 ticks / 295.3 s • 17718 rendered • wall 45.81 s
+max movement per tick 2.65926 m incl. enter/exit • contacts 0 • jobs [0, 10] • escapes 0
+position SIMD2<Float>(-225.59616, 249.0651) • miles 2.5284 • on foot 317 m • loaded true • coast false
+generated 1515 tiles with 10 workers • missing-centre frames 0 • mesh peak 60682080 bytes
+CPU simulation + commands incl streaming mean 0.302  p50 0.290  p95 0.435  p99 0.518  max 11.815 ms
+GPU command buffers mean 2.039  p50 1.961  p95 2.659  p99 3.356  max 14.732 ms
+CPU or GPU over 16.67 ms • 0 of 17718 • 0 after first 90 renders • excludes image writes and presentation
+peak phys_footprint 909755280 bytes • peak Metal allocation 161988608 bytes
+PASS

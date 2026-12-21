@@ -7,6 +7,7 @@ every polygon; ears are single skins and nothing is layered closer than 12 mm.
 from math import cos, sin, tau, sqrt
 
 CREAM, CREAM2, OAT, CHAR, NOSE, EYE = 0xEFE6D2, 0xE4D8BE, 0xCDB992, 0x2B2D31, 0x1B1A1C, 0xC98A2E
+OAT_WARM = 0xC2A274
 OAK, OAK2, PLANK, GALV = 0x8A7B66, 0x7C6E5B, 0xA08460, 0xAEBBC0
 STRAW, STRAW2, PALE, SHADE, TWINE = 0xD9B45A, 0xCFA84E, 0xE8D08A, 0xA9843A, 0x4F86A8
 SIGNGREEN, YELLOW = 0x1F4A33, 0xF2C230
@@ -77,14 +78,15 @@ def block(a, x0, x1, y0, y1, z0, z1, c, m='matte', skip=''):
     if 'u' not in skip: qu(a, x0, x1, y0, z0, z1, c, m)
 
 
-def loft(a, st, n, tone, cap0=None, cap1=None, jit=None):
+def loft(a, st, n, tone, cap0=None, cap1=None, jit=None, phase=0.0):
     """Skin over stations (centre, direction in the YZ plane, rx, ry). tone(band, k) -> (colour, material).
-    cap0 / cap1 are (apex point, (colour, material)) fans closing the first and last ring."""
+    cap0 / cap1 are (apex point, (colour, material)) fans closing the first and last ring.
+    phase=0.5 turns the ring half a facet, so an edge and not a flat facet lies on each flank."""
     rings = []
     for l, (c, d, rx, ry) in enumerate(st):
         ring = []
         for k in range(n):
-            t = tau * (k + 0.5) / n
+            t = tau * (k + 0.5 + phase) / n
             j = jit(l, k) if jit else 1.0
             w = ry * j * sin(t)
             ring.append((c[0] + rx*j*cos(t), c[1] + w*d[2], c[2] - w*d[1]))
@@ -128,33 +130,43 @@ def sheep(a, lod, graze):
     def H(x, t, w):
         return (x, B[1] + t*dh[1] + w*vh[1], B[2] + t*dh[2] + w*vh[2])
 
-    def fleece(mark, n):
+    def fleece(n, p=0.5):
+        """Cream on the back and sides, oat on the lower sides, a warmer oat under the belly."""
         def tone(l, k):
-            if l == mark and k == n - 1:
-                return ('accent', 'paint')
-            if sin(tau * (k + 1) / n) < -0.55:
+            s = sin(tau * (k + 1 + p) / n)
+            if s < -0.6:
+                return (OAT_WARM, 'matte')
+            if s < -0.1:
                 return (OAT, 'matte')
             return (CREAM if (l + k) % 2 else CREAM2, 'matte')
         return tone
 
+    # paint mark: a small dab standing out of the wool on the right flank (same points in both poses)
+    dab = [(0.235, 0.645, 0.0), (0.235, 0.60, 0.045), (0.235, 0.555, 0.0), (0.235, 0.60, -0.045)]
+    dtip, dref = (0.305, 0.60, 0.0), (0.0, 0.60, 0.0)
+
     if lod == 1:
-        loft(a, [((0, 0.57, -0.50), FWD, 0.16, 0.14), ((0, 0.565, -0.30), FWD, 0.27, 0.20), ((0, 0.565, 0.22), FWD, 0.265, 0.195),
-                 ((0, 0.60, 0.42), FWD, 0.17, 0.15)], 6, fleece(1, 6), cap0=((0, 0.57, -0.56), F))
+        loft(a, [((0, 0.57, -0.50), FWD, 0.16, 0.14), ((0, 0.565, -0.30), FWD, 0.28, 0.20), ((0, 0.565, 0.22), FWD, 0.275, 0.195),
+                 ((0, 0.60, 0.42), FWD, 0.17, 0.15)], 6, fleece(6), cap0=((0, 0.57, -0.56), F), phase=0.5)
         loft(a, [(P0, dn, 0.20, 0.20), (B, dh, 0.115, 0.125), (H(0, L, 0), dh, 0.06, 0.06)], 4,
              lambda l, k: F if l == 0 else K, cap1=(H(0, L, 0), (NOSE, 'matte')))
         for x in (-0.15, 0.15):
             for z in (-0.33, 0.27):
                 block(a, x - 0.04, x + 0.04, -0.05, 0.47, z - 0.04, z + 0.04, CHAR, skip='tu')
+        out(a, [dab[0], dab[1], dtip], dref, 'accent', 'paint')                               # the dab as a two-facet fold
+        out(a, [dab[1], dab[2], dtip], dref, 'accent', 'paint')
         return
-    # fleece: ten-sided faceted barrel with an oat belly and the accent mark on the right flank; a broad six-sided
-    # rump and shoulder mass stand out of it as big woolly planes and close both ends
-    loft(a, [((0, 0.57, -0.50), FWD, 0.15, 0.13), ((0, 0.565, -0.40), FWD, 0.25, 0.185), ((0, 0.56, -0.15), FWD, 0.272, 0.20),
-             ((0, 0.56, 0.12), FWD, 0.265, 0.195), ((0, 0.575, 0.32), FWD, 0.24, 0.185), ((0, 0.60, 0.42), FWD, 0.16, 0.14)],
-         10, fleece(2, 10), jit=lambda l, k: 1 + 0.045 * sin(1.7*l + 2.9*k))
-    loft(a, [((0, 0.56, -0.52), FWD, 0.17, 0.14), ((0, 0.565, -0.33), FWD, 0.32, 0.20), ((0, 0.56, -0.10), FWD, 0.22, 0.17)],
-         6, fleece(-1, 6), cap0=((0, 0.57, -0.57), F))
-    loft(a, [((0, 0.565, 0.06), FWD, 0.22, 0.17), ((0, 0.57, 0.27), FWD, 0.32, 0.195), ((0, 0.60, 0.45), FWD, 0.17, 0.16)],
-         6, fleece(-1, 6), cap1=((0, 0.61, 0.49), F))
+    # fleece: eight-sided faceted barrel, an edge and not a facet along each flank; rounder eight-sided rump and
+    # shoulder masses stand out of it and close both ends; lower facets warm towards the belly
+    loft(a, [((0, 0.57, -0.50), FWD, 0.15, 0.13), ((0, 0.565, -0.40), FWD, 0.25, 0.185), ((0, 0.56, -0.15), FWD, 0.268, 0.20),
+             ((0, 0.56, 0.12), FWD, 0.262, 0.195), ((0, 0.575, 0.32), FWD, 0.24, 0.185), ((0, 0.60, 0.42), FWD, 0.16, 0.14)],
+         8, fleece(8), jit=lambda l, k: 1 + 0.045 * sin(1.7*l + 2.9*k), phase=0.5)
+    loft(a, [((0, 0.56, -0.52), FWD, 0.16, 0.14), ((0, 0.565, -0.34), FWD, 0.285, 0.205), ((0, 0.56, -0.10), FWD, 0.225, 0.175)],
+         8, fleece(8), cap0=((0, 0.57, -0.57), F), phase=0.5)
+    loft(a, [((0, 0.565, 0.06), FWD, 0.225, 0.175), ((0, 0.57, 0.27), FWD, 0.285, 0.20), ((0, 0.60, 0.45), FWD, 0.17, 0.16)],
+         8, fleece(8), cap1=((0, 0.61, 0.49), F), phase=0.5)
+    for k in range(4):
+        out(a, [dab[k], dab[(k + 1) % 4], dtip], dref, 'accent', 'paint')
     # woolly neck from inside the shoulders to the back of the head
     loft(a, [(P0, dn, 0.15, 0.15), (P1, dn, 0.115, 0.12), (B, dn, 0.09, 0.10)], 6, lambda l, k: (CREAM if k % 2 else CREAM2, 'matte'))
     # charcoal head tapering to the nose

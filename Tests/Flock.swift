@@ -9,6 +9,8 @@ extension Canopies {
             guard let rise=pack.models[ArtKey(name:"ewe",level:level)]?.parts.first,
                   let low=pack.models[ArtKey(name:"cropping",level:level)]?.parts.first,
                   rise.pieces.count==low.pieces.count else {throw GameError.message("Missing sheep keyframes")}
+            let triangles=rise.pieces.reduce(0){$0+$1.faces.count}
+            guard triangles<=[410,96][level] else {throw GameError.message("Fleece budget exceeded")}
             var hoofPoints=0
             for (a,b) in zip(low.pieces,rise.pieces) {
                 guard a.faces.count==b.faces.count && a.channel==b.channel && a.material==b.material && a.color==b.color else {
