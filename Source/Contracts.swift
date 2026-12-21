@@ -11,20 +11,26 @@ struct Contract {
     let payment:Int
     let zone:String
     let tint:Int
+    let receipt:String
+    func outcome(_ pay:Int)->String {
+        if id==6 && pay>2100 {return "Iona has your photograph. The fee includes £250 for the survey."}
+        return receipt
+    }
 }
 let contracts:[Contract]=[
-    .init(id:0,name:"Dead air",sender:"NEL / TIDE FM",brief:"Our last master is on tape. Get it to either transmitter, then hand it over on foot. The cliff studio pays extra. Keep the case intact.",start:"reel",seconds:122,payment:480,zone:"THE LIZARD",tint:0x5ce2bd),
-    .init(id:1,name:"Borrowed time",sender:"FINN / NIGHT SHIFT",brief:"The tape exposed a little tax scam. Take these ledgers to the lock-up beyond Bodmin. Shake the patrol first. The lanes west of the A30 give cover.",start:"toll",seconds:150,payment:1250,zone:"TRURO",tint:0xff9b4b),
-    .init(id:2,name:"Chalk run",sender:"KIT / SPLIT CLUB",brief:"Choose the Marlborough or forest timing gate and beat the clock to the Vale. The forest pays more. Stay in one car.",start:"dash",seconds:104,payment:900,zone:"AMESBURY",tint:0xffc94c),
-    .init(id:3,name:"Grid failure",sender:"NEL / TIDE FM",brief:"Our Milton Keynes link is down. Rewire both street cabinets on foot in either order. You have three fuses. Bring the meter north of H4.",start:"wire",seconds:265,payment:1550,zone:"MILTON KEYNES",tint:0x68d3fa),
-    .init(id:4,name:"Hot metal",sender:"ASH / FOUNDRY",brief:"Walk into Kelham Works on River Street. Use the crane to recover the keys. Drive the orange Kestrel to the Leeds breakers, lose the patrol and keep the car in one piece.",start:"metal",seconds:225,payment:2200,zone:"SHEFFIELD",tint:0xff754d),
-    .init(id:5,name:"High water",sender:"SOL / MOUNTAIN RESCUE",brief:"Get a generator to Eden. Cross the A66 summit or the rough ridge for a bigger fee. A heavy hit ruins the coils.",start:"passJob",seconds:163,payment:1475,zone:"SCOTCH CORNER",tint:0xf3cd69),
-    .init(id:6,name:"The quiet mile",sender:"IONA / FORESTRY",brief:"Keep below 52 mph after Blair. Take the A9 or the old road. I’ll add £250 for a clear deer photo on foot. Wire in the receiver at the summit.",start:"listen",seconds:205,payment:1800,zone:"PITLOCHRY",tint:0x9ae28a),
-    .init(id:7,name:"One last signal",sender:"NEL / TIDE FM",brief:"Fit a fuse at John o’ Groats, tune the dial at Brough, then broadcast from Dunnet Head on foot. One final signal across the firth.",start:"broadcast",seconds:205,payment:2800,zone:"WICK",tint:0xff9073),
-    .init(id:8,name:"Press run",sender:"MAE / LARNE LATE",brief:"Our press has jammed. Take the last edition north by Whitehead or the inland A8. The coast shop pays extra if you pass their sign. Leave the bundle on foot in Larne.",start:"antrim/job",seconds:282,payment:1340,zone:"BELFAST",tint:0x82ebbe),
-    .init(id:9,name:"Between tides",sender:"RONA / HARBOUR RADIO",brief:"This valve is older than the van. Bring it over the barriers to Kirkwall. Pass the works or swing west to the beach for an extra fee. Protect the glass.",start:"orkney/job",seconds:366,payment:1825,zone:"SOUTH RONALDSAY",tint:0xffbd70),
-    .init(id:10,name:"Iron and bronze",sender:"NEL / TIDE FM",brief:"Record the wheel at Wheal South and the bells in Truro. Pick either order. Bring both to my desk at Tide FM before we go live. Three bad takes lose the slot.",start:"fieldwork",seconds:375,payment:1650,zone:"KYNANCE",tint:0xffbd70),
-    .init(id:11,name:"Grid fifteen",sender:"KIT / SPLIT CLUB",brief:"One lap, all fifteen roundabouts. Choose your first turn, then cross each beam clockwise in the same car. Beat the pace car or your own best time. H6 appears twice. Only the first pass counts.",start:"fifteen",seconds:450,payment:1350,zone:"MILTON KEYNES",tint:0xfcc956)
+    .init(id:0,name:"Dead air",sender:"NEL / TIDE FM",brief:"Our last master is on tape. Get it to either transmitter, then hand it over on foot. The cliff studio pays extra. Keep the case intact.",start:"reel",seconds:122,payment:480,zone:"THE LIZARD",tint:0x5ce2bd,receipt:"Two studios. One surviving tape. You’re on the air."),
+    .init(id:1,name:"Borrowed time",sender:"FINN / NIGHT SHIFT",brief:"The tape exposed a little tax scam. Take these ledgers to the lock-up beyond Bodmin. Shake the patrol first. The lanes west of the A30 give cover.",start:"toll",seconds:150,payment:1250,zone:"TRURO",tint:0xff9b4b,receipt:"The books are safe. The auditor is less thrilled."),
+    .init(id:2,name:"Chalk run",sender:"KIT / SPLIT CLUB",brief:"Choose the Marlborough or forest timing gate and beat the clock to the Vale. The forest pays more. Stay in one car.",start:"dash",seconds:104,payment:900,zone:"AMESBURY",tint:0xffc94c,receipt:"Fastest thing on the plain since the last bus."),
+    .init(id:3,name:"Grid failure",sender:"NEL / TIDE FM",brief:"Our Milton Keynes link is down. Rewire both street cabinets on foot in either order. You have three fuses. Bring the meter north of H4.",start:"wire",seconds:265,payment:1550,zone:"MILTON KEYNES",tint:0x68d3fa,receipt:"Both relays are live. You can hear us from the M1."),
+    .init(id:4,name:"Hot metal",sender:"ASH / FOUNDRY",brief:"Walk into Kelham Works on River Street. Use the crane to recover the keys. Drive the orange Kestrel to the Leeds breakers, lose the patrol and keep the car in one piece.",start:"metal",seconds:225,payment:2200,zone:"SHEFFIELD",tint:0xff754d,receipt:"The Kestrel is home. The foundry has other questions."),
+    .init(id:5,name:"High water",sender:"SOL / MOUNTAIN RESCUE",brief:"Get a generator to Eden. Cross the A66 summit or the rough ridge for a bigger fee. A heavy hit ruins the coils.",start:"passJob",seconds:163,payment:1475,zone:"SCOTCH CORNER",tint:0xf3cd69,receipt:"The flood pumps have power again."),
+    .init(id:6,name:"The quiet mile",sender:"IONA / FORESTRY",brief:"Keep below 52 mph after Blair. Take the A9 or the old road. I’ll add £250 for a clear deer photo on foot. Wire in the receiver at the summit.",start:"listen",seconds:205,payment:1800,zone:"PITLOCHRY",tint:0x9ae28a,receipt:"The receiver is live. The herd can graze in peace."),
+    .init(id:7,name:"One last signal",sender:"NEL / TIDE FM",brief:"Fit a fuse at John o’ Groats, tune the dial at Brough, then broadcast from Dunnet Head on foot. One final signal across the firth.",start:"broadcast",seconds:205,payment:2800,zone:"WICK",tint:0xff9073,receipt:"The northern tower is live. Sign the coast book beside the lighthouse."),
+    .init(id:8,name:"Press run",sender:"MAE / LARNE LATE",brief:"Our press has jammed. Take the last edition north by Whitehead or the inland A8. The coast shop pays extra if you pass their sign. Leave the bundle on foot in Larne.",start:"antrim/job",seconds:282,payment:1340,zone:"BELFAST",tint:0x82ebbe,receipt:"The presses are rolling again. You made page three."),
+    .init(id:9,name:"Between tides",sender:"RONA / HARBOUR RADIO",brief:"This valve is older than the van. Bring it over the barriers to Kirkwall. Pass the works or swing west to the beach for an extra fee. Protect the glass.",start:"orkney/job",seconds:366,payment:1825,zone:"SOUTH RONALDSAY",tint:0xffbd70,receipt:"The harbour can hear all the way to Hoy."),
+    .init(id:10,name:"Iron and bronze",sender:"NEL / TIDE FM",brief:"Record the wheel at Wheal South and the bells in Truro. Pick either order. Bring both to my desk at Tide FM before we go live. Three bad takes lose the slot.",start:"fieldwork",seconds:375,payment:1650,zone:"KYNANCE",tint:0xffbd70,receipt:"Cornwall is on 95.7 FM. You can now use Iron and Bronze at either studio."),
+    .init(id:11,name:"Grid fifteen",sender:"KIT / SPLIT CLUB",brief:"One lap, all fifteen roundabouts. Choose your first turn, then cross each beam clockwise in the same car. Beat the pace car or your own best time. H6 appears twice. Only the first pass counts.",start:"fifteen",seconds:450,payment:1350,zone:"MILTON KEYNES",tint:0xfcc956,receipt:"All fifteen beams passed."),
+    .init(id:12,name:"Petal to the metal",sender:"MAZ / FLOWER FLIGHT",brief:"Last freight flight of the day. Fetch the Telegraph flowers or take the long way to Pelistry for a bigger fee. Strap the crate down while parked. Hard turns bruise the blooms. Carry them to the airfield counter.",start:"scilly/job",seconds:289,payment:1670,zone:"HUGH TOWN",tint:0xf9cc5a,receipt:"Maz has the flowers. They’ll be in the mainland markets by morning.")
 ]
 struct ActiveJob:Codable {
     var id:Int
@@ -33,6 +39,7 @@ struct ActiveJob:Codable {
     var bits:Int=0
     var fuses:Int?
     var spoiled:Int?
+    var flowers:FlowerBox?
     var iron,bronze:FieldTake?
     var quality:Float=100
     var bonus:Int=0
@@ -50,6 +57,7 @@ struct ActiveJob:Codable {
         case 4:return [stage==0 ? "yardKey":stage==1 ? "getaway":"buyer"]
         case 5:return stage==0 ? ["passRoad","passTrail"]:["passDrop"]
         case 6:return stage==0 ? ["deer"]:["ridgeLine"]
+        case 12:return stage==0 ? ["scilly/A","scilly/B"]:["scilly/end"]
         case 8:return stage==0 ? ["antrim/A","antrim/B"]:["antrim/end"]
         case 9:return stage==0 ? ["orkney/A","orkney/B"]:["orkney/end"]
         case 10:
@@ -68,6 +76,7 @@ struct ActiveJob:Codable {
         case 4:return stage==0 ? "Use the crane inside Kelham Works":stage==1 ? "Get into the Kestrel in the yard":hot ? "Lose the patrol in the Kestrel":"Park the Kestrel at the breakers"
         case 5:return stage==0 ? "Cross the A66 crest or take the ridge":"Unload the generator on foot"
         case 6:return stage==0 ? "Pass through the forest gate":bits==1 ? "Photo banked   •   52 mph to the summit":"Keep under 52 mph to the summit"
+        case 12:return stage==0 ? "Collect flowers on foot at either farm":"Bring the flowers to Air Freight on foot"
         case 8:return stage==0 ? "Cross Whitehead or the A8 uplands":"Take the bundle to Larne on foot"
         case 9:return stage==0 ? "Take the works or the west beach":"Hand over the valve in Kirkwall"
         case 10:
@@ -106,7 +115,7 @@ struct Law:Codable {
     var rewardable:Bool=false
 }
 struct Run:Codable {
-    static let currentRevision=6
+    static let currentRevision=7
     var revision=Run.currentRevision
     var pos:V2
     var yaw:Float=0
@@ -194,6 +203,13 @@ final class SaveBank {
             }
         }
         for r in [a.run,a.checkpoint].compactMap({$0}) {
+            if let j=r.job,j.flowers != nil || j.id==FlowerBox.job {
+                let box=j.flowers
+                guard j.id==FlowerBox.job, (0...1).contains(j.stage), (j.stage==1)==(box != nil),
+                      box==nil || (box?.travelling==r.driving && (0...2).contains(box?.straps ?? -1)) else {
+                    throw GameError.message("Incompatible flower order")
+                }
+            }
             guard (3...Run.currentRevision).contains(r.revision),abs(r.pos.x)<50000,abs(r.pos.y)<50000,r.law.level>=0,r.law.level<=3,
                   r.job.map({contracts.indices.contains($0.id)}) ?? true, (0...3).contains(r.station) || (r.station==4 && r.cut != nil),
                   r.pin.map({abs($0.x)<50000 && abs($0.y)<50000}) ?? true,

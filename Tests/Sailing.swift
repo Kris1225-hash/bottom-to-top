@@ -5,8 +5,9 @@ import simd
         let w=Network(),c=Catalog(w)
         let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/SailSaves",isDirectory:true)))
         var fails=0
-        precondition(w.districts.count==2)
+        precondition(Set(w.districts.map{$0.id})==Set(["antrim","orkney","scilly"]))
         for plan in w.districts {
+            if CommandLine.arguments.contains("--scilly") && plan.id != "scilly" {continue}
             for home in [true,false] {
                 var boat=Passage(plan:plan,returning:home)
                 for i in 0...360 {
@@ -44,9 +45,11 @@ import simd
             precondition(g.mode == .street && w.district(g.state.pos)==nil && !g.state.driving)
             print("PASS",plan.id,"foot passenger, skip, island save and return")
         }
-        g.fresh();g.state.pos=c.site("scilly").p;g.action()
+        g.fresh()
+        let unused=Site(id:"other",type:.port,title:"Closed test port",p:c.start,yaw:0,story:-1)
+        g.board(unused)
         precondition(g.mode == .street && g.passage==nil && g.notice.contains("closed"))
-        print("PASS closed Scilly link")
+        print("PASS no service at a port without an installed district")
         if fails>0 {exit(1)}
     }
 }

@@ -88,6 +88,7 @@ extension Lot {
         case .cottage,.croft,.city,.office:break
         default:return nil
         }
+        if Scilly.owns(p) {return commercial && (!sign.isEmpty || seed%4==0) ? .harbour:.granite}
         if p.x < -11000 {return .island}
         if p.x < -3500 {return size.y>12 ? .grid:.linen}
         if z<4410 {

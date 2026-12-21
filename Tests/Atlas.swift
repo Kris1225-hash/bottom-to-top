@@ -268,6 +268,29 @@ import simd
         for car in catalog.vehicles {
             if length(catalog.obstruction(car.p,1.03))>0.1 || w.floorY(car.p)<0 {print("car conflict",car.id,car.p);hits+=1}
         }
+        // An empty carriageway clearance test misses queued traffic when
+        // a parked van's tail sits in the lane. Audit the complete footprint
+        // of each designated island bay, including the approaches to bends.
+        var painted=0
+        var smallest:Float=100
+        for car in catalog.vehicles where Scilly.owns(car.p) {
+            let f=dir(car.yaw),r=right(f)
+            for along in -5...5 {
+                let point=car.p+f*(car.model.length*Float(along)/10)
+                for side:Float in [-1,1] {
+                    let q=point+r*(side*car.model.width*0.5)
+                    let gap=w.edgeDistance(q)
+                    smallest=min(smallest,gap)
+                    if gap<0.7 || w.floorY(q)<0.78 || length(catalog.obstruction(q,0.18))>0.03 {
+                        print("island bay conflict",car.id,q,"kerb margin",gap)
+                        hits+=1
+                    }
+                    painted+=1
+                }
+            }
+        }
+        precondition(painted>=16*22)
+        print("Island parking • \(painted) footprint checks • \(smallest) m to the nearest carriageway")
         var failed = [Int:Float]()
         for step in 0..<Int(w.main.meters) {
             let p=w.sample(w.main,Float(step)).p

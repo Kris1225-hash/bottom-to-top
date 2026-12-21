@@ -6,12 +6,13 @@ extension QA {
     func sail()throws {
         let step=max(1,opt.int("--render-every",12))
         let network=g.world
-        guard network.districts.count==2 else {throw GameError.message("Expected both baked routes")}
+        guard Set(network.districts.map{$0.id})==Set(["antrim","orkney","scilly"]) else {throw GameError.message("Missing baked ferry route")}
         s.ui.quality=opt.int("--quality",1)
         s.start();g.automatic=false
         log("Bottom to Top   /   \(r.device.name) • \(s.ui.preset.name) • 60 Hz fixed input • render every \(step) simulation ticks")
         log("CLI test uses a fresh mainland port fixture before each boarding. No warps besides the ferry service.")
         for d in network.districts {
+            if opt.has("--scilly") && d.id != "scilly" {continue}
             for alt in [false,true] {
                 if opt.has("--first") && alt {continue}
                 let test=RoadTest.fromDock(g,d,alt)
@@ -43,7 +44,10 @@ extension QA {
                             }
                         } else if network.district(g.state.pos)?.id==d.id {
                             let z=g.state.pos.y-d.origin.y
-                            if distance(g.state.pos,d.dock)<18 {key="03-dock"}
+                            if d.id=="scilly",g.state.job?.flowers != nil {
+                                if g.state.driving {key=g.securingFlowers ? "06-straps":"06-flowers"}
+                                else {key=z>0 ? "05-farm":"06-airport"}
+                            } else if distance(g.state.pos,d.dock)<18 {key="03-dock"}
                             else if z>500 && z<855 {key="04-coast"}
                             else if z>1520 && z<1620 {key="05-crossing"}
                             else if z>2640 && z<2930 {key="06-town"}

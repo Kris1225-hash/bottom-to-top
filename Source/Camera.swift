@@ -300,6 +300,7 @@ extension Mesh {
         ferries(g,eye)
         if g.passage != nil {return}
         equipment(g,eye)
+        islandMarket(g,eye)
         splitClub(g,eye)
         meltShop(g,eye)
         let power=fr.lampPower
@@ -324,6 +325,9 @@ extension Mesh {
                     trim=CarTrim(cut,panes,s,change,owner,running,id)
                 }
                 motor(model,color,root,detail:close ? 0:d<54 ? 1:2,steer:owner ? s.steer:wheelTurn,spin:owner ? g.tireSpin:travel/0.35,stop:brake,lights:running && dark,time:s.clock,hp:hp,number:id,suspension:movement,cab:trim)
+                if let box=s.job?.flowers,owner || trim?.change?.entering==false {
+                    flowerRack(root,model,box,movement)
+                }
             }
             guard running && (dark || brake) && (owner || d<58),let rig=LampRig.fleet[model.rawValue] else {return}
             let shell=Chassis(root,movement,0,0).shell
@@ -361,7 +365,7 @@ extension Mesh {
             human(v3(ped.p,g.catalog.contactY(ped.p)+0.006),ped.yaw,ped.phase,ped.strideSpeed,ped.clothing,ped.height,detail:d<sq(28),time:s.clock,glance:glance)
         }
         if let player=s.car {drawCar(player.model,s.pos,s.yaw,player.color,player.id,true,g.brakeLights,player.hp)}
-        else if g.recorder==nil && g.lens==nil && !driverVisible && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.contactY(s.pos))>2.24) {human(v3(s.pos,g.catalog.contactY(s.pos)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock)}
+        else if g.recorder==nil && g.lens==nil && !driverVisible && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.contactY(s.pos))>2.24) {human(v3(s.pos,g.catalog.contactY(s.pos)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock,carry:s.job?.flowers)}
         t = .identity
         for d in g.dust {crown(d.p,V3(repeating:d.size*min(1,d.life*4)),d.color,4,.matte)}
     }

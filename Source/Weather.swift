@@ -15,6 +15,9 @@ enum Weather {
         func front(_ along:Float,_ half:Float,_ reach:Float,_ shift:Float)->Float {
             1-ease(half,half+reach,abs(z-along-shift))
         }
+        if Scilly.owns(p) {
+            return 0.72*pulse(143+(x-Scilly.centre.x)*0.077-z*0.063,326)
+        }
         if x < -11000 {
             return 0.93*pulse(83+x*0.045-z*0.10,274)
         }

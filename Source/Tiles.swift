@@ -25,7 +25,7 @@ final class TileBuilder {
         if medium {pavement();stripes();links();lizardYards();shopPaving();bayLines()}
         if let lots=atlas.tiles[tile] {
             for lot in lots {
-                if !medium && lot.size.y<11 && lot.sign != "FORGE 06" && lot.kind != .chapel && lot.kind != .garage && lot.kind != .station {continue}
+                if !medium && lot.size.y<11 && lot.sign != "FORGE 06" && !lot.nursery && lot.kind != .chapel && lot.kind != .garage && lot.kind != .station {continue}
                 var placed=lot
                 seatLandmark(&placed)
                 if lot.kind == .phone {placed.height=atlas.contactY(lot.p)}

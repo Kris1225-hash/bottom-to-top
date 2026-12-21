@@ -97,7 +97,7 @@ struct Trail {
     }
 }
 enum DriveAction {
-    case walk(V2,Float),car,action,keys([String]),hoist(Bool),drive(Trail),hold(Float),save,load
+    case walk(V2,Float),car,action,tie(Int),keys([String]),hoist(Bool),drive(Trail),hold(Float),save,load
 }
 final class RoadTest {
     var actions=[DriveAction]()
@@ -239,6 +239,10 @@ final class RoadTest {
             g.action()
             if g.mode==mode && g.state.job?.stage==old && g.state.job?.bits==oldBits && g.mode == .street {stop("interaction failed: "+g.notice,g)}
             advance(g)
+        case .tie(let count):
+            if (g.state.job?.flowers?.straps ?? -1)>=count {advance(g);return input}
+            if elapsedAction>4 {stop("could not secure flowers",g);return input}
+            if g.securingFlowers && g.state.job?.flowers?.green==true && g.transfer==nil {g.action()}
         case .hoist(let precise):
             if let crane=g.crane {
                 if elapsedAction>30 {stop("crane stalled",g);return input}
@@ -268,7 +272,7 @@ final class RoadTest {
             do {
                 let a=try g.saves.load()
                 if let saved=saveMark {
-                    guard a.run.pos==saved.pos && a.run.cash==saved.cash && a.run.car?.id==saved.car?.id && a.run.done==saved.done else {stop("save mismatch",g);return input}
+                    guard a.run.pos==saved.pos && a.run.cash==saved.cash && a.run.car?.id==saved.car?.id && a.run.done==saved.done && a.run.job?.flowers==saved.job?.flowers else {stop("save mismatch",g);return input}
                 }
                 g.restore(a);reloaded=true;advance(g)
             } catch {stop("no saved route",g)}
@@ -483,6 +487,23 @@ extension RoadTest {
             if alt {back.removeLast();back+=["east","quay"]}
             else {back+=["east","quay"]}
             drive("Return across Antrim",back,30)
+        } else if d.id=="scilly" {
+            drive("The Strand",["quay","strand"],14)
+            contact("job")
+            let west=["strand","bank","parade","park","porthmellon","cross","vane","toll","mound","telegraph"]
+            let east=["strand","bank","parade","park","porthmellon","cross","lodge","lanes","bluestone","mill","trenoweth","hill","orchard","market","pelistry"]
+            let high=["telegraph","trenoweth","hill","hens","bend","pelistry"]
+            let coast=["pelistry","wall","centre","rock","normandy","cairn","eastern","hollow"]
+            let strip=["airroad","windsock","airport"]
+            drive(alt ? "Pelistry glasshouse":"Telegraph fields",alt ? east:west,22)
+            let garden=c.site(d.key(alt ? "B":"A"))
+            a += [.car,.walk(garden.p,1.66),.action,.hold(0.56),.walk(V2(repeating:.infinity),2.63),.car]
+            a += [.tie(1),.save,.load,.tie(2),.hold(0.16)]
+            let toField=(alt ? coast:high+Array(coast.dropFirst()))+strip
+            drive("Flowers to the airfield",toField,21)
+            contact("end")
+            let getBack=["airport","hangar","loop","apron","fields","eastern","hollow","saddle","old","school","church","parade","bank","strand","quay"]
+            drive("Old Town to the ferry",getBack,21)
         } else {
             drive("St Margaret’s Hope",["hope","pier"],16)
             contact("job")
@@ -504,7 +525,7 @@ extension RoadTest {
     func crossingPassed(_ g:Game,_ d:DistrictPlan)->Bool {
         finished && issue==nil && g.mode == .street && g.passage==nil &&
         g.state.ferries.contains(d.localPier) && g.state.ferries.contains(d.port) &&
-        g.state.done.contains(d.id=="antrim" ? 8:9) && reloaded && g.state.car?.id==0 &&
+        g.state.done.contains(d.id=="antrim" ? 8:d.id=="orkney" ? 9:FlowerBox.job) && reloaded && g.state.car?.id==0 &&
         distance(g.state.pos,g.catalog.site(d.port).p)<15
     }
 }

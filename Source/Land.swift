@@ -54,7 +54,26 @@ enum Headland {
         return -68+abs(x)*0.32-13*sin(x*0.027)
     }
 }
+// The Fal now opens onto the eastern coast of the Lizard. Preserve the
+// old outline for plot generation, so this inlet cannot move later towns.
 func inlet(_ p:V2)->Float {
+    let original=plotInlet(p)
+    let x=p.x,z=p.y
+    if x<360 || z<325 || z>1100 {return original}
+    let width=1-ease(591,968,z)
+    let side=450+140*width+20*sin(z*0.018)+22*sin(z*0.008)
+    let west=side-x
+    let north=z-995-25*cos((x-500)*0.012)
+    let east=x-743-66*width-23*sin(z*0.034)
+    let bank=max(west,north,east)
+    if z<500 {
+        let sweep=ease(333,495,z)
+        let old=392+z*0.4-x+42*sin(z*0.013)
+        return min(z-Headland.front(x,false),mix(old,bank,sweep))
+    }
+    return min(original,bank)
+}
+func plotInlet(_ p:V2)->Float {
     if p.x < -3500 {return offshoreInlet(p)}
     let x=p.x,z=p.y
     if z<500 {
@@ -94,7 +113,7 @@ func inlet(_ p:V2)->Float {
     return 1000
 }
 func isBridge(_ p:V2)->Bool {
-    if p.x < -3500 {return p.x < -11000 && offshoreInlet(p)<14}
+    if p.x < -3500 {return !Scilly.owns(p) && p.x < -11000 && offshoreInlet(p)<14}
     return (p.y>31270 && p.y<31530 && abs(p.x-800)<60) ||
     (p.y>32070 && p.y<32290 && abs(p.x-715)<103) ||
     (p.y>32860 && p.y<33090 && abs(p.x-1110)<94)
@@ -179,9 +198,9 @@ extension Network {
         let edge=known ?? edgeDistance(p)
         if (edge<=4 && !isBridge(p)) || LizardYard.contains(p,5.7) {return h}
         let region=regionID(z)
-        let relief:Float=p.x < -11000 ? 12:p.x < -3500 ? 56:mix(regions[max(0,region-1)].relief,regions[region].relief,ease(0,220,z-regions[region].start))
-        let coast=inlet(p)
-        let flank=abs(p.x-(p.x < -11000 ? -14900:p.x < -3500 ? -7200:centerX(z)))
+        let relief:Float=Scilly.owns(p) ? 14:p.x < -11000 ? 12:p.x < -3500 ? 56:mix(regions[max(0,region-1)].relief,regions[region].relief,ease(0,220,z-regions[region].start))
+        let coast=plotSurvey ? plotInlet(p):inlet(p)
+        let flank=abs(p.x-(Scilly.owns(p) ? Scilly.centre.x+698:p.x < -11000 ? -14900:p.x < -3500 ? -7200:centerX(z)))
         let broad=noise(p*0.0037)
         let medium=noise(p*0.0115)
         let fine=noise(p*0.042)
@@ -232,7 +251,7 @@ extension Network {
             let fall=isBridge(p) ? Float(1):ease(3,24,edge)
             ground=mix(ground,mix(-8,ground,cliff),fall)
         }
-        if let (ramp,q)=span(p,margin:13) {
+        if let (ramp,q)=span(p,margin:13),!plotSurvey || ramp.site != "scilly" {
             let mask=(1-ease(5,16,abs(q.x)))*(1-ease(ramp.end-10,ramp.end,q.y))
             ground=mix(ground,min(ground,ramp.height(q.y)-0.45),mask)
         }
@@ -250,7 +269,7 @@ extension Network {
     func terrainTint(_ p:V2,_ height:Float,_ e:Float)->V3 {
         let k=regionID(p.y)
         let a=rgb(regions[max(0,k-1)].grass),b=rgb(regions[k].grass)
-        let base=p.x < -11000 ? rgb(0x9da057):p.x < -3500 ? rgb(0x6c994f):lerp(a,b,ease(0,180,p.y-regions[k].start))
+        let base=Scilly.owns(p) ? rgb(0x86a35d):p.x < -11000 ? rgb(0x9da057):p.x < -3500 ? rgb(0x6c994f):lerp(a,b,ease(0,180,p.y-regions[k].start))
         let patches=noise(p*0.029), n=noise(p*0.081)
         // Broad salt grass, warm pasture and cool margins. Keep the
         // larger bands continuous across tile boundaries and at distance.
@@ -294,7 +313,7 @@ extension Network {
         }
         if height<2.3 {
             let tidal=p.y>16900 || p.x < -3500
-            c=rgb(tidal ? 0x787464:0xb29066)*(0.67+n*0.28+0.22*patches)
+            c=rgb(Scilly.owns(p) ? 0xe2c994:tidal ? 0x787464:0xb29066)*(0.67+n*0.28+0.22*patches)
         }
         return c
     }

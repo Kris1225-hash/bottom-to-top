@@ -148,7 +148,7 @@ extension ArtModel {
     }
 }
 extension Mesh {
-    func pose(_ model:ArtModel,_ origin:Basis,_ phase:Float,_ speed:Float,_ jump:Float,_ paint:ArtPaint,_ time:Float,_ glance:Float=0) {
+    func pose(_ model:ArtModel,_ origin:Basis,_ phase:Float,_ speed:Float,_ jump:Float,_ paint:ArtPaint,_ time:Float,_ glance:Float=0,_ carry:FlowerBox?=nil) {
         let gait=Gait(speed),air=ease(0,0.47,jump)
         let run=gait.run,motion=gait.moving
         let left=LegTarget(model[joint:"thighL"].pivot,model[joint:"shinL"].pivot,model[joint:"shoeL"].pivot,gait,phase,air,-1)
@@ -165,6 +165,8 @@ extension Mesh {
         let chest=root.moved(spine.pivot,turn*0.145,-lean,0.053*motion*cos(phase))
         drawPart(spine,chest,paint)
         drawPart(head,chest.moved(head.pivot-spine.pivot,-turn*0.118+breathing*0.059+glance,lean*0.78),paint)
+        let tray=Basis(V3(0,0.944,0.447+0.016*sin(phase)*motion),0,0.028*cos(phase)*motion,0.024*turn)
+        if let carry {flowerCrate(root.applied(to:tray),carry)}
         for s:Float in [-1,1] {
             let l=s<0
             let (a,b,c)=(l ? left:right).solve(root,drop)
@@ -172,6 +174,15 @@ extension Mesh {
             drawPart(model[joint:l ? "shinL":"shinR"],b,paint)
             drawPart(model[joint:l ? "shoeL":"shoeR"],c,paint)
             let arm=model[joint:l ? "armL":"armR"],sleeve=model[joint:l ? "forearmL":"forearmR"]
+            if carry != nil {
+                let origin=Basis.identity.moved(spine.pivot,turn*0.145,-lean,0.053*motion*cos(phase))
+                let shoulder=origin.at(arm.pivot-spine.pivot)
+                let palm=tray.at(V3(s*0.361,0.144,0))
+                let reach=Reach(shoulder,palm,V3(s*0.68,-1,-0.28),0.291,0.352,V3(0,0,1))
+                drawPart(arm,root.applied(to:reach.upper),paint)
+                drawPart(sleeve,root.applied(to:reach.lower),paint)
+                continue
+            }
             let swing = -s*turn*(0.44+0.46*run)
             let shoulder=chest.moved(arm.pivot-spine.pivot,0,swing-0.12-run*0.23+air*0.37,s*(0.035+air*0.75))
             let elbow=shoulder.moved(sleeve.pivot-arm.pivot,0,0.185+0.17*motion+0.90*run+0.39*air)

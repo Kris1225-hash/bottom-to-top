@@ -40,11 +40,11 @@ extension Network {
 extension Catalog {
     // Explicit lots take precedence over procedural streets. Mooring and job
     // coordinates refer to the same local datum as the roads.
-    func offshore() {
+    func offshore(isles:Bool=false) {
         let kinds:[String:Feature] = ["pier":.pier,"crane":.crane,"works":.works,"city":.city,
             "castle":.castle,"lighthouse":.lighthouse,"tower":.tower,"warehouse":.warehouse,
             "pub":.pub,"chapel":.chapel,"keepTower":.keepTower,"windmill":.windmill,"cottage":.cottage,"mill":.mill]
-        for d in world.districts {
+        for d in world.districts where Scilly.owns(d.origin)==isles {
             let a=d.origin
             mark(d.localPier,.port,d.departure,d.dock,yawOf(unit(d.localOffset)))
             for prop in d.lots {
@@ -57,9 +57,15 @@ extension Catalog {
             }
             let shop=a+d.shop
             let yaw=yawOf(unit(world.nearest(shop,extended:true).pos-shop))
-            let sign=d.id=="orkney" ? "FIRTH AUTO":"COAST AUTO"
+            let sign=isles ? "STRAND AUTO":d.id=="orkney" ? "FIRTH AUTO":"COAST AUTO"
             mark(d.key("shop"),.garage,sign,shop,yaw)
             lot(.garage,shop-dir(yaw)*10,yaw,V3(15,5,8),sign)
+            if isles {
+                mark(d.key("job"),.job,"Petal to the metal",a+d.jobStart,pi,12)
+                mark(d.key("A"),.drop,"Telegraph flowers",d.position(d.jobGateA)+V2(-20,12),pi,12)
+                mark(d.key("B"),.drop,"Pelistry glasshouse",d.position(d.jobGateB)+V2(8,1),-pi*0.5,12)
+                mark(d.key("end"),.drop,"Air freight counter",a+d.jobEnd,pi,12)
+            }
             if let i=["antrim":8,"orkney":9][d.id] {
                 mark(d.key("job"),.job,i==8 ? "Press run":"Between tides",a+d.jobStart,0,i)
                 mark(d.key("A"),.record,i==8 ? "Whitehead coast":"Burray works",d.position(d.jobGateA),0,i)
@@ -92,6 +98,7 @@ private let isles:[(V2,V2)] = [
     (V2(-447,3420),V2(855,956))
 ]
 func offshoreInlet(_ p:V2)->Float {
+    if Scilly.owns(p) {return Scilly.coast(p)}
     if p.x < -11000 {
         let q=p-V2(-14900,32040)
         var border:Float = -2000
@@ -108,4 +115,55 @@ func offshoreInlet(_ p:V2)->Float {
     let a=antrimCoast[lo],b=antrimCoast[hi]
     let edge=mix(a.x,b.x,sat((q.y-a.y)/(b.y-a.y)))+10*sin(q.y*0.03)+4*sin(q.y*0.072)
     return min(edge-q.x,1880+q.x,q.y+616,3740-q.y)
+}
+
+// All islands use the same sea plane. The narrows are scenery and water,
+// so the road graph cannot silently route a car along the seabed.
+enum Scilly {
+    static let centre=V2(-22200,1080)
+    @inline(__always) static func owns(_ p:V2)->Bool {p.x < -18600}
+    static func coast(_ p:V2)->Float {
+        let q=p-centre
+        // Approximate a beach's signed distance in metres near the edge.
+        // Smooth the unions so a dune keeps its profile between lobes.
+        func bay(_ x:Float,_ z:Float,_ a:Float,_ b:Float)->Float {
+            let v=(q-V2(x,z))/V2(a,b)
+            return (1-length(v))*min(a,b)
+        }
+        func join(_ a:Float,_ b:Float,_ k:Float=39)->Float {
+            let h=max(0,k-abs(a-b))
+            return max(a,b)+h*h*(0.25/k)
+        }
+        var land:Float = -3100
+        if q.x > -580 && q.x<1690 && q.y > -814 && q.y<1650 {
+            // Hugh Town links Star Fort to the eastern half of St Mary's.
+            let neck=bay(103,-44,294,117)
+            land=join(bay(-192,-103,253,218),neck)
+            land=join(land,bay(829,410,638,848))
+            land=join(land,bay(804,1010,412,412))
+            land=join(land,bay(1052,-264,363,334))
+            land=join(land,bay(435,-255,162,372))
+            land=join(land,bay(515,-14,211,220))
+            land=join(land,bay(662,1141,185,245))
+            land=min(land,-bay(630,-524,87,264),-bay(317,481,62,105))
+            land=min(land,-bay(1446,576,212,160),-bay(61,177,225,111))
+        }
+        // Off-islands with their own outlines, coves and tidal shingle.
+        if q.x<360 && q.y>446 {
+            var garden=join(bay(-482,1812,326,648),bay(-294,1446,339,281))
+            garden=min(garden,-bay(-172,1853,168,242))
+            land=max(land,garden,bay(-1177,1836,243,461),bay(-968,1378,171,206))
+            land=max(land,bay(-757,854,82,167),bay(-139,767,171,110))
+        }
+        if q.x<526 && q.y<10 {
+            let agnes=join(bay(-1370,-828,319,251),bay(-1094,-739,162,136))
+            let gugh=bay(-826,-647,94,197)
+            land=max(land,agnes,gugh,bay(-1688,-1121,91,79),bay(-631,-259,36,44))
+        }
+        if q.y>1460 {
+            let north=join(bay(865,2116,643,191),bay(1320,2240,394,193))
+            land=max(land,north,bay(1882,1876,125,133),bay(1910,1450,139,146))
+        }
+        return land+5.4*sin(q.x*0.052+q.y*0.023)+4.2*sin(q.y*0.069-q.x*0.017)+1.64*cos(q.y*0.138+q.x*0.154)
+    }
 }

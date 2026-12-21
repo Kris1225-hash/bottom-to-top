@@ -47,6 +47,8 @@ enum JobTestError:Error {case fail(String)}
         highlandTests(c,fixture,check)
         try craneTests(c,fixture,check)
         try gridTests(c,check)
+        try flowerTests(c,fixture,check)
+        check(contracts.enumerated().allSatisfy{$0.offset==$0.element.id && !$0.element.outcome($0.element.payment).isEmpty},"all job IDs match the ledger and have a receipt")
         try fieldTests(c,fixture,check)
         func run(_ id:Int,_ suffix:String,_ plan:(Game,inout [DriveAction])->Void) {
             let g=fixture(id)

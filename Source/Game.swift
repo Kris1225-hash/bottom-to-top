@@ -200,6 +200,12 @@ final class Game {
                 GridCourse.clearArch(&run.parked,run.pos)
                 run.revision=6
             }
+            if run.revision==6 {
+                // All pre-Scilly bays keep their original IDs and positions.
+                let known=Set(run.parked.map{$0.id})
+                run.parked+=catalog.vehicles.filter{Scilly.owns($0.p) && !known.contains($0.id) && run.car?.id != $0.id}
+                run.revision=7
+            }
             return run
         }
         state=upgraded(a.run);checkpoint=a.checkpoint.map(upgraded);resetScene();showIntro=0
@@ -290,6 +296,7 @@ final class Game {
                 if catalog.studio(pos)?.inside(pos) != true && length(catalog.obstruction(pos,0.4))+length(catalog.countryCollision(pos,0.4))<0.05 && world.floorY(pos)>0 && !floorHazard(pos) && !state.parked.contains(where:{$0.box.distanceTo(pos)<0.48}) {dest=pos;break}
             }
             guard let dest else {say("Both doors blocked");return}
+            state.job?.flowers?.release()
             transfer=VehicleTransfer(car,dest,state.yaw,false)
             state.parked.append(car);state.car=nil
             state.pos=dest;state.velocity = .zero;state.speed=0;state.slide=0;state.steer=0;state.lift=0;state.airborne=0
@@ -325,6 +332,10 @@ final class Game {
         if state.job?.id==4 && car.id==catalog.theftID && state.job?.stage==1 {
             state.job?.stage=2;wanted(2,"Stolen Kestrel");jobChoice=0
         }
+        if state.job?.flowers != nil {
+            state.job?.flowers?.mount()
+            say("Stop • catch the green band twice to secure the flowers",3.3)
+        }
         emit("entered \(car.model.name) #\(car.id)")
     }
     func action(){
@@ -342,6 +353,7 @@ final class Game {
         }
         refresh()
         if state.trial != nil {return}
+        if securingFlowers {fastenStrap();return}
         if closest==nil && !state.driving,let i=nearbyHerd {openLens(i);return}
         guard let site=closest else {say("Get closer to a contact");return}
         if abs(state.speed)>2.8 {say("Stop first");return}
@@ -419,6 +431,17 @@ final class Game {
             j.bonus+=Int(state.integrity*5)
         case "passDrop":j.bonus+=Int(j.quality*2)
         case "ridgeLine":j.bonus=Int(300*sat(1-j.over/6))+(j.bits==1 ? 250:0)
+        case "scilly/A","scilly/B":
+            j.flowers=FlowerBox(east:site.id=="scilly/B")
+            j.stage=1
+            if site.id=="scilly/B" {j.bonus+=485}
+            state.job=j
+            sound?(.pickup);emit("packed "+site.id)
+            say("Carry the crate to a car • secure both straps before moving",5)
+            store(true);return
+        case "scilly/end":
+            guard j.stage==1,let flowers=j.flowers,flowers.travelling==false else {return}
+            j.bonus+=Int(j.quality*6)
         case "orkney/end":j.bonus+=Int(j.quality*3)
         case "gridFinish","air","antrim/end":break
         default:return

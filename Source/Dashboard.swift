@@ -327,7 +327,13 @@ extension Canvas {
             box(39,49,5,97,tint)
             text(job.contract.name.uppercased(),62,54,22,parchment,.black,.left,1,0,0.08,276)
             text(duration(job.time),454,54,18,job.time<=25 ? coral:lemon,.mono,.right)
-            text(job.goalText(s.law.level>0),62,92,15,parchment,.plain,.left,1,0,0,390)
+            let task:String
+            if let crate=job.flowers {
+                flowerGauge(g,ui,crate,job.quality)
+                if crate.travelling {task=crate.secure ? "Drive carefully to St Mary’s Airport":"Secure the flowers or risk a loose load"}
+                else {task=distance(s.pos,g.goal?.p ?? s.pos)<65 ? "Carry the crate to Air Freight":"Carry the flowers to a vehicle"}
+            } else {task=job.goalText(s.law.level>0)}
+            text(task,62,92,15,parchment,.plain,.left,1,0,0,390)
             var status=metric(g.nav.distance)+"   "+(g.goal?.title ?? "")
             if [0,5,9].contains(job.id) {status+="    /    CASE \(Int(job.quality))%"}
             if job.id==6 && job.stage==1 {status="OVER LIMIT   "+String(format:"%.1f / 5.0s",job.over)}
@@ -405,10 +411,13 @@ extension Canvas {
             if s.integrity<44 {text("CONDITION   \(Int(s.integrity))%",p.x,637,13,coral,.black,.center)}
         } else {
             panel(1303,814,259,49,8,tar,0.8)
-            text(ui.hint("SHIFT","RB") + "   Sprint      "+ui.hint("M","↑")+"   Map",1432,830,13,parchment,.bold,.center)
+            let pace=s.job?.flowers==nil ? "Sprint":"Hurry"
+            text(ui.hint("SHIFT","RB") + "   "+pace+"      "+ui.hint("M","↑")+"   Map",1432,830,13,parchment,.bold,.center)
         }
         var prompt="",keyName="E"
-        if let m=g.closest {
+        if g.securingFlowers {
+            prompt="Tighten a strap in the green band"
+        } else if let m=g.closest {
             if s.driving && m.type != .port && m.type != .garage && m.type != .record && m.type != .sprint && m.id != "buyer" {keyName="F";prompt="Get out  /  "+m.title}
             else {
                 switch m.type {
@@ -432,7 +441,7 @@ extension Canvas {
             if s.driving {keyName="F";prompt="Get out  /  Wildlife photography"}
             else {prompt="Wildlife camera   /   "+SurveyLens.names[i]}
         } else if !s.driving,let i=g.nearbyCar {
-            keyName="F";prompt="Drive  /  "+s.parked[i].model.name
+            keyName="F";prompt=(s.job?.flowers==nil ? "Drive  /  ":"Load crate  /  ")+s.parked[i].model.name
         } else if g.showIntro>0 && !s.driving {
             keyName="WASD";prompt="Move to the tape case or a car"
         } else if g.showIntro>0 {keyName="WASD";prompt="Drive   •   Space to handbrake"}

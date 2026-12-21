@@ -106,12 +106,16 @@ extension Game {
     func walk(_ dt:Float,_ i:Control){
         let cam=dir(i.camera)
         let input=i.movement ?? (cam*i.gas+right(cam)*i.steer)
-        let v=unit(input)*min(1,length(input))*(i.run ? 7.4:3.95)
+        let carrying=state.job?.flowers != nil
+        let pace:Float=carrying ? (i.run ? 4.62:2.68):(i.run ? 7.4:3.95)
+        let v=unit(input)*min(1,length(input))*pace
         state.velocity=lerp(state.velocity,v,min(1,dt*(state.lift>0 ? 5:15)))
         if length_squared(v)>0.02 {
             state.yaw+=angle(yawOf(v)-state.yaw)*min(1,dt*15)
         }
-        if i.jump && state.lift<=0.001 {state.airborne=5.4}
+        if i.jump && state.lift<=0.001 {
+            if carrying {if noticeClock<=0 {say("Keep the crate level",1.3)}} else {state.airborne=5.4}
+        }
         state.airborne-=dt*13.6
         state.lift=max(0,state.lift+state.airborne*dt)
         if state.lift==0 {state.airborne=max(0,state.airborne)}
@@ -170,7 +174,11 @@ extension Game {
         slip=clamp(slip,-av*0.7,av*0.7)
         v*=1-min(0.13,abs(delta)*(0.04+abs(slip)*0.003))
         state.slide=slip
+        let braking=(v-state.speed)/dt
         state.speed=v
+        if state.job?.flowers != nil {
+            jostle(dt,turnRate*v,braking,(dirt ? ease(6,18,av):0)+abs(slip)*0.035)
+        }
         lean=mix(lean,clamp(-turnRate*v*0.0036,-0.115,0.115),dt*7)
         pitch=mix(pitch,clamp((accel-(decel ? 18:0))*0.003,-0.06,0.044),dt*6)
         drift=sat(abs(slip)*0.24+(i.brake && av>6 ? 0.75:0))
@@ -213,6 +221,9 @@ extension Game {
         let hp=max(0,state.integrity-amount)
         state.car?.hp=hp
         if let j=state.job,[0,5,9].contains(j.id) {state.job?.quality=max(0,j.quality-amount*2.2)}
+        if let job=state.job,let flowers=job.flowers {
+            state.job?.quality=max(0,job.quality-amount*(flowers.secure ? 1.75:4.6))
+        }
         sound?(.crash)
         for _ in 0..<min(14,Int(amount)) {
             let pos=world.groundPoint(state.pos+state.direction*1.6,0.43)
@@ -226,7 +237,7 @@ extension Game {
         guard var j=state.job,mode == .street else {return}
         j.time-=dt
         if j.time<=0 {fail("The clock ran out");return}
-        if j.quality<=0 {fail("Cargo damaged beyond repair");return}
+        if j.quality<=0 {fail(j.flowers != nil ? "The blooms are too badly bruised":"Cargo damaged beyond repair");return}
         if j.id==2 && (state.car?.id != j.carID) {fail("You left the race car");return}
         if j.id==4 && j.stage==2 && state.car?.id != catalog.theftID && !(state.parked.contains(where:{$0.id==catalog.theftID && distance_squared($0.p,state.pos)<6400})) {fail("You abandoned the Kestrel");return}
         if j.id==6 && j.stage==1 && state.mph>52 {

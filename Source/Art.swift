@@ -142,6 +142,7 @@ struct ArtLibrary {
             (["pillar","bench","bin","shelter","barrow"],2),
             (["ewe","cropping","fivebar","stile","bale"],2),(["stag","hind"],2),
             (["seaarch","seastack","skerry","bluff"],2),
+            (["pilotrib","glasshouse"],3),(["canbuoy","coble","paperwhites"],2),
             (["cabin_road","cabin_sport","cabin_classic","cabin_work"],1),
             (["panel_road","panel_sport","panel_classic","panel_work"],1),
             (["seat_road","seat_sport","seat_classic","seat_work"],1),
@@ -179,6 +180,12 @@ struct ArtLibrary {
                 if (key.name=="grip" || key.name.hasPrefix("seat_") || key.name.hasPrefix("panel_")),
                    m.parts.first(where:{$0.name=="body"})?.pivot != .zero {
                     throw GameError.message("Incorrect driver model pivot for \(key.name)")
+                }
+                if key.name=="pilotrib" {
+                    guard m.parts.count==2,m.parts.contains(where:{$0.name=="body" && $0.pivot == .zero}),
+                          m.parts.contains(where:{$0.name=="outboard" && distance($0.pivot,V3(0,0.46,-2.83))<0.001}) else {
+                        throw GameError.message("Launch is missing its outboard")
+                    }
                 }
                 if key.name.hasPrefix("cabin_") {
                     let joints=Dictionary(uniqueKeysWithValues:m.parts.map{($0.name,$0.pivot)})

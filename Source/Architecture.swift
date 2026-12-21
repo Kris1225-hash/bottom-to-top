@@ -16,7 +16,7 @@ extension Mesh {
             if lod<2 {label("KELHAM WORKS",V3(0,6.50,12.97),V2(9.25,0.89),0xffefc3)}
             return
         }
-        if frontage(lot,root) || coastalBuilding(lot,root) || roadsideBuilding(lot,root) ||
+        if flowerFarm(lot,root) || frontage(lot,root) || coastalBuilding(lot,root) || roadsideBuilding(lot,root) ||
             heritage(lot,root) || skyline(lot,root) {return}
         t=root
         let slate=rgb(0x364653),cream=rgb(0xf1e3c9),white=rgb(0xf8f0da),trim=rgb(0x293942)

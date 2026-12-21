@@ -119,6 +119,7 @@ final class Catalog {
     static let wheelRate:Float=0.92
     var studios=[BroadcastRoom]()
     var equipment=[Site]()
+    var growers=[Site]()
     var driveways=[ServiceLane]()
     var start:V2=V2(-7.9,8)
     var kiosk:V2=V2.zero
@@ -133,6 +134,10 @@ final class Catalog {
         world=w
         configure()
         offshore()
+        let before=sequence
+        sequence=240_000
+        offshore(isles:true)
+        sequence=before
         driveways=markers.filter{$0.type == .garage}.map{ServiceLane(w,$0)}
         populate()
         districtMotors()
@@ -171,6 +176,11 @@ final class Catalog {
             let card=m.type == .postcard
             let size=card ? V2(1.02,0.12):m.type == .switchbox ? V2(1.07,0.62):V2(1.11,0.92)
             addWall(OBB(m.p,m.type == .sound ? V2(1.12,0.96):size,m.yaw),card ? 1.46:m.type == .sound ? 1.83:1.58,contactY(m.p),4)
+        }
+        growers=markers.filter{$0.story==12 && $0.id.hasPrefix("scilly/")}
+        for m in growers {
+            let p=m.p-dir(m.yaw)*1.49
+            addWall(OBB(p,V2(2.08,0.76),m.yaw),1.07,contactY(p))
         }
         // Rails and the boarding line share the rendered ramp trajectory.
         for span in w.linkspans {
@@ -553,7 +563,7 @@ extension Catalog {
                         let base=sample.p+lat*(margin+depth/2+rng.range(3.9,city ? 9.2:6.8))
                         let size=V3(width,height,depth)
                         let clearance=length(xz(size))*0.47
-                        if !busy(base,clearance) && w.edgeDistance(base)>clearance && inlet(base)>20 && (abs(w.terrain(base,plotSurvey:true)-grade(z))<4) {
+                        if !busy(base,clearance) && w.edgeDistance(base)>clearance && plotInlet(base)>20 && (abs(w.terrain(base,plotSurvey:true)-grade(z))<4) {
                             var which:Feature=city ? rng.pick([.office,.city,.city]):industry ? rng.pick([.works,.warehouse,.mill,.mill]):country ? .croft:.cottage
                             var sign=""
                             if rng.chance(0.085) && !city {which = .pub;sign=rng.pick(pubs)}
@@ -567,7 +577,7 @@ extension Catalog {
                             }
                             if city && rng.chance(0.69) {
                                 let other=base+lat*(depth+17)
-                                if !busy(other,16) && w.edgeDistance(other)>14 && inlet(other)>34 {
+                                if !busy(other,16) && w.edgeDistance(other)>14 && plotInlet(other)>34 {
                                     lot(.office,other,yaw,V3(rng.range(15,26),rng.range(17,61),rng.range(12,24)),"",special:false)
                                 }
                             }
@@ -576,7 +586,7 @@ extension Catalog {
                     } else {
                         let gap=margin+rng.range(13,22)
                         let base=sample.p+lat*gap
-                        if rng.chance(0.22) && !busy(base,11) && w.edgeDistance(base)>10 && inlet(base)>24 {
+                        if rng.chance(0.22) && !busy(base,11) && w.edgeDistance(base)>10 && plotInlet(base)>24 {
                             let kind:Feature=z>19800 ? .croft:rng.pick([.cottage,.shed,.warehouse])
                             lot(kind,base,yaw,V3(rng.range(9,16),rng.range(4,7),rng.range(7,12)),"",special:false)
                         }
@@ -593,7 +603,7 @@ extension Catalog {
                     let gap=style.width/2+(inTown ? rng.range(2.3,4.5):rng.range(3.4,18))
                     let pos=frame.p+right(frame.f)*(gap*side)
                     let alpine=pos.y>20000 || (pos.y>17000 && pos.y<18600)
-                    if rng.chance(inTown ? 0.37:0.73*r.forest) && !busy(pos,1.75) && w.edgeDistance(pos)>2.5 && inlet(pos)>18 && !isBridge(pos) {
+                    if rng.chance(inTown ? 0.37:0.73*r.forest) && !busy(pos,1.75) && w.edgeDistance(pos)>2.5 && plotInlet(pos)>18 && !isBridge(pos) {
                         let which:Feature = alpine && rng.chance(0.77) ? .pine:rng.pick([.oak,.tree,.tree])
                         let h=rng.range(4.5,inTown ? 8:alpine ? 14:10)
                         let rad=h*(which == .pine ? 0.38:0.57)

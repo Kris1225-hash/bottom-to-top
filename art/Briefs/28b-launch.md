@@ -1,0 +1,3 @@
+# At a distance
+
+Blender ran clean with no dropped faces. All the launch's measurements and pivots are right. Please check the submitted version. In my export I measure pilotrib 2449 / 781 / 264 with L2 over its 192 triangle cap. Canbuoy 534 / 146 with L1 over its 112 cap. Coble 685 / 291. Could you edit only those two decimated levels in art/Submissions/launch.py to get within budget? Keep the hull shape, daymark and outboard pivot. If you see a need to spend some of the 1,315 spare triangles on the coble L0 for more character from above, please do that too. I’ll test these against the real sea. Read Write Edit only, as before.
