@@ -76,6 +76,28 @@ func bicycleTests(_ c:Catalog,_ check:(Bool,String)->Void)throws {
     c.fitPlover(&blocked)
     check(blocked.parked[0].p==Bicycle.depot && (blocked.plover.box?.penetration(blocked.parked[0].box) ?? 1)<0,
           "A vehicle in the old rack position is left alone")
+    for foot:V2 in [V2(-0.92,0),V2(0.79,0),V2(-0.21,-1.92),V2(0.11,1.85)] {
+        g.state=initial;g.state.pos=Bicycle.depot+foot;g.resetScene()
+        g.toggleVehicle()
+        let change=g.mounting
+        check((change.map{distance($0.ground,foot)<0.001 && $0.entering} ?? false),
+              "Approach starts at the player’s feet from \(foot)")
+        if let change {
+            var walking=change,room=Float.infinity
+            for i in 0..<60 {
+                walking.age=change.approach*Float(i)/60
+                room=min(room,OBB(.zero,V2(0.69,1.78)).distanceTo(walking.ground))
+            }
+            check(room>0.25,"Step around the handlebars and rack \(foot) • \(room)")
+        }
+        for _ in 0..<20 {g.stepMount(1/60)}
+        try bank.save(g.state,nil);g.restore(try bank.load())
+        check(g.state.cycling && g.mounting==nil && g.state.plover.stand==nil,"Mid-swing save restores one mounted rider")
+        g.toggleVehicle()
+        check(g.mounting?.entering==false && !g.state.cycling,"Step back down from the restored ride")
+        for _ in 0..<106 {g.stepMount(1/60)}
+        check(g.mounting==nil,"End the transition on foot")
+    }
     var broken=m
     broken.bike?.energy=2
     check(!broken.validBike,"Impossible energy rejected")

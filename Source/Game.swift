@@ -112,6 +112,7 @@ final class Game {
     var closest:Site?
     var nearbyCar:Int?
     var transfer:VehicleTransfer?
+    var mounting:Mounting?
     var nav=NavPath()
     var goal:Site?
     var lean:Float=0
@@ -158,7 +159,7 @@ final class Game {
     func resetScene(){
         sceneNumber &+= 1
         hornClock=0
-        transfer=nil
+        transfer=nil;mounting=nil
         herds=DeerGround.all.map(Herd.init);lens=nil;flightView=false
         gridResult=nil;displayed=nil;passage=nil;crane=nil;relay=nil;desk=nil;recorder=nil;mode = .street;traffic=[];people=[];dust=[]
         goal=nil;nav=NavPath();crowdClock=0;damageClock=0;flash=0;lean=0;pitch=0;brakeLights=false;camShake=0
@@ -377,7 +378,7 @@ final class Game {
         refresh()
     }
     func enter(_ car:Parked) {
-        transfer=nil
+        transfer=nil;mounting=nil
         state.car=car;state.pos=car.p;state.yaw=car.yaw;state.speed=0;state.slide=0;state.steer=0;state.velocity = .zero
         state.airborne=0;state.lift=0;state.firstCar=true
         if !state.vehicleIDs.contains(car.model.rawValue) {state.vehicleIDs.append(car.model.rawValue)}
@@ -583,7 +584,7 @@ final class Game {
         state.cash-=350;state.tuned.append(c.id);sound?(.accept);say("Sport intake fitted  /  −£350")
     }
     func recover(penalty:Bool=true){
-        flightView=false
+        flightView=false;mounting=nil
         if state.atOche {leaveOche();return}
         if state.atDeck {leaveDeck();return}
         if needsTow || state.sounds != nil {lifeboat(penalty);return}

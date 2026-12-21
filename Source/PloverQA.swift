@@ -6,7 +6,9 @@ extension QA {
     // Start beside the rack and use only controller input to ride.
     // The inset camera studies leave the physics and saved position alone.
     func bicycleCheck()throws {
-        s.start();g.automatic=false;g.state.pos=Bicycle.depot-V2(1,0);g.state.yaw=pi/2
+        s.start();g.automatic=false
+        let side:Float=opt.has("--right") ? 1:-1
+        g.state.pos=Bicycle.depot+V2(side*(side<0 ? 1:0.818),0);g.state.yaw = -side*pi/2
         s.ui.quality=clamp(opt.int("--quality",3),0,r.ray==nil ? 2:3)
         g.resetScene();g.showIntro=0;g.weather = .staged
         let night=opt.has("--night")
@@ -41,7 +43,27 @@ extension QA {
         try expect(g.bikeInReach && !g.state.motoring,"stand")
         try snap("00-rack")
         try tick(0,[.north]);try tick()
-        try expect(g.state.cycling && g.state.plover.stand==nil,"mount")
+        try expect(g.state.cycling && g.state.plover.stand==nil && g.mounting?.side==side,"mount")
+        var step=0
+        func steady(_ prefix:String)throws {
+            step=0
+            while let change=g.mounting,step<120 {
+                let t=change.seated
+                if opt.has("--step"),prefix=="mount",step%5==1 {
+                    let key=String(format:"%02d",step)
+                    try study("mount-"+key,V3(-2.34,1.29,-2.18),V3(-0.18,0.94,-0.15),0.69)
+                    if change.seated>0.09 && change.seated<0.904 {
+                        try study("swing-"+key,V3(-3.44,1.01,-0.361),V3(0,0.98,-0.24),0.617)
+                    }
+                    try snap("follow-"+key)
+                }
+                try expect(s.view.eye.x.isFinite && s.view.target.y.isFinite && (0...1).contains(t),"camera while mounting")
+                try tick()
+                step+=1
+            }
+            try expect(g.mounting==nil && step>50,"settle on both sides")
+        }
+        try steady("mount")
         try study("01-fit",V3(-3.3,1.18,-0.37),V3(0,0.91,0),0.684)
         try study("02-sleeves",V3(-0.99,1.54,1.96),V3(0,1.25,0.13),0.594)
         try study("03-saddle",V3(-1.08,1.23,-1.86),V3(0,0.85,-0.21))
@@ -68,12 +90,15 @@ extension QA {
         try expect(g.state.speed==0,"brakes")
         try tick(0,[.north]);try tick()
         try expect(!g.state.motoring && g.bikeInReach && g.state.contacts==0,"park and reach")
+        try steady("park")
         g.store()
         let parked=g.state.plover.stand
         try tick(0,[.north]);try tick()
         try expect(g.state.cycling,"remount")
+        for _ in 0..<40 {try tick(1,[.r1])}
+        try expect(g.mounting==nil && g.state.cycling && g.state.speed>2.2,"quick start")
         g.load();s.lastPose=nil
-        try expect(!g.state.cycling && parked==g.state.plover.stand,"parked reload")
+        try expect(g.mounting==nil && !g.state.cycling && parked==g.state.plover.stand,"parked reload")
         for _ in 0..<25 {try tick()}
         try snap("08-parked")
         log("PASS • simulated DualSense • \(ticks) ticks • \(frames) motion frames • moving and parked reload • \(g.state.contacts) contacts")

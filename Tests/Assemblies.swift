@@ -1033,6 +1033,7 @@ extension Assemblies {
     static func bicycle(_ c:Catalog)throws {
         let library=try ArtLibrary.bundled.get()
         guard let actor=library["courier",0] else {throw GameError.message("Courier is missing")}
+        try SwingCheck.run(actor)
         var ankle:Float=0,wrist:Float=0,ground:Float=0
         var samples=0
         for lod in 0...1 {

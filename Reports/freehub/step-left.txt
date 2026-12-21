@@ -1,0 +1,58 @@
+00-rack  1920x1080  Metal RT  262363 tris / 194572 RT tris / 12 BLAS  0.808 ms CPU  5.219 ms GPU  123.0 MiB Metal
+mounted Plover
+mount-01  1920x1080  Metal RT  267036 tris / 181227 RT tris / 11 BLAS  0.393 ms CPU  2.488 ms GPU  123.0 MiB Metal
+follow-01  1920x1080  Metal RT  262363 tris / 194572 RT tris / 12 BLAS  0.482 ms CPU  3.578 ms GPU  123.0 MiB Metal
+mount-06  1920x1080  Metal RT  268966 tris / 183157 RT tris / 11 BLAS  0.373 ms CPU  3.430 ms GPU  123.0 MiB Metal
+follow-06  1920x1080  Metal RT  272317 tris / 196704 RT tris / 12 BLAS  0.495 ms CPU  2.348 ms GPU  123.0 MiB Metal
+mount-11  1920x1080  Metal RT  268966 tris / 183157 RT tris / 11 BLAS  0.371 ms CPU  3.496 ms GPU  123.0 MiB Metal
+swing-11  1920x1080  Metal RT  269915 tris / 196502 RT tris / 12 BLAS  0.528 ms CPU  2.847 ms GPU  123.0 MiB Metal
+follow-11  1920x1080  Metal RT  254135 tris / 196324 RT tris / 12 BLAS  0.445 ms CPU  3.255 ms GPU  123.0 MiB Metal
+mount-16  1920x1080  Metal RT  268966 tris / 183157 RT tris / 11 BLAS  0.358 ms CPU  6.077 ms GPU  123.0 MiB Metal
+swing-16  1920x1080  Metal RT  269915 tris / 196502 RT tris / 12 BLAS  0.416 ms CPU  2.621 ms GPU  123.0 MiB Metal
+follow-16  1920x1080  Metal RT  255858 tris / 196324 RT tris / 12 BLAS  0.542 ms CPU  2.581 ms GPU  123.0 MiB Metal
+mount-21  1920x1080  Metal RT  268966 tris / 183157 RT tris / 11 BLAS  0.347 ms CPU  2.570 ms GPU  123.0 MiB Metal
+swing-21  1920x1080  Metal RT  269915 tris / 196502 RT tris / 12 BLAS  0.474 ms CPU  2.646 ms GPU  123.0 MiB Metal
+follow-21  1920x1080  Metal RT  256194 tris / 196324 RT tris / 12 BLAS  0.429 ms CPU  5.907 ms GPU  123.0 MiB Metal
+mount-26  1920x1080  Metal RT  269144 tris / 183335 RT tris / 11 BLAS  0.484 ms CPU  3.525 ms GPU  124.3 MiB Metal
+swing-26  1920x1080  Metal RT  270547 tris / 197134 RT tris / 12 BLAS  0.460 ms CPU  5.357 ms GPU  124.3 MiB Metal
+follow-26  1920x1080  Metal RT  248804 tris / 196704 RT tris / 12 BLAS  0.501 ms CPU  5.726 ms GPU  124.3 MiB Metal
+mount-31  1920x1080  Metal RT  269144 tris / 183335 RT tris / 11 BLAS  0.356 ms CPU  3.541 ms GPU  124.3 MiB Metal
+swing-31  1920x1080  Metal RT  270547 tris / 197134 RT tris / 12 BLAS  0.393 ms CPU  2.699 ms GPU  124.3 MiB Metal
+follow-31  1920x1080  Metal RT  254082 tris / 183537 RT tris / 11 BLAS  0.467 ms CPU  5.127 ms GPU  124.3 MiB Metal
+mount-36  1920x1080  Metal RT  269144 tris / 183335 RT tris / 11 BLAS  0.426 ms CPU  5.757 ms GPU  124.3 MiB Metal
+swing-36  1920x1080  Metal RT  270547 tris / 197134 RT tris / 12 BLAS  0.411 ms CPU  2.620 ms GPU  124.3 MiB Metal
+follow-36  1920x1080  Metal RT  250482 tris / 183335 RT tris / 11 BLAS  0.479 ms CPU  2.807 ms GPU  124.3 MiB Metal
+mount-41  1920x1080  Metal RT  269144 tris / 183335 RT tris / 11 BLAS  0.457 ms CPU  3.555 ms GPU  124.3 MiB Metal
+swing-41  1920x1080  Metal RT  270547 tris / 197134 RT tris / 12 BLAS  0.388 ms CPU  6.322 ms GPU  124.3 MiB Metal
+follow-41  1920x1080  Metal RT  263180 tris / 183335 RT tris / 11 BLAS  0.463 ms CPU  3.420 ms GPU  124.3 MiB Metal
+mount-46  1920x1080  Metal RT  269112 tris / 183303 RT tris / 11 BLAS  0.432 ms CPU  3.529 ms GPU  124.5 MiB Metal
+swing-46  1920x1080  Metal RT  270515 tris / 197102 RT tris / 12 BLAS  0.393 ms CPU  2.671 ms GPU  124.5 MiB Metal
+follow-46  1920x1080  Metal RT  270813 tris / 183584 RT tris / 11 BLAS  0.498 ms CPU  3.937 ms GPU  124.5 MiB Metal
+mount-51  1920x1080  Metal RT  269112 tris / 183303 RT tris / 11 BLAS  0.424 ms CPU  4.567 ms GPU  124.5 MiB Metal
+swing-51  1920x1080  Metal RT  270515 tris / 197102 RT tris / 12 BLAS  0.439 ms CPU  5.607 ms GPU  124.5 MiB Metal
+follow-51  1920x1080  Metal RT  269875 tris / 183726 RT tris / 11 BLAS  0.459 ms CPU  6.299 ms GPU  124.5 MiB Metal
+mount-56  1920x1080  Metal RT  269414 tris / 183605 RT tris / 11 BLAS  0.383 ms CPU  2.555 ms GPU  124.5 MiB Metal
+swing-56  1920x1080  Metal RT  270995 tris / 197582 RT tris / 12 BLAS  0.437 ms CPU  4.668 ms GPU  124.5 MiB Metal
+follow-56  1920x1080  Metal RT  277229 tris / 184028 RT tris / 11 BLAS  0.521 ms CPU  2.390 ms GPU  124.5 MiB Metal
+mount-61  1920x1080  Metal RT  269414 tris / 183605 RT tris / 11 BLAS  0.463 ms CPU  3.513 ms GPU  124.5 MiB Metal
+follow-61  1920x1080  Metal RT  257405 tris / 184028 RT tris / 11 BLAS  0.558 ms CPU  2.541 ms GPU  124.5 MiB Metal
+01-fit  1920x1080  Metal RT  272763 tris / 197342 RT tris / 12 BLAS  0.431 ms CPU  2.716 ms GPU  124.5 MiB Metal
+02-sleeves  1920x1080  Metal RT  260872 tris / 210739 RT tris / 13 BLAS  0.493 ms CPU  3.914 ms GPU  125.5 MiB Metal
+03-saddle  1920x1080  Metal RT  263642 tris / 183605 RT tris / 11 BLAS  0.428 ms CPU  2.367 ms GPU  125.5 MiB Metal
+09-cuff  1920x1080  Metal RT  260784 tris / 210739 RT tris / 13 BLAS  0.459 ms CPU  3.364 ms GPU  125.5 MiB Metal
+10-prop  1920x1080  Metal RT  256494 tris / 209138 RT tris / 13 BLAS  0.388 ms CPU  3.927 ms GPU  125.5 MiB Metal
+11-lid  1920x1080  Metal RT  252484 tris / 195543 RT tris / 12 BLAS  0.478 ms CPU  3.015 ms GPU  125.5 MiB Metal
+04-rolling  1920x1080  Metal RT  257830 tris / 184453 RT tris / 11 BLAS  0.486 ms CPU  3.584 ms GPU  125.5 MiB Metal
+12-speed  1920x1080  Metal RT  261296 tris / 211507 RT tris / 13 BLAS  0.489 ms CPU  2.532 ms GPU  125.5 MiB Metal
+13-right  1920x1080  Metal RT  244056 tris / 212449 RT tris / 13 BLAS  0.481 ms CPU  2.265 ms GPU  125.5 MiB Metal
+05-pedals  1920x1080  Metal RT  257011 tris / 209127 RT tris / 13 BLAS  0.410 ms CPU  3.287 ms GPU  125.5 MiB Metal
+06-moving  1920x1080  Metal RT  249878 tris / 211507 RT tris / 13 BLAS  0.444 ms CPU  2.619 ms GPU  125.5 MiB Metal
+07-aft  1920x1080  Metal RT  268966 tris / 196439 RT tris / 12 BLAS  0.657 ms CPU  8.113 ms GPU  125.5 MiB Metal
+manual save
+resumed
+parked Plover
+manual save
+mounted Plover
+resumed
+08-parked  1920x1080  Metal RT  254984 tris / 193593 RT tris / 12 BLAS  0.784 ms CPU  2.100 ms GPU  126.3 MiB Metal
+PASS • simulated DualSense • 322 ticks • 322 motion frames • moving and parked reload • 0 contacts

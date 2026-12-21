@@ -124,11 +124,12 @@ final class Camera {
             return viewpoint
         }
         let entering=g.transfer
-        if let change=entering {
-            if atDoor==nil || change.time<doorElapsed || gettingIn != change.entering {
-                atDoor=viewpoint;gettingIn=change.entering
+        if let t=entering?.time ?? g.mounting?.time {
+            let on=entering?.entering ?? g.mounting?.entering ?? false
+            if atDoor==nil || t<doorElapsed || gettingIn != on {
+                atDoor=viewpoint;gettingIn=on
             }
-            doorElapsed=change.time
+            doorElapsed=t
         } else {atDoor=nil}
         let climbing=entering.map{$0.entering && $0.seated<0.79} ?? false
         if cam==3,let car=s.car,!back,!climbing {
@@ -187,6 +188,8 @@ final class Camera {
         let final=Viewpoint(eye:eye,target:target,fov:fov,bank:drive ? -g.lean*0.34:0)
         if let pose=entering,let start=atDoor,!back,!close {
             viewpoint=doorCamera(g,pose,start,final)
+        } else if let step=g.mounting,let first=atDoor,!back {
+            viewpoint=tyreCamera(g,step,first,final)
         } else {viewpoint=final}
         return viewpoint
     }
@@ -438,16 +441,48 @@ extension Mesh {
             }
             human(v3(ped.p,g.catalog.contactY(ped.p)+0.006),ped.yaw,ped.phase,ped.strideSpeed,ped.clothing,ped.height,detail:d<sq(28),time:s.clock,glance:glance)
         }
-        plover(s,g.catalog,eye,&fr,power)
+        plover(s,g.catalog,eye,&fr,power,g.mounting)
         if s.aboard {pilotLaunch(s)}
         else if let player=s.car {drawCar(player.model,s.pos,s.yaw,player.color,player.id,true,g.brakeLights,player.hp)}
-        else if !s.cycling && !s.atDeck && !s.atScope && !s.atOche && g.recorder==nil && g.lens==nil && !driverVisible && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.contactY(s.pos))>2.24) {human(v3(s.pos,g.catalog.contactY(s.pos)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock,carry:s.job?.flowers)}
+        else if !s.cycling && g.mounting==nil && !s.atDeck && !s.atScope && !s.atOche && g.recorder==nil && g.lens==nil && !driverVisible && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.contactY(s.pos))>2.24) {human(v3(s.pos,g.catalog.contactY(s.pos)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock,carry:s.job?.flowers)}
         t = .identity
         for d in g.dust {crown(d.p,V3(repeating:d.size*min(1,d.life*4)),d.color,4,.matte)}
     }
 }
 
 extension Camera {
+    private func tyreCamera(_ g:Game,_ step:Mounting,_ from:Viewpoint,_ last:Viewpoint)->Viewpoint {
+        let s=g.visible
+        let point=s.plover.stand ?? s.pos,axis=s.cycling ? s.yaw:s.plover.parkedYaw
+        let pivot=v3(point,g.catalog.contactY(point)+0.94)
+        guard distance_squared(from.eye,pivot)<sq(10) else {return last}
+        // If the camera was pressed against a shop window, start with
+        // the rear view. A short orbit here cuts through the rider.
+        let blocked=distance_squared(xz(from.eye),point)<sq(2.3)
+        let first=blocked ? last:from
+        let a=xz(first.eye-pivot),b=xz(last.eye-pivot)
+        let start=yawOf(a)
+        let arc=ease(0,1,step.time)
+        let focus=sq(sin(pi*step.time))
+        let angle=start+angle(yawOf(b)-start)*arc
+        let side=right(dir(axis))*step.side
+        let inside=g.catalog.clearForFoot(point+side*1.721,0.412)
+        let aim=unit(dir(angle)+side*focus*(inside ? 0.51:-0.35))
+        let r=mix(length(a),length(b),arc)
+        var eye=pivot+v3(aim*mix(r,min(3.35,r),focus))
+        eye.y=mix(mix(first.eye.y,last.eye.y,arc),pivot.y+0.923,focus)
+        for i in 1...21 {
+            let u=Float(i)/21
+            let q=lerp(pivot,eye,u)
+            if let walls=g.catalog.walls[Tile(xz(q),32)],walls.contains(where:{$0.type==0 && $0.base+$0.maxHeight>q.y && $0.shape.distanceTo(xz(q))<0.15}) {
+                eye=lerp(pivot,eye,max(0.096,u-0.07))
+                break
+            }
+        }
+        let centre=lerp(first.target,last.target,arc)
+        let target=lerp(centre,pivot+v3(side*0.21),max(focus,blocked ? 1-arc:0))
+        return Viewpoint(eye:eye,target:target,fov:mix(mix(first.fov,last.fov,arc),0.844,focus))
+    }
     // Interpolate around the car to avoid cutting straight through the
     // roof when the player approaches from an opposing direction.
     private func doorCamera(_ g:Game,_ move:VehicleTransfer,_ first:Viewpoint,_ last:Viewpoint)->Viewpoint {

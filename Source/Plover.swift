@@ -1,6 +1,39 @@
 import Foundation
 import simd
 
+// Transient animation. Contact and saves switch immediately, as they do
+// at a car door. Walk to the near side before taking hold of the bars.
+struct Mounting {
+    let entering:Bool
+    let start,bend,wait:V2
+    let yaw,side,first,walk:Float
+    var age:Float=0
+    static let swing:Float=0.99
+    init(_ foot:V2,_ face:Float,_ hub:V2,_ heading:Float,_ on:Bool) {
+        entering=on
+        let f=dir(heading),d=foot-hub
+        let local=V2(dot(d,right(f)),dot(d,f))
+        side=local.x>0.055 ? 1:-1
+        yaw=angle(face-heading)
+        start=local
+        wait=V2(side*0.677,-0.23)
+        bend=abs(local.y)>1.1 && abs(local.x)<0.69 ? V2(side*0.763,local.y):local
+        first=distance(start,bend)
+        walk=first+distance(bend,wait)
+    }
+    var approach:Float {walk/3.4}
+    var duration:Float {approach+Self.swing}
+    var time:Float {sat(age/duration)}
+    var towards:Float {entering ? age:duration-age}
+    var seated:Float {sat((towards-approach)/Self.swing)}
+    var approaching:Bool {towards<approach}
+    var ground:V2 {
+        let m=sat(towards/max(0.001,approach))*walk
+        if m<first {return lerp(start,bend,m/first)}
+        return lerp(bend,wait,sat((m-first)/max(0.0001,walk-first)))
+    }
+}
+
 // There is one bicycle. Before it is borrowed it stands at Freehub.
 // Mounted bikes use the player's position. Parking stores a separate
 // contact mid-point, so loading an old car save cannot clone a bike.
@@ -88,6 +121,7 @@ extension Game {
             say("Wait for traffic to pass");return
         }
         transfer=nil
+        mounting=Mounting(state.pos,state.yaw,at,cycle.parkedYaw,true)
         state.pos=at;state.yaw=cycle.parkedYaw
         cycle.stand=nil;state.bike=cycle
         state.velocity = .zero;state.slide=0;state.steer=0;state.speed=0;state.lift=0;state.airborne=0
@@ -113,6 +147,7 @@ extension Game {
                   !state.parked.contains(where:{$0.box.distanceTo(q)<0.51}),
                   !traffic.contains(where:{distance_squared(q,$0.p)<sq(4)}) else {continue}
             b.stand=state.pos;b.parkedYaw=angle(state.yaw);b.effort=0;b.lean=0
+            mounting=Mounting(q,state.yaw,state.pos,state.yaw,false)
             state.bike=b;state.pos=q;state.steer=0;state.slide=0;state.speed=0
             state.velocity = .zero;state.lift=0;state.airborne=0
             sound?(.latch);emit("parked Plover");refresh()
@@ -123,6 +158,17 @@ extension Game {
 }
 
 extension Game {
+    func stepMount(_ dt:Float) {
+        guard var change=mounting else {return}
+        let speed=change.entering ? abs(state.speed):length(state.velocity)
+        let boost=ease(0.24,2.5,speed)
+        change.age+=dt*(1+boost*(change.approaching ? 4.6:2.32))
+        if change.age>=change.duration || state.cycling != change.entering ||
+           state.driving || state.atDeck || state.atScope || state.atOche || state.aboard ||
+           (!state.cycling && distance_squared(state.pos,state.plover.stand ?? state.pos)>sq(2.75)) {
+            mounting=nil
+        } else {mounting=change}
+    }
     // Bicycle model with the steering limit set by available cornering
     // acceleration. Crank, wheel and accumulated distance are independent:
     // the cassette freewheels as soon as the player releases the trigger.

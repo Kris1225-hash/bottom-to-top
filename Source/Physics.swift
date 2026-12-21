@@ -15,6 +15,7 @@ extension Game {
         let dt=clamp(d,0.001,1/30)
         state.clock+=dt
         if flightView {trackFlight(input)}
+        if mounting != nil {stepMount(dt)}
         if var pose=transfer {
             let motion=pose.entering ? abs(state.speed):length(state.velocity)
             let before=pose.age
