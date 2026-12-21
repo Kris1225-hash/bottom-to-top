@@ -86,6 +86,7 @@ struct DartLeg:Codable,Equatable {
     var over:Bool {phase == .won || phase == .lost}
     var dartsLeft:Int {3-marks.count}
     var visit:Int {bust ? 0:practice ? marks.reduce(0){$0+Board.read($1).points}:opening-chalk}
+    var windupTime:Float {marks.isEmpty ? 1.18:0.78}
     var ready:Bool {!away && (phase == .aim || phase == .draw)}
     var suggestion:[DartBed] {practice ? []:Board.checkout(chalk,dartsLeft)}
     var release:Float {phase == .draw ? -cos(elapsed*pi/0.976):0}
@@ -147,7 +148,7 @@ struct DartLeg:Codable,Equatable {
         switch phase {
         case .aim,.draw:
             if away {
-                if elapsed>(marks.isEmpty ? 1.16:0.61) {isla();return .dart}
+                if elapsed>windupTime {isla();return .dart}
             } else {
                 if phase == .draw {elapsed=elapsed.truncatingRemainder(dividingBy:1.952)}
                 let d=V2(controls.steer,controls.gas)
@@ -227,6 +228,7 @@ extension Game {
               state.trial==nil,!state.atDeck,!state.atScope,state.lift==0 else {return}
         guard state.law.level==0 else {say("Lose the patrol first");return}
         state.velocity = .zero;state.yaw=OldFerry.yaw+pi/2
+        if state.goal==OldFerry.id {state.goal=nil;nav.choice=""}
         if state.darts==nil {state.darts=newLeg()}
         state.darts?.playing=true
         noticeClock=0;sound?(.blip)

@@ -23,6 +23,21 @@ extension QA {
         }
         func shot(_ group:String,_ name:String,_ eye:V3,_ target:V3,_ fov:Float)throws {
             guard wanted.isEmpty || wanted.contains(name) || wanted.contains(group) else {return}
+            if name.hasPrefix("brass-") {
+                var leg=DartLeg(47)
+                leg.start(true)
+                leg.aim=DartBed(20,3).point
+                if name=="brass-flight" {
+                    leg.send(leg.aim);leg.elapsed=DartLeg.airTime*0.486
+                } else if name=="brass-wire" {
+                    leg.send(.zero);leg.hit()
+                } else {
+                    for offset:Float in [-0.013,0,0.012] {
+                        leg.send(leg.aim+V2(offset,offset*0.146));leg.hit()
+                    }
+                }
+                g.state.darts=leg
+            }
             s.view=Viewpoint(eye:eye,target:target,fov:fov)
             let scene=g.state
             positions+="\(name),\(scene.hours),\(scene.wet),\(scene.clock),\(eye.x),\(eye.y),\(eye.z),\(target.x),\(target.y),\(target.z),\(fov)\n"
@@ -110,6 +125,22 @@ extension QA {
                 g.state.pos=xz(eye)+unit(xz(eye-target))*4.5
                 try shot("studies",name,eye,target,lens)
             }
+            for (index,part) in ["courier","dock","town","mix","satchel"].enumerated() {
+                for side in [false,true] {
+                    let name=(side ? "profile-":"face-")+part
+                    guard wanted.contains("studies") || wanted.contains(name) else {continue}
+                    setup(14.92)
+                    g.state.parked.removeFirst()
+                    g.state.pos=index==0 ? home:home+V2(1,-6)
+                    g.state.yaw=0.34
+                    if index>0 {
+                        g.people=[Walker(ref:LaneRef(id:0),s:0,p:home,yaw:0.34,phase:1.42,pace:0,timer:10,clothing:[0,12,5,10,3][index],side:1,height:1)]
+                    }
+                    let face=Basis(w.groundPoint(home),0.34)
+                    let offset=side ? V3(-1.32,1.579,0.499):V3(0.349,1.657,1.487)
+                    try shot("studies",name,face.at(offset),face.at(V3(0,index==0 ? 1.608:1.586,0.032)),0.371)
+                }
+            }
             try vista("creeler",V3(580.03,5,31506.83),V3(595.42,2.86,31516.15),0.515,14.48)
             try vista("bowline",V3(585.95,6.3,31520.74),V3(591.52,2.72,31517.2),0.812,15.75)
             try vista("potwinch",V3(602.7,5.76,31519.79),V3(597.29,1.86,31515.04),0.783,10.55)
@@ -157,6 +188,14 @@ extension QA {
             try vista("isla",V3(607.87,5.549,31538.79),V3(610.42,5.249,31541.14),0.61,15.72)
             try vista("sailor",V3(617.22,5.359,31537.38),V3(614.86,5.169,31540.21),0.689,14.44)
             try vista("lastcall",V3(606.14,5.499,31539.46),V3(615.38,5.389,31537.59),0.559,20.48)
+            try vista("face-isla",V3(609.03,5.516,31540.77),V3(610.42,5.509,31541.15),0.334,16.32)
+            try vista("face-isla-side",V3(610.55,5.415,31539.87),V3(610.35,5.519,31541.1),0.353,11.15)
+            try vista("face-barkeep",V3(614.75,5.539,31539.18),V3(615.43,5.569,31540.71),0.339,16.51)
+            try vista("face-seat",V3(616.65,5.595,31539.58),V3(615.26,5.42,31538.78),0.337,15.59)
+            try vista("brass-tip",V3(605.51,5.899,31540.15),V3(605.21,5.75,31540.58),0.392,17.15)
+            try vista("brass-wire",V3(605.59,5.573,31540.34),V3(605.25,5.649,31540.58),0.428,17.15)
+            try vista("brass-flight",V3(606.8,5.799,31539.75),V3(606.28,5.7,31540.35),0.352,17.15)
+            try vista("brass-case",V3(607.22,5.799,31540.05),V3(605.2,5.658,31540.58),0.536,17.15)
             try vista("kessock-west",V3(783,16,31341),V3(611,10,31548),0.62,11.27)
             try vista("bankview",V3(706,58,31445),V3(627,6,31534),0.85,16.05)
             try vista("shore-end",V3(544,6.4,31519.7),V3(614,5.67,31530),0.465,15.52)

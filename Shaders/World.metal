@@ -291,11 +291,46 @@ float3 boothLighting(float3 p,float3 n,float3 c,float3 shaded,constant Frame &fr
         float taps=mixerLamp(float3(clamp(q.x,-5.77,-1.22),2.12,-3.69)-q,norm);
         float oche=mixerLamp(float3(5.89,2.47,-1.45)-q,norm);
         float3 light=float3(1.22,.76,.338)*warm+float3(.92,.58,.28)*taps;
-        light+=float3(1.29,1.02,.61)*oche;
+        light+=float3(.876,.729,.533)*oche;
         float sun=fr.sun.w*(1.-.45*fr.storm.x);
         float window=smoothstep(-3.6,3.9,q.z)*(.31+.69*saturate(norm.z+.34));
         float3 indirect=c*(float3(.122,.117,.101)+light+float3(.49,.64,.77)*sun*window);
         float3 lit=shaded*(.58+.21*sun)+indirect;
+        // The cups of the pendants and the beams interrupt the direct
+        // light on the plaster. Keep the window side cooler than the bar.
+        float edges=min(6.76-abs(q.x),3.96-abs(q.z));
+        if(q.y>2.87 && norm.y<-.89) {
+            float joist=abs(fract(q.x/2.07+.5)-.5);
+            lit*=.82+.12*smoothstep(.02,.14,joist);
+        }
+        if(edges<.067 && abs(norm.y)<.1) {
+            float2 paper=float2(q.x+q.z,q.y);
+            float tooth=smoothNoise(paper*24.);
+            float stroke=smoothNoise(paper*float2(1.8,7.8));
+            float below=1.-smoothstep(.89,1.08,q.y);
+            float boards=1.-smoothstep(.003,.008,.17*abs(fract(paper.x/.17)-.5));
+            float colour=.914+.049*stroke+.04*tooth;
+            colour-=.174*below*boards;
+            colour*=1.-.196*exp(-7.*min(q.y,3.-q.y));
+            lit*=colour;
+        }
+        if(q.x>6.528 && q.x<6.755 && abs(q.z+1.45)<.792) {
+            float2 board=float2(q.z+1.45,q.y-1.73);
+            float dy=abs(board.y);
+            float dx=abs(board.x);
+            if(dy<.435) {
+                float grain=smoothNoise(board*float2(32.,194.));
+                if(dx<.24 && length(board)<.228 && q.x>6.610) {
+                    float bristle=hash2(floor(board*435.));
+                    lit*=.932+.152*(bristle-.5);
+                } else if(dx>.391 && dx<.734 && dy<.337) {
+                    float streak=smoothNoise(board*float2(22.,58.));
+                    lit*=.813+.259*streak+.09*(grain-.5);
+                } else {
+                    lit*=.899+.19*grain;
+                }
+            }
+        }
         if(abs(q.y)<.014 && abs(norm.y)>.86) {
             float row=floor((q.z+3.96)/.22);
             float2 plank=float2(q.x/2.46+.5*row,(q.z+3.96)/.22);
@@ -303,7 +338,16 @@ float3 boothLighting(float3 p,float3 n,float3 c,float3 shaded,constant Frame &fr
             float joint=1.-smoothstep(.002,.007,min(edge.x,edge.y));
             float grain=smoothNoise(q.xz*float2(2.35,65.)+row*3.34);
             float patch=hash2(floor(plank));
+            float underSeat=0.;
+            if(q.x<-.93) {
+                float stool=min(abs(q.x+5.12),min(abs(q.x+3.63),abs(q.x+2.08)));
+                underSeat=1.-smoothstep(.092,.45,length(float2(stool,q.z+.972)));
+            }
+            float plinth=saturate(min(1.72-abs(abs(q.x)-4.93),q.z-1.931)*4.);
+            float nearBar=saturate(min(2.94-abs(q.x+3.55),-1.251-q.z)*4.);
+            float shade=max(underSeat,max(plinth,nearBar));
             lit*=.88+.11*patch+.134*grain-.36*joint;
+            lit*=1.-.45*shade-.202*(1.-smoothstep(.0,.31,edges));
         }
         float edge=smoothstep(3.72,4.05,q.z)*(1.-smoothstep(.91,1.07,abs(q.x)));
         return mix(lit,shaded,edge*.77);
@@ -755,6 +799,15 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
     float3 shaded=c*(ambient+sunlight*(.16+.46*daylight)*light*visibility*(1.-.58*fr.storm.x));
     float spec=pow(saturate(dot(l,r)),m==1 ? 42.:74.);
     shaded+=sunlight*shine*spec*visibility*(.7-.51*fr.storm.x);
+    if(m==41) {
+        // Wrap skylight round the cheekbones, pick up a weak warm
+        // pavement reflection under the chin. Neither term emits.
+        float key=saturate(.5+.5*dot(n,l));
+        float fill=.086+.144*key+.108*max(0.,-n.y);
+        float3 warm=float3(1.,.849,.736)*fill;
+        float3 sky=float3(.069,.081,.097)*max(0.,n.y);
+        shaded+=c*(warm+sky+rim*.163)*(.27+.73*daylight);
+    }
     shaded=boothLighting(p,n,c,shaded,fr);
     shaded+=glow;
     if(m==3) {shaded=water(p,d,dist,c,visibility,fr,bounce);c=float3(.099,.22,.28);}

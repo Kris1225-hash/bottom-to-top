@@ -20,7 +20,7 @@ enum Paint:UInt32 {
     case matte=0,road,field,water,window,auto,lamp,tail,paint,leaf,metal,rubber,roof,office,beacon,trim,contact,mark,glow,sign,gravel,stone,grass,sand,police,lit,screen,windscreen,paving,crag,belisha,mirror,instrument
     // Renderer-only surface classes. Blender batches keep the original
     // material and colour role so old packs remain byte-compatible.
-    case limewash=33,harling,redBrick,graniteBlock,gritstone,flagstone,encaustic,quayStone
+    case limewash=33,harling,redBrick,graniteBlock,gritstone,flagstone,encaustic,quayStone,complexion
 }
 struct Basis {
     var p:V3
@@ -68,6 +68,7 @@ final class Mesh {
     var flock=[PastureAnimal]()
     var t=Basis.identity
     var lod=0
+    var eyeForPortraits:V3?
     var count:Int {v.count}
     init(_ capacity:Int=0){v.reserveCapacity(capacity)}
     @inline(__always) func tri(_ a:V3,_ b:V3,_ c:V3,_ color:V3,_ m:Paint = .matte,normal:V3?=nil){
@@ -155,5 +156,5 @@ final class Mesh {
         if s.isEmpty {return}
         labels.append(Label3D(text:s,pos:t.at(at),f:unit(t.z)*(back ? -1:1),top:unit(t.y),size:size,color:color,bg:bg))
     }
-    func reset() {v.removeAll(keepingCapacity:true);labels.removeAll(keepingCapacity:true);lamps.removeAll(keepingCapacity:true);fittings.removeAll(keepingCapacity:true);flock.removeAll(keepingCapacity:true);t = .identity}
+    func reset() {eyeForPortraits=nil;v.removeAll(keepingCapacity:true);labels.removeAll(keepingCapacity:true);lamps.removeAll(keepingCapacity:true);fittings.removeAll(keepingCapacity:true);flock.removeAll(keepingCapacity:true);t = .identity}
 }

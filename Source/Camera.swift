@@ -68,6 +68,12 @@ final class Camera {
         if let match=g.state.darts,match.playing,g.mode == .street {
             last=nil
             let face=OldFerry.target
+            if match.away && !match.over {
+                // A shoulder view keeps the player, the throw and the
+                // board in frame throughout Isla's visit.
+                viewpoint=Viewpoint(eye:face.at(V3(-0.754,0.072,-3.704)),target:face.at(V3(0.013,-0.114,-1.957)),fov:0.781)
+                return viewpoint
+            }
             let wide=match.phase == .invite
             viewpoint=Viewpoint(eye:face.at(V3(0,0.016,-2.37)),target:face.p,fov:wide ? 0.563:0.384)
             return viewpoint
@@ -352,6 +358,7 @@ struct TrafficPool {
 extension Mesh {
     func animated(_ g:Game,_ cam:Viewpoint,_ fr:inout FrameUniforms,_ panes:Mesh?=nil) {
         reset()
+        eyeForPortraits=cam.eye
         let s=g.visible,eye=xz(cam.eye)
         ferries(g,eye)
         if eye.y<2890 {harbourLife(g,eye)}

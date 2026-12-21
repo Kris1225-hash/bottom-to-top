@@ -122,6 +122,31 @@ struct ArtPack {
     }
 }
 
+enum Portrait:String,CaseIterable {
+    case courier="portraitlead",dock="portraitdock",town="portraittown"
+    case mix="portraitmix",satchel="portraitsatchel",isla="portraitisla"
+    static func local(_ kind:Int)->Portrait {
+        switch kind%4 {case 0:return .dock;case 1:return .town;case 2:return .mix;default:return .satchel}
+    }
+    func blinking(_ time:Float,_ seed:Int)->Bool {
+        // Keep the clock on the actor. A camera cut or a step through
+        // a doorway never starts another blink.
+        let offset=Float(seed%41)
+        let period:Float=5.87+0.56*cos(offset)
+        let moment=(time+0.917*offset).truncatingRemainder(dividingBy:period)
+        return abs(moment-0.935)<0.068 || abs(moment-period*0.697)<0.062
+    }
+    func colours(_ base:ArtPaint)->ArtPaint {
+        var p=base
+        if self == .isla {p.hair=rgb(0x97462f)}
+        p.portrait=true
+        p.wall=p.skin*V3(0.833,0.758,0.718)
+        p.stone=p.skin*V3(0.65,0.364,0.477)+V3(0.116,0.051,0.044)
+        p.trim=p.hair*0.86+V3(0.183,0.134,0.101)
+        return p
+    }
+}
+
 struct ArtLibrary {
     private let assets:[ArtKey:ArtModel]
     subscript(_ name:String,_ level:Int)->ArtModel? {assets[ArtKey(name:name,level:level)]}
@@ -155,6 +180,7 @@ struct ArtLibrary {
             (["bentgrass","sedge","buttercup"],1),(["timingarch","pennant"],2),
             (["weighhouse","forklift","stillage","skip","pallet"],2),
             (["kelham"],3),(["gantry","hoist","magnet","toolchest"],2),
+            (Portrait.allCases.map(\.rawValue),1),
             (["courier","grip"],1),(["walker0","walker1","walker2","walker3"],2)
         ]
         for (names,levels) in required {
@@ -204,6 +230,14 @@ struct ArtLibrary {
                         throw GameError.message("Incorrect cabin joints on \(key.name)")
                     }
                 }
+                if let kind=Portrait(rawValue:key.name) {
+                    let pivot=V3(0,1.50,-0.005)
+                    guard m.triangles<=(kind == .isla ? 1720:1500),m.parts.count==3,
+                          Set(m.parts.map(\.name))==["head","eyes","closed"],
+                          m.parts.allSatisfy({distance($0.pivot,pivot)<0.0002}) else {
+                        throw GameError.message("Incorrect eye or neck rig for \(key.name)")
+                    }
+                }
                 if key.name=="courier" || key.name.hasPrefix("walker") {
                     let required=["body","torso","head","armL","armR","forearmL","forearmR",
                                   "thighL","shinL","shoeL","thighR","shinR","shoeR"]
@@ -242,6 +276,7 @@ struct ArtPaint {
     var car=false,lights=false,stop=false
     var clock:Float=0
     var naturalStone=false
+    var portrait=false
     var beacon=false
     var rooms=false
     var surface:Paint?
@@ -265,6 +300,7 @@ struct ArtPaint {
         default:tint=b.color
         }
         var material:Paint=naturalStone && b.material == .stone ? .crag:b.material
+        if b.channel==4 || (portrait && (b.channel==8 || b.channel==9)) {material = .complexion}
         if let surface {
             if b.channel==8 && (material == .stone || material == .matte) {
                 material=surface

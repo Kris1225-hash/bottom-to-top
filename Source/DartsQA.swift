@@ -146,6 +146,9 @@ extension QA {
                 left-=1
                 try pad([],.zero,record)
                 try snapOnce("11-isla",d.away && d.phase == .landed)
+                try snapOnce("11-aim",d.away && d.phase == .aim && d.elapsed>d.windupTime-0.26)
+                try snapOnce("11-throw",d.away && d.phase == .flight && d.elapsed>0.078)
+                try snapOnce("11-behind",d.away && d.phase == .aim && d.elapsed<0.064)
             }
             try check(left>0,"opponent took too long")
             var attempts=0
@@ -225,7 +228,7 @@ extension QA {
             try check(g.state.darts?.phase == .lost && g.state.cash==moneyBefore && g.state.pubWins==nil,"loss")
         } else {
             try play(DartBed(20,3))
-            try hold(43,false)
+            try hold(43)
             let part=try leg()
             try pad([.north],.zero,false);try hold(6,false)
             try check(!g.state.atOche && g.state.darts?.player==241,"suspending the match")

@@ -148,7 +148,7 @@ extension ArtModel {
     }
 }
 extension Mesh {
-    func pose(_ model:ArtModel,_ origin:Basis,_ phase:Float,_ speed:Float,_ jump:Float,_ paint:ArtPaint,_ time:Float,_ glance:Float=0,_ carry:FlowerBox?=nil,_ helm:Float?=nil,_ perched:Bool=false) {
+    func pose(_ model:ArtModel,_ origin:Basis,_ phase:Float,_ speed:Float,_ jump:Float,_ paint:ArtPaint,_ time:Float,_ glance:Float=0,_ carry:FlowerBox?=nil,_ helm:Float?=nil,_ perched:Bool=false,_ throwing:DartLeg?=nil,_ portrait:Portrait = .courier,_ seed:Int=0) {
         let gait=Gait(speed),air=ease(0,0.47,jump)
         let run=gait.run,motion=gait.moving
         let left=LegTarget(model[joint:"thighL"].pivot,model[joint:"shinL"].pivot,model[joint:"shoeL"].pivot,gait,phase,air,-1)
@@ -164,7 +164,8 @@ extension Mesh {
         let lean=(perched ? Float(0.189):helm == nil ? 0.034:0.101)+0.19*run+air*0.12+breathing*0.012
         let chest=root.moved(spine.pivot,turn*0.145,-lean,0.053*motion*cos(phase))
         drawPart(spine,chest,paint)
-        drawPart(head,chest.moved(head.pivot-spine.pivot,-turn*0.118+breathing*0.059+glance,lean*0.78),paint)
+        let neck=chest.moved(head.pivot-spine.pivot,-turn*0.118+breathing*0.059+glance,lean*0.78)
+        drawHead(head,neck,paint,portrait,seed,time)
         let tray=Basis(V3(0,0.944,0.447+0.016*sin(phase)*motion),0,0.028*cos(phase)*motion,0.024*turn)
         if let carry {flowerCrate(root.applied(to:tray),carry)}
         for s:Float in [-1,1] {
@@ -181,6 +182,18 @@ extension Mesh {
             drawPart(model[joint:l ? "shinL":"shinR"],b,paint)
             drawPart(model[joint:l ? "shoeL":"shoeR"],c,paint)
             let arm=model[joint:l ? "armL":"armR"],sleeve=model[joint:l ? "forearmL":"forearmR"]
+            if !l,let throwing {
+                let origin=Basis.identity.moved(spine.pivot,turn*0.145,-lean,0.053*motion*cos(phase))
+                let shoulder=origin.at(arm.pivot-spine.pivot)
+                let hand=throwing.handPose
+                let armAxis=Reach(shoulder,hand.p,V3(0.33,-0.79,0.96),0.287,0.355,V3(0,0,1))
+                drawPart(arm,root.applied(to:armAxis.upper),paint)
+                drawPart(sleeve,root.applied(to:armAxis.lower),paint)
+                if throwing.phase == .aim,let dart=ArtLibrary.shared?["brassdart",0] {
+                    drawModel(dart,root.applied(to:hand.moved(V3(0,0,0.056))),ArtPaint(paint:rgb(0x20c5a9)))
+                }
+                continue
+            }
             if carry != nil || helm != nil || perched {
                 let origin=Basis.identity.moved(spine.pivot,turn*0.145,-lean,0.053*motion*cos(phase))
                 let shoulder=origin.at(arm.pivot-spine.pivot)
@@ -240,5 +253,15 @@ struct LampRig {
         let p=shell.at(V3(0,front.y,max(front.z,length*0.5)+0.045))
         let q=shell.at(V3(0,back.y,min(back.z,-length*0.5)-0.03))
         return (p-shell.x*front.x,p+shell.x*front.x,q)
+    }
+}
+
+extension Mesh {
+    func drawHead(_ old:ArtPart,_ neck:Basis,_ paint:ArtPaint,_ face:Portrait,_ seed:Int,_ time:Float) {
+        guard let eye=eyeForPortraits,distance_squared(eye,neck.p)<sq(face == .courier ? 17:11.4),
+              let model=ArtLibrary.shared?[face.rawValue,0] else {drawPart(old,neck,paint);return}
+        let colour=face.colours(paint)
+        drawPart(model[joint:"head"],neck,colour)
+        drawPart(model[joint:face.blinking(time,seed) ? "closed":"eyes"],neck,colour)
     }
 }

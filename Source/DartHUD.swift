@@ -55,7 +55,7 @@ extension Canvas {
         let winner=win ? honey:mint
         let tint=d.away ? mint:honey
         let flip=ui.padActive ? "←   →":"A   D"
-        fade(0,0,1600,223,0x020e13,0.89,0)
+        fade(0,0,1600,title ? 311:223,0x020e13,title ? 0.97:0.89,0)
         fade(0,645,1600,255,0x020e13,0,0.87)
         // Copper and cream pub crest. Leave both physical slates visible.
         for i in -1...1 {dartMark(V2(79+Float(i)*14,70+Float(abs(i))*3),50,honey,Float(i)*0.36)}
@@ -134,7 +134,7 @@ extension Canvas {
                 text(again+(practice ? "    Choose game":"    Restart"),1547,844,15,cream,.bold,.right)
             }
         }
-        if state.atOche && g.noticeClock>0 {
+        if state.atOche && g.noticeClock>0 && !d.restarting {
             panel(570,151,460,43,7,tar,0.92);text(g.notice,800,165,15,cream,.bold,.center,1,0,0,432)
         }
         if d.restarting {

@@ -257,6 +257,9 @@ extension Assemblies {
             return false
         }
         for (name,count,lo,hi) in [("publicbar",3400,480,V3(2.68,2.56,1.225)),("snug",1450,264,V3(1.66,1.375,0.94)),
+                                   ("halfmodel",1200,220,V3(1.215,0.53,0.21)),("helmwheel",920,146,V3(0.47,0.47,0.17)),
+                                   ("ferrybill",350,76,V3(0.47,0.61,0.127)),("highseat",480,104,V3(0.225,0.755,0.225)),
+                                   ("brassdart",390,84,V3(0.019,0.019,0.151)),
                                    ("greenlamp",440,84,V3(0.29,0.48,0.29)),("dartcase",680,122,V3(0.81,0.54,0.17))] {
             for lod in 0...1 {
                 let recipe=try require(library[name,lod],"No pub fixture")
@@ -273,6 +276,7 @@ extension Assemblies {
         try check(dot(face.x,cabinet.x) < -0.996,"score slates orientation")
         try check(abs(distance(OldFerry.point(OldFerry.line,OldFerry.boardZ),xz(face.p))-2.37)<0.003,"throw distance")
         print("PASS • public bar, booth, lamp and dart cabinet, all levels • 2.37 m oche")
+        try portraitsAndDarts(library)
         let inn=faces("ferryinn",0)
         var ports=0
         for x:Float in [-0.77,-0.62,-0.24,0.13,0.52,0.83] {
@@ -646,5 +650,57 @@ extension Assemblies {
         }
         guard bottom>1.02 && wall>0.24 else {throw GameError.message("Creeler grounding • \(bottom) m under keel, \(wall) m under fenders")}
         print("PASS • \(count) working hull samples • \(bottom) m to bed • \(wall) m to pier • six moving lines")
+    }
+}
+
+extension Assemblies {
+    static func portraitsAndDarts(_ library:ArtLibrary)throws {
+        func check(_ yes:Bool,_ why:String)throws {
+            if !yes {throw GameError.message("Portrait and throw test • \(why)")}
+        }
+        for (i,id) in Portrait.allCases.enumerated() {
+            let head=try require(library[id.rawValue,0],id.rawValue)
+            let base=try require(library[i==0 ? "courier":"walker"+String((i-1)%4),0],"base")
+            let neck=base[joint:"head"]
+            let points=head.parts.flatMap{$0.pieces.flatMap{$0.faces.flatMap{[$0.a,$0.b,$0.c]}}}
+            try check(head.parts.allSatisfy{distance($0.pivot,neck.pivot)<0.001},"shared neck pivot")
+            try check(points.allSatisfy{abs($0.x)<0.165 && $0.y > -0.065 && $0.y<0.333 && abs($0.z)<0.195},"hat and collar clearance")
+            let first=Mesh()
+            first.eyeForPortraits=V3(0,1.62,2)
+            first.drawHead(neck,.identity,ArtPaint(),id,0,0)
+            let open=first.count
+            first.drawHead(neck,.identity,ArtPaint(),id,0,0.935)
+            let closed=first.count-open
+            try check(closed<open && closed>0,"open and shut eyelids")
+            let last=Mesh()
+            last.eyeForPortraits=V3(0,1.62,29)
+            last.drawHead(neck,.identity,ArtPaint(),id,0,0.935)
+            try check(last.count<open && last.count==neck.pieces.reduce(0){$0+3*$1.faces.count},"street head at distance")
+        }
+        var d=DartLeg(3);d.start(false)
+        let face=OldFerry.target
+        for bed in (1...20).flatMap({n in (1...3).map{DartBed(n,$0)}})+[DartBed(25),DartBed(25,2)] {
+            for i in 0..<3 {
+                let a=d.dartBasis(bed.point,i,0),b=d.dartBasis(bed.point,i,0.5),c=d.dartBasis(bed.point,i,1)
+                let cork=face.localPoint(c.p)
+                try check(abs(cork.z-0.013)<0.0021,"tip penetration")
+                try check(Board.read(V2(cork.x,cork.y))==bed,"matching rendered and scored point")
+                let delta=b.p-(a.p+c.p)*0.5
+                try check(abs(delta.y-4.905*DartLeg.airTime*DartLeg.airTime/4)<0.0001,"ballistic apex")
+                try check(dot(a.z,face.z)>0.94 && dot(c.z,face.z)>0.89,"point first")
+            }
+        }
+        let mesh=Mesh(),pos=v3(OldFerry.stand,OldFerry.level)
+        d.away=true
+        for phase in [DartLeg.Phase.aim,.flight,.landed] {
+            d.go(phase)
+            for frame in 0...78 {
+                d.elapsed=Float(frame)/60
+                mesh.reset();mesh.eyeForPortraits=pos+V3(0,1.61,0.944)
+                mesh.human(pos,OldFerry.yaw+pi/2,0,0,5,time:d.elapsed,throwing:d,isla:true)
+                try check(!mesh.v.isEmpty && mesh.v.allSatisfy({distance_squared($0.pos,pos)<sq(2.11)}),"bounded throwing rig")
+            }
+        }
+        print("PASS • six close portrait rigs, blinks and LOD • 186 projected landings • 237 throw poses")
     }
 }

@@ -107,8 +107,15 @@ extension Mesh {
         let boardTurn=yawOf(P.stand-P.isla)
         let look=clamp(angle(yawOf(s.pos-P.isla)-boardTurn),-1.0,1.0)
         let playing=s.darts?.playing==true
-        human(v3(P.isla,P.level),boardTurn+0.21*look,0,0,5,0.992,detail:distance_squared(eye,P.isla)<sq(31),
-              time:s.clock,glance:0.611*look+0.07*sin(s.clock*1.7))
+        if playing,let leg=s.darts,leg.away {
+            let at=P.target.at(V3(-0.072,-P.bull,-2.625))
+            human(at,P.yaw+pi/2,0,0,5,1.0,detail:true,time:s.clock,glance:0.033,throwing:leg,isla:true)
+            let spectator=P.point(2.97,-2.98)
+            human(v3(spectator,P.level),yawOf(P.stand-spectator),0,0,0,1.02,hero:true,time:s.clock,glance:-0.18)
+        } else {
+            human(v3(P.isla,P.level),boardTurn+0.21*look,0,0,5,0.992,detail:distance_squared(eye,P.isla)<sq(31),
+                  time:s.clock,glance:0.611*look+0.07*sin(s.clock*1.7),isla:true)
+        }
         let seat=P.point(P.stools[1],P.seatZ)
         human(v3(seat,P.level),P.yaw+pi+0.043,0,0,6,1,detail:distance_squared(eye,seat)<sq(29),time:s.clock,
               glance:-0.54+0.337*sin(s.clock*0.83),perched:true)
@@ -141,6 +148,22 @@ extension Mesh {
 }
 
 extension DartLeg {
+    var handPose:Basis {
+        let rest=V3(0.221,1.08,0.386),hold=V3(0.259,1.563,0.196)
+        let launch=V3(0.204,1.647,0.395),follow=V3(0.187,1.377,0.653)
+        switch phase {
+        case .aim:
+            let dt=elapsed-windupTime
+            let lifted=ease(-0.763,-0.348,dt),power=ease(-0.145,0,dt)
+            let p=lerp(lerp(rest,hold,lifted),launch,power)
+            return Basis(p,0.031,0.297*lifted-0.154*power)
+        case .flight:
+            let u=ease(0,0.177,elapsed)
+            return Basis(lerp(launch,follow,u))
+        default:return Basis(lerp(follow,rest,ease(0.124,0.519,elapsed)))
+        }
+    }
+
     // Interpolate in the board's frame. The derivative sets the nose
     // angle in flight, then the tip sinks 13 mm into the cork.
     func dartBasis(_ point:V2,_ index:Int,_ u:Float)->Basis {

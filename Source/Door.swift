@@ -344,7 +344,9 @@ extension CarTrim {
         draw("torso",chest)
         let neck=(model[joint:"head"].pivot-up*0.91)*scale
         let watching=hero ? -steer*0.19*inSeat:0.022*sin(time*1.7+Float(kind))
-        draw("head",chest.moved(neck,watching-side*0.47*crouch,0.21*crouch-inSeat*back))
+        let glance=chest.moved(neck,watching-side*0.47*crouch,0.21*crouch-inSeat*back)
+        mesh.drawHead(model[joint:"head"],root.applied(to:glance.scaled(stretched)),palette,
+                      hero ? .courier:Portrait.local(kind),hero ? 0:abs(id),time)
         for sign:Float in [-1,1] {
             let k=sign<0 ? "L":"R"
             let femur=model[joint:"thigh"+k],shin=model[joint:"shin"+k],shoe=model[joint:"shoe"+k]

@@ -14,6 +14,7 @@ struct Glyph {
 final class Letterpress {
     let texture:MTLTexture
     private var chars=[[Character:Glyph]]()
+    private var scoreboard=[Character:Glyph]()
     init(_ device:MTLDevice,_ queue:MTLCommandQueue)throws {
         let extent=2048,pitch=80,rows=extent/pitch
         let gray=CGColorSpaceCreateDeviceGray()
@@ -46,6 +47,23 @@ final class Letterpress {
             }
             chars.append(table)
         }
+        // Two rows below the ordinary text. Large physical numerals
+        // need more samples when the player is looking along the oche.
+        let board=CTFontCreateWithName("AvenirNext-Heavy" as CFString,130,nil)
+        let cap=Float(CTFontGetCapHeight(board))
+        let y0=((index+rows-1)/rows)*pitch
+        guard y0+400<=extent else {throw GameError.message("Letterpress atlas is full")}
+        for (i,ch) in "0123456789YOUISLAT£–".enumerated() {
+            var scalar=ch.utf16.first!,glyph:CGGlyph=0
+            guard CTFontGetGlyphsForCharacters(board,&scalar,&glyph,1) else {continue}
+            let x=(i%10)*200,y=y0+(i/10)*200
+            var at=CGPoint(x:x+22,y:extent-y-140)
+            CTFontDrawGlyphs(board,&glyph,&at,1,ctx)
+            let uv=V2(Float(x+5),Float(y+5)),size=V2(repeating:Float(190))
+            let advance=chars[Face.black.rawValue][ch]!.advance
+            scoreboard[ch]=Glyph(uv0:uv/Float(extent),uv1:(uv+size)/Float(extent),
+                offset:V2(-17,cap-135)/cap,size:size/cap,advance:advance)
+        }
         let desc=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.r8Unorm,width:extent,height:extent,mipmapped:true)
         desc.storageMode = .shared;desc.usage = .shaderRead
         texture=try require(device.makeTexture(descriptor:desc),"no glyph texture")
@@ -54,6 +72,7 @@ final class Letterpress {
         let blit=cmd.makeBlitCommandEncoder()!;blit.generateMipmaps(for:texture);blit.endEncoding();try finish(cmd)
     }
     @inline(__always) func glyph(_ ch:Character,_ f:Face)->Glyph {chars[f.rawValue][ch] ?? chars[f.rawValue]["?"]!}
+    func number(_ ch:Character)->Glyph {scoreboard[ch] ?? glyph(ch,.black)}
     func width(_ s:String,_ size:Float,_ f:Face,_ spacing:Float=0)->Float {
         var w:Float=0
         for ch in s {w+=glyph(ch,f).advance*size+spacing}
@@ -189,8 +208,9 @@ final class Canvas {
         let w=font.width(l.text,h,.black)
         let col=V4(rgb(l.color),1)
         var pen=p-right*w*0.5+up*h*0.5+f*0.007
+        let close=h*450>d*42*tan(camera.fov*0.5)
         for ch in l.text {
-            let g=font.glyph(ch,.black)
+            let g=close ? font.number(ch):font.glyph(ch,.black)
             if ch != " " {
                 let a=pen+right*(g.offset.x*h)-up*(g.offset.y*h)
                 let b=a+right*g.size.x*h,c=b-up*g.size.y*h,d=c-right*g.size.x*h

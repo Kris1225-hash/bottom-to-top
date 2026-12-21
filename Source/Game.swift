@@ -220,7 +220,7 @@ final class Game {
             return run
         }
         state=upgraded(a.run);checkpoint=a.checkpoint.map(upgraded);resetScene();showIntro=0
-        say(state.aboard ? "Back at the helm":"Back on the road");emit("resumed")
+        say(state.aboard ? "Back at the helm":state.atOche ? "Back at the board":"Back on the road");emit("resumed")
     }
     func load(){
         do {restore(try saves.load())} catch {say("No readable manual save")}
