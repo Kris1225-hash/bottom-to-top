@@ -255,6 +255,7 @@ struct FrameUniforms {
                       V4.zero,V4.zero,V4.zero,V4.zero,V4.zero,V4.zero)
     var storm=V4.zero
     var arcade=(V4.zero,V4.zero,V4.zero)
+    var blades=(V4.zero,V4.zero,V4.zero)
     var lampPower:Float {max(1-sun.w,0.25*ease(0.35,0.76,storm.x))}
     mutating func lightTraffic(_ nearby:[TrafficPool]) {
         if nearby.isEmpty {return}

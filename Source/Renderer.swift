@@ -77,6 +77,7 @@ final class Renderer {
     let glassDepth:MTLDepthStencilState
     let windows:[(V2,Batch)]
     let arcadeLights:(V4,V4,V4)
+    let bladeLights:(V4,V4,V4)
     let less,greater,always:MTLDepthStencilState
     let builder:RTBuilder
     let stream:WorldStream
@@ -137,10 +138,12 @@ final class Renderer {
         }
         glazing.append((OldFerry.centre,try require(Batch(d,pub),"Old Ferry glass allocation")))
         let shops=atlas.tiles.values.flatMap{$0}.flatMap{ArcadeWindow.inLot($0)}
-        func lamp(_ type:ArcadeShop)throws->V4 {
-            try require(shops.first{$0.shop==type},"Missing shop on V6").lamp
+        func trader(_ type:ArcadeShop)throws->ArcadeWindow {
+            try require(shops.first{$0.shop==type},"Missing shop on V6")
         }
-        arcadeLights=try (lamp(.lastcup),lamp(.freehub),lamp(.secondspin))
+        let coffee=try trader(.lastcup),bike=try trader(.freehub),records=try trader(.secondspin)
+        arcadeLights=(coffee.lamp,bike.lamp,records.lamp)
+        bladeLights=(coffee.bulb,bike.bulb,records.bulb)
         for display in shops {
             let pane=Mesh(6)
             display.glass(pane)
@@ -189,7 +192,9 @@ final class Renderer {
         stats.batches=visible.count
         stats.loaded=stream.active;stats.uploaded=stream.uploads
         frame.lightStreet(map.casters)
-        if distance_squared(xz(view.eye),V2(5430,8574))<sq(205) {frame.arcade=arcadeLights}
+        if distance_squared(xz(view.eye),V2(5430,8574))<sq(205) {
+            frame.arcade=arcadeLights;frame.blades=bladeLights
+        }
         let size=MemoryLayout<FrameUniforms>.stride
         var scene:ShadowSet?
         if quality.ray {
@@ -303,7 +308,7 @@ extension Renderer {
         let q=Quality(name:"Mirror",width:mirror.width,height:mirror.height,shadows:quality.shadows,near:125,middle:255,far:390,ray:quality.ray)
         let map=stream.batches(seat.rear,q)
         var rear=FrameUniforms(game,seat.rear,q,Float(mirror.width)/Float(mirror.height))
-        rear.arcade=front.arcade
+        rear.arcade=front.arcade;rear.blades=front.blades
         rear.lightStreet(map.casters)
         rear.trafficLamps=front.trafficLamps
         rear.beamL=front.beamL;rear.beamR=front.beamR

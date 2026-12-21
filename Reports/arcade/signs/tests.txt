@@ -1,0 +1,15 @@
+PASS import
+PASS atlas
+PASS sailing
+PASS jobs
+PASS controls
+PASS trip
+PASS ferry-road
+PASS junctions
+PASS fifteen
+PASS wheel
+PASS bells
+PASS renderer-build
+PASS renderer
+All requested checks passed. Logs in Build/Arcades
+PASS • V6 arcades • 2883 display and 1876 bracket and sign triangles • 3 panes, 6 labels • 1312 pavement samples

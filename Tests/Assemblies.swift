@@ -828,7 +828,7 @@ extension Assemblies {
         guard arcades.count==2,Set(windows.map(\.shop))==Set(ArcadeShop.allCases),windows.count==3 else {
             throw GameError.message("V6 needs two arcades and three distinct shop displays")
         }
-        var flags=0,triangles=0
+        var flags=0,triangles=0,blades=0
         for lot in arcades {
             let f=dir(lot.yaw)
             for ix in -20...20 {
@@ -857,15 +857,36 @@ extension Assemblies {
             for lod in 0...1 {
                 let budget=window.shop == .freehub ? [1200,148]:[860,136]
                 let model=try require(library[id,lod],"Missing \(id) L\(lod)")
+                let sign=try require(library[window.shop.blade,lod],"Missing \(id) hanging sign")
                 let mesh=Mesh()
                 mesh.lod=lod;window.dress(mesh)
-                guard model.parts.count==1,model.triangles<=budget[lod],
-                      mesh.count==model.triangles*3,mesh.labels.count==2,
+                guard model.parts.count==1,model.triangles<=budget[lod],sign.parts.count==1,
+                      sign.triangles<=[750,112][lod],mesh.count==(model.triangles+sign.triangles)*3,mesh.labels.count==2,
                       mesh.labels[0].text==window.shop.title,mesh.labels[1].text==window.shop.line,
                       mesh.labels.allSatisfy({dot($0.f,z)>0.999 && dot($0.pos-sill,z)>0.05}) else {
                     throw GameError.message("Display or name above \(id) L\(lod)")
                 }
-                for vertex in mesh.v {
+                let plate=window.bracket
+                var directions=Set<Int>()
+                var offset:Float=100
+                for v in mesh.v.dropFirst(model.triangles*3) {
+                    let p=v.pos-plate.p
+                    let extent=dot(p,plate.x)
+                    offset=min(offset,extent)
+                    guard extent >= -0.001 && extent<2.051,abs(dot(p,plate.z))<0.191,
+                          abs(p.y)<0.921 && v.pos.y-c.contactY(xz(v.pos))>3.38 else {
+                        throw GameError.message("Hanging sign bounds or height \(id) \(p)")
+                    }
+                    if v.mat==Paint.neon.rawValue || v.mat==Paint.lightbox.rawValue {
+                        if v.normal.z>31200 {directions.insert(1)}
+                        if v.normal.z < -31200 {directions.insert(-1)}
+                    }
+                }
+                guard directions.count==2,abs(offset)<0.001,dot(cross(plate.x,plate.y),plate.z)>0.999 else {
+                    throw GameError.message("Bracket or double-sided emblem \(id) L\(lod) \(directions)")
+                }
+                blades+=sign.triangles
+                for vertex in mesh.v.prefix(model.triangles*3) {
                     let p=vertex.pos-root.p
                     let x=dot(p,root.x)/length_squared(root.x),y=p.y/root.y.y
                     let depth=dot(p,root.z)/length_squared(root.z)
@@ -882,6 +903,6 @@ extension Assemblies {
             distant.lod=2;window.dress(distant)
             guard distant.count==0 && distant.labels.isEmpty else {throw GameError.message("Distant shelf \(id)")}
         }
-        print("PASS • V6 arcades • \(triangles) display triangles in six models • 3 panes, 6 labels • \(flags) pavement samples")
+        print("PASS • V6 arcades • \(triangles) display and \(blades) bracket and sign triangles • 3 panes, 6 labels • \(flags) pavement samples")
     }
 }

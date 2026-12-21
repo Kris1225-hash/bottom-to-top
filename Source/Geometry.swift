@@ -20,7 +20,7 @@ enum Paint:UInt32 {
     case matte=0,road,field,water,window,auto,lamp,tail,paint,leaf,metal,rubber,roof,office,beacon,trim,contact,mark,glow,sign,gravel,stone,grass,sand,police,lit,screen,windscreen,paving,crag,belisha,mirror,instrument
     // Renderer-only surface classes. Blender batches keep the original
     // material and colour role so old packs remain byte-compatible.
-    case limewash=33,harling,redBrick,graniteBlock,gritstone,flagstone,encaustic,quayStone,complexion,bark,crown
+    case limewash=33,harling,redBrick,graniteBlock,gritstone,flagstone,encaustic,quayStone,complexion,bark,crown,neon,lightbox
 }
 struct Basis {
     var p:V3

@@ -188,7 +188,7 @@ struct ArtLibrary {
             (["three_spires","wheal","coinage"],3),(["recordfair","escapement","pasties","posies","rackwax","racktime","rackbread","rackrose"],2),
             (["turnboard","yieldpost","refuge","belisha","waypost"],2),
             (["pillar","bench","bin","shelter","barrow"],2),
-            (["lastcup","freehub","secondspin"],2),
+            (["lastcup","freehub","secondspin"],2),(["cupblade","gearblade","waxblade"],2),
             (["pots","fishboxes","drying","lifering"],2),
             (["halfmodel","helmwheel","ferrybill","highseat","brassdart"],2),
             (["publicbar","snug","greenlamp","dartcase"],2),
@@ -304,6 +304,7 @@ struct ArtPaint {
     var portrait=false
     var highland=false
     var beacon=false
+    var blade=false
     var rooms=false
     var surface:Paint?
     var eaves:Float=0
@@ -341,6 +342,10 @@ struct ArtPaint {
             if material == .matte && (b.channel==9 || b.channel==13) {material = .bark}
         }
         if beacon && material == .lamp {material = .belisha}
+        if blade {
+            if material == .glow {material = .neon}
+            if material == .lit {material = .lightbox}
+        }
         if car {
             if material == .window {material = .windscreen}
             if material == .lamp && !lights {material = .trim}

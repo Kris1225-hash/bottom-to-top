@@ -17,6 +17,7 @@ struct Frame {
     float4 trafficLamps[12];
     float4 storm; // x is precipitation, independent of water held by the road
     float4 arcade[3]; // sill XYZ, signed half-span across the window
+    float4 blades[3];
 };
 struct Vary {
     float4 position [[position]];
@@ -275,6 +276,15 @@ float mixerLamp(float3 v,float3 normal) {
     float l2=max(.025,dot(v,v));
     return (.19+.81*saturate(dot(normal,v)*rsqrt(l2)))/(1.+l2*.54);
 }
+// A steady enamel face with a gentle fluctuation on the tubing.
+float signSupply(float t) {
+    return .97+.022*sin(2.84*t)+.008*sin(4.29*t);
+}
+float3 signEmission(uint m,float3 c,constant Frame &fr) {
+    float tube=m==44u ? .914*signSupply(fr.eyeTime.w):.612;
+    return c*(tube-.47*fr.sun.w);
+}
+
 // Three long display lights under the V6 canopies. The diffuse term
 // accounts for the direction of the display case. It lights the stock,
 // inside face of each pier and the short walk to the kerb. Glazing and
@@ -301,6 +311,14 @@ float3 arcadeWash(float3 p,float3 n,float3 c,float3 r,float shine,constant Frame
         float specular=shine*pow(saturate(dot(r,toSource)),42.);
         float direct=shade*8./(5.+d2);
         result+=light*power*((direct+.31*inside+.12*bounce)*c+specular*.57);
+        float3 bulb=p-fr.blades[i].xyz;
+        float range=dot(bulb,bulb);
+        if(range<9.) {
+            float3 hue=i==0 ? float3(.99,.261,.134):i==1 ? float3(.156,.893,1.):float3(1.,.515,.153);
+            float diffuse=saturate(dot(n,-bulb)*rsqrt(.05+range));
+            float falloff=(1.-smoothstep(1.,9.,range))/(1.+range*.76);
+            result+=hue*c*(.19+diffuse*.61)*signSupply(fr.eyeTime.w)*falloff*(1.-.86*fr.sun.w);
+        }
     }
     return result;
 }
@@ -848,6 +866,8 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
         float2 b=fract(a);
         float mortar=(b.x<.04 || b.y<.072) ? .144:0.;
         c*=.92+.14*hash2(floor(a))-mortar*(1.-smoothstep(14.,47.,dist));
+    } else if(m==44 || m==45) {
+        glow=signEmission(m,c,fr);
     } else if(m==30) {
         float pulse=smoothstep(-.19,.17,sin(fr.eyeTime.w*5.78));
         glow+=c*(.14+1.62*pulse);
@@ -1020,6 +1040,7 @@ float3 reflectedHit(const device Vtx *tri, float2 bary, float3 p, float3 directi
     }
     float3 lit=albedo*(ambient*(.78+.22*max(0.,n.y))+sun*(.14+.43*daylight)*max(0.,dot(n,fr.sun.xyz)));
     if(material==6 || material==7 || material==14 || material==18 || (material>=24 && material<=26)) lit+=c*.88;
+    if(material==44 || material==45)lit+=signEmission(material,c,fr);
     if(material==30) lit+=c*(.14+1.62*smoothstep(-.19,.17,sin(fr.eyeTime.w*5.78)));
     if(fr.arcade[0].w!=0.)lit+=arcadeWash(p,n,albedo,reflect(direction,n),0.,fr);
     if(hasPane) lit+=paneLight;

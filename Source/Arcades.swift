@@ -6,6 +6,9 @@ import simd
 enum ArcadeShop:String,CaseIterable {
     case lastcup,freehub,secondspin
 
+    var blade:String {
+        switch self {case .lastcup:return "cupblade";case .freehub:return "gearblade";case .secondspin:return "waxblade"}
+    }
     var title:String {
         switch self {case .lastcup:return "LAST CUP";case .freehub:return "FREEHUB";case .secondspin:return "SECOND SPIN"}
     }
@@ -38,6 +41,16 @@ struct ArcadeWindow {
         if lot.p.x<5430 {return [bay(.lastcup,1),bay(.secondspin,-1)]}
         return [bay(.freehub,-1)]
     }
+    var bracket:Basis {
+        // Stand the plate on the concrete band, not on the glazing.
+        // The blade projects in real metres, even on a stretched plot.
+        // Mount towards the entrance side of each opening to leave a
+        // sightline from the south road around the two street trees.
+        let x:Float=shop == .lastcup ? -2.53:shop == .freehub ? 2.48:0
+        let p=root.at(V3(x,3.555,2.135))
+        return Basis(p:p,x:unit(root.z),y:up,z: -unit(root.x))
+    }
+    var bulb:V4 {V4(bracket.at(V3(1.22,0,0)),1)}
     var lamp:V4 {
         // The arcades are parallel to V6. The sign of the half-width
         // identifies the side of the street. The origin is on the sill.
@@ -52,6 +65,9 @@ struct ArcadeWindow {
     func dress(_ mesh:Mesh) {
         guard mesh.lod<2,let display=ArtLibrary.shared?[shop.rawValue,mesh.lod] else {return}
         mesh.drawModel(display,root,shop.paint)
+        if let sign=ArtLibrary.shared?[shop.blade,mesh.lod] {
+            mesh.drawModel(sign,bracket,ArtPaint(blade:true))
+        }
         mesh.t=root
         let size=V2(2.11*length(root.x),0.225*length(root.y))
         // Split the name across the pier so its letters are legible

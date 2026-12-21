@@ -118,7 +118,7 @@ The [Midge](Reports/cabin/0-seat.jpg), [Vesper](Reports/cabin/1-seat.jpg), [Kest
 
 ## V6 after dark
 
-Look for a pink car south of the H6 roundabout on the V6. Walk along the west arcade to see the coffee machine at [Last Cup](Reports/arcade/shutters-lastcup.jpg) and fifteen sleeves in [Second Spin](Reports/arcade/shutters-secondspin.jpg). Cross to the east arcade for [Freehub](Reports/arcade/shutters-freehub.jpg). These three displays are scenery. Each has solid stock and a separate pane of glass, with a local light to illuminate the stock and pavement. The Metal RT preset traces the glass reflections. The first visit with a pre-arcade road book moves any car or walker caught by the new cart or bench to a clear spot.
+Look for a pink car south of the H6 roundabout on the V6. Walk along the west arcade to see the coffee machine at [Last Cup](Reports/arcade/shutters-lastcup.jpg) and fifteen sleeves in [Second Spin](Reports/arcade/shutters-secondspin.jpg). Cross to the east arcade for [Freehub](Reports/arcade/shutters-freehub.jpg). Look up from the street to see a [coffee cup](Reports/arcade/signs/blade-lastcup.jpg), [chainring](Reports/arcade/signs/blade-freehub.jpg) and [vinyl sign](Reports/arcade/signs/blade-secondspin.jpg) on brackets over the pavement. These three displays are scenery. Each has solid stock and a separate pane of glass, with a local light to illuminate the stock and pavement. The Metal RT preset traces the glass reflections. The first visit with a pre-arcade road book moves any car or walker caught by the new cart or bench to a clear spot.
 
 ## Grid fifteen
 
