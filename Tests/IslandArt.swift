@@ -2,8 +2,48 @@ import Foundation
 import simd
 
 extension Assemblies {
+    // Both the floating and the moored launch share this split. Check against
+    // the original Blender vertices, including the distant Scilly coordinates.
+    static func launchGlass(_ world:Network,_ assets:ArtLibrary)throws {
+        let solid=Mesh(),glass=Mesh(),whole=Mesh()
+        var poses=0
+        for dock in world.landings {
+            for turn:Float in [-1,0,1] {
+                let pose=SeaPose(dock.boat,dock.yaw,33.7,0.6,abs(turn),turn).root
+                for level in 0...2 {
+                    guard let model=assets["pilotrib",level] else {throw GameError.message("Launch missing")}
+                    solid.reset();glass.reset();whole.reset()
+                    solid.launch(pose,turn,0xe55d29,level,glass)
+                    whole.launch(pose,turn,0xe55d29,level,nil)
+                    let clear=Paint.window.rawValue
+                    let expected=level<2 ? 6:0
+                    guard glass.count==expected,glass.v.allSatisfy({$0.mat==clear}),
+                          !solid.v.contains(where:{$0.mat==clear}),
+                          solid.count+glass.count==model.triangles*3,whole.count==model.triangles*3,
+                          whole.v.filter({$0.mat==clear}).count==expected else {
+                        throw GameError.message("Launch windscreen missing or duplicated at L\(level)")
+                    }
+                    var original=[V3]()
+                    for part in model.parts {
+                        let root=pose.moved(part.pivot)
+                        for piece in part.pieces where piece.material == .window {
+                            for face in piece.faces {
+                                original.append(contentsOf:[root.at(face.a),root.at(face.b),root.at(face.c)])
+                            }
+                        }
+                    }
+                    guard original==glass.v.map(\.pos) else {throw GameError.message("Pane detached from the console")}
+                    poses+=1
+                }
+            }
+        }
+        guard poses>=27 else {throw GameError.message("Missing a launch berth")}
+        print("PASS • \(poses) helm poses • windscreen follows the hull and stays out of the opaque mesh")
+    }
+
     static func airfreight(_ c:Catalog)throws {
         let book=try ArtLibrary.bundled.get()
+        try launchGlass(c.world,book)
         var levels=0
         let limits:[String:[Int]]=["glasshouse":[3200,680,140],"paperwhites":[2300,400],"postplane":[5500,1100,230],
             "cordyline":[1180,310,86],"agapanthus":[440,94],"harakeke":[260,64],

@@ -153,6 +153,8 @@ Use the same salt-weathered enamel and rounded spray rails as the ferry on the s
 
 One metre per unit, X starboard, Y up, Z forward. Place the origin at the centre of the waterline. Balance the craft as if afloat. A pointed prow and level rub rail help the player read its heading in silhouette. The 6.8 m launch has ceilings of 4,200 / 960 / 192 triangles. The open fishing boat gets 2,000 / 440. A can buoy gets 620 / 112. Repeat the primary deck and hull shapes across levels and let the small details drop out. Use our Blender workshop and the same baked format as the ferry.
 
+Keep the launch screen as a single two-triangle `window` sheet in the `body` part at levels 0 and 1. Drop it with the console detail at level 2. The engine draws the pane in the transparent pass and traces its reflection from the glass surface. Keep the frame, dials and dashboard opaque.
+
 ## St Mary’s flower growers
 
 Keep the Hugh Town stonework close to Cornwall's pale granite and limewashed cottages. The island freight crop is a paperwhite narcissus. Ivory six-point clusters #F6E9C1, daffodil and saffron cups #FFB52A, leaves #38735E and #728952. The grower's slatted crate is battered pine #AE7848 and pale spruce #D7B476 with two teal battens #28685F. It is small enough for one person to carry in both arms. Budget 2,300 triangles close and 400 at a distance, origin under the base, flowers facing up. The commercial glasshouse has a dwarf granite wall, many small greenish sloping panes, painted light ribs and at least one raised vent. The farm building sits at ground level with +Z towards the road. Preserve the ridge and silhouette at distance. Use 3,200 / 680 / 140 triangles for the three levels. Use the same Blender recipe conventions.

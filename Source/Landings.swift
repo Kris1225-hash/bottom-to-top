@@ -99,8 +99,21 @@ struct SeaPose {
     }
 }
 
+// Split the Blender batches once per distance level. The pane moves with the
+// console and uses the transparent pass, not the hull's shadow or mirror mesh.
+private struct LaunchSection {
+    let hull,screen:ArtPart
+    init(_ part:ArtPart) {
+        hull=ArtPart(name:part.name,pivot:part.pivot,pieces:part.pieces.filter{$0.material != .window})
+        screen=ArtPart(name:part.name,pivot:part.pivot,pieces:part.pieces.filter{$0.material == .window})
+    }
+    static let levels=(0...2).map { level in
+        ArtLibrary.shared?["pilotrib",level]?.parts.map(LaunchSection.init) ?? []
+    }
+}
+
 extension Mesh {
-    func harbourLife(_ g:Game,_ eye:V2) {
+    func harbourLife(_ g:Game,_ eye:V2,_ panes:Mesh?) {
         guard !g.world.landings.isEmpty,let library=ArtLibrary.shared else {return}
         let s=g.visible,time=s.clock
         if Scilly.owns(eye) {
@@ -149,7 +162,7 @@ extension Mesh {
         for j in g.world.landings where s.vesselAt(j.port) && distance_squared(j.boat,eye)<sq(244) {
             let d=distance_squared(eye,j.boat)
             let pose=SeaPose(j.boat,yawOf(j.ahead),time,s.wet)
-            launch(pose.root,0,j.port == .penryn ? 0xe55d29:0xdf5424,d<sq(57) ? 0:d<sq(139) ? 1:2)
+            launch(pose.root,0,j.port == .penryn ? 0xe55d29:0xdf5424,d<sq(57) ? 0:d<sq(139) ? 1:2,panes)
             if d<sq(58) {
                 let f:Float=j.port == .penryn ? -1:1
                 for side:Float in [-1,1] {
@@ -163,11 +176,13 @@ extension Mesh {
         }
         t = .identity
     }
-    func launch(_ frame:Basis,_ tiller:Float,_ colour:Int,_ level:Int) {
-        guard let model=ArtLibrary.shared?["pilotrib",level] else {return}
+    func launch(_ frame:Basis,_ tiller:Float,_ colour:Int,_ level:Int,_ panes:Mesh?) {
         let paint=ArtPaint(paint:rgb(colour),door:rgb(0x1d2933),trim:rgb(0xefe8cd),accent:rgb(0xffc43c))
-        for part in model.parts {
-            drawPart(part,frame.moved(part.pivot,part.name=="outboard" ? -tiller*0.47:0),paint)
+        for section in LaunchSection.levels[level] {
+            let part=section.hull
+            let pose=frame.moved(part.pivot,part.name=="outboard" ? -tiller*0.47:0)
+            drawPart(part,pose,paint)
+            if !section.screen.pieces.isEmpty {(panes ?? self).drawPart(section.screen,pose,paint)}
         }
     }
 }
@@ -247,9 +262,9 @@ extension Run {
     }
 }
 extension Mesh {
-    func pilotLaunch(_ s:Run) {
+    func pilotLaunch(_ s:Run,_ panes:Mesh?) {
         let craft=s.vesselPose
-        launch(craft,s.steer,s.launchTint,0)
+        launch(craft,s.steer,s.launchTint,0,panes)
         let deck=craft.moved(V3(0,0.338,-0.53))
         human(deck.p,s.yaw,0,0,0,1,hero:true,time:s.clock,deck:deck,glance:s.steer*0.21,helm:s.steer)
         t = .identity

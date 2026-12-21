@@ -1074,13 +1074,16 @@ float3 reflectedHit(const device Vtx *tri, float2 bary, float3 p, float3 directi
     return saturate(lit);
 }
 float4 traceMirror(float3 world,float3 n,float dist,float3 reflected,constant Frame &fr,
-                   raytracing::instance_acceleration_structure scene,constant MeshRef *meshes) {
+                   raytracing::instance_acceleration_structure scene,constant MeshRef *meshes,bool clearSheet) {
     using namespace raytracing;
     intersector<triangle_data,instancing> closest;
     closest.assume_geometry_type(geometry_type::triangle);
     closest.accept_any_intersection(false);
-    float3 origin=world+n*(.018+.00011*dist);
-    auto hit=closest.intersect(ray(origin,reflected,.009,122.),scene,0xff);
+    // The launch pane is a single sheet outside the acceleration structure.
+    // It cannot reflect itself. A normal offset here would put the ray inside
+    // the console along the bottom edge, skipping the actual dash surface.
+    float3 origin=clearSheet ? world:world+n*(.018+.00011*dist);
+    auto hit=closest.intersect(ray(origin,reflected,clearSheet ? 0.f:.009f,122.),scene,0xff);
     if(hit.type!=intersection_type::triangle) return float4(0.);
     const device Vtx *triangle=meshes[hit.instance_id].points+3*hit.primitive_id;
     float3 albedo=reflectedHit(triangle,hit.triangle_barycentric_coord,origin+reflected*hit.distance,reflected,fr);
@@ -1095,7 +1098,7 @@ fragment half4 glass_ray_fragment(Vary in [[stage_in]],constant Frame &fr [[buff
     float3 n=normalize(float3(in.normal));
     n=dot(v,n)<0.?n:-n;
     float4 bounce=0.;
-    if(dist<126. && (uint(fr.weather.w)&2u)==0u) bounce=traceMirror(in.world,n,dist,reflect(v/dist,n),fr,scene,meshes);
+    if(dist<126. && (uint(fr.weather.w)&2u)==0u) bounce=traceMirror(in.world,n,dist,reflect(v/dist,n),fr,scene,meshes,in.mat==4u);
     return glazing(in,fr,bounce);
 }
 fragment half4 ray_fragment(Vary in [[stage_in]], constant Frame &fr [[buffer(1)]],
@@ -1135,7 +1138,7 @@ fragment half4 ray_fragment(Vary in [[stage_in]], constant Frame &fr [[buffer(1)
         }
         float3 reflected=reflect(incident,mirror);
         if(dot(n,reflected)>.001) {
-            bounce=traceMirror(in.world,n,dist,reflected,fr,scene,meshes);
+            bounce=traceMirror(in.world,n,dist,reflected,fr,scene,meshes,false);
         }
     }
     // Separate finite shadow segments for the two emitters allow a post

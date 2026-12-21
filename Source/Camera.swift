@@ -402,7 +402,7 @@ extension Mesh {
         let s=g.visible,eye=xz(cam.eye)
         if Redway.near(eye,246) {pictureShow(s,eye)}
         ferries(g,eye)
-        if eye.y<2890 {harbourLife(g,eye)}
+        if eye.y<2890 {harbourLife(g,eye,panes)}
         if FirthBank.near(eye,338) {
             creelFleet(s,eye)
             if distance_squared(eye,OldFerry.centre)<sq(52) {roomLife(s,eye)}
@@ -479,7 +479,7 @@ extension Mesh {
             human(v3(ped.p,g.catalog.contactY(ped.p)+0.006),ped.yaw,ped.phase,ped.strideSpeed,ped.clothing,ped.height,detail:d<sq(28),time:s.clock,glance:glance)
         }
         plover(s,g.catalog,eye,&fr,power,g.mounting)
-        if s.aboard {pilotLaunch(s)}
+        if s.aboard {pilotLaunch(s,panes)}
         else if let player=s.car {drawCar(player.model,s.pos,s.yaw,player.color,player.id,true,g.brakeLights,player.hp)}
         else if !s.cycling && s.shift?.insert==nil && g.mounting==nil && !s.atDeck && !s.atScope && !s.atOche && g.recorder==nil && g.lens==nil && !driverVisible && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.contactY(s.pos))>2.24) {human(v3(s.pos,g.catalog.contactY(s.pos)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock,carry:s.job?.flowers,staff:s.shift != nil && s.job?.stage==2)}
         t = .identity
