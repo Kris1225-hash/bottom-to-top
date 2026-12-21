@@ -6,6 +6,8 @@ I ran two scripted journeys with the copy inside **unpacked/Bottom to Top**. Eac
 
 The [independent replay audit](verified.txt) compares those drives with the two [earlier runs](../README.md#the-lizard-to-dunnet-head). All four used the same inputs and produced identical results in 2,096 samples of motion, weather, vehicle, condition, job state and pursuit. Every drive covered 27.70 game miles and included 131 metres on foot. There were no contacts and no frames missing the centre terrain tile. The two one-second samples on either side of the relaunch were 0.93 metres apart.
 
+All [40 labelled route images](drive-frames.csv) were byte-identical between releases at the same preset. The [image comparison](../../../Tools/FrameDiff.swift) also decoded the PNGs and compared all 82,944,000 pixel pairs. Run it with `--captures` for two folders from the same scripted drive. Use the separate trace check first to establish that both runs reached the same places.
+
 ## Reading the numbers
 
 These are 1920 × 1080 offscreen timings on the M5 Pro. The game submitted and waited for a command buffer on each of the 125,718 fixed steps per trip. The simulation rate is 60 Hz. The test runs as fast as the Mac can complete each step. Display pacing is measured separately in the [window tests](../README.md#window-presentation).
@@ -41,6 +43,8 @@ The [pursuit data](pursuit.csv) uses ticks 7,429–8,440 inclusive for all four 
 | `195821c` | Metal RT | 62 | 7 | 455.66 |
 
 The wait identifies where the time went. Neither a process scheduling delay nor a particular competing workload can be established from these counters. Both [Touring](touring/power.txt) and [Metal RT](rt/power.txt) ran on AC power with Low Power Mode on. The aggregate system readings at the start, restart and finish include other applications. No power setting was changed.
+
+I [repeated the entire southern leg](rt/repeat/drive-save.txt) with the same extracted executable in a new process and a new test profile. The exact same 900 samples and 11 images came back. The [second pursuit](rt/repeat/pursuit.csv) had three serial frames above 16.67 ms. Its longest was 36.75 ms. Frame 7,946 took under 8.34 ms. Across the full 53,965 steps, [63 warm frames](rt/repeat/slow.csv) exceeded 16.67 ms and the longest warm frame took 97.46 ms. [Power and load readings](rt/repeat/power.txt) were taken at both ends. The shorter repeat timings do not rule out stalls in future sessions.
 
 ## Check these results
 

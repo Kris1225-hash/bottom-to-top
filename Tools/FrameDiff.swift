@@ -20,16 +20,31 @@ func rgba(_ url:URL)throws->([UInt8],Int,Int) {
     }
     return (bytes,w,h)
 }
-func compare(_ left:URL,_ right:URL)throws {
+// A standard lookbook carries a camera log. Scripted drives and activities
+// instead name PNGs when an event occurs. In that mode the separate gameplay
+// checks must establish that both tests used the same scenario.
+func names(_ left:URL,_ right:URL,events:Bool)throws->[String] {
+    if events {
+        func inventory(_ folder:URL)throws->[String] {
+            let files=try FileManager.default.contentsOfDirectory(at:folder,includingPropertiesForKeys:nil)
+            return files.filter{$0.pathExtension=="png"}.map{$0.deletingPathExtension().lastPathComponent}.sorted()
+        }
+        let first=try inventory(left),second=try inventory(right)
+        guard !first.isEmpty,first==second else {throw Difference.failed("empty or different PNG inventories")}
+        return first
+    }
     let a=try String(contentsOf:left.appendingPathComponent("cameras.csv"),encoding:.utf8)
     let b=try String(contentsOf:right.appendingPathComponent("cameras.csv"),encoding:.utf8)
     guard a==b else {throw Difference.failed("camera logs differ")}
+    return a.split(separator:"\n").dropFirst().map{String($0.prefix{$0 != ","})}
+}
+func compare(_ left:URL,_ right:URL,events:Bool)throws {
+    let shots=try names(left,right,events:events)
     var all=0,exact=0,changed=0,visible=0,total=0
     var mismatch=[String]()
     print("view,changed_pixels,over_8_in_any_channel,max_delta,mean_abs_delta_rgb")
-    for row in a.split(separator:"\n").dropFirst() {
+    for name in shots {
         try autoreleasepool {
-            let name=String(row.prefix{$0 != ","})
             let (x,w,h)=try rgba(left.appendingPathComponent(name+".png"))
             let (y,c,r)=try rgba(right.appendingPathComponent(name+".png"))
             guard c==w && r==h else {throw Difference.failed("resolution differs")}
@@ -53,7 +68,8 @@ func compare(_ left:URL,_ right:URL)throws {
     guard all>0,mismatch.isEmpty else {throw Difference.failed("review "+mismatch.joined(separator:", "))}
 }
 do {
-    let dirs=CommandLine.arguments.dropFirst().map{URL(fileURLWithPath:$0,isDirectory:true)}
-    guard dirs.count==2 else {throw Difference.failed("FrameDiff LEFT RIGHT")}
-    try compare(dirs[0],dirs[1])
+    let events=CommandLine.arguments.dropFirst().first=="--captures"
+    let dirs=CommandLine.arguments.dropFirst(events ? 2:1).map{URL(fileURLWithPath:$0,isDirectory:true)}
+    guard dirs.count==2 else {throw Difference.failed("FrameDiff [--captures] LEFT RIGHT")}
+    try compare(dirs[0],dirs[1],events:events)
 } catch {fputs("FAIL • \(error)\n",stderr);exit(1)}
