@@ -1,0 +1,209 @@
+import Foundation
+import simd
+
+extension TileBuilder {
+    func berths() {
+        guard !w.landings.isEmpty,let library=ArtLibrary.shared else {return}
+        let ink=rgb(0x1d4051),edge=rgb(0xefaa34),light=rgb(0xe2dfcc)
+        for j in w.landings where Tile(j.point)==tile {
+            let paint=ArtPaint(paint:rgb(0x254453),trim:light,accent:edge)
+            if let model=library["pontoon",min(lod,2)] {
+                mesh.drawModel(model,Basis(j.at(0),j.yaw),paint)
+            }
+            mesh.t = .identity
+            let n=Int(ceil((j.reach-1.68)/2.97))
+            func x(_ i:Int)->Float {mix(-j.reach,-1.68,Float(i)/Float(n))}
+            mesh.segment(j.at(-j.reach,0,-0.097),j.at(-1.68,0,-0.097),Jetty.half*2,ink,.metal,0.18)
+            for i in 0..<n {
+                let a=x(i),b=x(i+1),h=Jetty.half
+                mesh.quad(j.at(a,-h),j.at(a,h),j.at(b,h),j.at(b,-h),rgb(i%2==0 ? 0x839290:0x889591),.gravel)
+                if detail {
+                    for k in 0..<7 {
+                        let dx=mix(a,b,Float(k)/7)
+                        mesh.segment(j.at(dx,-1.18,0.006),j.at(dx,1.18,0.006),0.052,ink,.rubber,0.012)
+                    }
+                }
+                for s:Float in [-1,1] {
+                    let z=h*s
+                    if medium || i%2==0 {
+                        mesh.segment(j.at(a,z,-0.19),j.at(a,z,1.08),0.104,ink,.metal)
+                        mesh.segment(j.at(a,z,0.99),j.at(a,z,1.109),0.122,edge,.paint)
+                    }
+                    if i==n-1 {mesh.segment(j.at(b,z,-0.09),j.at(b,z,1.08),0.142,ink,.metal)}
+                    if detail {mesh.segment(j.at(a,z,0.54),j.at(b,z,0.54),0.062,ink,.metal)}
+                    mesh.segment(j.at(a,z,1.015),j.at(b,z,1.015),0.096,light,.paint)
+                    mesh.segment(j.at(a,z,0.046),j.at(b,z,0.046),0.113,edge,.paint,0.113)
+                    if j.port == .tresco && i%3==1 {
+                        let p=j.at(a,z)
+                        mesh.segment(v3(xz(p),-1.68),p,0.48,ink,.metal)
+                        if medium {mesh.segment(p+up*0.15,p-up*0.24,0.531,edge,.paint)}
+                        if i%6==1 {
+                            mesh.segment(p,p+up*2.2,0.123,ink,.metal)
+                            mesh.segment(p+up*2.2,p+up*2.51,0.225,light,.glow)
+                            mesh.lamps.append(p+up*2.38)
+                        }
+                    }
+                }
+            }
+            if !medium {continue}
+            mesh.t=Basis(j.at(0),j.yaw)
+            mesh.box(V3(1.59,0.045,0),V3(0.17,0.088,13.46),ink,.rubber)
+            for step in -13...13 {
+                let z=Float(step)*0.48
+                mesh.box(V3(1.588,0.092,z),V3(0.161,0.008,0.28),edge,.paint)
+            }
+            mesh.t=Basis(j.at(-1.22,-5.69),j.yaw)
+            mesh.box(V3(0,0.83,0),V3(0.138,1.66,0.138),ink,.paint)
+            mesh.box(V3(0,2.06,0),V3(2.36,0.829,0.09),light,.paint)
+            for sign:Float in [-1,1] {
+                mesh.label("LAUNCH",V3(0,2.19,sign*0.052),V2(2.27,0.44),0xffdb79,0x184351,back:sign<0)
+                mesh.label(j.title.uppercased(),V3(0,1.837,sign*0.052),V2(2.27,0.261),0x184351,0xf1e7cd,back:sign<0)
+            }
+            let entrance=j.at(-j.reach+0.74,1.45)
+            mesh.t=Basis(entrance,j.yaw-pi/2)
+            mesh.box(V3(0,1.11,0),V3(0.13,2.22,0.13),ink,.metal)
+            mesh.box(V3(0,2.49,0),V3(1.97,0.54,0.143),edge,.paint)
+            let title=j.port == .tresco ? "WATCH HOUSE":"PILOT BOAT"
+            for s:Float in [-1,1] {mesh.label(title,V3(0,2.49,s*0.076),V2(1.86,0.414),0xffdd89,0x15384a,back:s<0)}
+            mesh.t = .identity
+        }
+        if Tile(SoundWatch.centre)==tile {watchHouse(library)}
+        for m in SeaMark.fixtures where m.kind == .light && Tile(m.p)==tile {
+            guard let model=library["perch",min(lod,2)] else {continue}
+            mesh.drawModel(model,Basis(v3(m.p),m.yaw),ArtPaint(paint:rgb(m.colour),stone:rgb(0x848373),trim:light,accent:edge))
+        }
+        mesh.t = .identity
+    }
+}
+
+struct SeaPose {
+    let root:Basis
+    init(_ p:V2,_ yaw:Float,_ tick:Float,_ wet:Float,_ underway:Float=0,_ turn:Float=0,_ scale:Float=1) {
+        let offset=dot(p,V2(0.23,0.14))
+        let phase=tick*1.86+offset
+        let heave=(0.038+wet*0.039)*scale
+        let chop=sin(phase*1.573+0.43)
+        let y=(sin(phase)+chop*0.37)*heave+underway*0.094
+        let pitch=cos(phase)*heave*0.32+underway*(0.087+chop*0.012)
+        let roll=sin(phase*0.713)*heave*0.56-turn*0.171
+        root=Basis(v3(p,y),yaw,pitch,roll)
+    }
+}
+
+extension Mesh {
+    func harbourLife(_ g:Game,_ eye:V2) {
+        guard !g.world.landings.isEmpty,let library=ArtLibrary.shared else {return}
+        let s=g.visible,time=s.clock
+        for m in SeaMark.fixtures {
+            let d=distance_squared(m.p,eye)
+            if d>sq(345) {continue}
+            let lit=m.bright(time)
+            if m.kind == .light {
+                if lit {
+                    t=Basis(v3(m.p,6.25))
+                    cylinder(.zero,0.243,0.42,m.flash,8,.glow)
+                }
+                continue
+            }
+            let buoy=m.kind == .can
+            let level=d<sq(buoy ? 42:63) ? 0:1
+            if let model=library[buoy ? "canbuoy":"coble",level] {
+                let pose=SeaPose(m.p,m.yaw+0.09*sin(time*0.47+m.p.y),time,s.wet,0,0,buoy ? 1.94:1.09)
+                let lens=buoy ? m.flash*(lit ? 1:0.107):rgb(0xf7ad36)
+                drawModel(model,pose.root,ArtPaint(paint:rgb(m.colour),trim:rgb(0xf7ebd5),accent:lens))
+                if d<sq(37) && !buoy {
+                    let stake=v3(m.p+dir(m.yaw)*4)
+                    segment(pose.root.at(V3(0,0.74,2.53)),stake,0.037,rgb(0x927652),.rubber)
+                    t=Basis(stake);cylinder(.zero,0.15,0.297,rgb(0xeb6c2f),8,.paint,top:0.118)
+                }
+            }
+        }
+        for j in g.world.landings where distance_squared(j.boat,eye)<sq(244) {
+            let d=distance_squared(eye,j.boat)
+            let pose=SeaPose(j.boat,yawOf(j.ahead),time,s.wet)
+            launch(pose.root,0,j.port == .penryn ? 0xe55d29:0xdf5424,d<sq(57) ? 0:d<sq(139) ? 1:2)
+            if d<sq(58) {
+                let f:Float=j.port == .penryn ? -1:1
+                for side:Float in [-1,1] {
+                    let end=pose.root.at(V3(-f*0.78,0.606,2.24*side))
+                    let start=j.at(1.24,5.38*f*side,0.072)
+                    let mid=(end+start)*0.5-up*0.28
+                    segment(start,mid,0.034,rgb(0xc8af74),.matte)
+                    segment(mid,end,0.034,rgb(0xc8af74),.matte)
+                }
+            }
+        }
+        t = .identity
+    }
+    func launch(_ frame:Basis,_ tiller:Float,_ colour:Int,_ level:Int) {
+        guard let model=ArtLibrary.shared?["pilotrib",level] else {return}
+        let paint=ArtPaint(paint:rgb(colour),door:rgb(0x1d2933),trim:rgb(0xefe8cd),accent:rgb(0xffc43c))
+        for part in model.parts {
+            drawPart(part,frame.moved(part.pivot,part.name=="outboard" ? -tiller*0.47:0),paint)
+        }
+    }
+}
+
+extension TileBuilder {
+    func watchHouse(_ library:ArtLibrary) {
+        let origin=Basis(v3(SoundWatch.centre,SoundWatch.level),pi)
+        let navy=rgb(0x23455b),cream=rgb(0xe5ddbf),teal=rgb(0x175561),safety=rgb(0xe86336)
+        let tint=ArtPaint(wall:rgb(0xd7d5bc),stone:rgb(0x9d9788),door:teal,slate:rgb(0x424d58),trim:cream,accent:safety)
+        guard let shell=library["watchhouse",min(lod,2)] else {return}
+        mesh.drawModel(shell,origin,tint)
+        mesh.t=origin
+        mesh.box(V3(0,5.015,6.142),V3(4.06,0.75,0.26),navy,.paint)
+        if medium {mesh.label("SOUND  WATCH",V3(0,5.015,6.28),V2(3.94,0.64),0xffe89f,0x173b53)}
+        mesh.box(V3(0,-0.157,7.19),V3(12.42,0.286,2.51),rgb(0x92958a),.paving)
+        if !medium {mesh.t = .identity;return}
+        // Hand-laid slipway and old launch tracks, following the rising
+        // ground all the way from the last iron rail to the boathouse.
+        var prev:[V3]?
+        for n in 0...20 {
+            let z:Float=8.393+Float(n)*2
+            let row:[V3]=[Float(-2.55),-0.83,0.83,2.55].map{x in
+                let p=xz(origin.at(V3(x,0,z)))
+                return v3(p,atlas.groundMesh(p,4)+0.044)
+            }
+            if let before=prev {
+                for i in 0..<3 {
+                    let gravel=rgb(i==1 ? 0x8a9085:n%2==0 ? 0xaaa79c:0xb8b4a4)
+                    mesh.quad(before[i],row[i],row[i+1],before[i+1],gravel,.gravel)
+                }
+                for i in [1,2] {mesh.segment(before[i],row[i],0.098,navy,.metal,0.048)}
+            }
+            prev=row
+        }
+        // A keeper's stores, away from the entrance and desk.
+        for s:Float in [-1,1] {
+            let x=3.795*s
+            for i in 0...3 {
+                let z=Float(i)*2-4
+                mesh.box(V3(x,1.13,z),V3(0.654,2.26,0.092),navy,.metal)
+            }
+            for n in 0...3 {
+                let y=0.21+Float(n)*0.682
+                mesh.box(V3(x,y,-1),V3(0.67,0.092,6.16),rgb(0xb88b5b),.matte)
+                for i in 0...6 where (i+n)%5 != 0 && detail {
+                    let z=Float(i)*0.8-3.53
+                    if (n+i+Int(s))%4==0 {
+                        mesh.cylinder(V3(x,y+0.293,z),0.178,0.484,safety,8,.paint)
+                        mesh.cylinder(V3(x,y+0.523,z),0.158,0.058,navy,8,.metal)
+                    } else {
+                        let label=V3(x-s*0.281,y+0.304,z)
+                        mesh.box(V3(x,y+0.263,z),V3(0.54,0.428,0.66),i%2==0 ? teal:rgb(0x8a7754),.paint)
+                        mesh.box(label,V3(0.044,0.14,0.276),cream,.paint)
+                        mesh.box(V3(x,y+0.46,z),V3(0.581,0.062,0.694),navy,.paint)
+                    }
+                }
+            }
+            // Keep the ramp clear and illuminate both sides of the doorway.
+            let light=origin.at(V3(2.72*s,3.78,6.19))
+            mesh.lamps.append(light)
+            mesh.box(V3(2.72*s,3.79,6.21),V3(0.327,0.169,0.094),rgb(0xffcd78),.glow)
+            mesh.box(V3(s*2.59,0.012,2.85),V3(0.082,0.018,5.86),rgb(0xd2b247),.mark)
+        }
+        mesh.lamps.append(origin.at(V3(0,3.38,-1.24)))
+        mesh.t = .identity
+    }
+}

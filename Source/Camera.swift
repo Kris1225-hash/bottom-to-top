@@ -118,7 +118,7 @@ final class Camera {
         let close=drive && cam==2 && !climbing
         var radius:Float=drive ? (cam==1 ? 11.8:close ? 1.06:6.96)+moving*0.93+max(0,carHeight-1.6)*0.82:(cam==1 ? 5.67:cam==2 ? 2.61:3.85)
         let room=drive ? nil:g.catalog.studio(p)
-        let indoors=room?.inside(p)==true || MeltShop.inside(p)
+        let indoors=room?.inside(p)==true || MeltShop.inside(p) || SoundWatch.inside(p)
         if indoors {radius=min(radius,cam==2 ? 1.72:2.44)}
         let offset:Float=drive ? 0:indoors ? 0.52:0.43
         let heightOffset:Float=indoors ? 0.68:drive ? (cam==1 ? 4.61:close ? 0.71:2.11)+moving*0.17:(cam==1 ? 1.74:0.88)
@@ -299,6 +299,7 @@ extension Mesh {
         reset()
         let s=g.visible,eye=xz(cam.eye)
         ferries(g,eye)
+        if eye.y<2890 {harbourLife(g,eye)}
         if g.passage != nil {return}
         equipment(g,eye)
         islandMarket(g,eye)

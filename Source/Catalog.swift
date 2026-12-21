@@ -194,19 +194,22 @@ final class Catalog {
         }
         // Rails and the boarding line share the rendered ramp trajectory.
         for span in w.linkspans {
-            var d=Linkspan.toe
-            while d<span.railEnd {
-                let next=min(span.railEnd,d+3)
+            let joints=span.joints(span.railEnd,3,false)
+            for (d,next) in zip(joints,joints.dropFirst()) {
                 let a=span.center(d),b=span.center(next)
                 let length=distance(a,b)
                 for sign:Float in [-1,1] {
                     let p=(a+b)*0.5+right(span.bow)*(sign*4.15)
-                    addWall(OBB(p,V2(0.21,length+0.05),yawOf(b-a)),1.03,span.height(d))
+                    let opening=span.railGap(sign,(d+next)*0.5)
+                    addWall(OBB(p,V2(0.21,length+0.05),yawOf(b-a)),opening ? 0.28:1.03,span.height(d),opening ? 3:0)
                 }
-                d=next
             }
             addWall(OBB(span.center(Linkspan.toe+0.03),V2(8.26,0.14),yawOf(span.bow)),0.32,Linkspan.deck)
         }
+        for landing in w.landings {
+            landing.obstacles {shape,h,y in addWall(shape,h,y,5)}
+        }
+        if w.jetty(.tresco) != nil {SoundWatch.install(self)}
         dressStreets()
         paintCrossings()
         timeBeams()
@@ -682,6 +685,8 @@ extension Catalog {
     }
     func contactY(_ p:V2)->Float {
         if HillLoch.contains(p,5) || (Headland.reach(p)>0 && inlet(p)<42) {return groundMesh(p)}
+        if let deck=world.walkway(p) {return deck}
+        if SoundWatch.inside(p) {return SoundWatch.level}
         if MeltShop.inside(p) {return kelham.level}
         if let room=studio(p) {
             if room.inside(p) {return room.level+0.14}

@@ -65,11 +65,16 @@ func inlet(_ p:V2)->Float {
     let west=side-x
     let north=z-995-25*cos((x-500)*0.012)
     let east=x-743-66*width-23*sin(z*0.034)
-    let bank=max(west,north,east)
+    // The east shore turns into a headland in the open sea. The older
+    // z=500 map join cast a perfectly straight cliff across the roadstead.
+    let tip=z-459+43*cos((x-869)*0.012)+18*sin(x*0.037)+7*cos(x*0.064)
+    let bank=max(west,north,min(east,tip))
     if z<500 {
         let sweep=ease(333,495,z)
         let old=392+z*0.4-x+42*sin(z*0.013)
-        return min(z-Headland.front(x,false),mix(old,bank,sweep))
+        // Crop the very distant plane before interpolating. Otherwise
+        // the width of this beach scales with longitude.
+        return min(z-Headland.front(x,false),mix(max(-118,old),bank,sweep))
     }
     return min(original,bank)
 }
@@ -166,6 +171,7 @@ extension Network {
     // road, kerb and paving. Navigation, captures and saved XY stay stable.
     func contactY(_ p:V2)->Float {
         if let (link,q)=span(p) {return link.height(q.y)}
+        if let deck=walkway(p) {return deck}
         if LizardYard.contains(p) {return grade(p.y)+LizardYard.lift(p)}
         let hit=nearest(p)
         if hit.id>=0 && hit.edge<=2.62 {
@@ -188,7 +194,10 @@ extension Network {
         for place in towns where abs(place.p.y-p.y)<place.radius+margin && distance_squared(place.p,p)<sq(place.radius+margin) {return place}
         return nil
     }
-    func area(_ p:V2)->String {town(p)?.name ?? district(p)?.name ?? regions[regionID(p.y)].district}
+    func area(_ p:V2)->String {
+        if SoundWatch.onIsland(p) {return "Tresco"}
+        return town(p)?.name ?? district(p)?.name ?? regions[regionID(p.y)].district
+    }
     @inline(__always) func centerX(_ z:Float)->Float {
         let k=clamp(z*0.125,0,Float(byZ.count-2))
         return mix(byZ[Int(k)],byZ[Int(k)+1],k-Float(Int(k)))
@@ -252,7 +261,7 @@ extension Network {
             ground=mix(ground,mix(-8,ground,cliff),fall)
         }
         if Scilly.owns(p) && !plotSurvey {
-            ground=IslandStrip.ground(p,ground,edge)
+            ground=SoundWatch.ground(p,IslandStrip.ground(p,ground,edge))
         }
         if let (ramp,q)=span(p,margin:13),!plotSurvey || ramp.site != "scilly" {
             let mask=(1-ease(5,16,abs(q.x)))*(1-ease(ramp.end-10,ramp.end,q.y))
@@ -262,6 +271,7 @@ extension Network {
     }
     func floorY(_ p:V2)->Float {
         if let (link,q)=span(p) {return link.height(q.y)}
+        if let deck=walkway(p) {return deck}
         let e=edgeDistance(p)
         if e<0.22 {return grade(p.y)+0.095}
         if isBridge(p) && e<1.5 {return grade(p.y)+0.08}

@@ -149,6 +149,7 @@ final class Network {
     private(set) var valleys=ValleyFloor()
     static let cell:Float=32
     var linkspans=[Linkspan]()
+    private(set) var landings=[Jetty]()
     init() {
         createMainland();createDistricts();indexNetwork()
         valleys=ValleyFloor(roads)
@@ -159,6 +160,8 @@ final class Network {
             }
             linkspans.append(Linkspan(d.localPier,d.origin+d.boat,d.outward,d.dock,grade(d.dock.y)+0.124))
         }
+        landings=linkspans.compactMap{Jetty($0)}
+        if landings.contains(where:{$0.port == .hugh}) {landings.append(Jetty())}
     }
     @inline(__always) func span(_ p:V2,margin:Float=0)->(Linkspan,V2)? {
         for span in linkspans where abs(span.berth.x-p.x)<span.end+62 && abs(span.berth.y-p.y)<span.end+62 {

@@ -168,3 +168,11 @@ One small adaptable timber cabin with an open service hatch and a shallow covere
 ## Harbour fittings
 
 A small floating pontoon with salt-grey planks #908A7B, navy steel #254453, mustard rub marks #E7A037 and chalk emergency fittings. Give the buoyancy tanks a strong silhouette and allow a little salt staining. The centre of the deck surface is the origin, with X out towards the boat, Z along the pier and Y vertical. The engine holds the deck at 0.93 m above still water. Allow 2,200 / 490 / 92 triangles at the three levels. A companion harbour light stands on an isolated concrete footing in the shallows. Use broad enamel paint bands, bevels on the lantern rim and cover, taper the steelwork and keep the ladder believable. Origin at the waterline. Allow 1,600 / 394 / 86. Use the same studio format.
+
+## Sound watch
+
+A repurposed island lifeboat house on pale granite footings, salt-white render #D7D5BC and blue-green double gates #175561 folded open. Pitch the slate roof steeply, break its silhouette with a glazed lookout and give the corners dressed quoins. Weathered pine rafters, timber rails, signal orange #E86336, dark frosted blue glass and navy painted hardware. Let the machinery inside feel carefully maintained. Use understated bevels on masonry, round shoulders on the roof vents. The origin is on the walkable floor beneath the ridge, +Z outside towards the sound. Use 5,200 / 1,250 / 260 triangles and the same three Blender levels.
+
+## Coastal listening post
+
+Two related instruments share a desaturated teal chassis #36655C, ivory Bakelite #E8DFC4, mustard hardware #EBAC32 and dark blue-grey joins #1C3546. Round the cases and build recessed glass panels with visible rims. The shore console is repurposed marine equipment on a weathered pine bench. Allow 3,400 / 670 triangles. The smaller remote hydrophone is a squat yellow float with a deep instrument keel, dark rub rail, greenish receiver and protective hoop. Budget 1,520 / 330 triangles. Waterline origin for float, ground for bench, front faces +Z. Same Blender adapter.

@@ -42,6 +42,7 @@ final class TileBuilder {
         furniture()
         firth()
         outcrops()
+        if tile.mid.y<2510 {berths()}
         if Scilly.owns(tile.mid) {airfield();islandSales()}
         if medium {countryside();vegetation()}
         return mesh
@@ -508,10 +509,9 @@ extension TileBuilder {
         let steel=rgb(0x466173),mark=rgb(0xffbd34),white=rgb(0xe4e1d6),denim=rgb(0x214353)
         mesh.t = .identity
         for link in w.linkspans {
-            let n=Int(ceil((link.end-Linkspan.toe)/3.5))
-            func station(_ i:Int)->Float {mix(Linkspan.toe,link.end,Float(i)/Float(n))}
-            for i in 0..<n {
-                let a=station(i),b=station(i+1),mid=(a+b)*0.5
+            let stations=link.joints(link.end,3.5,true)
+            for i in 0..<(stations.count-1) {
+                let a=stations[i],b=stations[i+1],mid=(a+b)*0.5
                 if Tile(link.center(mid)) != tile {continue}
                 func strip(_ x:Float,_ z:Float,_ y:Float,_ c:V3,_ m:Paint) {
                     mesh.quad(link.point(a,x,y),link.point(a,z,y),link.point(b,z,y),link.point(b,x,y),c,m)
@@ -522,6 +522,10 @@ extension TileBuilder {
                     strip(3.74*s,3.88*s,0.018,white,.mark)
                     let p=link.point(a,4.15*s),q=link.point(b,4.15*s)
                     mesh.segment(p-up*0.39,q-up*0.39,0.4,denim,.metal,0.82)
+                    if link.railGap(s,mid) {
+                        mesh.segment(p+up*0.033,q+up*0.033,0.18,mark,.mark,0.054)
+                        continue
+                    }
                     if b<=link.railEnd {
                         mesh.segment(p,p+up*1.09,0.124,steel,.metal)
                         mesh.segment(p+up,q+up,0.117,white,.metal)
