@@ -485,6 +485,7 @@ extension Game {
         state.law.level=max(level,state.law.level)
         state.law.cold=0;state.law.grace=6;state.law.seen=true
         state.law.rewardable=true
+        state.law.sighting(state.pos,state.yaw,state.speed)
         if escalation {
             state.law.spawn=0;state.law.elapsed=0;state.law.arrest=0
             say("Wanted  /  "+why,3.3);sound?(.wrong);emit("wanted \(state.law.level): "+why)
@@ -497,33 +498,49 @@ extension Game {
         law.elapsed+=dt;law.spawn-=dt
         let p=state.pos
         let f=state.direction
-        if law.path.last.map({distance_squared($0.p,p)>sq(2.8)}) ?? true {
-            law.path.append(TracePoint(p:p,yaw:state.yaw))
-            if law.path.count>160 {law.path.removeFirst(20)}
+        if law.report==nil {
+            law.report=law.path.last ?? TracePoint(p:p,yaw:state.yaw)
+        }
+        let alert=law.report!
+        func spots(_ unit:Police)->Bool {
+            distance_squared(unit.p,p)<sq(62+Float(law.level)*13) && catalog.clear(unit.p,p)
         }
         if law.spawn<=0 && law.cops.count<law.level && law.cold<3 {
-            let a=world.nearest(p,extended:true)
-            let r=world.roads[a.id],rev=dot(a.f,f)<0 && !r.ring
+            let a=world.nearest(alert.p,extended:true)
+            let r=world.roads[a.id],rev=dot(a.f,dir(alert.yaw))<0 && !r.ring
             let from=rev ? r.meters-a.along:a.along
             let behind:Float=law.cops.count==1 ? -58:36+Float(law.cops.count)*11
             var s=from-behind
             if s<1 || s>r.meters-1 {s=clamp(from+behind,0,r.meters)}
             let loc=r.sample(s,reverse:rev,offset:-r.style.lane)
             if distance(loc.p,p)>11 && roomForPatrol(loc.p,law) {
-                law.cops.append(Police(p:loc.p,yaw:yawOf(unit(p-loc.p)),speed:min(20,max(9,abs(state.speed)*0.68))))
+                let speed=min(20,max(9,abs(law.reportedSpeed ?? 0)*0.68))
+                law.cops.append(Police(p:loc.p,yaw:yawOf(unit(alert.p-loc.p)),speed:speed))
                 law.spawn=2.7
             } else {law.spawn=0.2}
         }
-        var visible=false,near=false
+        // All units receive the same latest sighting. While no one has
+        // eyes on the player, the trace freezes and a short projected
+        // search fans out around the last report.
+        let observed=law.cops.map(spots)
+        let visible=observed.contains(true)
+        if visible {law.sighting(p,state.yaw,state.speed)}
+        let mark=law.report ?? alert
+        let known=law.reportedSpeed ?? 0
+        var near=false
         let hero=state.car.map{OBB(p,V2($0.model.width,$0.model.length),state.yaw)} ?? OBB(p,V2(repeating:0.82))
         for k in law.cops.indices {
             var unitCar=law.cops[k]
             let v=unitCar.p
             let range=distance(v,p)
-            let sees=range<22 || (range<62+Float(law.level)*13 && catalog.clear(v,p))
-            if sees {visible=true;unitCar.lost=0} else {unitCar.lost+=dt}
-            var goal=p+f*clamp(state.speed*0.34,0,9)
-            if range>16 && law.path.count>4 {
+            if observed[k] {unitCar.lost=0} else {unitCar.lost+=dt}
+            let predicted=dir(mark.yaw)
+            let drift:Float=visible ? 0:ease(0,3,law.cold)
+            let probeSide:Float=k==0 ? 0:(k==1 ? -1:1)
+            let ahead=clamp(known*0.34,0,9)+drift*clamp(known*0.55,0,17)
+            var goal=mark.p+predicted*ahead+right(predicted)*(probeSide*drift*5.8)
+            let separationKnown=distance(v,mark.p)
+            if separationKnown>16 && law.path.count>4 {
                 var nearest=law.path.count-1,least=Float.infinity
                 for j in law.path.indices.reversed(){
                     let cost=distance_squared(v,law.path[j].p)
@@ -531,13 +548,23 @@ extension Game {
                 }
                 goal=law.path[min(law.path.count-1,nearest+max(3,Int(unitCar.speed*0.23)))].p
             }
-            let top=Float(16+law.level*6)+min(4,law.elapsed*0.21)
+            var top=Float(16+law.level*6)+min(4,law.elapsed*0.21)
+            // Patrol saloons are quick on a trunk road. A blind single
+            // carriageway, loose track or farm gate costs them speed.
+            let location=world.nearest(v)
+            if location.id>=0 {
+                let road=world.roads[location.id]
+                if road.style == .lane {top=min(top,road.style.limit+4.8)}
+                if road.style == .trail {top=min(top,road.style.limit+3)}
+            }
+            if !visible {top=min(top,max(2,distance(goal,v)*0.84+4))}
             let (aim,speed)=unitCar.shadow(law.cops,k,goal,top)
             let turn=angle(yawOf(aim-v)-unitCar.yaw)
-            var desired=min(speed,range*1.35+abs(state.speed)*0.81+2)*(1-sat(abs(turn)*0.59)*0.79)
+            var desired=min(speed,separationKnown*1.35+abs(known)*0.81+2)*(1-sat(abs(turn)*0.59)*0.79)
+            if !visible && distance_squared(v,goal)<sq(2.8) {desired=0}
             // At the back bumper, match the subject instead of repeatedly
             // accelerating into it. The other unit can move up the flank.
-            if let model=state.car?.model,range<27,dot(dir(unitCar.yaw),f)>0.73 {
+            if visible,let model=state.car?.model,range<27,dot(dir(unitCar.yaw),f)>0.73 {
                 let d=p-v
                 let along=dot(f,d)
                 if along>0 && abs(dot(right(f),d))<2.35 {
@@ -563,7 +590,7 @@ extension Game {
                 if unitCar.stuck>0.55 {unitCar.yaw+=dt*3.5}
             } else {unitCar.stuck=max(0,unitCar.stuck-dt*0.1)}
             let separation=range<9 ? -unitCar.hull.penetration(hero):range
-            if separation<1.16 && abs(state.speed)<4.2 {near=true}
+            if observed[k] && separation<1.16 && abs(state.speed)<4.2 {near=true}
             if separation<0 && unitCar.lastHit<=0 && state.driving {
                 // Only motion into the contact surface transfers energy.
                 // A parallel sideswipe has very little closing velocity.
@@ -593,7 +620,7 @@ extension Game {
             if state.job != nil {fail("Caught by the patrol")} else {mode = .busted;sound?(.wrong);emit("busted")}
             return
         }
-        if law.cold>=Float(6+law.level*2) {
+        if law.cold>=law.searchTime {
             state.law=Law();state.law.grace=7;state.escapes+=1
             sound?(.pickup);say("Patrol lost  /  coast clear")
             emit("evaded after \(Int(law.elapsed))s")

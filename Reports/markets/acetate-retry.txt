@@ -1,0 +1,64 @@
+Apple M5 Pro • Touring • east arch / A30 • simulated DualSense
+Finn SIMD2<Float>(373.6526, 1421.1542) • Midge GT SIMD2<Float>(379.2387, 1421.044) • Bodmin SIMD2<Float>(1380.4757, 2497.1414)
+00-finn  1920x1080  Touring  361164 tris / 0 RT tris / 0 BLAS  0.370 ms CPU  0.962 ms GPU  107.6 MiB Metal
+01-choice  1920x1080  Touring  361164 tris / 0 RT tris / 0 BLAS  0.348 ms CPU  0.959 ms GPU  107.6 MiB Metal
+started Borrowed time
+02-outside  1920x1080  Touring  361502 tris / 0 RT tris / 0 BLAS  0.369 ms CPU  0.931 ms GPU  107.6 MiB Metal
+03-doors  1920x1080  Touring  390912 tris / 0 RT tris / 0 BLAS  0.335 ms CPU  0.964 ms GPU  107.6 MiB Metal
+04-traders  1920x1080  Touring  382948 tris / 0 RT tris / 0 BLAS  0.225 ms CPU  0.916 ms GPU  107.6 MiB Metal
+05-voss  1920x1080  Touring  327828 tris / 0 RT tris / 0 BLAS  0.237 ms CPU  0.949 ms GPU  107.6 MiB Metal
+Voss handed over the marked sleeve
+06-sleeve  1920x1080  Touring  327828 tris / 0 RT tris / 0 BLAS  0.235 ms CPU  0.949 ms GPU  107.6 MiB Metal
+07-flip  1920x1080  Touring  381979 tris / 0 RT tris / 0 BLAS  0.386 ms CPU  0.939 ms GPU  107.6 MiB Metal
+cueing the acetate
+08-instructions  1920x1080  Touring  608446 tris / 0 RT tris / 0 BLAS  0.431 ms CPU  0.943 ms GPU  107.6 MiB Metal
+cue 2 • 0/3 • 1 scratches
+09-scratch  1920x1080  Touring  608446 tris / 0 RT tris / 0 BLAS  0.407 ms CPU  0.947 ms GPU  107.6 MiB Metal
+cue 2 • 0/3 • 2 scratches
+cue 2 • 0/3 • 3 scratches
+failed: Three scratches. The only copy of the meeting is ruined.
+09-failed  1920x1080  Touring  383288 tris / 0 RT tris / 0 BLAS  0.370 ms CPU  0.956 ms GPU  107.6 MiB Metal
+started Borrowed time
+Voss handed over the marked sleeve
+cueing the acetate
+10-pause  1920x1080  Touring  607798 tris / 0 RT tris / 0 BLAS  0.456 ms CPU  0.985 ms GPU  107.6 MiB Metal
+11-drop1  1920x1080  Touring  608068 tris / 0 RT tris / 0 BLAS  0.421 ms CPU  0.952 ms GPU  107.6 MiB Metal
+cue 1 • 1/3 • 0 scratches
+12-cut1  1920x1080  Touring  608068 tris / 0 RT tris / 0 BLAS  0.423 ms CPU  0.955 ms GPU  107.6 MiB Metal
+manual save
+resumed
+PASS • restored sleeve, phase, arm, recovery time and first cue from the manual save
+11-drop2  1920x1080  Touring  607876 tris / 0 RT tris / 0 BLAS  0.423 ms CPU  0.935 ms GPU  107.6 MiB Metal
+cue 3 • 2/3 • 0 scratches
+12-cut2  1920x1080  Touring  607876 tris / 0 RT tris / 0 BLAS  0.401 ms CPU  0.948 ms GPU  107.6 MiB Metal
+cueing the acetate
+11-drop3  1920x1080  Touring  607876 tris / 0 RT tris / 0 BLAS  0.421 ms CPU  0.934 ms GPU  107.6 MiB Metal
+cue 2 • 3/3 • 0 scratches
+12-cut3  1920x1080  Touring  607876 tris / 0 RT tris / 0 BLAS  0.431 ms CPU  0.951 ms GPU  107.6 MiB Metal
+all three cuts secured • market bonus £950
+wanted 2: Stolen acetate
+13-alarm  1920x1080  Touring  381349 tris / 0 RT tris / 0 BLAS  0.363 ms CPU  0.936 ms GPU  107.8 MiB Metal
+15-wanted  1920x1080  Touring  382583 tris / 0 RT tris / 0 BLAS  0.388 ms CPU  0.950 ms GPU  107.8 MiB Metal
+16-arch  1920x1080  Touring  367069 tris / 0 RT tris / 0 BLAS  0.469 ms CPU  0.928 ms GPU  111.8 MiB Metal
+    0.02  northing 1 km • Truro • 0 mph • hp 100 • 0 escapes
+entered Midge GT #0
+    0.93  drive • A30 and Bodmin
+Patrol contact  −5  condition 94
+17-getaway  1920x1080  Touring  383057 tris / 0 RT tris / 0 BLAS  0.503 ms CPU  1.029 ms GPU  112.2 MiB Metal
+Patrol contact  −8  condition 85
+18-tail  1920x1080  Touring  451178 tris / 0 RT tris / 0 BLAS  0.480 ms CPU  1.062 ms GPU  112.7 MiB Metal
+19-road  1920x1080  Touring  240354 tris / 0 RT tris / 0 BLAS  0.176 ms CPU  0.886 ms GPU  114.9 MiB Metal
+evaded after 25s
+20-escape  1920x1080  Touring  295788 tris / 0 RT tris / 0 BLAS  0.329 ms CPU  0.936 ms GPU  112.2 MiB Metal
+   30.57  northing 2 km • Bodmin Moor • 74 mph • hp 85 • 1 escapes
+21-lockup  1920x1080  Touring  323608 tris / 0 RT tris / 0 BLAS  0.220 ms CPU  0.955 ms GPU  121.6 MiB Metal
+   58.40  stop • A30 and Bodmin • offset 2.9 m
+exited Midge GT
+delivered Borrowed time +£2200
+22-paid  1920x1080  Touring  380710 tris / 0 RT tris / 0 BLAS  0.232 ms CPU  0.971 ms GPU  121.4 MiB Metal
+PASS • 6171 live steps • 1197 indoor steps • 0 roof intersections • 2 patrols • 0.0 m worst overlap • 1 escapes • 85% parked car health • 2 contacts • £2200 • Flip Side unlocked
+PASS • three scratches, retry from Finn with identical sleeve, step back after two cues and finish
+PASS • simulated DualSense disconnect stops the deck and mission timer
+Rendered 6171 timed steps • peak sampled footprint 456115136 B • final Metal allocation 127320064 B
+Encode CPU • mean 0.295  p50 0.261  p95 0.443  p99 0.557  max 12.335 ms
+GPU • mean 0.946  p50 0.939  p95 1.010  p99 1.271  max 5.667 ms

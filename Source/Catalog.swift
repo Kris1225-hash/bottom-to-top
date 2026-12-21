@@ -634,17 +634,42 @@ extension Catalog {
             }
         }
     }
+    // Clip an eye-to-eye line against the building volumes. Marching
+    // in metre steps can see straight through a 40 cm market wall.
     func clear(_ a:V2,_ b:V2)->Bool {
         let span=distance(a,b)
-        if span<2 {return true}
-        let f=unit(b-a)
-        var s:Float=1
-        while s<span {
-            let p=a+f*s
-            if let group=walls[Tile(p,32)] {
-                for e in group where e.type==0 && e.shape.distanceTo(p)<0 {return false}
+        if span<0.15 {return true}
+        let floorA=contactY(a),floorB=contactY(b)
+        let low=simd_min(a,b),high=simd_max(a,b)
+        let start=Tile(low,32),end=Tile(high,32)
+        for z in start.z...end.z {for x in start.x...end.x {
+            guard let group=walls[Tile(x,z)] else {continue}
+            // Every shape is registered in the tile containing its centre
+            // and across the full extent of its footprint.
+            for wall in group where wall.type==0 {
+                let box=wall.shape
+                let extent=abs(box.r)*box.half.x+abs(right(box.r))*box.half.y
+                if any(box.p+extent .< low) || any(box.p-extent .> high) {continue}
+                let p=box.local(a),v=box.local(b)-p
+                var enter:Float=0,leave:Float=1
+                func slab(_ origin:Float,_ delta:Float,_ bottom:Float,_ top:Float)->Bool {
+                    if abs(delta)<0.00001 {return origin>=bottom && origin<=top}
+                    let u=(bottom-origin)/delta,t=(top-origin)/delta
+                    enter=max(enter,min(u,t));leave=min(leave,max(u,t))
+                    return enter<leave
+                }
+                if slab(p.x,v.x,-box.half.x,box.half.x) &&
+                   slab(p.y,v.y,-box.half.y,box.half.y) &&
+                   slab(floorA+1.34,floorB-floorA,wall.base,wall.base+wall.maxHeight) {return false}
             }
-            s+=2
+        }}
+        // Ridge lines can conceal a turn on an open moor.
+        if span>8 {
+            let n=Int(ceil(span/5))
+            for i in 1..<n {
+                let u=Float(i)/Float(n)
+                if world.floorY(lerp(a,b,u))>mix(floorA,floorB,u)+1.42 {return false}
+            }
         }
         return true
     }

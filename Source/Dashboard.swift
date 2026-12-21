@@ -248,6 +248,15 @@ extension Canvas {
             }
         }
         for a in g.traffic {let p=map(a.p);if distance_squared(p,base)<sq(radius) {disc(p,2.45,0x344443)}}
+        if s.law.level>0 && !s.law.seen,let spot=s.law.report {
+            let p=map(spot.p)
+            if distance_squared(p,base)>sq(15) && distance_squared(p,base)<sq(96) {
+                let r=Float(10)+sin(s.clock*4)*2
+                ring(p,r,3.4,tar)
+                ring(p,r,1.65,lemon)
+                disc(p,2.85,lemon)
+            }
+        }
         for cop in s.law.cops {
             let p=map(cop.p)
             disc(p,6,tar);disc(p,4.5,sin(s.clock*16)>0 ? coral:skyBlue)
@@ -401,7 +410,7 @@ extension Canvas {
             }
             text(police.seen ? "Break line of sight":"Stay out of view",1254,145,14,parchment,.plain)
             box(1254,173,286,5,0x405059)
-            let fraction=police.arrest>0.05 ? police.arrest/3.9:police.cold/Float(6+police.level*2)
+            let fraction=police.arrest>0.05 ? police.arrest/3.9:police.cold/police.searchTime
             box(1254,173,286*sat(fraction),5,col)
         }
         if let i=g.approachingHerd,abs(s.speed)>2.97 {

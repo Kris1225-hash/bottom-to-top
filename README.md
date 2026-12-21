@@ -44,7 +44,7 @@ Meet Finn on foot outside [Coinage Market](Reports/markets/coinage.jpg) in Truro
 
 For the acetate, find the clockmaker at the back of the hall. Take the sleeve to [Flip Side](Reports/markets/rackwax.jpg) by the entrance. Read the three bands in order. Choose the next band with **A / D**, the D-pad or the shoulder buttons. Wait for **DROP NOW** as the gold arc passes the needle, then press **E** or **Cross**. Each correct drop adds another part of the track. Three scratches ruin the only copy. Retry from Finn with the same sleeve. **F** or **Triangle** steps back without losing completed cues. **K** and **L** save and restore even while the stylus is descending.
 
-After the third cue get out through any arch, shake the patrols and walk the recording to the lock-up past Bodmin. Delivering the recording unlocks *Time on loan* on Flip Side, 91.8. Returning to the turntable without a job lets you practise for free.
+After the third cue get out through any arch, shake the patrols and walk the recording to the lock-up past Bodmin. Use the A30 for speed or head west onto the narrower B3274. Buildings and ridges block a patrol's view. The yellow ring shows their last sighting while they search. Stay clear as the search bar fills. If one unit spots you, the other receives the updated location. Delivering the recording unlocks *Time on loan* on Flip Side, 91.8. Returning to the turntable without a job lets you practise for free.
 
 ## Petal to the metal
 
@@ -242,6 +242,8 @@ The game scales the internal image to the drawable. Metal RT checks device suppo
 ./run.sh --grid --quality 3 --out Build/GridWest
 ./run.sh --grid --east --quality 3 --out Build/GridEast
 ./run.sh --market --retry --quality 3 --every --out Build/Acetate
+./run.sh --market --lanes --night --quality 3 --every --out Build/Clays
+./run.sh --market --lanes --rain --midge --quality 3 --every --out Build/West
 ./run.sh --forge --quality 3 --every --movie --fps 60 --out Build/Dispatch
 ./run.sh --forge --wide --quality 3 --every --out Build/Receiving
 ./run.sh --wildlife --quality 3 --out Build/Survey

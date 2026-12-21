@@ -126,6 +126,19 @@ struct Law:Codable {
     var spawn:Float=0
     var seen:Bool=false
     var rewardable:Bool=false
+    // One radio channel for the whole patrol. Older books already
+    // carry the last few tyre marks and can resume from the final one.
+    var report:TracePoint?
+    var reportedSpeed:Float?
+    var searchTime:Float {Float(6+level*2)}
+    mutating func sighting(_ p:V2,_ yaw:Float,_ speed:Float) {
+        report=TracePoint(p:p,yaw:yaw)
+        reportedSpeed=speed
+        if path.last.map({distance_squared($0.p,p)>sq(2.8)}) ?? true {
+            path.append(TracePoint(p:p,yaw:yaw))
+            if path.count>160 {path.removeFirst(20)}
+        }
+    }
 }
 struct Run:Codable {
     static let currentRevision=9

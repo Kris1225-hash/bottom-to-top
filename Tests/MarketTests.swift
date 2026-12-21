@@ -4,6 +4,40 @@ import simd
 extension Jobs {
     static func marketTests(_ c:Catalog,_ check:(Bool,String)->Void)throws {
         let bank=SaveBank(URL(fileURLWithPath:"Build/FairJob",isDirectory:true))
+        let guardPos=Coinage.point(4.7,12.35)
+        let outside=Coinage.point(4.4,9.47)
+        let hidden=Coinage.point(4.54,6.72)
+        let arch=Coinage.point(0.2,6.2)
+        check(c.clear(guardPos,arch) && c.clear(arch,guardPos) && !c.clear(guardPos,hidden) && !c.clear(hidden,guardPos),
+              "the market's thin wall blocks sight both ways, the arch stays clear")
+        for n in 0...15 {
+            let p=Coinage.point(3.6+Float(n)*0.155,9.06)
+            if c.clear(p,Coinage.point(4.9,6.71)) {throw JobTestError.fail("wall sight leak \(p)")}
+        }
+        func search(_ p:V2,_ speed:Float)->Game {
+            let game=Game(c,bank)
+            game.automatic=false
+            game.state.pos=outside;game.state.yaw = -pi/2
+            game.wanted(1,"sight test")
+            game.state.law.cops=[Police(p:guardPos,yaw:pi/2,speed:0)]
+            game.state.pos=p;game.state.speed=speed
+            game.state.yaw=0.52+speed
+            for _ in 0..<20 {game.updateLaw(1/60)}
+            return game
+        }
+        let one=search(hidden,0),two=search(Coinage.point(6.07,6.67),10)
+        let a=one.state.law,b=two.state.law
+        check(!a.seen && a.report?.p==outside && a.path.last?.p==outside && a.cold>0.31 &&
+              a.cops.first?.p==b.cops.first?.p && a.cops.first?.yaw==b.cops.first?.yaw,
+              "two different hidden movements give the same last sighting and search")
+        try bank.save(one.state,nil)
+        let backup=try bank.load().run
+        check(backup.law.report?.p==outside && backup.law.cold==a.cold,"reloading preserves the last radio report and search progress")
+        one.state.pos=arch
+        one.updateLaw(1/60)
+        check(one.state.law.seen && one.state.law.report?.p==arch && one.state.law.cold<a.cold,"patrol reacquires movement through the open arch")
+        for _ in 0..<500 where two.state.law.level>0 {two.updateLaw(1/60)}
+        check(two.state.law.level==0 && two.state.escapes==1,"staying under cover until the search ends counts one escape")
         var total=0
         var challenges=Set<[Int]>()
         for hz in [24,30,60,90,120,144] {

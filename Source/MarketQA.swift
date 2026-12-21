@@ -195,12 +195,29 @@ extension QA {
             road.follow(w,w.place("minions").s,bodmin)
         } else {road.follow(w,truro,bodmin)}
         road.plan()
+        // Avoid blind overtakes on the single carriageway. Allow the
+        // driver to use the whole speed range once back on the A30.
+        if lanes {
+            let start=w.place("carland").p,end=w.place("minions").p
+            var onLane=false
+            for i in road.path.indices {
+                let point=road.path[i]
+                if distance_squared(point,start)<sq(8) {onLane=true}
+                if distance_squared(point,end)<sq(8) {onLane=false}
+                if onLane {road.pace[i]=min(road.pace[i],38)}
+            }
+        }
         pilot.actions=[.walk(lane.p,2.72),.car,.drive(road),.car,.walk(c.site("safe").p,1.58),.action]
         var chase=0,escaped=0,count=0
         var worst:Float=0
+        var finalHP:Float?
         while !pilot.finished && pilot.issue==nil && ticks<20000 {
             g.displayed=nil
             let driving=g.state.driving
+            if let driven=g.state.car {
+                try check(driven.id==0,"entered wrong getaway car")
+                finalHP=driven.hp
+            }
             let input=pilot.tick(g)
             if pilot.issue != nil {break}
             g.step(1/60,input)
@@ -232,10 +249,12 @@ extension QA {
         try check(g.mode == .summary(1,2200) && g.state.escapes>0 && g.state.station==5 && g.state.flipUnlocked==true,"payment or track")
         try check(count>=2 && worst<0.015,"police response \(count) or overlap \(worst)")
         try check(hall>200 && throughRoof==0,"ceiling camera \(throughRoof) / \(hall)")
+        let parked=try require(g.state.parked.first(where:{$0.id==0}),"No parked getaway car")
+        try check(parked.hp==finalHP && parked.model==car,"getaway car changed on exit")
         try picture("22-paid")
         try wait(142)
         try movie?.close()
-        log("PASS • \(ticks) live steps • \(hall) indoor steps • \(throughRoof) roof intersections • \(count) patrols • \(worst) m worst overlap • \(g.state.escapes) escape • \(Int(g.state.integrity))% car health • £2200 • Flip Side unlocked")
+        log("PASS • \(ticks) live steps • \(hall) indoor steps • \(throughRoof) roof intersections • \(count) patrols • \(worst) m worst overlap • \(g.state.escapes) escapes • \(Int(parked.hp))% parked car health • \(g.state.contacts) contacts • £2200 • Flip Side unlocked")
         if opt.has("--retry") {log("PASS • three scratches, retry from Finn with identical sleeve, step back after two cues and finish")}
         log("PASS • simulated DualSense disconnect stops the deck and mission timer")
         log("Rendered \(cpu.count) timed steps • peak sampled footprint \(peak) B • final Metal allocation \(r.device.currentAllocatedSize) B")
