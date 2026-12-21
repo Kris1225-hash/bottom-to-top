@@ -274,10 +274,10 @@ extension Game {
 }
 
 extension Catalog {
-    func restoreRedway(_ run:inout Run) {
+    func restoreStreetFurniture(_ run:inout Run,type:Int) {
         func blocked(_ box:OBB)->Bool {
-            guard Redway.near(box.p,6) else {return false}
-            return (walls[Tile(box.p,32)] ?? []).contains{$0.type==7 && $0.shape.penetration(box) > -0.023}
+            guard type != 7 || Redway.near(box.p,6) else {return false}
+            return (walls[Tile(box.p,32)] ?? []).contains{$0.type==type && $0.shape.penetration(box) > -0.023}
         }
         relocateRoadside(&run){blocked($0.box)}
         let cars=run.parked+(run.car.map{[$0]} ?? [])

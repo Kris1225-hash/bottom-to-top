@@ -208,6 +208,7 @@ struct ArtLibrary {
             (["kelham"],3),(["gantry","hoist","magnet","toolchest"],2),
             (Portrait.allCases.map(\.rawValue),1),
             (["lanternegress","lightmosaic","railfrieze","maytree","hebe"],2),
+            (["routeboard","countyplate","skygantry"],2),
             (["picturehouse","lantern","filmcan","reelpost","clubseat","sheffieldrack","rushbox","courtlamp","courtbed"],2),
             (["courier","grip"],1),(["walker0","walker1","walker2","walker3"],2)
         ]
@@ -220,7 +221,8 @@ struct ArtLibrary {
         }
         return library
     }
-    static let filmAssets:[String:(Int,Int)]=[
+    static let streetBudgets:[String:(Int,Int)]=[
+        "routeboard":(540,146),"countyplate":(430,130),"skygantry":(1560,400),
         "maytree":(1080,258),"hebe":(556,96),
         "lanternegress":(448,124),"lightmosaic":(496,144),"railfrieze":(496,144),
         "lantern":(2020,580),"picturehouse":(1560,440),"filmcan":(376,108),
@@ -281,7 +283,7 @@ struct ArtLibrary {
                         throw GameError.message("Freehub kit needs its socket and triangle budget")
                     }
                 }
-                if let ceiling=Self.filmAssets[key.name] {
+                if let ceiling=Self.streetBudgets[key.name] {
                     var joints:[String:V3]=["body":.zero]
                     if key.name=="lantern" {
                         joints["feed"]=V3(0.228,1.70,0.247)
@@ -291,7 +293,7 @@ struct ArtLibrary {
                     guard key.level<2,m.triangles<=(key.level==0 ? ceiling.0:ceiling.1),
                         m.parts.count==joints.count,Set(m.parts.map(\.name))==Set(joints.keys),
                         m.parts.allSatisfy({distance($0.pivot,joints[$0.name]!)<0.0001}) else {
-                        throw GameError.message("Wrong joints or budget on film society model " + key.name)
+                        throw GameError.message("Invalid joints or triangle budget for " + key.name)
                     }
                 }
                 if key.name=="plover" {

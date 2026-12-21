@@ -105,6 +105,80 @@ import simd
         }
         print("PASS • North Kessock • \(probes) road and \(walk) quay probes • highest substrate \(high) m • maximum error \(diff) m • steepest \(slope*100)%")
     }
+    static func wayfinding(_ c:Catalog) {
+        let w=c.world, map=c.roadGuide, boards=map.signs
+        let byID=Dictionary(uniqueKeysWithValues:boards.map{($0.key,$0)})
+        precondition(map.index.values.flatMap{$0}.sorted()==Array(boards.indices))
+        var count=0,mk=0,minimum:Float = .infinity,gates=0,plates=0,towns=0
+        for ring in w.circles {
+            for from in 0...3 {
+                let reads=w.links[ring.id+RoadGuide.arms[from]]!.filter{!w.roads[$0.id].ring}
+                precondition(!reads.isEmpty)
+                for (j,ref) in reads.enumerated() {
+                    let key=ring.id+"-"+RoadGuide.arms[from]+(j==0 ? "":"-"+String(j+1))
+                    let board=byID[key]!
+                    guard case .circle(let name,let exits)=board.legend else {fatalError("Expected diagram for "+key)}
+                    precondition(!name.isEmpty && exits.count==3 && Set(exits).count>1)
+                    // Follow the actual clockwise links from the diagram, picking the
+                    // non-ring edge at each exit. Account for the short Grafton bend.
+                    var feeder=board.via
+                    var at=w.head(board.via)
+                    var ahead=w.roads[board.via.id].meters-board.along
+                    if at != ring.id+RoadGuide.arms[from] {
+                        let options=w.links[at]!.filter{$0.id != board.via.id}
+                        precondition(options.count==1)
+                        feeder=options[0];at=w.head(feeder);ahead+=w.roads[options[0].id].meters
+                    }
+                    precondition(feeder==ref.flipped && at==ring.id+RoadGuide.arms[from] && ahead>=13,key)
+                    minimum=min(minimum,ahead)
+                    for label in exits {
+                        at=w.head(w.links[at]!.first{w.roads[$0.id].ring}!)
+                        let refs=w.links[at]!.filter{!w.roads[$0.id].ring}.map{w.roads[$0.id].code}
+                        precondition(!refs.isEmpty && label.components(separatedBy:" / ")==refs,key+" exit "+label)
+                    }
+                    count+=1
+                    if RoadGuide.grid(ring.center) {mk+=1}
+                }
+            }
+        }
+        for (i,b) in boards.enumerated() {
+            precondition(map.index[Tile(b.pos)]!.contains(i))
+            let route=w.roads[b.via.id]
+            for foot in b.feet {
+                let h=b.root.y-c.contactY(foot.p)
+                precondition(h<1.2 && h > -0.30 && w.edgeDistance(foot.p)>0.88,b.key+" leg")
+                precondition(c.vehicles.allSatisfy{$0.box.distanceTo(foot.p)>0.65},b.key+" parking")
+            }
+            for collider in b.obstacles {
+                precondition((c.walls[Tile(collider.p,32)] ?? []).contains{$0.type==8 && $0.shape.p==collider.p})
+            }
+            let car=b.road(w,min(30,b.along))
+            precondition(dot(car.f,b.forward)>0.80 && dot(car.p-b.pos,b.facing)>7,b.key+" faces away")
+            switch b.legend {
+            case .route(let name,let ref):
+                precondition(!name.isEmpty && ref==route.code,b.key)
+                towns+=1
+            case .circle:break
+            case .portal(let name,let ref,let next):
+                precondition(!name.isEmpty && !next.isEmpty && name != next && route.style == .motorway && ref==route.code,b.key)
+                precondition(c.clearForFoot(b.pos,1.5),b.key+" span")
+                gates+=1
+            case .county(let j):
+                precondition(RoadGuide.counties.indices.contains(j))
+                plates+=1
+            }
+        }
+        for i in 1..<w.regions.count {
+            for direction in ["-n","-s"] {
+                let b=byID["boundary-"+String(i)+direction]!
+                guard case .county(let j)=b.legend else {fatalError("Expected county plate")}
+                precondition(j==(direction=="-n" ? i:i-1))
+            }
+        }
+        precondition(byID["dunnet-head"] != nil && byID["lizard-n"] != nil)
+        precondition(count==w.circles.count*4+1 && mk==60 && plates==28 && gates>=26 && towns>=80)
+        print("Wayfinding •",boards.count,"panels •",count,"diagrams,",mk,"in Milton Keynes •",minimum,"m minimum advance •",plates,"region plates •",gates,"portals •",towns,"destinations")
+    }
     static func main() {
         let w=Network()
         print("main \(Int(w.main.meters)) m, all \(Int(w.roads.reduce(0.0){$0+$1.meters})) m, \(w.roads.count) edges, \(w.nodes.count) nodes, \(w.circles.count) circles, \(w.branches.count) detours")
@@ -129,6 +203,7 @@ import simd
             }
         }
         let catalog=Catalog(w)
+        wayfinding(catalog)
         market(catalog)
         northKessock(catalog)
         industrialSites(catalog)

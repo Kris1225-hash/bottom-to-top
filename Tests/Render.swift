@@ -6,6 +6,10 @@ import simd
         do {try run()} catch {print(error);exit(1)}
     }
     static func run()throws{
+        if CommandLine.arguments.contains("--signs") {
+            try SignSight.audit(Catalog(Network()),verbose:true)
+            return
+        }
         if CommandLine.arguments.contains("--audio") {
             try Assemblies.radio()
             try Assemblies.acoustics(Catalog(Network()))
@@ -25,6 +29,7 @@ import simd
         print("PASS • local ray origins and translations at large positive and negative coordinates")
         let start=ProcessInfo.processInfo.systemUptime
         let w=Network(),c=Catalog(w)
+        try SignSight.audit(c,verbose:false)
         try Assemblies.cockpit(c)
         try Assemblies.hinges(c)
         try Assemblies.deer(c)

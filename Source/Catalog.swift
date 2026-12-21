@@ -90,7 +90,7 @@ struct Wall {
     var shape:OBB
     var maxHeight:Float
     var base:Float
-    var type:Int // 0 building, 1 island, 2 tree, 3 vehicle barrier, 4 equipment, 5 street furniture, 6 household items, 7 Redway
+    var type:Int // 0 building, 1 island, 2 tree, 3 vehicle barrier, 4 equipment, 5 street furniture, 6 household items, 7 Redway, 8 highway sign
 }
 struct Landmark {
     let name:String
@@ -110,6 +110,7 @@ final class Catalog {
     var redwayProps=[Tile:[Redway.Prop]]()
     var redwayWalks=[Redway.Walk]()
     var gardenRoutes=[Redway.GardenRoute]()
+    var roadGuide=RoadGuide()
     let pastures=PastureCache()
     private var walkSurfaces=[Tile:[Forecourt]]()
     private var terraces=[Tile:[SiteLevel]]()
@@ -234,6 +235,13 @@ final class Catalog {
         // parking IDs and procedural planting are unchanged.
         redways=true
         Redway.install(self)
+        var guide=RoadGuide()
+        guide.build(self)
+        roadGuide=guide
+        for board in guide.signs {
+            reserve(board.footprint)
+            for foot in board.obstacles {addWall(foot,board.height+1.4,board.root.y-1.4,8)}
+        }
     }
     func site(_ id:String)->Site { markers[lookup[id]!] }
     func reserve(_ shape:OBB) {

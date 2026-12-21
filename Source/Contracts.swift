@@ -151,7 +151,7 @@ struct Law:Codable {
     }
 }
 struct Run:Codable {
-    static let currentRevision=15
+    static let currentRevision=16
     var revision=Run.currentRevision
     var pos:V2
     var yaw:Float=0

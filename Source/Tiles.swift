@@ -230,8 +230,9 @@ final class TileBuilder {
                 }
                 if urban && i%6==3 && !bridge {
                     if let zebra=atlas.zebras[road.id],abs(zebra.s-a.s)<5.2 {continue}
-                    let p=w.asphalt(a.p+r0*(edge+side*1.49))
-                    mesh.t=Basis(p,yawOf(a.f))
+                    guard let stand=atlas.roadGuide.lamp(atlas,road,a,edge+side*1.49) else {continue}
+                    let p=w.asphalt(stand.p)
+                    mesh.t=Basis(p,yawOf(stand.f))
                     let pole=rgb(0x334047)
                     let y:Float=style.dual ? 8.9:6.4
                     mesh.cylinder(V3(0,y/2,0),0.092,y,pole,6,.metal,top:0.053)
@@ -377,52 +378,8 @@ final class TileBuilder {
             }
         }
         if !medium {return}
-        func sign(_ pos:V2,_ yaw:Float,_ lines:[String],_ blue:Bool,_ overhead:Bool=false) {
-            let width:Float=overhead ? 10.8:5.8
-            let top:Float=overhead ? 8.4:4.7
-            let height:Float=overhead ? 3.4:2.6
-            let color=blue ? 0x11529a:0x0e5e4d
-            mesh.t=Basis(w.asphalt(pos),yaw)
-            for side:Float in [-1,1] {
-                let x=overhead ? side*10.3:side*1.89
-                mesh.box(V3(x,top*0.47,0),V3(0.14,top*1.04,0.19),rgb(0x78848a),.metal)
-            }
-            if overhead {mesh.box(V3(0,top-0.89,-0.23),V3(21.1,0.64,0.46),rgb(0x657685),.metal)}
-            mesh.box(V3(0,top-height/2,0),V3(width+0.12,height+0.12,0.146),rgb(0xeeeede),.sign)
-            mesh.box(V3(0,top-height/2,0.083),V3(width,height,0.056),rgb(color),.sign)
-            let dy=height/Float(lines.count)
-            for (j,text) in lines.enumerated(){
-                mesh.label(text,V3(0,top-(Float(j)+0.5)*dy,0.12),V2(width*0.91,dy*0.73),j==0 ? 0xffffbc:0xfdf8ed,color)
-            }
-        }
-        for town in w.towns where distance_squared(town.p,tile.mid)<sq(town.radius+240) {
-            if town.p.x < -3500 {
-                if let ref=w.links[town.node]?.first(where:{!$0.reverse}) {
-                    let road=w.roads[ref.id]
-                    let m=road.sample(min(road.meters*0.51,town.radius*0.86),offset:road.style.width*0.5+3.5)
-                    if Tile(m.p)==tile {sign(m.p,yawOf(m.f),[road.code+"   ↑",town.name.uppercased()],false)}
-                }
-                continue
-            }
-            let main=w.nearest(town.p,extended:true,onlyMain:true)
-            if main.dist>town.radius {continue}
-            let distance=(w.mainStarts[main.id] ?? 0)+main.along
-            let s=distance-town.radius-25
-            if s<22 {continue}
-            let frame=w.sample(w.main,s,lane:false)
-            let road=w.roads[w.main.lanes[w.main.index(s)].id]
-            let gantry=road.style == .motorway
-            let pos=frame.p-right(frame.f)*(gantry ? 0:road.style.width*0.5+3.65)
-            if Tile(pos)==tile {
-                sign(pos,yawOf(frame.f)+pi,[road.code+"   ↑",town.name.uppercased()],gantry,gantry)
-            }
-        }
-        if tile==Tile(V2(0,0)){
-            sign(V2(-7.55,69),pi,["A3083   ↑","HELSTON"],false)
-        }
-        for k in ["h8","h7","h6","h5","h4"] {
-            let p=w.nodes[k+"s"]!-V2(11,46)
-            if Tile(p)==tile {sign(p,pi,["V6   ↑   M1",k.uppercased()+"   ↔   CENTRE"],false)}
+        for i in atlas.roadGuide.index[tile] ?? [] {
+            mesh.directionBoard(atlas.roadGuide.signs[i])
         }
         for m in atlas.markers where Tile(m.p)==tile {
             if m.fixture != nil,mesh.fixture(m,atlas.contactY(m.p)) {continue}

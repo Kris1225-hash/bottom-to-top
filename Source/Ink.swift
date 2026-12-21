@@ -204,13 +204,14 @@ final class Canvas {
         let d=dot(-toEye,camera.forward)
         if d<0.41 || d>137 || dot(toEye,f)<0.04 || l.size.y*900/d<4 {return}
         let up=l.top,right=unit(cross(f,l.top))
-        let h=min(l.size.y,l.size.x/max(0.01,font.width(l.text,1,.black)))
-        let w=font.width(l.text,h,.black)
+        let face:Face=l.highway ? .bold:.black
+        let h=min(l.size.y,l.size.x/max(0.01,font.width(l.text,1,face)))
+        let w=font.width(l.text,h,face)
         let col=V4(rgb(l.color),1)
         var pen=p-right*w*0.5+up*h*0.5+f*0.007
         let close=h*450>d*42*tan(camera.fov*0.5)
         for ch in l.text {
-            let g=close ? font.number(ch):font.glyph(ch,.black)
+            let g=close && !l.highway ? font.number(ch):font.glyph(ch,face)
             if ch != " " {
                 let a=pen+right*(g.offset.x*h)-up*(g.offset.y*h)
                 let b=a+right*g.size.x*h,c=b-up*g.size.y*h,d=c-right*g.size.x*h

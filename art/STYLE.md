@@ -411,3 +411,9 @@ One Blender body at the centre of the span on the road surface, feet sunk to Y �
 | `countyplate` | 430 / 130 | A distinctive smaller welcome sign in folded steel, a very gently arched top with highest point at Y 3.63 and corners at Y 3.36. Width 4.44 m and bottom at Y 1.25. Field X ±2.01, Y 1.43 to 3.17. Two posts X ±1.44, Z −0.16, radius 0.071, an ochre sleeve on each. Keep within X ±2.22 and Z −0.41 to 0.12. |
 
 Make the near and middle faces line up, including the top and bottom bounds. Apply flat `metal` to the back of every sign. Aim for readable proportions and silhouettes in both directions with believable fastenings at walking distance.
+
+## Wayfinding • urban cantilever
+
+Use a single pole and cantilever to carry a green junction diagram over the edge of the near lane on tightly built-up streets. It replaces equipment on the opposite pavement for a driver whose windscreen pillar masks the view. Match `routeboard` in Wayfinding exactly, moved up by 3.25 m. Rounded panel 5.80 m wide, Y 5.40 to 8.40, all front faces in Z 0.120, uninterrupted field X ±2.73, Y 5.57 to 8.23, live `paint` as before. The origin remains below the middle of the panel, +Z faces approaching traffic. Metres, one `body` at zero, same Blender and BTM process.
+
+For `kerbspan`, allow 792 triangles near and 220 middle. Zinc octagonal or round pole at local X +2.42 and Z −0.32 m. Solid from Y −1.4 to at least 7.80 m, radius 0.14–0.16 at the base. Maximum foundation width and depth 0.41. Include a small foot, a dark ochre band at 0.55 m, two heavy arms projecting off the back of the pole and bracing the load to the far edge, and the feel of a replaceable panel bolted to a rolled section. Nothing outside the pole footprint below 5.37. Envelope X ±2.90, Z −0.79 to 0.12. Do not obscure the face, change the near and middle silhouette, or include roads, lights or lettering.

@@ -868,6 +868,11 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
         float2 b=fract(a);
         float mortar=(b.x<.04 || b.y<.072) ? .144:0.;
         c*=.92+.14*hash2(floor(a))-mortar*(1.-smoothstep(14.,47.,dist));
+    } else if(m==46) {
+        // Microprismatic film returns incident light towards the viewer.
+        // The physical lamps still supply their own cone and shadow terms.
+        float returnAngle=smoothstep(.12,.88,abs(dot(d,n)));
+        glow=c*(.149+.561*(1.-daylight))*returnAngle;
     } else if(m==44 || m==45) {
         glow=signEmission(m,c,fr);
     } else if(m==30) {
@@ -907,7 +912,7 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
     }
     if(beams.x+beams.y>0.) {
         float3 bulb=mix(float3(.84,.942,1.),float3(1.,.793,.438),fr.beamR.w);
-        float retro=m==17 || m==19 ? .36:.0;
+        float retro=m==46 ? .87:(m==17 || m==19 ? .36:.0);
         shaded+=bulb*(beams.x+beams.y)*(.104+.55*c+retro*c*.57);
     }
     if((fr.trafficLamps[2].w>0. || fr.rear.w>0.) && dist<94.) {
@@ -1043,6 +1048,7 @@ float3 reflectedHit(const device Vtx *tri, float2 bary, float3 p, float3 directi
     float3 lit=albedo*(ambient*(.78+.22*max(0.,n.y))+sun*(.14+.43*daylight)*max(0.,dot(n,fr.sun.xyz)));
     if(material==6 || material==7 || material==14 || material==18 || (material>=24 && material<=26)) lit+=c*.88;
     if(material==44 || material==45)lit+=signEmission(material,c,fr);
+    if(material==46) lit+=c*mix(.653,.119,fr.sun.w);
     if(material==30) lit+=c*(.14+1.62*smoothstep(-.19,.17,sin(fr.eyeTime.w*5.78)));
     if(fr.arcade[0].w!=0.)lit+=arcadeWash(p,n,albedo,reflect(direction,n),0.,fr);
     if(hasPane) lit+=paneLight;

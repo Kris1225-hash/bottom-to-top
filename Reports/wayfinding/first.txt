@@ -1,0 +1,17 @@
+Wayfinding • 235 panels • 101 diagrams, 60 in Milton Keynes • 23.0 m minimum advance • 28 region plates • 26 portals • 80 destinations
+Sign sightlines • 235 panels • 302445 probes • 1 blocked • peak 1 of 429 • worst best view 0 • 0 outside tolerance
+587 passed • 0 failed
+PASS import
+PASS atlas
+PASS sailing
+PASS jobs
+PASS controls
+PASS trip
+PASS ferry-road
+PASS junctions
+PASS fifteen
+PASS wheel
+PASS bells
+PASS renderer-build
+PASS renderer
+All requested checks passed. Logs in Build/Guide

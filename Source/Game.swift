@@ -232,8 +232,12 @@ final class Game {
                 run.revision=14
             }
             if run.revision==14 {
-                catalog.restoreRedway(&run)
+                catalog.restoreStreetFurniture(&run,type:7)
                 run.revision=15
+            }
+            if run.revision==15 {
+                catalog.restoreStreetFurniture(&run,type:8)
+                run.revision=16
             }
             catalog.fitPlover(&run)
             return run

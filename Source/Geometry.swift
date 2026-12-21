@@ -20,7 +20,7 @@ enum Paint:UInt32 {
     case matte=0,road,field,water,window,auto,lamp,tail,paint,leaf,metal,rubber,roof,office,beacon,trim,contact,mark,glow,sign,gravel,stone,grass,sand,police,lit,screen,windscreen,paving,crag,belisha,mirror,instrument
     // Renderer-only surface classes. Blender batches keep the original
     // material and colour role so old packs remain byte-compatible.
-    case limewash=33,harling,redBrick,graniteBlock,gritstone,flagstone,encaustic,quayStone,complexion,bark,crown,neon,lightbox
+    case limewash=33,harling,redBrick,graniteBlock,gritstone,flagstone,encaustic,quayStone,complexion,bark,crown,neon,lightbox,reflectiveInk
 }
 struct Basis {
     var p:V3
@@ -51,6 +51,7 @@ struct Label3D {
     let size:V2
     let color:Int
     let bg:Int
+    var highway:Bool=false
 }
 let ringTables:[[V2]] = (0...40).map {n in
     (0...max(2,n)).map{dir(Float($0)*tau/Float(max(2,n)))}
@@ -152,9 +153,9 @@ final class Mesh {
             tri(q,w,b,color*1.05,m)
         }
     }
-    func label(_ s:String,_ at:V3,_ size:V2,_ color:Int=0xfff3d9,_ bg:Int=0x163238,back:Bool=false){
+    func label(_ s:String,_ at:V3,_ size:V2,_ color:Int=0xfff3d9,_ bg:Int=0x163238,back:Bool=false,highway:Bool=false){
         if s.isEmpty {return}
-        labels.append(Label3D(text:s,pos:t.at(at),f:unit(t.z)*(back ? -1:1),top:unit(t.y),size:size,color:color,bg:bg))
+        labels.append(Label3D(text:s,pos:t.at(at),f:unit(t.z)*(back ? -1:1),top:unit(t.y),size:size,color:color,bg:bg,highway:highway))
     }
     func reset() {eyeForPortraits=nil;v.removeAll(keepingCapacity:true);labels.removeAll(keepingCapacity:true);lamps.removeAll(keepingCapacity:true);fittings.removeAll(keepingCapacity:true);flock.removeAll(keepingCapacity:true);t = .identity}
 }

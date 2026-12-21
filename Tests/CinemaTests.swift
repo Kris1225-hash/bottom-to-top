@@ -203,8 +203,28 @@ func cinemaTests(_ c:Catalog,_ check:(Bool,String)->Void)throws {
     old.parked.append(car)
     g.restore(Archive(run:old,checkpoint:nil,saved:Date()))
     let moved=g.state
-    check(moved.revision==15 && c.clearForFoot(moved.pos,0.4) && moved.bike?.stand != Redway.eastBox,"An old walker and bicycle clear new street furniture")
+    check(moved.revision==Run.currentRevision && c.clearForFoot(moved.pos,0.4) && moved.bike?.stand != Redway.eastBox,"An old walker and bicycle clear new street furniture")
     check(moved.parked.last?.p != car.p && moved.parked.first(where:{$0.id==untouched.id})?.p==untouched.p,"Only intersecting vehicles move on upgrade")
+    let board=c.roadGuide.signs.first{$0.key=="lizard-n"}!, left=board.feet[0], right=board.feet[1]
+    var pedestrian=Run(c);pedestrian.revision=15
+    pedestrian.pos=left.p;pedestrian.bike=Bicycle(stand:right.p)
+    let normal=pedestrian.parked[5]
+    var driver=Run(c);driver.revision=15
+    var van=driver.parked.removeFirst()
+    van.p=left.p;driver.car=van;driver.pos=left.p;driver.speed=12
+    try bank.save(pedestrian,driver)
+    g.restore(try bank.load())
+    check(g.state.revision==Run.currentRevision && c.clearForFoot(g.state.pos,0.40)
+          && g.state.bike?.stand != right.p && g.state.parked[5].p==normal.p,
+          "A version 15 parking spot survives unless it overlaps a signpost")
+    let resume=g.checkpoint!
+    check(resume.revision==Run.currentRevision && resume.pos != left.p && resume.speed==0
+          && resume.car?.id==van.id && resume.car?.p==resume.pos
+          && board.feet.allSatisfy{$0.penetration(resume.car!.box)<0},
+          "Clear both gantry feet when restoring a driver in a retry checkpoint")
+    try bank.save(g.state,resume)
+    g.restore(try bank.load())
+    check(g.checkpoint?.pos==resume.pos,"A converted signpost checkpoint does not move on subsequent loads")
     var corrupt=Run(c)
     corrupt.show=Projector(far:true,replay:true)
     check(!corrupt.validCinema,"Cannot open a projector away from the square")

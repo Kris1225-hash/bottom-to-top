@@ -2,9 +2,52 @@ import Foundation
 import simd
 
 extension QA {
+    /// Road rules in context. Use the gameplay camera and mirrors on the
+    /// normal left-hand lane, first with and then without the instrument HUD.
+    func wayfinding()throws {
+        let sample=["h8-n","v7h8-s","h6-s","h6-w","truro-s","truro-e-2","truro-w",
+                    "sheffield-e","exeter-s","penrith-e","town-leicester-n","town-leeds-s",
+                    "boundary-13-n","boundary-9-n","isle-scilly/strand","isle-antrim/abbey"]
+        let chosen=Set(opt.read("--only",sample.joined(separator:",")).split(separator:",").map(String.init))
+        let w=g.world
+        var shots=0, manifest="id,model,lights,distance,speed_mps,top_px,bottom_px\n"
+        for (idx,key) in chosen.sorted().enumerated() {
+            guard let b=g.catalog.roadGuide.signs.first(where:{$0.key==key})
+                else {throw GameError.message("Unknown sign "+key)}
+            let portal=b.form == .skygantry
+            let car:Vehicle=key=="h8-n" ? .hatch:idx%3==1 ? .van:idx%3==2 ? .coupe:.hatch
+            let dark=key=="h6-s" || key=="town-leeds-s" || key=="sheffield-e" || key=="boundary-9-n"
+            let wet:Float=key.contains("truro") || key=="v7h8-s" ? 0.58:0
+            for distance in (portal ? [40,25]:[25,15]) {
+                let m=b.road(w,Float(distance))
+                g.fresh();g.automatic=false;g.routeEnabled=false;g.showIntro=0
+                var a=g.state.parked.removeFirst()
+                a.p=m.p;a.yaw=yawOf(m.f);a.model=car;a.color=car.paint
+                g.enter(a)
+                g.state.hours=dark ? 22.18:14.2;g.state.clock=3.16;g.state.wet=wet
+                g.step(1/60,Control())
+                g.state.speed=w.roads[b.via.id].style.limit
+                s.camera.recenter(g);s.camera.cam=3
+                s.view=s.camera.update(g,1/60)
+                s.photoRequested=distance != 25
+                let name=key.replacingOccurrences(of:"/",with:"-")+"-"+String(distance)
+                let centre=b.root+up*b.centre
+                guard let top=s.view.project(centre+up),let bottom=s.view.project(centre-up),
+                      abs(top.x)<1 && abs(top.y)<1 && abs(bottom.y)<1 && s.view.seat?.model==car
+                    else {throw GameError.message("Off windscreen "+name)}
+                manifest+="\(key),\(car.name),\(dark ? 1:0),\(distance),\(g.state.speed),\(Int((1-top.y)*540)),\(Int((1-bottom.y)*540))\n"
+                try autoreleasepool {try snap(name)}
+                shots+=1
+            }
+        }
+        log("PASS • \(shots) cockpit views • \(chosen.count) approaches")
+        try manifest.write(to:out.appendingPathComponent("drivers.csv"),atomically:true,encoding:.utf8)
+        try saveLog("check.txt")
+    }
     func drivingSeat()throws {
         s.ui.quality=opt.int("--quality",3)
         s.start()
+        if opt.has("--signs") {try wayfinding();return}
         if opt.has("--movie") {try seatReel();return}
         let w=g.world
         let stages:[(Vehicle,String,Float,Float,Float)]=[

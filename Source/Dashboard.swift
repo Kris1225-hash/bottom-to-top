@@ -442,9 +442,9 @@ extension Canvas {
             let bike=s.plover
             panel(1290,730,272,133,10,tar,0.92)
             text("PLOVER    /    FREEHUB",1310,746,12,mint,.black,.left,1,1.25)
-            text(String(s.mph),1310,770,39,parchment,.black)
-            text("MPH",1369,793,11.5,grayText,.black)
-            text(String(format:"%.2f MI",bike.odometer*0.000621371),1541,787,15,parchment,.bold,.right)
+            text(String(s.mph),1310,770,39,parchment,.black,.left,1,0,0,62)
+            text("MPH",1382,793,11.5,grayText,.black)
+            text(String(format:"%.2f MI",bike.odometer*0.000621371),1541,787,15,parchment,.bold,.right,1,0,0,108)
             let label=ui.hint("SHIFT","RB")+"   Sprint"
             text(label,1310,828,13,parchment,.bold)
             line(V2(1427,836),V2(1540,836),6,0x415158)
