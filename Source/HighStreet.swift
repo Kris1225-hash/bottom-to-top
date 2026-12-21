@@ -171,6 +171,7 @@ enum ShopWindow {
         return OBB(foot,V2(scale*4.31,0.552),lot.yaw)
     }
     static func title(_ lot:Lot)->String {
+        if let t=lot.worksTitle {return t}
         switch lot.sign {
         case "GROCER":return ["WEST FRUIT","THE GREENGROCER","PEAR & PIP","TOWN PANTRY"][lot.seed%4]
         case "THE CO-OP":return "SALT FARM"

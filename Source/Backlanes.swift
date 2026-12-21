@@ -8,7 +8,7 @@ struct YardStrip {
     var axis:V2 {right(f)}
     // Cut each actual terrain triangle by the four edges of the
     // flagstones. Keep its original heights on steep lanes and at seams.
-    func draw(_ floor:ForestFloor,_ mesh:Mesh,_ offset:Float=0.023) {
+    func draw(_ floor:ForestFloor,_ mesh:Mesh,_ offset:Float=0.023,_ material:Paint = .paving) {
         let extent=abs(axis)*half+abs(f)*depth*0.5
         let center=p+f*depth*0.5
         let lo=(center-extent-floor.origin)/floor.pitch
@@ -38,7 +38,7 @@ struct YardStrip {
             for i in 2..<poly.count {
                 let u=poly[0],v=poly[i-1],w=poly[i]
                 if cross(v-u,w-u).y>0.00006 {
-                    mesh.tri(u+rise,v+rise,w+rise,color,.paving)
+                    mesh.tri(u+rise,v+rise,w+rise,color,material)
                 }
             }
         }
@@ -122,5 +122,45 @@ extension Mesh {
         }
         drawModel(model,Basis(v3(item.p,y),item.yaw),paint)
         t = .identity
+    }
+}
+
+extension TileBuilder {
+    func millSurfaces(_ nodes:[TerrainPoint],_ steps:Int) {
+        guard let plots=atlas.millCourts[tile] else {return}
+        let surface=ForestFloor(nodes,tile,steps)
+        for site in plots {
+            let side=site.shape.r,forward=site.f
+            let size=site.shape.half
+            let ink=rgb(site.tint)
+            // Four thin strips leave the inaccessible space beneath each
+            // building out of the mesh and its acceleration structure.
+            let front=site.edges.w,back=site.edges.z
+            for end in [false,true] {
+                let depth=end ? front:back
+                if depth>0.1 {
+                    let p=end ? site.end-forward*depth:site.start
+                    YardStrip(p:p,f:forward,half:size.x,depth:depth,color:ink).draw(surface,mesh,0.013,.millFloor)
+                }
+            }
+            for end in [false,true] {
+                let width=end ? site.edges.y:site.edges.x
+                guard width>0.1 else {continue}
+                let mid=end ? size.x-width*0.5:width*0.5-size.x
+                let start=site.start+forward*back+side*mid
+                let depth=site.lot.size.z
+                YardStrip(p:start,f:forward,half:width*0.5,depth:depth,color:ink).draw(surface,mesh,0.013,.millFloor)
+                guard detail,width>3.79,depth>7.8 else {continue}
+                // Two short, well-worn yellow corners near the loading door.
+                let paint=rgb(0xd8ad5a)
+                let lead=start+forward*(depth-2.16)
+                for k:Float in [-1,1] {
+                    let edge=lead+side*(k*1.31)
+                    YardStrip(p:edge,f:forward,half:0.045,depth:1.4,color:paint).draw(surface,mesh,0.024,.mark)
+                    let foot=edge+forward*1.4-side*(0.31*k)
+                    YardStrip(p:foot,f:forward,half:0.355,depth:0.098,color:paint).draw(surface,mesh,0.024,.mark)
+                }
+            }
+        }
     }
 }

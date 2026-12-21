@@ -210,7 +210,8 @@ extension Assemblies {
                     let base=Basis(v3(lot.p,lot.height),lot.yaw)
                     mesh.reset()
                     let plan=StreetPlan(lot,kind)
-                    var expectedTriangles=plan.bays*plan.tiers*item.triangles
+                    let shell=try require(library[lot.localWorks?.rawValue ?? kind.rawValue,lod],"Local frontage")
+                    var expectedTriangles=plan.bays*plan.tiers*shell.triangles
                     if lod<2 && kind == .grid && Redway.near(lot.p,31) {
                         for bay in 0..<plan.bays {
                             for panel in Redway.panels(lot,plan,bay) {

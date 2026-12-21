@@ -36,7 +36,21 @@ extension Frontage {
             paint.wall=take([0xad6048,0x964932,0xae6041,0x97533d,0xb7724e])
             paint.stone=take([0xd5b385,0xd1ad80,0xc89767])
             paint.accent=take([0x273541,0x46322b,0x604037,0x824638])
-            if self == .linen {
+            if let works=lot.localWorks {
+                switch works {
+                case .cutlers:
+                    paint.wall=take([0x874839,0xa8614b,0x874332])
+                    paint.door=take([0x2b524e,0x38545e,0x52273a])
+                case .rolling:
+                    paint.wall=take([0x894937,0xa26047,0x9c493c])
+                    paint.accent=take([0x3d5b5d,0x455264,0xb06638])
+                case .grinders:
+                    paint.wall=take([0x9d5846,0x814439,0xa15e44])
+                    paint.stone=take([0xd4b786,0xe4c292,0xc3a475])
+                    paint.trim=take([0xd8c8a0,0xe4d4ac])
+                case .forge:break
+                }
+            } else if self == .linen {
                 paint.wall=take([0xa1503c,0x994433,0xab5135,0x955443])
                 paint.trim=rgb(0xf2ecdd)
                 paint.door=take([0x1e595a,0x256892,0xad3328,0xd58129,0x171e29])
@@ -69,7 +83,7 @@ extension Frontage {
 }
 extension Mesh {
     func frontage(_ lot:Lot,_ root:Basis)->Bool {
-        guard let kind=lot.frontage,let model=ArtLibrary.shared?[kind.rawValue,lod] else {return false}
+        guard let kind=lot.frontage,let model=ArtLibrary.shared?[lot.localWorks?.rawValue ?? kind.rawValue,lod] else {return false}
         let plan=StreetPlan(lot,kind)
         for bay in 0..<plan.bays {
             var palette=kind.colours(lot,kind == .grid ? 0:bay)

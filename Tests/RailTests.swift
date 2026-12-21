@@ -148,3 +148,70 @@ extension Assemblies {
         }
     }
 }
+
+extension Assemblies {
+    // Probe the area reserved for each sign against the exported brick,
+    // trim and doors. A clear centre alone misses both end piers.
+    static func worksTest(_ c:Catalog)throws {
+        let lib=try ArtLibrary.bundled.get()
+        var book=[WorksHouse:Int](),tested=0,probes=0
+        for lot in c.tiles.values.flatMap({$0}) {
+            if let body=lot.localWorks {
+                book[body,default:0]+=1
+                guard lot.worksTitle != nil,SteelValley.nearby(lot.p) else {
+                    throw GameError.message("Missing industrial address")
+                }
+            }
+        }
+        for house in WorksHouse.allCases {
+            var previous=Int.max
+            for level in 0...2 {
+                let item=try require(lib[house.rawValue,level],"South Yorkshire "+house.rawValue)
+                let faces=item[joint:"body"].pieces.flatMap{$0.faces}.map{Canopies.Triangle($0.a,$0.b,$0.c)}
+                let vertices=faces.flatMap{$0.vertices}
+                let lo=vertices.reduce(V3(repeating:.infinity)){simd_min($0,$1)}
+                let hi=vertices.reduce(V3(repeating:-Float.infinity)){simd_max($0,$1)}
+                let good=hi.y>=9 && hi.y<19 && lo.y < -1.19 && hi.z<=7.351 && lo.z >= -7.281
+                if !good || hi.x>10.121 || lo.x < -10.121 || item.triangles>=previous {
+                    throw GameError.message("Works bounds or level order "+house.rawValue+" "+String(level)+" "+String(describing:lo)+" "+String(describing:hi))
+                }
+                previous=item.triangles;tested+=1
+                if level==2 {continue}
+                let front=faces.filter{max($0.a.z,$0.b.z,$0.c.z)>7.023}
+                for x in -14...14 {for y in -2...2 {
+                    let a=V3(Float(x)*0.1,2.78+Float(y)*0.11,7.39)
+                    let b=V3(a.x,a.y,7.037)
+                    let f=V3(a.x,a.y,7.024)
+                    if front.contains(where:{$0.intersects(a,b)}) || !front.contains(where:{$0.intersects(b,f)}) {
+                        throw GameError.message("Obstructed or missing plaque on "+house.rawValue+" "+String(level)+" "+String(describing:b))
+                    }
+                    probes+=1
+                }}
+            }
+        }
+        let plots=c.millCourts.flatMap{key,sites in sites.filter{Tile($0.lot.p)==key}}
+        var verge:Float=99,coverage:Float=0,observations=0
+        for (i,a) in plots.enumerated() {
+            for b in plots.dropFirst(i+1) where distance_squared(a.shape.p,b.shape.p)<sq(68) {
+                if a.shape.penetration(b.shape) > -0.18 {throw GameError.message("Overlapping industrial yards")}
+            }
+            let ext=a.shape.half
+            coverage+=4*ext.x*ext.y-a.lot.size.x*a.lot.size.z
+            for side:Float in [-1,1] {for k in 0...40 {
+                let u=Float(k)/20-1
+                let p=a.shape.p+a.shape.r*(side*ext.x)+a.f*(u*ext.y)
+                let q=a.shape.p+a.shape.r*(u*ext.x)+a.f*(side*ext.y)
+                for v in [p,q] {
+                    let gap=c.world.edgeDistance(v)
+                    guard gap>2.61 && c.paved(lerp(v,a.shape.p,0.002)) else {
+                        throw GameError.message("Disconnected or intrusive yard at "+String(a.lot.seed)+" "+String(gap))
+                    }
+                    observations+=1;verge=min(verge,gap)
+                }
+            }}
+        }
+        for house in WorksHouse.allCases {print(house.rawValue,book[house] ?? 0)}
+        print("Valley •",tested,"levels •",probes,"plaque probes •",plots.count,"yards •",Int(coverage),"square metres •",observations,"perimeter probes • margin",verge)
+        guard book.count==4,plots.count>135,coverage>25000 else {throw GameError.message("Missing works courts")}
+    }
+}

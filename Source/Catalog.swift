@@ -122,6 +122,7 @@ final class Catalog {
     var grid=[GridCourse]()
     var kelham=MeltShop(level:0)
     var yards=[Tile:[YardItem]]()
+    var millCourts=[Tile:[MillCourt]]()
     var motorwayEntries=[Int:MotorwayEntry]()
     var lookup=[String:Int]()
     var vehicles=[Parked]()
@@ -247,6 +248,7 @@ final class Catalog {
         // Append after creating every legacy parking space and sign.
         riverStreet=true
         steel.install(self)
+        layCourts()
     }
     func site(_ id:String)->Site { markers[lookup[id]!] }
     func reserve(_ shape:OBB) {
@@ -748,6 +750,7 @@ extension Catalog {
         if redways && Redway.near(p,4) {
             if Redway.onPath(p) || redwayWalks.contains(where:{$0.shape.distanceTo(p)<=0}) {return true}
         }
+        if SteelValley.nearby(p,42),millCourts[Tile(p)]?.contains(where:{$0.shape.distanceTo(p)<=0})==true {return true}
         if FirthBank.surface(p) != nil {return true}
         return walkSurfaces[Tile(p,32)]?.contains(where:{$0.height(at:p) != nil})==true
     }

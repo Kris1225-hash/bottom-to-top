@@ -106,7 +106,7 @@ final class TileBuilder {
             skirt(j,j+1);skirt(n*steps+j,n*steps+j+1)
             skirt(j*n,j*n+n);skirt(j*n+steps,(j+1)*n+steps)
         }
-        if medium {kitchenPaths(nodes,steps);redway(nodes,steps)}
+        if medium {kitchenPaths(nodes,steps);redway(nodes,steps);millSurfaces(nodes,steps)}
         if HighlandWoods.region(tile.mid) {pinewood(nodes,steps)}
         if wet {tidalSurface(nodes,steps,0)}
         if HillLoch.contains(tile.mid,Tile.side/2) {tidalSurface(nodes,steps,HillLoch.level)}

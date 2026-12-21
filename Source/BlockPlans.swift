@@ -102,3 +102,37 @@ extension Frontage {
         }
     }
 }
+
+// Keep the original parcel, walls, job anchors and parking. A works on
+// the Pennine side of Sheffield can have a different roof at this address
+// without changing the global scatter seed or any other neighbourhood.
+enum WorksHouse:String,CaseIterable {
+    case cutlers,rolling,grinders,forge
+    var trades:[String] {
+        switch self {
+        case .cutlers:return ["SILVER CUT","SHEAR & CO","FILE WORKS","BLADE ROW","TARN TOOLS","STAG CUTLERY"]
+        case .rolling:return ["ROLLING MILL","RED IRON","RIVER STEEL","SHEET SHOP","MILL No 7","BEND & FORM"]
+        case .grinders:return ["GRINDERS","WHEEL YARD","EDGE & SON","WET STONES","BURNISH","BUFF HOUSE"]
+        case .forge:return ["CRUCIBLE","MELT HALL","THE PRESS","FORGE","HAMMERS","STEEL CAST"]
+        }
+    }
+}
+extension Lot {
+    var localWorks:WorksHouse? {
+        guard SteelValley.nearby(p),frontage == .forge,sign != "FORGE 06" else {return nil}
+        switch seed%7 {
+        case 0:return .cutlers
+        case 1:return .rolling
+        case 2:return .forge
+        case 3:return .grinders
+        case 4:return .cutlers
+        case 5:return .rolling
+        default:return .grinders
+        }
+    }
+    var worksTitle:String? {
+        guard let works=localWorks else {return nil}
+        let titles=works.trades
+        return titles[(seed/7+seed%3)%titles.count]
+    }
+}

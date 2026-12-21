@@ -700,7 +700,7 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
     float3 l=fr.sun.xyz;
     float daylight=fr.sun.w,dusk=fr.weather.x,wet=fr.weather.y;
     float light=max(0.,dot(n,l));
-    float3 reflectionNormal=(m==1 || m==28) ? wetNormal(p,n,dist,fr) : n;
+    float3 reflectionNormal=(m==1 || m==28 || m==47) ? wetNormal(p,n,dist,fr) : n;
     float3 r=reflect(d,reflectionNormal);
     float rim=pow(saturate(1.+dot(d,n)),3.);
     float3 glow=0.;
@@ -727,6 +727,23 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
         c*=1.-.29*wet;
         c=mix(c,reflected,wet*(.05+.22*rim));
         shine=.01+wet*.21;
+    } else if(m==47) {
+        // Steel Valley's loading courts have broad expansion joints, iron
+        // stains and small patches of oil. Their puddles use the same wet
+        // normal and Metal intersection path as the adjacent road.
+        float2 at=p.xz-float2(4703.,13580.);
+        float2 slab=at/float2(3.5,3.12);
+        float2 edge=abs(fract(slab)-.5);
+        float joints=smoothstep(.492,.499,max(edge.x,edge.y));
+        float mottling=smoothNoise(at*.48);
+        float rust=smoothstep(.50,.85,mottling)*smoothstep(.34,.77,smoothNoise(at*1.27));
+        float film=smoothstep(.46,.77,smoothNoise(.731*at+.83*mottling));
+        float detail=1.-smoothstep(24.,77.,dist);
+        c*=1.+.128*(hash2(floor(slab))-.5)+(.093*grain-.288*joints)*detail;
+        c*=1.+rust*float3(.031,-.209,-.293)-.096*film;
+        c*=1.-wet*.29;
+        c=mix(c,reflected,wet*(.028+.23*rim)*(.33+.95*film));
+        shine=.014+wet*(.11+.22*film);
     } else if(m==39) {
         // Dry encaustic flags in Coinage Market. The small inlaid diamonds
         // and grout soften into the clay colour beyond the entrance.
@@ -905,7 +922,7 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
     if(fr.carPos.w>.5) {
         float2 v=p.xz-fr.carPos.xz,f=fr.forward.xz;
         float2 q=float2(dot(v,float2(f.y,-f.x)),dot(v,f));
-        if((m==1 || m==2 || m==17 || m==20 || m==28) && abs(p.y-fr.carPos.y)<1.9){
+        if((m==1 || m==2 || m==17 || m==20 || m==28 || m==47) && abs(p.y-fr.carPos.y)<1.9){
             float ao=1.-smoothstep(.68,1.21,length(q/float2(1.52,fr.forward.w*.664)));
             shaded*=1.-ao*.42;
         }
@@ -1103,7 +1120,7 @@ fragment half4 ray_fragment(Vary in [[stage_in]], constant Frame &fr [[buffer(1)
     // and no screen-space sampling. A miss falls back to the procedural sky.
     float4 bounce=0.;
     const uint m=in.mat;
-    bool glossy=m==3 || m==4 || m==27 || m==5 || m==10 || m==13 || m==15 || ((m==1 || m==28) && fr.weather.y>.06);
+    bool glossy=m==3 || m==4 || m==27 || m==5 || m==10 || m==13 || m==15 || ((m==1 || m==28 || m==47) && fr.weather.y>.06);
     if(glossy && dist<126. && (uint(fr.weather.w)&2u)==0u) {
         float3 incident=v/max(dist,.001);
         float3 mirror=n;
@@ -1112,7 +1129,7 @@ fragment half4 ray_fragment(Vary in [[stage_in]], constant Frame &fr [[buffer(1)
             float3 perturbed=ripple(in.world,fr,phase);
             mirror=normalize(mix(float3(0,1,0),perturbed,.51));
         }
-        if(m==1 || m==28) {
+        if(m==1 || m==28 || m==47) {
             float2 waves=in.world.xz*2.1;
             mirror=normalize(wetNormal(in.world,n,dist,fr)+(float3(smoothNoise(waves),.5,smoothNoise(waves.yx+9.))-.5)*.033);
         }

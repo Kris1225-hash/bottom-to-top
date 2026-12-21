@@ -51,3 +51,11 @@ The bus carries the same people all the way from their stop to their assigned tr
 At Steel End the driver carries the 288 mm brass staff to the machine at the east end of the platform. The brass fitting once had a black rectangle across solid metal. The updated casting has a 33 mm deep recess at both distances. A test traces each unique vertex of the staff into that recess, checks the dark back is present and measures the shortest gap to the rim. Across 744 paths the closest margin was 2.44 mm. The engine solves the arm from shoulder to cuff on foot, opens the thumb and fingers separately, and brings the staff to the slot before the latch sounds. A save includes the 1.13 s insertion clock. A held input cannot turn that action into both bell signals.
 
 The initial wet-start test used a decaying shower. The `--bus --rain` fixture now holds precipitation at 0.56 and road film at 0.74. Both services ran with dry and held-wet conditions. The 205 simulation checks include a reload at the ticket reader, a reload during insertion, a timed-out first bell, and rejection of a moving arrival at 1 mph. [The service checks](../../Tests/BusTests.swift) drive the whole route. The [25 matched views](staff.csv) are posed stills.
+
+## Working streets
+
+[Arbour Road](arbour-road.jpg) · [Wicker Road](wicker-road.jpg) · [Grinders](works-stair-post.jpg) · [Cutlers](works-steady.jpg) · [41 pairs](streets.csv) · [Fit measurements](works.txt)
+
+The survey of the two routes turned up a row of industrial sheds trading as a bookshop and a laundry. Sheffield now has 48 cutlery works, 48 grinding shops and 51 rolling shops alongside 25 smithies. The three new Blender buildings have their own profiles, glazing, loading bays and chimneys. Wet yard slabs fill the space around 170 of these addresses. They follow the terrain and stop at least 3.36 m from the road in the 27,880 perimeter samples. Combined area including the foundations is 57,122 m².
+
+Two revisions moved raised metalwork clear of the name boards. The geometry check casts 1,160 rays through the plaques at the two distances with lettering. All 41 pairs use the camera positions, lens, weather and time from the same list, including the views looking in from the railway. See `Preview/Wren/RiverStreet` locally.

@@ -150,3 +150,91 @@ extension SteelValley {
     static func stand(_ index:Int)->String {"steelStop"+String(index)}
     static func order(_ east:Bool)->[Int] {east ? [0,1,4,5,6,7]:[0,1,2,3,7]}
 }
+
+// The road surface remains untouched. Extend each yard out from the
+// foundation in four directions, reserving space for the next yard and
+// keeping the cut paving out of the carriageway and off the railway.
+struct MillCourt {
+    let lot:Lot
+    let edges:V4 // left / right / back / front, in lot coordinates
+    let shape:OBB
+    let tint:Int
+    var f:V2 {-right(shape.r)}
+    var start:V2 {shape.p-f*shape.half.y}
+    var end:V2 {shape.p+f*shape.half.y}
+    static func drawLots(_ c:Catalog)->[Self] {
+        let area=c.tiles.values.flatMap{$0}.filter{SteelValley.nearby($0.p,72) && $0.kind.hasFoundation}
+        let lots=area.filter{$0.localWorks != nil}.sorted{$0.seed<$1.seed}
+        // All size tests use the original lot footprint. Explicit sorting
+        // separates the priority of nearby neighbours from dictionary order.
+        var plots=area.map{($0.seed,$0.body)}
+        var result=[Self]()
+        for lot in lots {
+            let p=lot.p,f=dir(lot.yaw),r=right(f)
+            let near=plots.filter{$0.0 != lot.seed && distance_squared($0.1.p,p)<sq(68)}.map{$0.1}
+            let limits=V4(5.2,5.2,Float(6+lot.seed%4),3.89)
+            var edges=V4.zero
+            func box(_ e:V4)->OBB {
+                let x=(e.y-e.x)*0.5,z=(e.w-e.z)*0.5
+                let q=p+r*x+f*z
+                return OBB(q,V2(lot.size.x+e.x+e.y,lot.size.z+e.z+e.w),lot.yaw)
+            }
+            for axis in [2,0,1,3] {
+                let outward=[-r,r,-f,f][axis]
+                let along=right(outward)
+                // Estimate a clearance for a proposed edge.
+                // The end points and intermediate probes bound the gap to
+                // any curved lane even when it enters the parcel diagonally.
+                var next=edges;next[axis]=limits[axis]
+                let broad=box(next)
+                let span=axis<2 ? broad.half.y:broad.half.x
+                let mid=broad.p+outward*(axis<2 ? broad.half.x:broad.half.y)
+                var clearance=limits[axis]
+                let samples=max(4,Int(ceil(span*1.4)))
+                for i in 0...samples {
+                    let q=mid+along*mix(-span,span,Float(i)/Float(samples))
+                    let space=c.world.edgeDistance(q)
+                    if space<3.46 {clearance=min(clearance,max(0,limits[axis]+space-3.46))}
+                }
+                var length=clearance
+                while length>0.49 {
+                    next[axis]=length
+                    let b=box(next)
+                    let blocked=near.contains{$0.penetration(b) > -0.2}
+                    // A bend can approach from the side, so shortening by
+                    // the initial deficit alone cannot guarantee clearance.
+                    var legal = !blocked && !SteelEnd.near(b.p,max(b.half.x,b.half.y))
+                    if legal && length<limits[axis] {
+                        let edge=mid-outward*(limits[axis]-length)
+                        for i in 0...samples {
+                            let q=edge+along*mix(-span,span,Float(i)/Float(samples))
+                            if c.world.edgeDistance(q)<3.34 {legal=false;break}
+                        }
+                    }
+                    if legal {
+                        edges=next;break
+                    }
+                    length-=0.58
+                }
+            }
+            guard edges.max()>0.5 else {continue}
+            let body=box(edges)
+            let colors=[0x787269,0x8c8373,0x6a6257,0x746f65,0x655e57]
+            result.append(Self(lot:lot,edges:edges,shape:body,tint:colors[lot.seed%colors.count]))
+            if let i=plots.firstIndex(where:{$0.0==lot.seed}) {plots[i].1=body}
+        }
+        return result
+    }
+}
+
+extension Catalog {
+    func layCourts() {
+        for yard in MillCourt.drawLots(self) {
+            let radius=length(yard.shape.half)+1
+            let lo=Tile(yard.shape.p-radius),hi=Tile(yard.shape.p+radius)
+            for z in lo.z...hi.z {for x in lo.x...hi.x {
+                millCourts[Tile(x,z),default:[]].append(yard)
+            }}
+        }
+    }
+}

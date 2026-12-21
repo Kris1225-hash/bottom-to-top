@@ -200,7 +200,7 @@ struct ArtLibrary {
             (["cabin_road","cabin_sport","cabin_classic","cabin_work","cabin_wren"],1),
             (["pennine"],3),(["brassstaff","staffhand"],1),
             (["bookinghall","totem","penninebench","linekey"],2),
-            (["stand24","flag24","riveroffice"],2),
+            (["stand24","flag24","riveroffice"],2),(["cutlers","rolling","grinders"],3),
             (["wrenchair","wrenbench","wrenfare","wrenstow"],1),
             (["panel_road","panel_sport","panel_classic","panel_work"],1),
             (["seat_road","seat_sport","seat_classic","seat_work"],1),
@@ -225,6 +225,10 @@ struct ArtLibrary {
         }
         return library
     }
+    static let millBudgets:[String:[Int]]=[
+        "cutlers":[2150,350,84],"rolling":[1780,324,76],
+        "grinders":[1960,336,84],"forge":[400,156,70]
+    ]
     static let streetBudgets:[String:(Int,Int)]=[
         "bookinghall":(5400,1140),"linekey":(1680,352),"totem":(496,154),"penninebench":(728,164),
         "stand24":(1850,452),"flag24":(536,144),"riveroffice":(3200,738),
@@ -253,6 +257,12 @@ struct ArtLibrary {
                 if (key.name=="grip" || key.name.hasPrefix("seat_") || key.name.hasPrefix("panel_")),
                    m.parts.first(where:{$0.name=="body"})?.pivot != .zero {
                     throw GameError.message("Incorrect driver model pivot for \(key.name)")
+                }
+                if let budget=Self.millBudgets[key.name] {
+                    guard budget.indices.contains(key.level),m.triangles<=budget[key.level],
+                          m.parts.count==1,m.parts[0].name=="body",m.parts[0].pivot == .zero else {
+                        throw GameError.message("Unexpected triangle budget or part count in "+key.name)
+                    }
                 }
                 if key.name=="brassstaff" || key.name=="staffhand" {
                     let hand=key.name=="staffhand"
