@@ -11,7 +11,7 @@ final class Composer {
     let signs,hud:Canvas
     let typePS,signPS,postPS,copyPS:MTLRenderPipelineState
     let signDepth:MTLDepthStencilState
-    let signRing=UploadRing(),hudRing=UploadRing()
+    let signRing=UploadRing(),hudRing=UploadRing(),dashRing=UploadRing()
     // Keep one photo resident. A committed command buffer retains its
     // previous texture until that page has finished on the GPU.
     private var lastPrint:(name:String,texture:MTLTexture)?
@@ -62,15 +62,22 @@ final class Composer {
     func render(_ game:Game,_ cam:Viewpoint,_ quality:Quality,_ cb:MTLCommandBuffer,_ slot:Int=0,sync:Bool=false,test:Float=0,overlay:((Canvas)->Void)?=nil)throws {
         if color.width==2 {try fit(quality.width,quality.height)}
         try renderer.draw(game,cam,quality,color,cb,slot:slot,sync:sync,test:test)
+        try lettering(renderer.worldLabels,cam,signRing,slot,cb,"Road signs, storefronts and number plates")
+        if let seat=cam.seat {
+            try lettering(renderer.dashLabels,seat.local,dashRing,slot,cb,"Instruments • station and dials")
+        }
+        try compose(game,cam,cb,slot,overlay)
+    }
+    private func lettering(_ labels:[Label3D],_ cam:Viewpoint,_ ring:UploadRing,_ slot:Int,_ cb:MTLCommandBuffer,_ message:String)throws {
         signs.clear()
-        for tag in renderer.worldLabels {signs.label(tag,cam)}
-        if let buffer=signRing.upload(d,slot,signs.v) {
+        for tag in labels {signs.label(tag,cam)}
+        if let buffer=ring.upload(d,slot,signs.v) {
             let pass=MTLRenderPassDescriptor()
             pass.colorAttachments[0].texture=color;pass.colorAttachments[0].loadAction = .load;pass.colorAttachments[0].storeAction = .store
             pass.depthAttachment.texture=renderer.depth;pass.depthAttachment.loadAction = .load;pass.depthAttachment.storeAction = .store
             let sign=try require(cb.makeRenderCommandEncoder(descriptor:pass),"no world type")
             var vp=cam.vp(Float(color.width)/Float(color.height))
-            sign.label="Road signs, storefronts and number plates"
+            sign.label=message
             sign.setRenderPipelineState(signPS);sign.setDepthStencilState(signDepth)
             sign.setVertexBuffer(buffer,offset:0,index:0);sign.setVertexBytes(&vp,length:MemoryLayout<simd_float4x4>.stride,index:1)
             sign.setFragmentTexture(letterpress.texture,index:0)
@@ -78,6 +85,8 @@ final class Composer {
             sign.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:signs.v.count)
             sign.endEncoding()
         }
+    }
+    private func compose(_ game:Game,_ cam:Viewpoint,_ cb:MTLCommandBuffer,_ slot:Int,_ overlay:((Canvas)->Void)?)throws {
         let diffusion=try bloom.build(cb,color,game.visible)
         hud.clear()
         overlay?(hud)
@@ -101,6 +110,8 @@ final class Composer {
         let sheltered=(room.map{$0.inside(p) && cam.eye.y < $0.level+4.10} ?? false) || (MeltShop.inside(p) && cam.eye.y<game.catalog.kelham.level+10.1)
         var cfg=V4(game.visible.clock,sheltered ? 0:game.visible.rain,game.flash,diffusion)
         final.setFragmentBytes(&cfg,length:MemoryLayout<V4>.stride,index:0)
+        var glass=Glass(cam.seat,Float(color.width)/Float(color.height),game.visible.speed)
+        final.setFragmentBytes(&glass,length:MemoryLayout<Glass>.stride,index:1)
         final.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3)
         if let text=hudRing.upload(d,slot,hud.v) {
             final.setRenderPipelineState(typePS)

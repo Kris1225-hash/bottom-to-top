@@ -67,6 +67,10 @@ final class Renderer {
     let queue:MTLCommandQueue
     let raster,sky,shadow:MTLRenderPipelineState
     let ray,glassRay:MTLRenderPipelineState?
+    let cabinPipeline,mirrorPipeline:MTLRenderPipelineState
+    let dash=Mesh(28000),dashUpload=UploadRing()
+    let mirror,mirrorDepth:MTLTexture
+    var dashLabels=[Label3D]()
     let glass:MTLRenderPipelineState
     let glassDepth:MTLDepthStencilState
     let windows:[(V2,Batch)]
@@ -100,6 +104,9 @@ final class Renderer {
             lib=try library(d,"World.metal")
         }
         raster=try pipeline(d,lib,"world_vertex","raster_fragment")
+        cabinPipeline=try pipeline(d,lib,"world_vertex","cabin_fragment")
+        mirrorPipeline=try pipeline(d,lib,"world_vertex","rear_fragment")
+        mirror=try bgraTexture(d,440,116);mirrorDepth=try depthTexture(d,440,116)
         sky=try pipeline(d,lib,"sky_vertex","sky_fragment")
         shadow=try pipeline(d,lib,"depth_vertex",nil)
         glass=try pipeline(d,lib,"world_vertex","glass_fragment",blend:true)
@@ -176,6 +183,10 @@ final class Renderer {
             if let b=dynamicBatch {issue(enc,b)}
             enc.endEncoding()
         }
+        dashLabels.removeAll(keepingCapacity:true)
+        if let seat=view.seat {
+            try rearView(game,seat.rear,quality,frame,dynamicBatch,cb)
+        }
         let desc=MTLRenderPassDescriptor()
         desc.colorAttachments[0].texture=target
         desc.colorAttachments[0].loadAction = .dontCare
@@ -237,11 +248,74 @@ final class Renderer {
             stats.batches+=1
             stats.triangles+=2*spray.particles.count
         }
+        if let seat=view.seat {
+            try cab(enc,seat,time,frame,slot)
+        }
         enc.endEncoding()
         stats.bytes=device.currentAllocatedSize
     }
     private func issue(_ enc:MTLRenderCommandEncoder,_ b:Batch){
         enc.setVertexBuffer(b.buffer,offset:0,index:0)
         enc.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:b.count)
+    }
+}
+
+extension Renderer {
+    // One small, live raster pass. Avoid a second TLAS build and keep
+    // the forward scene's RT resources intact when selecting rear tiles.
+    private func rearView(_ game:Game,_ cam:Viewpoint,_ quality:Quality,_ front:FrameUniforms,_ moving:Batch?,_ cb:MTLCommandBuffer)throws {
+        let w=mirror.width,h=mirror.height
+        let q=Quality(name:"Mirror",width:w,height:h,shadows:quality.shadows,near:125,middle:255,far:390,ray:quality.ray)
+        var frame=FrameUniforms(game,cam,q,Float(w)/Float(h))
+        let map=stream.batches(cam,q)
+        frame.lightStreet(map.casters)
+        frame.trafficLamps=front.trafficLamps
+        frame.beamL=front.beamL;frame.beamR=front.beamR
+        frame.rear=front.rear;frame.across=front.across
+        let size=MemoryLayout<FrameUniforms>.stride
+        let pass=MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture=mirror
+        pass.colorAttachments[0].loadAction = .dontCare
+        pass.colorAttachments[0].storeAction = .store
+        pass.depthAttachment.texture=mirrorDepth
+        pass.depthAttachment.clearDepth=0
+        pass.depthAttachment.loadAction = .clear
+        pass.depthAttachment.storeAction = .dontCare
+        let enc=try require(cb.makeRenderCommandEncoder(descriptor:pass),"rear glass pass")
+        enc.label="Live rear-view • street and traffic"
+        enc.setRenderPipelineState(sky)
+        enc.setDepthStencilState(always)
+        enc.setFragmentBytes(&frame,length:size,index:1)
+        enc.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3)
+        enc.setVertexBytes(&frame,length:size,index:1)
+        enc.setDepthStencilState(greater)
+        enc.setRenderPipelineState(mirrorPipeline)
+        func draw(_ b:Batch){
+            issue(enc,b);stats.batches+=1;stats.triangles+=b.count/3
+        }
+        for b in map.world {draw(b)}
+        if let moving {draw(moving)}
+        enc.endEncoding()
+    }
+    private func cab(_ enc:MTLRenderCommandEncoder,_ seat:DrivingSeat,_ time:Run,_ frame:FrameUniforms,_ slot:Int)throws {
+        let interior=try require(ArtLibrary.shared?[seat.model.cabin,0],"Cabin model")
+        dash.driverCabin(seat,time,interior)
+        dashLabels=dash.labels
+        let b=try require(dashUpload.upload(device,slot,dash.v),"Cabin buffer")
+        var local=frame
+        let source=V3(frame.sun.x,frame.sun.y,frame.sun.z)
+        let root=seat.shell
+        local.sun=V4(dot(source,root.x),dot(source,root.y),dot(source,root.z),frame.sun.w)
+        local.vp=seat.local.vp(frame.viewX.w)
+        local.eyeTime=V4(seat.offset,time.clock)
+        let size=MemoryLayout<FrameUniforms>.stride
+        enc.setDepthStencilState(greater)
+        enc.setRenderPipelineState(cabinPipeline)
+        enc.setVertexBytes(&local,length:size,index:1)
+        enc.setFragmentBytes(&local,length:size,index:1)
+        enc.setFragmentTexture(mirror,index:0)
+        enc.setVertexBuffer(b,offset:0,index:0)
+        enc.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:dash.count)
+        stats.triangles+=dash.count/3;stats.batches+=1
     }
 }

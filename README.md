@@ -37,6 +37,12 @@ There are twelve timed jobs with failure and restart conditions, eight vehicle t
 
 Mainland driving streams continuously. Use **E** at the mainland terminal or follow the marked ramp approach and stop at the yellow boarding line. Loading, ramp closure and unloading are animated once you board. Ferry passages change districts with a brief fade at sea and can be skipped with **E**. Finish or abandon a job and clear your wanted level before boarding. These are two selected coastal areas. The Scilly service is closed. Most UK streets and islands are outside this map. Both radio studios have playable interiors. Most other buildings are exteriors. There is no multiplayer or weapons system.
 
+## Drive from the right-hand seat
+
+While driving, press **C** or **D-pad down** to cycle through chase, wide, bonnet and driver views. The original starting view is unchanged. In the seat, look down with the right stick or mouse to see the radio. Release the stick to look ahead again. Hold **X** on the keyboard or **Circle** on DualSense for a full rear check.
+
+The eight vehicles use four Blender interiors with different seating positions. The analogue needles, digital speed, virtual six-speed gearbox, engine sound, paint stripe and radio respond to play. The mirror draws a live rear camera in raster on all presets. The road ahead uses your selected renderer. Rain builds up on the windscreen between passes of the wiper blades. Switch the camera back to chase to hear the difference between open street noise and the sound through the windows.
+
 ## Grid fifteen
 
 Select *Grid fifteen* in the road atlas under **Jobs**. In Milton Keynes, stop a car under the striped arch on northbound V6 between H7 and H6. Press **E** or **Cross**. Choose a course with **A/D**, the arrows or D-pad left/right. Accept, release the controls, then accelerate on green. Leave **Return to road** alone during a lap. Using it or leaving the car ends the attempt.
@@ -115,7 +121,7 @@ Press **O** or choose **Postcards** in the pause menu. Each empty slot has a [lo
 | Interact, accept or retry | E or Return. Esc backs out. |
 | Enter or leave a vehicle | F by a vehicle or below 7 mph |
 | Accelerate, brake and reverse, steer | W, S, A and D or the arrows |
-| Handbrake, horn, rear view, camera distance | Space, B, hold X, C |
+| Handbrake, horn, rear view, camera cycle | Space, B, hold X, C |
 | Recover to road | R costs 8 seconds during a job |
 | Garage | E to repair, U to tune, Y to repaint |
 | Relay cabinet | W A S D or arrows to select. Q and E rotate. Space or Return tests. |

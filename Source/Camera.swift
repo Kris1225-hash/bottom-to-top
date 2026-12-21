@@ -6,6 +6,7 @@ struct Viewpoint {
     var target:V3
     var fov:Float=1.06
     var bank:Float=0
+    var seat:DrivingSeat?
     var forward:V3 {unit(target-eye)}
     var cameraUp:V3 {let x=unit(cross(up,forward));return up*cos(bank)+x*sin(bank)}
     var horizontal:V3 {unit(cross(cameraUp,forward))}
@@ -88,6 +89,13 @@ final class Camera {
             if recent<0 {orbit*=exp(-dt*4);lift*=exp(-dt*3)}
             let direction=s.yaw+atan2(s.slide*0.29,max(7,speed))
             yaw=angle(yaw+angle(direction-yaw)*(1-exp(-dt*(7.1+sat(speed/25)*2.4))))
+        }
+        if cam==3,let car=s.car,!back {
+            orbit=clamp(orbit,-1.236,1.236)
+            lift=clamp(lift,-0.427,0.375)
+            let seat=DrivingSeat(g,car.model,orbit,lift)
+            viewpoint=seat.windshield
+            return viewpoint
         }
         let rotation=yaw+(drive ? orbit:0)+(back ? pi:0)
         let f=dir(rotation),r=right(f)
@@ -286,21 +294,13 @@ extension Mesh {
         func drawCar(_ model:Vehicle,_ pos:V2,_ yaw:Float,_ color:Int,_ id:Int,_ owner:Bool,_ brake:Bool,_ hp:Float=100,travel:Float=0,wheelTurn:Float=0,running:Bool=true) {
             let d=distance(eye,pos)
             if d>219 && !owner {return}
-            if !owner && dot(pos-eye,xz(cam.forward)) < (running && dark ? -27:-11) {return}
-            let f=dir(yaw),r=right(f)
-            var ground=g.catalog.contactY(pos)
-            var pitch=atan(gradeSlope(pos.y)*f.y)
-            var roll=atan(gradeSlope(pos.y)*r.y)
-            if owner || d<42 {
-                let spacing=model.length*0.34
-                let front=g.catalog.contactY(pos+f*spacing),back=g.catalog.contactY(pos-f*spacing)
-                ground=max(ground-0.05,(front+back)*0.5)
-                pitch=clamp(atan((front-back)/(spacing*2)),-0.5,0.5)
-                roll=clamp(atan((g.catalog.contactY(pos+r)-g.catalog.contactY(pos-r))*0.5),-0.35,0.35)
-            }
-            let root=Basis(v3(pos,ground+0.008),yaw,pitch,roll)
+            let behind:Float=cam.seat==nil ? (running && dark ? 27:11):154
+            if !owner && dot(pos-eye,xz(cam.forward)) < -behind {return}
+            let root=Chassis.frame(g.catalog,pos,yaw,model,owner || d<42)
             let movement=owner ? V2(g.pitch,g.lean):.zero
-            motor(model,color,root,detail:owner || d<14 ? 0:d<54 ? 1:2,steer:owner ? s.steer:wheelTurn,spin:owner ? g.tireSpin:travel/0.35,stop:brake,lights:running && dark,time:s.clock,hp:hp,number:id,suspension:movement)
+            if !owner || cam.seat==nil {
+                motor(model,color,root,detail:owner || d<14 ? 0:d<54 ? 1:2,steer:owner ? s.steer:wheelTurn,spin:owner ? g.tireSpin:travel/0.35,stop:brake,lights:running && dark,time:s.clock,hp:hp,number:id,suspension:movement)
+            }
             guard running && (dark || brake) && (owner || d<58),let rig=LampRig.fleet[model.rawValue] else {return}
             let shell=Chassis(root,movement,0,0).shell
             let (left,rightLamp,rear)=rig.emitters(shell,model.length)
@@ -322,7 +322,7 @@ extension Mesh {
         fr.lightTraffic(pools)
         for ped in g.people {
             let d=distance_squared(ped.p,eye)
-            if d>sq(86) || dot(ped.p-eye,xz(cam.forward)) < -6 {continue}
+            if d>sq(86) || dot(ped.p-eye,xz(cam.forward)) < (cam.seat==nil ? -6 : -63) {continue}
             // Passing pedestrians glance at the player without changing
             // their walking direction, gait, collision or navigation.
             var glance:Float=0

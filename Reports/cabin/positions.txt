@@ -1,0 +1,32 @@
+0-bonnet  1920x1080  Metal RT  286118 tris / 267385 RT tris / 13 BLAS  22.523 ms CPU  68.960 ms GPU  128.3 MiB Metal
+0-seat  1920x1080  Metal RT  484817 tris / 265451 RT tris / 13 BLAS  0.544 ms CPU  2.911 ms GPU  128.9 MiB Metal
+0-dash  1920x1080  Metal RT  472671 tris / 265542 RT tris / 13 BLAS  0.394 ms CPU  1.831 ms GPU  128.9 MiB Metal
+0-return  1920x1080  Metal RT  484817 tris / 265451 RT tris / 13 BLAS  0.364 ms CPU  1.913 ms GPU  128.9 MiB Metal
+0-side  1920x1080  Metal RT  492334 tris / 265686 RT tris / 13 BLAS  0.461 ms CPU  1.987 ms GPU  128.9 MiB Metal
+0-rear  1920x1080  Metal RT  255058 tris / 268210 RT tris / 13 BLAS  0.985 ms CPU  4.117 ms GPU  128.9 MiB Metal
+0-hud  1920x1080  Metal RT  484817 tris / 265451 RT tris / 13 BLAS  1.493 ms CPU  1.830 ms GPU  129.1 MiB Metal
+1-bonnet  1920x1080  Metal RT  220288 tris / 150565 RT tris / 11 BLAS  7.926 ms CPU  8.247 ms GPU  113.2 MiB Metal
+1-seat  1920x1080  Metal RT  406002 tris / 149919 RT tris / 11 BLAS  0.666 ms CPU  2.281 ms GPU  113.2 MiB Metal
+1-dash  1920x1080  Metal RT  407549 tris / 150097 RT tris / 11 BLAS  1.208 ms CPU  1.979 ms GPU  113.2 MiB Metal
+2-bonnet  1920x1080  Metal RT  185274 tris / 155456 RT tris / 12 BLAS  11.082 ms CPU  5.438 ms GPU  106.8 MiB Metal
+2-seat  1920x1080  Metal RT  338076 tris / 152172 RT tris / 12 BLAS  0.376 ms CPU  1.300 ms GPU  106.8 MiB Metal
+2-dash  1920x1080  Metal RT  332995 tris / 152362 RT tris / 12 BLAS  0.354 ms CPU  1.328 ms GPU  106.8 MiB Metal
+3-bonnet  1920x1080  Metal RT  148432 tris / 114373 RT tris / 11 BLAS  12.114 ms CPU  8.697 ms GPU  102.0 MiB Metal
+3-seat  1920x1080  Metal RT  285839 tris / 112165 RT tris / 11 BLAS  0.275 ms CPU  1.582 ms GPU  102.0 MiB Metal
+3-dash  1920x1080  Metal RT  286010 tris / 112343 RT tris / 11 BLAS  0.267 ms CPU  1.274 ms GPU  102.0 MiB Metal
+mirror-clear  1920x1080  Metal RT  283859 tris / 111175 RT tris / 11 BLAS  0.275 ms CPU  1.468 ms GPU  102.0 MiB Metal
+mirror-van  1920x1080  Metal RT  291543 tris / 115017 RT tris / 11 BLAS  0.357 ms CPU  1.529 ms GPU  102.0 MiB Metal
+Van nine metres behind • 8184 rear pixels changed
+4-bonnet  1920x1080  Metal RT  198897 tris / 130524 RT tris / 10 BLAS  7.529 ms CPU  7.878 ms GPU  111.0 MiB Metal
+4-seat  1920x1080  Metal RT  392026 tris / 128676 RT tris / 10 BLAS  0.352 ms CPU  2.075 ms GPU  111.0 MiB Metal
+4-dash  1920x1080  Metal RT  395971 tris / 128866 RT tris / 10 BLAS  0.327 ms CPU  1.787 ms GPU  111.0 MiB Metal
+5-bonnet  1920x1080  Metal RT  202493 tris / 138058 RT tris / 13 BLAS  10.437 ms CPU  6.305 ms GPU  105.6 MiB Metal
+5-seat  1920x1080  Metal RT  326200 tris / 134792 RT tris / 13 BLAS  0.364 ms CPU  1.762 ms GPU  105.6 MiB Metal
+5-dash  1920x1080  Metal RT  318416 tris / 134994 RT tris / 13 BLAS  0.347 ms CPU  1.363 ms GPU  105.6 MiB Metal
+6-bonnet  1920x1080  Metal RT  170123 tris / 177186 RT tris / 12 BLAS  13.798 ms CPU  6.291 ms GPU  118.4 MiB Metal
+6-seat  1920x1080  Metal RT  398054 tris / 175544 RT tris / 12 BLAS  0.388 ms CPU  1.818 ms GPU  118.4 MiB Metal
+6-dash  1920x1080  Metal RT  435980 tris / 175796 RT tris / 12 BLAS  0.404 ms CPU  1.776 ms GPU  118.4 MiB Metal
+7-bonnet  1920x1080  Metal RT  230922 tris / 252196 RT tris / 11 BLAS  13.420 ms CPU  14.536 ms GPU  125.9 MiB Metal
+7-seat  1920x1080  Metal RT  492099 tris / 264706 RT tris / 12 BLAS  0.312 ms CPU  3.546 ms GPU  127.3 MiB Metal
+7-dash  1920x1080  Metal RT  523277 tris / 265098 RT tris / 12 BLAS  0.289 ms CPU  1.441 ms GPU  127.3 MiB Metal
+PASS • eight driving positions, bonnet comparison, mirror and D-pad cycle

@@ -1,0 +1,64 @@
+Bottom to Top • packaged input verification • save
+executable Bottom to Top.app/Contents/MacOS/BottomToTop
+Metal Apple M5 Pro • Metal RT • 60 Hz fixed input • render every 1 simulation frames
+initial SIMD2<Float>(-7.9, 8.0) • driving false • 0 jobs • profile TestProfile
+00-lizard  1920x1080  Metal RT  318458 tris / 256572 RT tris / 13 BLAS  13.043 ms CPU  15.378 ms GPU  120.9 MiB Metal
+    1.37  started Dead air
+    1.90  entered Midge GT #0
+    2.42  drive • Kynance tape run
+01-tape  1920x1080  Metal RT  514316 tris / 283654 RT tris / 12 BLAS  0.399 ms CPU  1.520 ms GPU  128.0 MiB Metal
+   25.52  stop • Kynance tape run • offset 2.8 m
+   25.53  exited Midge GT
+   26.77  delivered Dead air +£480
+   28.35  entered Midge GT #0
+   28.37  drive • Churchtown & Helston
+02-kynance  1920x1080  Metal RT  658463 tris / 321015 RT tris / 13 BLAS  0.262 ms CPU  1.387 ms GPU  147.4 MiB Metal
+   86.55  northing 1 km • Helston • 56 mph • hp 100 • 0 escapes
+  121.38  stop • Churchtown & Helston • offset 2.8 m
+  121.39  exited Midge GT
+  123.81  wanted 1: Ledger alarm
+  123.81  started Borrowed time
+  124.23  entered Midge GT #0
+  124.25  drive • Ledger pursuit
+03-wanted  1920x1080  Metal RT  529568 tris / 272577 RT tris / 13 BLAS  0.388 ms CPU  2.195 ms GPU  139.8 MiB Metal
+04-chase  1920x1080  Metal RT  603841 tris / 280624 RT tris / 11 BLAS  0.239 ms CPU  1.658 ms GPU  150.4 MiB Metal
+  140.66  evaded after 16s
+  157.11  northing 2 km • The Lizard • 48 mph • hp 100 • 1 escapes
+05-moor  1920x1080  Metal RT  735084 tris / 328768 RT tris / 11 BLAS  0.255 ms CPU  1.859 ms GPU  168.6 MiB Metal
+  186.57  stop • Ledger pursuit • offset 2.9 m
+  186.58  exited Midge GT
+  188.56  delivered Borrowed time +£1250
+  189.65  entered Midge GT #0
+  189.66  drive • Over the moor to Milton Keynes
+  221.26  northing 3 km • Exeter • 48 mph • hp 100 • 1 escapes
+  298.29  northing 4 km • Dartmoor • 47 mph • hp 100 • 1 escapes
+06-stones  1920x1080  Metal RT  459330 tris / 206998 RT tris / 11 BLAS  0.262 ms CPU  1.543 ms GPU  131.5 MiB Metal
+  383.87  northing 5 km • Amesbury • 47 mph • hp 100 • 1 escapes
+  434.25  northing 6 km • Salisbury Plain • 47 mph • hp 100 • 1 escapes
+  506.44  northing 7 km • Vale of White Horse • 47 mph • hp 100 • 1 escapes
+  570.60  northing 8 km • Milton Keynes • 40 mph • hp 100 • 1 escapes
+07-mk  1920x1080  Metal RT  394050 tris / 128684 RT tris / 10 BLAS  0.287 ms CPU  1.924 ms GPU  120.0 MiB Metal
+  595.42  stop • Over the moor to Milton Keynes • offset 2.6 m
+  595.43  drive • V6 roundabouts to Leeds
+08-grid  1920x1080  Metal RT  427918 tris / 161605 RT tris / 12 BLAS  0.316 ms CPU  2.004 ms GPU  121.0 MiB Metal
+  637.49  northing 9 km • Milton Keynes • 40 mph • hp 100 • 1 escapes
+  675.06  northing 10 km • Northampton • 79 mph • hp 100 • 1 escapes
+  705.41  northing 11 km • Leicester • 79 mph • hp 100 • 1 escapes
+  734.00  northing 12 km • Nottingham • 79 mph • hp 100 • 1 escapes
+  765.99  northing 13 km • Steel Valley • 51 mph • hp 100 • 1 escapes
+09-sheffield  1920x1080  Metal RT  345090 tris / 141920 RT tris / 13 BLAS  0.340 ms CPU  2.701 ms GPU  112.8 MiB Metal
+  851.70  northing 14 km • Sheffield • 28 mph • hp 100 • 1 escapes
+  885.99  northing 15 km • Leeds • 79 mph • hp 100 • 1 escapes
+10-leeds  1920x1080  Metal RT  381328 tris / 148440 RT tris / 12 BLAS  0.321 ms CPU  2.113 ms GPU  117.5 MiB Metal
+  896.44  stop • V6 roundabouts to Leeds • offset 2.8 m
+  896.46  manual save
+  896.48  resumed
+simulated 53799 ticks / 896.5 s • 53799 rendered • wall 139.28 s
+max movement per tick 2.6321568 m incl. enter/exit • contacts 0 • jobs [0, 1] • escapes 1
+position SIMD2<Float>(4905.913, 15311.73) • miles 11.7809 • on foot 54 m • loaded true • coast false
+generated 6341 tiles with 10 workers • missing-centre frames 0 • mesh peak 73669824 bytes
+CPU simulation + commands incl streaming mean 0.370  p50 0.348  p95 0.564  p99 0.695  max 13.067 ms
+GPU command buffers mean 1.984  p50 1.882  p95 2.787  p99 3.463  max 15.378 ms
+CPU or GPU over 16.67 ms • 0 of 53799 • 0 after first 90 renders • excludes image writes and presentation
+peak phys_footprint 957826032 bytes • peak Metal allocation 187219968 bytes
+PASS

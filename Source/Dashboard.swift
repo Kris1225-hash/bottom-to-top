@@ -380,9 +380,14 @@ extension Canvas {
             text("RED DEER   /   "+mark+"   \(metric(length(delta)))",1316,110,13.6,caution ? coral:lemon,.black,.left,1,0.6)
             text(caution ? "Give the herd time to settle":"Stop for photos on foot",1316,136,14,parchment,.bold)
         }
-        if s.driving {
-            let car=s.car!,p=V2(1443,765)
-            let ratio=sat(abs(s.speed)/(car.model.maxSpeed*(s.tuning>0 ? 1.14:1)))
+        if s.driving,view.seat != nil {
+            if s.integrity<44 {
+                panel(1363,820,199,43,7,tar,0.9)
+                text("CONDITION   \(Int(s.integrity))%",1462,834,13,coral,.black,.center)
+            }
+        } else if s.driving {
+            let p=V2(1443,765)
+            let ratio=DrivingSeat.ratio(s)
             disc(p,103,tar,0.83,88)
             arc(p,101,5,0.83*pi,2.17*pi,0x4b5c62)
             arc(p,101,6,0.83*pi,(0.83+1.34*ratio)*pi,ratio>0.84 ? orange:mint)
@@ -394,7 +399,7 @@ extension Canvas {
             let speed=String(format:"%03d",s.mph)
             text(speed,p.x-4,p.y-37,55,parchment,.black,.center,1,-2,0.12,151)
             text("MPH",p.x+2,p.y+29,12.5,grayText,.black,.center,1,2)
-            let gear=s.speed < -0.5 ? "R":s.mph==0 ? "N":String(1+min(5,s.mph/21))
+            let gear=DrivingSeat.gear(s)
             panel(p.x-17,p.y+54,34,29,5,mint)
             text(gear,p.x,p.y+60,15,tar,.black,.center)
             if s.integrity<44 {text("CONDITION   \(Int(s.integrity))%",p.x,637,13,coral,.black,.center)}

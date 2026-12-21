@@ -10,6 +10,7 @@ extension QA {
         let w=g.world
         s.ui.quality=clamp(opt.int("--quality",0),0,s.ui.supportsRT ? 3:2)
         s.start();g.automatic=false
+        if opt.has("--drivers-eye") {s.camera.cam=3}
         let field=part=="wheel" || part=="bells"
         let tester=field ? RoadTest.fieldSession(g,bellsFirst:part=="bells"):RoadTest(g,part:part)
         log("Bottom to Top • packaged input verification • \(part)")
@@ -180,6 +181,7 @@ extension QA {
             log("Diagnostic • rays enabled = \(mode). Acceleration structures and raster work retained.")
         }
         let omitSun=mode=="none" || mode=="mirror",omitMirror=mode=="none" || mode=="sun"
+        if opt.has("--drivers-eye") {log("Right-hand drive • forward view, instruments and raster rear camera")}
         log("Moving road fixtures • \(frames) frames per location • first 90 warm-up ticks excluded at each start")
         let w=g.world
         var csv="preset,place,tick,cpu_ms,gpu_ms,wall_ms,footprint_B,metal_B,triangles,rt_triangles\n"
@@ -202,6 +204,7 @@ extension QA {
                 g.state.pos=f;g.state.parked[0].p=f;g.state.parked[0].yaw=yawOf(loc.f)
                 g.resetScene();g.toggleVehicle();g.state.speed=speed*0.69
                 g.state.wet=rain;g.state.hours=clock
+                if opt.has("--drivers-eye") {s.camera.cam=3}
                 s.camera.recenter(g)
                 var triangles=0,rays=0
                 for tick in 0..<(frames+90) {

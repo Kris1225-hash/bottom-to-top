@@ -1,0 +1,10 @@
+# Dashboard feedback after integration
+
+Please review these now-running in-engine shots using Read on Build/CabinOne/0-seat.png, 1-seat.png, 5-dash.png and 2-dash.png. I have a real rear camera (the moving van test passed), and rain beads are now in sync with geometric wipers. The dark box cropping the dial faces below the needle and the mirror bracket across the image are my issues. I'll replace the box, bracket, floor, hands, other dash markings and seat details. Keep all current dial/knob/column positions including the steel toggle stems. The radio and vents already read well.
+
+One revision to art/Submissions/cabins.py only. Please add a little crafted detail on the visible surfaces.
+* Add the missing chamfers or slight inset shoulder to the console, rocker bank or large button edges, vents or bezel. The main surfaces around the vents look good. Dash seams or a thin piping line and stitching on the road wheel are welcome. One genuinely small emboss or coloured crest of original simple geometry on each wheel boss, no brands. A mechanical slot and a few bright interruptions on the van boss would make it look more finished.
+* In 5-dash.png the passenger side of the Kestrel looks smooth and pale tan. Give the wood aspect faceted dark & medium streaks extending along that panel and one or two richer warm streaks on the centre fascia. Leave the radio and bright switches clear. Give the twin metal spokes some negative space or recessed dots, tarnish and a small original centre motif if it helps. An occasional specular bevel is more useful than extra unrelated objects.
+* Do not change the rig, origins, sizes, dials or control positions. 5,800 triangle max per model. Existing models baked clean at 1,753–2,871 triangles. Ensure the dashboard meets the doors and does not obstruct more of the view. The open footwell will be mine to fill.
+
+Same conversation. Only Read, Write and Edit. No shell or subagents. Please keep one file, art/Submissions/cabins.py. I will run your revision through Blender, integrate and check it again. Thank you.

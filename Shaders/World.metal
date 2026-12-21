@@ -842,3 +842,54 @@ fragment half4 spray_fragment(SprayVary in [[stage_in]]) {
     if(in.noise.y>.5) m*=m*(.42+1.03*smoothNoise(in.uv*2.37+in.noise.x));
     return half4(half3(in.tint.rgb),half(in.tint.a*m));
 }
+
+// The rear camera shares this tick's vehicles and lighting. It deliberately
+// skips secondary visibility and reflections at its 440 by 116 resolution.
+fragment half4 rear_fragment(Vary in [[stage_in]],constant Frame &fr [[buffer(1)]]) {
+    return shadeSurface(in,fr,1.,float4(0.),headlamps(in.world,float3(in.normal),fr),0u);
+}
+fragment half4 cabin_fragment(Vary in [[stage_in]],constant Frame &fr [[buffer(1)]],
+                               texture2d<half> rear [[texture(0)]]) {
+    float3 p=in.world,tint=float3(in.tint);
+    float day=fr.sun.w,rain=fr.storm.x;
+    if(in.mat==31u){
+        constexpr sampler smoothGlass(coord::normalized,filter::linear,address::clamp_to_edge);
+        float2 uv=tint.xy;
+        float2 border=abs(uv*2.-1.);
+        float3 behind=float3(rear.sample(smoothGlass,uv).rgb);
+        float edge=1.-.26*smoothstep(.93,1.,max(border.x,border.y));
+        return half4(half3((behind*float3(.88,.96,.99)+float3(.012,.018,.025))*edge),1);
+    }
+    if(in.mat==32u || in.mat==6u || in.mat==18u || in.mat==25u)
+        return half4(half3(tint*(.98-.105*day)),1);
+    float3 n=normalize(float3(in.normal)),v=normalize(fr.eyeTime.xyz-p);
+    if(dot(n,v)<0.)n=-n;
+    float3 r=reflect(-v,n);
+    float metallic=in.mat==10u?1.:(in.mat==15u?.76:.0);
+    float gloss=in.mat==5u?1.:(in.mat==8u?.49:.0);
+    float rubber=in.mat==11u?1.:.0;
+    float sky=saturate(n.y*.55+.45);
+    float sun=max(0.,dot(n,fr.sun.xyz))*day*(1.-.67*rain);
+    float3 sheen=mix(float3(.79,.90,1.),float3(1.,.82,.51),fr.weather.x);
+    float3 warm=mix(float3(.93,.94,1.),float3(1.22,.91,.73),fr.weather.x);
+    float3 ambient=mix(float3(.26,.39,.52),float3(.68,.78,.89),day);
+    float cut=smoothstep(-.38,-.13,p.y);
+    float3 color=tint*(ambient*(.69+.43*sky)+sun*warm*(.18+.44*cut));
+    float edge=pow(1.-saturate(dot(n,v)),3.);
+    float3 reflection=atmosphere(r,fr);
+    float band=smoothstep(-.03,.02,r.y)*(1.-smoothstep(.07,.22,r.y));
+    color=mix(color,reflection*(.94+.28*band),min(.81,.36*metallic+.16*gloss+edge*(.063+.41*gloss+.25*metallic)));
+    float spec=pow(saturate(dot(r,fr.sun.xyz)),mix(15.,63.,max(metallic,gloss)));
+    color+=spec*sheen*day*(.023+.42*metallic+.41*gloss)*(1.-rain*.72);
+    color+=float3(.5,.68,.87)*(.29+day*.71)*(.007+.07*edge+.032*sky)*(1.-.62*rubber);
+    float light=1.-smoothstep(.025,.198,length((p-float3(0.,-.223,.615))*float3(.6,1.1,.79)));
+    float radio=1.-smoothstep(.025,.148,length((p-float3(-.392,-.26,.58))*float3(.45,1.1,.79)));
+    color+=float3(.031,.071,.088)*max(light,radio)*(1.-day);
+    // A short wash from a close patrol, attached to the world position.
+    float distanceToPatrol=distance(fr.police.xyz,fr.carPos.xyz);
+    float flash=.52+.48*cos(fr.eyeTime.w*21.99115);
+    color+=float3(.012,.071,.155)*flash*fr.police.w*(1.-smoothstep(3.,32.,distanceToPatrol))*(.4+.6*sky);
+    float grain=hash2(floor((p.xy+p.z*float2(.6,.83))*612.0))-.5;
+    color+=grain*(.016-.012*max(metallic,gloss));
+    return half4(half3(saturate(color)),1);
+}

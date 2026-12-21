@@ -286,7 +286,12 @@ final class Session {
                 g.action()
                 if g.mode != .street || g.lens != nil {held.removeAll();jump=false;lastPose=nil;time=0}
             case "f":g.toggleVehicle()
-            case "c":camera.cam=(camera.cam+1)%3
+            case "c":
+                camera.cam=(camera.cam+1)%(g.state.driving ? 4:3)
+                if g.state.driving {
+                    camera.recenter(g)
+                    g.say(["Chase","Wide chase","Bonnet","Right-hand drive"][camera.cam],1.25)
+                }
             case "r":g.recover();camera.recenter(g)
             case "k","f5":g.store()
             case "l","f9":g.load();camera.recenter(g)

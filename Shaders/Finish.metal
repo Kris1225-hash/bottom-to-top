@@ -69,10 +69,64 @@ fragment half4 scatterPass(PostVertex in [[stage_in]],texture2d<half> tex [[text
     }
     return half4(c,1);
 }
+struct Glass {
+    float4 horizontal,vertical,forward,eye,base,up,sweep;
+};
+// Both blades move on the same inclined plane as the beads. Invert their
+// cosine stroke to find the more recent of the outward and return passes.
+float wetAge(float2 q,float hub,constant Glass &g) {
+    float2 arm=float2(hub-q.x,q.y);
+    float r=length(arm);
+    float pos=(atan2(arm.y,arm.x)-g.sweep.x)/g.sweep.y;
+    if(pos<0. || pos>1. || r<g.sweep.z || r>g.sweep.w)return 1.;
+    float moment=acos(clamp(1.-2.*pos,-1.,1.))*.159154943;
+    float phase=g.vertical.w;
+    return min(fract(phase-moment),fract(phase+moment));
+}
+float3 rainGlass(texture2d<half> scene,float2 uv,float3 c,float depth,float2 inv,constant Glass &g,float rain,float clock) {
+    float3 ray=g.forward.xyz+(uv.x*2.-1.)*g.horizontal.xyz+(1.-uv.y*2.)*g.vertical.xyz;
+    float3 normal=float3(0.,-g.up.z,g.up.y);
+    float axial=dot(normal,ray);
+    if(axial<.03)return c;
+    float t=dot(g.base.xyz-g.eye.xyz,normal)/axial;
+    if(t<0. || depth<t+.006)return c;
+    float3 p=g.eye.xyz+ray*t;
+    float2 q=float2(p.x,dot(p-g.base.xyz,g.up.xyz));
+    if(q.y<0. || q.y>.626 || q.x< -1.173+.174*q.y || q.x>.455-.174*q.y)return c;
+    float age=min(wetAge(q,g.base.w,g),wetAge(q,g.up.w,g));
+    float speed=saturate(g.eye.w/35.);
+    float buildup=smoothstep(.008,.56-.23*speed,age);
+    // Stray runnels in the unswept corners drain slowly down the glass.
+    float2 onGlass=q;
+    float unswept=step(.999,age);
+    onGlass.y+=clock*.009*unswept;
+    float2 tile=onGlass*float2(51.,47.);
+    float2 cell=floor(tile);
+    float seed=h2(cell+97.);
+    float2 center=float2(.24)+.52*float2(h2(cell*2.81+37.),h2(197.-cell.yx*3.27));
+    float2 delta=fract(tile)-center;
+    float gate=smoothstep(.21,.81,buildup)*(.31+.22*speed)*rain;
+    float radius=(.049+.122*h2(cell*3.032+7.36))*smoothstep(seed-.017,seed+.017,gate);
+    delta.x+=delta.y*(.06+speed*.12);
+    delta.y*=.95-.19*unswept;
+    float d=length(delta);
+    float arc=1.-smoothstep(.003,.022,age);
+    c=mix(c,c*float3(.978,.996,1.)+float3(.011,.022,.028),rain*(.32*buildup+.7*arc));
+    if(d<radius && radius>.004) {
+        float2 bend=delta/radius;
+        float3 sampleColor=float3(scene.sample(linearClamp,uv+inv*(bend*9.+float2(.9,-1.5))).rgb);
+        float edge=smoothstep(.54,.88,d/radius);
+        float glint=1.-smoothstep(.04,.39,length(bend+float2(.24,.46)));
+        float3 refracted=sampleColor*(1.-.43*edge)+float3(.49,.57,.62)*glint;
+        refracted+=float3(.11,.15,.18)*smoothstep(.48,.94,bend.y);
+        c=mix(c,refracted,(1.-smoothstep(.83,1.,d/radius))*.87);
+    }
+    return c;
+}
 fragment half4 gradeFS(PostVertex in [[stage_in]],texture2d<half> scene [[texture(0)]],
                        depth2d<float> depth [[texture(1)]],texture2d<half> hot [[texture(2)]],
                        texture2d<half> mid [[texture(3)]],texture2d<half> wide [[texture(4)]],
-                       constant float4 &cfg [[buffer(0)]]) {
+                       constant float4 &cfg [[buffer(0)]],constant Glass &glass [[buffer(1)]]) {
     float2 uv=in.uv;
     float2 inv=1./float2(scene.get_width(),scene.get_height());
     float3 c=filtered(scene,uv,inv);
@@ -107,7 +161,8 @@ fragment half4 gradeFS(PostVertex in [[stage_in]],texture2d<half> scene [[textur
         rain.y-=cfg.x*18.;
         float2 cell=floor(rain);
         float streak=smoothstep(.945,1.,h2(cell))*smoothstep(.71,.92,fract(rain.x))*smoothstep(.09,.78,fract(rain.y));
-        c+=streak*cfg.y*.27;
+        c+=streak*cfg.y*(glass.horizontal.w>0. ? .105*smoothstep(1.,1.5,d):.27);
+        if(glass.horizontal.w>0. && glass.forward.w>.032)c=rainGlass(scene,uv,c,d,inv,glass,cfg.y,cfg.x);
     }
     c+=float3(.31,.036,.015)*cfg.z*pow(saturate(dot(q,q)*.7),1.2);
     return half4(half3(saturate(c)),1);

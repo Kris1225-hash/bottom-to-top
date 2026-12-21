@@ -1,0 +1,347 @@
+import Foundation
+import simd
+
+extension Chassis {
+    // One suspension and road frame for the outside, bonnet, lamp emitters
+    // and seat. Sample each contact on the same surface as the wheels.
+    static func frame(_ catalog:Catalog,_ p:V2,_ yaw:Float,_ car:Vehicle,_ full:Bool)->Basis {
+        let f=dir(yaw),r=right(f)
+        var ground=catalog.contactY(p)
+        var pitch=atan(gradeSlope(p.y)*f.y)
+        var roll=atan(gradeSlope(p.y)*r.y)
+        if full {
+            let spacing=car.length*0.34
+            let front=catalog.contactY(p+f*spacing),back=catalog.contactY(p-f*spacing)
+            ground=max(ground-0.05,(front+back)*0.5)
+            pitch=clamp(atan((front-back)/(spacing*2)),-0.5,0.5)
+            roll=clamp(atan((catalog.contactY(p+r)-catalog.contactY(p-r))*0.5),-0.35,0.35)
+        }
+        return Basis(v3(p,ground+0.008),yaw,pitch,roll)
+    }
+}
+
+extension Vehicle {
+    var cabin:String {
+        switch self {
+        case .coupe,.rally:return "cabin_sport"
+        case .classic:return "cabin_classic"
+        case .truck,.van:return "cabin_work"
+        default:return "cabin_road"
+        }
+    }
+    var eye:V3 {
+        // In the commercial vehicles the cab sits above the front axle.
+        let x=width*0.195
+        let heights:[Float]=[1.258,1.046,1.829,1.241,1.312,1.131,1.174,2.393]
+        let seat:[Float]=[-0.173,-0.239,0.867,-0.120,0.041,-0.482,-0.094,2.37]
+        return V3(x,heights[rawValue],seat[rawValue])
+    }
+    var bonnetLength:Float {length*0.5-eye.z}
+}
+
+// Represent a 615 mm dial distance directly. Placing a 1 mm needle at
+// 36 km north in a world-space vertex buffer would quantise its motion.
+struct DrivingSeat {
+    let shell:Basis
+    let model:Vehicle
+    let offset:V3
+    let gaze:V3
+    let field:Float
+    let phase:Float
+    let wet:Float
+    static let screenBase=V3(0,-0.196,0.855)
+    static let screenUp=V3(0,0.8,-0.6)
+    static let hubs:[Float]=[-0.419,0.25]
+    static let start:Float=0.064
+    static let sweep:Float=1.658
+    static let period:Float=1.54
+    static let inner:Float=0.112,outer:Float=0.61
+    var blade:Float {Self.start+Self.sweep*(0.5-0.5*cos(2*pi*phase))}
+    var active:Bool {wet>0.032}
+    var local:Viewpoint {Viewpoint(eye:offset,target:offset+gaze,fov:field)}
+    var eye:V3 {shell.at(model.eye+offset)}
+    var rear:Viewpoint {
+        // A rear-facing camera at the back glass. The small mirror flips
+        // horizontal handedness once when mapped to its surface.
+        let p=shell.at(V3(0,model.eye.y+0.037,-model.length*0.42))
+        return Viewpoint(eye:p,target:p-shell.z*24-shell.y*1.72,fov:0.467)
+    }
+    var windshield:Viewpoint {
+        let f=shell.rotate(gaze)
+        let top=shell.rotate(local.cameraUp)
+        let bank=atan2(dot(top,unit(cross(up,f))),top.y)
+        return Viewpoint(eye:eye,target:eye+f*64,fov:field,bank:bank,seat:self)
+    }
+    init(_ game:Game,_ vehicle:Vehicle,_ orbit:Float,_ lift:Float) {
+        let s=game.visible
+        model=vehicle
+        let root=Chassis.frame(game.catalog,s.pos,s.yaw,vehicle,true)
+        shell=Chassis(root,V2(game.pitch,game.lean),s.steer,game.tireSpin*0.35).shell
+        let head=clamp(orbit,-1.236,1.236)
+        let look=clamp(-0.125-lift,-0.501,0.307)
+        let kick=game.camShake*0.023
+        // Let the driver lean slightly into a bend, keeping the gauges
+        // readable even with the steering at full lock.
+        let x=clamp(game.lean*0.27,-0.033,0.033)+kick*sin(s.clock*49)
+        let y=clamp(game.pitch*0.18,-0.017,0.017)+kick*cos(s.clock*67)
+        offset=V3(x,y+0.003*sin(s.clock*3.1),0)
+        gaze=v3(dir(head)*cos(look),sin(look))
+        field=1.153+0.047*sat(abs(s.speed)/44)
+        wet=s.rain
+        let t=s.clock/Self.period
+        phase=wet>0.032 ? t-floor(t):0
+    }
+}
+
+extension DrivingSeat {
+    static let wheel=V3(0,-0.252,0.42)
+    static func wheelBasis(_ steer:Float)->Basis {
+        Basis(wheel,0,-0.244).moved(.zero,0,0,-steer*1.72)
+    }
+    static func arm(_ hub:Float,_ theta:Float,_ radius:Float)->V3 {
+        screenBase+V3(hub-cos(theta)*radius,0,0)+screenUp*(sin(theta)*radius)
+    }
+    static func ratio(_ s:Run)->Float {
+        guard let car=s.car else {return 0}
+        return sat(abs(s.speed)/(car.model.maxSpeed*(s.tuning>0 ? 1.14:1)))
+    }
+    static func gear(_ s:Run)->String {MotorReading(s).indicator}
+}
+
+// The sound, shifter and both displays use the same virtual gearbox.
+// Ratios are fractions of the current car's top speed, including tuning.
+struct MotorReading {
+    let selection:Int
+    let rpm:Float
+    let limit:Float
+    let cylinders:Float
+    var indicator:String {selection<0 ? "R":selection==0 ? "N":String(selection)}
+    var firing:Float {rpm*cylinders/120}
+    static let upshifts:[Float]=[0.203,0.357,0.521,0.692,0.854,1.0]
+    init(_ s:Run) {
+        let model=s.car?.model ?? .hatch
+        let ceiling:[Float]=[6450,7580,4240,7210,5310,5630,6620,3330]
+        let count:[Float]=[4,6,4,4,4,8,6,6]
+        cylinders=count[model.rawValue]
+        limit=ceiling[model.rawValue]
+        let idle:Float=model == .truck ? 685:model == .classic ? 740:865
+        let speed=DrivingSeat.ratio(s)
+        let index=Self.upshifts.firstIndex(where:{speed<$0}) ?? 5
+        let reversing=s.speed < -0.2225
+        selection=reversing ? -1:s.mph==0 ? 0:index+1
+        let fraction=reversing ? sat(abs(s.speed)/14.3):speed/Self.upshifts[index]
+        rpm=mix(idle,limit,fraction)
+    }
+}
+extension Mesh {
+    func driverCabin(_ seat:DrivingSeat,_ s:Run,_ asset:ArtModel) {
+        reset()
+        guard let car=s.car else {return}
+        let ink=rgb(0x111b22),trim=rgb(0x293640),color=rgb(car.color)
+        let palette=ArtPaint(paint:color)
+        let sport=car.model.cabin=="cabin_sport"
+        let classic=car.model == .classic
+        let warm=classic || car.model == .hatch
+        let glow=warm ? 0xffc273:sport ? 0x9ce9fc:0x8af5c9
+        drawPart(asset[joint:"body"],.identity,palette)
+        let wheel=asset[joint:"wheel"]
+        drawPart(wheel,DrivingSeat.wheelBasis(s.steer),palette)
+        // Join the scuttle to the hinges below the visible sweep.
+        box(V3(-0.37,-0.432,0.839),V3(1.65,0.405,0.212),ink)
+        footwell(s,trim,ink,classic)
+        for side:Float in [-1,1] {
+            let x:Float=side<0 ? -1.172:0.455
+            let top=V3(x-side*0.108,0.292,0.48)
+            let base=V3(x,-0.235,0.859)
+            let edge=V3(x,0.275,-0.48)
+            segment(edge,V3(x,-0.41,-0.48),0.097,trim,.matte,0.104)
+            box(V3(x,-0.688,-0.007),V3(0.11,0.491,1.79),ink)
+            box(V3(x-side*0.066,-0.434,0.013),V3(0.118,0.053,0.459),trim)
+            box(V3(x-side*0.07,-0.405,0.119),V3(0.107,0.011,0.108),ink)
+            for w:Float in [-0.021,0.021] {
+                box(V3(x-side*0.08+w,-0.397,0.127),V3(0.029,0.011,0.04),rgb(0x415363))
+            }
+            segment(base,top,0.072,trim,.matte,0.086)
+            segment(base+V3(-side*0.032,0,-0.023),top+V3(-side*0.026,0,-0.02),0.021,ink,.rubber,0.062)
+            segment(base+V3(side*0.032,0,0.016),top+V3(side*0.025,0,0.013),0.034,color,.auto,0.088)
+            segment(edge,top,0.101,ink,.matte,0.081)
+            // The door tops are visible during shoulder checks.
+            let pull=V3(x,-0.284,0.02)
+            box(pull-up*0.136,V3(0.10,0.378,1.79),trim)
+            box(pull+up*0.062,V3(0.095,0.035,1.75),ink,.rubber)
+            box(pull+V3(-side*0.053,-0.028,0.31),V3(0.022,0.026,0.51),classic ? rgb(0xad764c):rgb(0x617281),.metal)
+            box(pull+V3(-side*0.06,-0.092,0.29),V3(0.028,0.045,0.19),ink)
+            box(pull+V3(-side*0.078,-0.1,0.274),V3(0.024,0.014,0.138),rgb(0x889498),.metal)
+        }
+        box(V3(-0.367,0.372,0.05),V3(1.51,0.187,0.926),trim)
+        box(V3(-0.36,0.293,0.463),V3(1.449,0.058,0.068),ink,.rubber)
+        for x:Float in [-0.79,0.068] {
+            box(V3(x,0.306,0.337),V3(0.482,0.068,0.194),rgb(0x2d373a))
+            box(V3(x,0.269,0.32),V3(0.41,0.012,0.014),rgb(0x19232a))
+        }
+        bonnet(seat,color)
+        for x in DrivingSeat.hubs {
+            let angle=seat.active ? seat.blade:0.012
+            let a=DrivingSeat.arm(x,angle,DrivingSeat.inner)
+            let b=DrivingSeat.arm(x,angle,DrivingSeat.outer)
+            let mid=lerp(a,b,0.54)
+            let tab=V3(0,0.009,0.011)
+            segment(a,b,0.0095,ink,.rubber,0.011)
+            segment(lerp(a,mid,0.22)+tab,mid+tab*2,0.006,trim,.matte)
+            segment(lerp(b,mid,0.19)+tab,mid+tab*2,0.006,trim,.matte)
+            segment(DrivingSeat.arm(x,angle,0),mid+tab*2,0.012,ink,.matte)
+            box(mid+tab,V3(0.018,0.023,0.023),trim)
+        }
+        mirrorAssembly()
+        instrument(s,false,glow)
+        instrument(s,true,glow)
+        label(stations[clamp(s.station,0,stations.count-1)].uppercased(),V3(-0.392,-0.26,0.587),V2(0.218,0.021),glow,back:true)
+        t = .identity
+    }
+    private func bonnet(_ seat:DrivingSeat,_ color:V3) {
+        let vehicle=seat.model
+        guard vehicle != .truck else {return}
+        // Match the nose length, shoulder lines and current respray.
+        let sports=vehicle == .coupe || vehicle == .rally
+        let left = -seat.model.eye.x
+        let half=vehicle.width*0.468
+        let end=seat.model.bonnetLength
+        let fall:Float=vehicle == .classic ? 0.31:vehicle == .van ? 0.68:vehicle == .coupe ? 0.354:0.444
+        func section(_ x:Float,_ z:Float)->V3 {
+            let side=abs(x)
+            let swell=ease(0.55,0.83,side)*(1-ease(0.87,1,side))*0.038
+            let arc=sq(z)*(sports ? Float(0.185):0.103)
+            return V3(left+x*half*(1-0.08*z),-fall+0.076+swell-arc-side*0.026,mix(0.878,end,z))
+        }
+        let xs:[Float]=[-1,-0.86,-0.73,-0.62,0,0.62,0.73,0.86,1]
+        for z:Float in [0,0.25,0.5,0.75] {for i in 0..<xs.count-1 {
+            let x=xs[i],xx=xs[i+1]
+            quad(section(x,z),section(x,z+0.25),section(xx,z+0.25),section(xx,z),color,.auto)
+        }}
+        if vehicle == .rally {
+            let p=section(0,0.47)
+            box(p+up*0.04,V3(0.52,0.095,0.314),color,.auto)
+            box(p+V3(0,0.032,-0.158),V3(0.435,0.056,0.009),rgb(0x182432))
+        }
+        if vehicle == .classic {
+            for s:Float in [-0.14,0.14] {
+                let offset=V3(0,0.003,0)
+                for z:Float in [0,0.25,0.5,0.75] {
+                    quad(section(s-0.11,z)+offset,section(s-0.11,z+0.25)+offset,
+                         section(s+0.11,z+0.25)+offset,section(s+0.11,z)+offset,rgb(0x253039),.auto)
+                }
+            }
+        }
+    }
+    private func mirrorAssembly() {
+        let ink=rgb(0x101823)
+        let centre=V3(-0.128,0.196,0.601)
+        let arm=centre+V3(0,0.034,0.048)
+        segment(centre+V3(0,0.004,0.033),arm,0.018,ink,.rubber)
+        segment(arm,V3(-0.128,0.284,0.472),0.018,ink,.rubber,0.018)
+        box(V3(-0.128,0.273,0.483),V3(0.079,0.041,0.053),ink)
+        box(centre+V3(0,0,0.019),V3(0.262,0.082,0.036),ink)
+        box(centre+V3(0,-0.046,0.008),V3(0.041,0.011,0.022),ink)
+        box(centre+V3(0,0,0.0058),V3(0.249,0.069,0.013),rgb(0x495057),.trim)
+        let x=V3(0.121,0,0),y=V3(0,0.0315,0),p=centre-V3(0,0,0.002)
+        // The material uses vertex XY as texture coordinates, including
+        // the mirror flip. Source image and road are from the same tick.
+        let a=Vertex(p-x-y,up,V3(1,1,0),Paint.mirror.rawValue)
+        let b=Vertex(p-x+y,up,V3(1,0,0),Paint.mirror.rawValue)
+        let c=Vertex(p+x+y,up,.zero,Paint.mirror.rawValue)
+        let d=Vertex(p+x-y,up,V3(0,1,0),Paint.mirror.rawValue)
+        v.append(a);v.append(b);v.append(c);v.append(a);v.append(c);v.append(d)
+    }
+    private func instrument(_ s:Run,_ speed:Bool,_ glow:Int) {
+        let cx:Float=speed ? 0.076:-0.076
+        let mount=V3(cx,-0.223,0.6123)
+        let off=V3(0,0,0.002)
+        let tick=rgb(0xe1e6db)
+        func sweep(_ x:Float)->V3 {
+            let a=(x-0.5)*pi*1.464
+            return V3(sin(a),cos(a),0)
+        }
+        let motor=MotorReading(s)
+        let ticks=speed ? 40:32
+        for i in 0...ticks {
+            let frac=Float(i)/Float(ticks)
+            let f=sweep(frac),t=V3(f.y,-f.x,0)
+            let big=i.isMultiple(of:4)
+            let length:Float=big ? 0.05:0.054
+            let color=(!speed && frac*8000>motor.limit*0.91) ? 0xff552e:0xeee7ce
+            let width:Float=big ? 0.0011:0.0006
+            let a=mount+f*length,b=mount+f*0.058
+            quad(a-t*width,b-t*width,b+t*width,a+t*width,rgb(color),.instrument)
+            if big {
+                let text=String((speed ? 20:1)*i/4)
+                label(text,mount+f*0.041+V3(0,0,0.006),V2(0.0168,0.0097),color,back:true)
+            }
+        }
+        let frac=speed ? min(1,Float(s.mph)/200):motor.rpm/8000
+        let f=sweep(frac),t=V3(f.y,-f.x,0)
+        let tip=mount+f*0.05-off*1.3
+        let back=mount-f*0.009-off*1.3
+        quad(tip-t*0.0006,back-t*0.0023,back+t*0.0023,tip+t*0.0006,rgb(0xff5f29),.instrument)
+        tube(mount-off,mount-off*2.65,V3(1,0,0),up,0.0065,0.0059,tick*0.34,12,.matte,true)
+        let labelBase=mount+V3(0,-0.024,0.006)
+        label(speed ? String(s.mph):DrivingSeat.gear(s),labelBase,V2(0.038,0.022),glow,back:true)
+        label(speed ? "MPH":"RPM x1K",mount+V3(0,0.0175,0.006),V2(0.038,0.0077),0xcedfe0,back:true)
+    }
+}
+
+extension Mesh {
+    private func footwell(_ s:Run,_ trim:V3,_ ink:V3,_ classic:Bool) {
+        box(V3(-0.371,-0.926,0.063),V3(1.63,0.118,1.64),ink,.rubber)
+        box(V3(-0.371,-0.712,0.752),V3(1.63,0.427,0.251),ink)
+        box(V3(-0.372,-0.654,0.112),V3(0.274,0.471,0.986),ink)
+        let alloy=rgb(0x7f909b),shadow=rgb(0x0b1117)
+        let accent=classic ? rgb(0x91542d):trim
+        box(V3(-0.372,-0.453,0.153),V3(0.279,0.059,0.918),accent)
+        // Short gear lever with a gaiter wider than its mounting ring.
+        let origin=V3(-0.372,-0.426,0.332)
+        box(origin,V3(0.183,0.018,0.193),alloy,.metal)
+        box(origin+up*0.009,V3(0.171,0.018,0.181),shadow)
+        let gear=MotorReading(s).selection
+        let f:Float=gear==0 ? 0:gear.isMultiple(of:2) || gear<0 ? -0.023:0.023
+        let x:Float=gear<0 ? 0.042:gear==0 ? 0:Float((gear-1)/2-1)*0.026
+        let top=origin+V3(x,0.141,f)
+        tube(origin+up*0.014,top-up*0.082,V3(1,0,0),V3(0,0,1),0.081,0.021,ink,9,.rubber,true)
+        tube(origin+up*0.036,top,V3(1,0,0),V3(0,0,1),0.014,0.012,alloy,10,.metal,true)
+        cylinder(top,0.031,0.048,classic ? accent:trim,10,.matte,top:0.039)
+        cylinder(top+up*0.025,0.034,0.006,alloy,10,.metal)
+        cylinder(top+up*0.029,0.028,0.004,shadow)
+        // Left passenger seat and pad are visible on a deep shoulder check.
+        let chair=V3(-0.768,-0.534,0.012)
+        box(chair,V3(0.477,0.146,0.541),trim)
+        box(chair+up*0.073,V3(0.326,0.022,0.493),ink)
+        for side:Float in [-1,1] {
+            box(chair+V3(side*0.2,0.073,-0.02),V3(0.103,0.077,0.497),trim)
+            box(chair+V3(side*0.164,0.087,-0.02),V3(0.012,0.023,0.499),accent)
+        }
+        box(chair+V3(0,0.28,-0.253),V3(0.485,0.687,0.153),trim)
+        box(chair+V3(0,0.297,-0.172),V3(0.316,0.578,0.024),ink)
+        for side:Float in [-1,1] {
+            cylinder(chair+V3(side*0.066,0.636,-0.25),0.011,0.103,alloy,8,.metal)
+        }
+        box(chair+V3(0,0.726,-0.25),V3(0.272,0.161,0.137),trim)
+    }
+}
+
+// Same layout as Glass in Finish.metal. Clearing the entire record for
+// an exterior camera disables rain on the glass immediately on exit.
+struct Glass {
+    var horizontal=V4.zero,vertical=V4.zero,forward=V4.zero,eye=V4.zero
+    var base=V4.zero,up=V4.zero,sweep=V4.zero
+    init(_ seat:DrivingSeat?,_ aspect:Float,_ speed:Float) {
+        guard let seat else {return}
+        let local=seat.local
+        let scale=tan(local.fov*0.5)
+        horizontal=V4(local.horizontal*scale*aspect,1)
+        vertical=V4(local.vertical*scale,seat.phase)
+        forward=V4(local.forward,seat.wet)
+        eye=V4(seat.offset,abs(speed))
+        base=V4(DrivingSeat.screenBase,DrivingSeat.hubs[0])
+        up=V4(DrivingSeat.screenUp,DrivingSeat.hubs[1])
+        sweep=V4(DrivingSeat.start,DrivingSeat.sweep,DrivingSeat.inner,DrivingSeat.outer)
+    }
+}

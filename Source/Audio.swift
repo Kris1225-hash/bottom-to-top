@@ -8,6 +8,11 @@ struct Mix {
     var engine:Float=0
     var pitch:Float=65
     var strain:Float=0
+    var cabin:Float=0
+    var sweep:Float=0
+    var rain:Float=0
+    var gear:Int=0
+    var resonance:Float=0.38
     var speed:Float=0
     var wind:Float=0
     var siren:Float=0
@@ -29,9 +34,15 @@ struct Mix {
         running=ui.audio ? (moving ? 1:0.32):0
         engine=s.driving ? 1:0
         speed=sat(abs(s.speed)/52)
-        let gear=Float(min(5,s.mph/21)+1)
-        let rpm=abs(s.speed)/(1+0.42*(gear-1))
-        pitch=(38+rpm*5.9)*(s.car?.model.tone ?? 1)
+        let motor=MotorReading(s)
+        pitch=motor.firing
+        gear=motor.selection
+        resonance=0.17+(s.car?.model.tone ?? 1)*0.23
+        if let seat=view?.seat,moving {
+            cabin=1
+            sweep=seat.phase
+            rain=seat.active ? seat.wet:0
+        }
         strain=sat(abs(g.pitch)*17+speed*0.24)
         siren=s.law.cops.map{1-ease(6,118,distance($0.p,s.pos))}.max() ?? 0
         wind=(s.pos.y<500 || s.pos.y>34500 ? 0.67:0.28)+s.rain*0.31
@@ -72,6 +83,7 @@ final class Synth {
     var low:Float=0,mid:Float=0
     var beat:Float=0,bass:Float=0,pad:Float=0,fifth:Float=0,arp:Float=0
     private var groove=Groove()
+    private var inside=CabinSound()
     private var street=StreetSound()
     private var monitor=Headphones()
     var cueTime:Float=99,cue=Sound.blip
@@ -81,6 +93,7 @@ final class Synth {
     let melodies:[Float]=[1,1.1892,1.4983,2,2.3784,2,1.4983,1.3348]
     func set(_ m:Mix){
         if m.station==4 && (station != 4 || m.monitoring != mix.monitoring) {groove=Groove()}
+        inside.set(m)
         street.set(m.field)
         monitor.set(m.mic)
         mix=m
@@ -110,7 +123,7 @@ final class Synth {
         var a=low*(0.057*wind+mix.speed*0.18)+mid*mix.speed*0.036
         if engine>0.001 {
             let fundamental=wave(&motorPhase,rev*(1+low*0.017))
-            let harmonic=sin(tau*(motorPhase*2.01+fundamental*0.07))*0.38+sin(tau*motorPhase*3)*0.18
+            let harmonic=sin(tau*(motorPhase*2+fundamental*0.07))*mix.resonance+sin(tau*motorPhase*3)*0.18
             a+=(fundamental+harmonic+0.38*low)*engine*(0.038+mix.strain*0.039)
             a+=mix.slip*(mid-noise*0.2)*0.17
         } else if mix.step>0.1 {
@@ -120,6 +133,9 @@ final class Synth {
         }
         if siren>0.01 {a+=siren*0.072*wave(&sirenPhase,765+287*modulation)}
         if mix.horn>0 {a+=0.108*wave(&beepPhase,335)+0.047*sin(beepPhase*tau*1.25)}
+        let exterior=street.next(mix.field,dt)
+        let roadside=inside.filter(a,exterior,dt,noise,mid,low)
+        a=0
         if cueTime<1.7 {
             cueTime+=dt
             let t=cueTime
@@ -144,6 +160,8 @@ final class Synth {
             default:a+=0.04*wave(&cuePhase,660)*exp(-t*24)
             }
         }
+        // Mix the radio and interface sounds downstream of the closed
+        // windows, preserving the recorded stereo field.
         var stereo:Float=0
         if station==4 {
             radio+=(1-radio)*0.00055
@@ -172,8 +190,7 @@ final class Synth {
             a+=radio*(lowNote*0.064+chord*0.020+lead+rhythm)
             stereo=radio*(0.012*modulation*chord+lead*0.24)
         }
-        let ambient=street.next(mix.field,dt)+monitor.next(dt,noise)
-        last=(V2(a-stereo,a+stereo)+ambient)*gain
+        last=(V2(a-stereo,a+stereo)+roadside+monitor.next(dt,noise))*gain
         return last*presence
     }
 }
@@ -287,5 +304,48 @@ struct Groove {
             return V2(thump+iron+sub+bronze+hat,bronze*pan+iron*ironPan-hat*0.25)
         }
         return V2(thump+clap+sub+pluck+bright+hat,(pluck+bright)*pan+clap*0.093-hat*0.25)
+    }
+}
+
+// Interior perspective and wiper sound use only fixed-size state on the
+// audio thread. The controls update at game rate, smoothly interpolated
+// at sample rate to avoid clicks when changing views and pausing.
+struct CabinSound {
+    private var door=V2.zero
+    private var panel:Float=0,target:Float=0
+    private var direction:Float=0,sweep:Float=0
+    private var rain:Float=0,shower:Float=0
+    private var thud:Float=0,slap:Float=0
+    private var gear=0
+    private var previous:Float=0
+    mutating func set(_ m:Mix) {
+        if m.gear != gear && gear != 0 && m.gear != 0 && m.cabin>0 {thud=1}
+        gear=m.gear
+        target=m.cabin
+        shower=m.rain
+        if m.rain>0 && rain>0.004 && previous != m.sweep {
+            let delta=m.sweep-previous
+            let edge=(previous-0.5)*(m.sweep-0.5)
+            if (delta>0 && delta<0.11 && edge<=0) || delta < -0.89 {slap=1}
+        }
+        previous=m.sweep
+        direction=sin(m.sweep*tau)
+    }
+    @inline(__always) mutating func filter(_ motor:Float,_ street:V2,_ dt:Float,_ noise:Float,_ mid:Float,_ low:Float)->V2 {
+        let outside=street+V2(repeating:motor)
+        if target==0 && panel<0.0001 {panel=0;door=outside;thud=0;slap=0;rain=0;return outside}
+        panel+=(target-panel)*(dt*24)
+        door+=(outside-door)*(dt*7300)
+        sweep+=(direction-sweep)*(dt*88)
+        rain+=(shower-rain)*(dt*18)
+        thud*=1-dt*32
+        slap*=1-dt*45
+        let body=door*0.58+outside*0.154
+        let change=thud*(low*0.33+mid*0.024)
+        let stroke=(mid*0.061+low*0.117)*abs(sweep)
+        let blade=(stroke+slap*(mid*0.083+low*0.18))*rain
+        let patter=rain*(noise-mid)*0.0032
+        let close=body+V2(1.1,0.9)*change+V2(1.08-sweep*0.23,0.81+sweep*0.23)*blade+V2(repeating:patter)
+        return outside+(close-outside)*panel
     }
 }

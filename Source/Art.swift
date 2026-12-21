@@ -99,7 +99,7 @@ struct ArtPack {
                     var batches=[ArtBatch]()
                     for _ in 0..<(try count(4096)) {
                         let slot=try word(),m=try word(),rgb8=try word()
-                        guard slot<=13,let mat=Paint(rawValue:m),rgb8<=0xffffff else {throw GameError.message("Unknown art material")}
+                        guard slot<=13,m<Paint.mirror.rawValue,let mat=Paint(rawValue:m),rgb8<=0xffffff else {throw GameError.message("Unknown art material")}
                         let total=try count(200000)
                         try need(total*48)
                         var faces=[ArtFace]()
@@ -142,6 +142,7 @@ struct ArtLibrary {
             (["pillar","bench","bin","shelter","barrow"],2),
             (["ewe","cropping","fivebar","stile","bale"],2),(["stag","hind"],2),
             (["seaarch","seastack","skerry","bluff"],2),
+            (["cabin_road","cabin_sport","cabin_classic","cabin_work"],1),
             (["turbine","mast","receiver","dockcrane","stack","cooling","grain"],3),
             (["elm","oak","pine","spruce"],3),(["outcrop","heather","gorse"],2),
             (["bentgrass","sedge","buttercup"],1),(["timingarch","pennant"],2),
@@ -173,6 +174,12 @@ struct ArtLibrary {
         for result in results {
             for (key,m) in try result.get().models {
                 guard all[key]==nil else {throw GameError.message("Art name clash for \(key.name)")}
+                if key.name.hasPrefix("cabin_") {
+                    let joints=Dictionary(uniqueKeysWithValues:m.parts.map{($0.name,$0.pivot)})
+                    guard joints["body"] == .zero,let rim=joints["wheel"],distance(rim,V3(0,-0.252,0.420))<0.0001 else {
+                        throw GameError.message("Incorrect cabin joints on \(key.name)")
+                    }
+                }
                 if key.name=="courier" || key.name.hasPrefix("walker") {
                     let required=["body","torso","head","armL","armR","forearmL","forearmR",
                                   "thighL","shinL","shoeL","thighR","shinR","shoeR"]
