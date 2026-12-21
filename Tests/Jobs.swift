@@ -11,7 +11,36 @@ enum JobTestError:Error {case fail(String)}
             if !condition {print("FAIL",name);failed+=1}
             else {print("ok    "+name);passes+=1}
         }
+        if CommandLine.arguments.contains("--ferry-traffic") {
+            try bankTraffic(c)
+            return
+        }
+        beforeFerryRoad(c,check)
         try marketTests(c,check)
+        for car in Vehicle.allCases {
+            let g=Game(c,bank)
+            g.automatic=false
+            let route=RoadTest.northKessock(g,car)
+            var events=[String]()
+            route.onEvent={events.append($0)}
+            g.event={events.append($0)}
+            let place=FirthBank.point(-38,5.4)
+            check(g.pin(place) && distance(g.state.pin ?? .zero,FirthBank.point(-38,0))<0.06,"\(car.name) atlas pin lands on Ferry Road")
+            var down=NavPath(),up=NavPath()
+            down.update(w,g.state.pos,place,"Old Ferry",0.1)
+            up.update(w,place,w.place("black",20).p,"Black Isle",0.1)
+            check(down.tip=="Turn left" && down.code=="FERRY ROAD" && up.tip=="Turn left" && up.code=="A9" &&
+                  down.points.contains(where:{distance($0,FirthBank.bank[28].p)<3}) && up.points.contains(where:{distance($0,FirthBank.bank[28].p)<3}),
+                  "\(car.name) satnav takes the exit and returns to the A9")
+            while !route.finished && route.issue==nil && route.frames<12000 {
+                let controls=route.tick(g)
+                g.step(1/60,controls)
+            }
+            check(!events.contains(where:{$0.hasPrefix("hazard near") || $0.hasPrefix("wanted")}),"\(car.name) keeps clear of walkers at the Ferry Road turn")
+            let clear=route.finished && route.issue==nil && route.reloaded && g.state.car?.model==car && g.state.contacts==0 && g.state.pos.y>31680
+            if !clear {print(events.suffix(14).joined(separator:"\n"),g.state.pos,g.state.contacts,route.diagnostic,down.tip,up.tip)}
+            check(clear,"\(car.name) A9 to net loft turn and back, save and reload at the inn")
+        }
         try weatherTests(c,check)
         try harbourTests(c,check)
         try soundingTests(c,check)

@@ -45,6 +45,7 @@ final class TileBuilder {
         if medium,let yard=atlas.yards[tile] {loadingBay(yard)}
         furniture()
         firth()
+        ferryRoad()
         outcrops()
         if tile.mid.y<2510 {berths()}
         if Scilly.owns(tile.mid) {airfield();islandSales()}
@@ -142,7 +143,8 @@ final class TileBuilder {
             for side:Float in [-1,1] {
                 let edge=half*side
                 let access=atlas.motorwayEntries[seg.id]
-                let opening = !bridge && (access?.opens(a.s,b.s,side) ?? false)
+                let village=side<0 && distance_squared(mid,FirthBank.mouth)<sq(7.3)
+                let opening = village || (!bridge && (access?.opens(a.s,b.s,side) ?? false))
                 if !intersection && !crossing {
                     if opening {
                         strip(edge-side*0.33,edge-side*0.16,0.018,white,.mark,0,0.28)
@@ -156,7 +158,7 @@ final class TileBuilder {
                         strip(side*0.56,side*0.69,0.018,white,.mark)
                     }
                 }
-                if section.walk {
+                if section.walk && !village {
                     let outer=edge+side*2.62
                     strip(edge,outer,0.072,foot,.paving)
                     strip(edge,edge+side*0.21,0.102,curb,.stone)

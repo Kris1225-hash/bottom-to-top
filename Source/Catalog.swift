@@ -214,6 +214,7 @@ final class Catalog {
         }
         if w.jetty(.tresco) != nil {SoundWatch.install(self)}
         Coinage.install(in:self)
+        FirthBank.install(self)
         dressStreets()
         paintCrossings()
         timeBeams()
@@ -712,9 +713,11 @@ struct Forecourt {
 }
 extension Catalog {
     func paved(_ p:V2)->Bool {
-        walkSurfaces[Tile(p,32)]?.contains(where:{$0.height(at:p) != nil})==true
+        if FirthBank.surface(p) != nil {return true}
+        return walkSurfaces[Tile(p,32)]?.contains(where:{$0.height(at:p) != nil})==true
     }
     func contactY(_ p:V2)->Float {
+        if let deck=FirthBank.surface(p) {return deck}
         if HillLoch.contains(p,5) || (Headland.reach(p)>0 && inlet(p)<42) {return groundMesh(p)}
         if let deck=world.walkway(p) {return deck}
         if SoundWatch.inside(p) {return SoundWatch.level}
@@ -728,6 +731,7 @@ extension Catalog {
         }
         let edge=world.edgeDistance(p)
         var y=edge>2.62 && !LizardYard.contains(p) && world.span(p)==nil ? ground(p,edge):world.contactY(p)
+        if edge>2.62 && FirthBank.near(p) {y=groundMesh(p)}
         if let slabs=walkSurfaces[Tile(p,32)] {
             for slab in slabs {if let top=slab.height(at:p) {y=max(top,y)}}
         }
@@ -822,7 +826,8 @@ extension Catalog {
         }
     }
     func driveway(_ p:V2)->Bool {
-        walkSurfaces[Tile(p,32)]?.contains(where:{$0.service && $0.height(at:p) != nil})==true
+        if FirthBank.surface(p) != nil {return true}
+        return walkSurfaces[Tile(p,32)]?.contains(where:{$0.service && $0.height(at:p) != nil})==true
     }
     func vergeClear(_ a:V2,_ b:V2)->Bool {
         guard world.vergeClear(a,b) else {return false}
@@ -911,6 +916,11 @@ extension Catalog {
         for z in lo.z...hi.z {for x in lo.x...hi.x {terraces[Tile(x,z),default:[]].append(entry)}}
     }
     func ground(_ p:V2,_ edge:Float)->Float {
+        let ground=graded(p,edge)
+        if edge>2.7 && FirthBank.near(p) {return FirthBank.depth(p,ground)}
+        return ground
+    }
+    private func graded(_ p:V2,_ edge:Float)->Float {
         let terrain=world.terrain(p,edge:edge)
         guard edge>2.65,let candidates=terraces[Tile(p,32)],
               !LizardYard.contains(p),world.span(p,margin:1.5)==nil,(!isBridge(p) || edge>6) else {return terrain}

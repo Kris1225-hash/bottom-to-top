@@ -1,0 +1,28 @@
+Apple M5 Pro • Touring • Midge GT • A9 to North Kessock and back
+    0.02  northing 31 km • Inverness • 0 mph • hp 100 • 0 escapes
+    0.02  drive • Kessock Bridge and Ferry Road
+00-bridge  1920x1080  Touring  179376 tris / 0 RT tris / 0 BLAS  0.214 ms CPU  0.818 ms GPU  84.1 MiB Metal
+01-turnoff  1920x1080  Touring  233136 tris / 0 RT tris / 0 BLAS  0.365 ms CPU  0.870 ms GPU  92.2 MiB Metal
+02-ramp  1920x1080  Touring  238492 tris / 0 RT tris / 0 BLAS  0.381 ms CPU  0.860 ms GPU  92.3 MiB Metal
+03-bend  1920x1080  Touring  232017 tris / 0 RT tris / 0 BLAS  0.241 ms CPU  0.856 ms GPU  92.4 MiB Metal
+04-quay  1920x1080  Touring  167225 tris / 0 RT tris / 0 BLAS  0.185 ms CPU  0.856 ms GPU  87.9 MiB Metal
+05-inn  1920x1080  Touring  226434 tris / 0 RT tris / 0 BLAS  0.191 ms CPU  0.878 ms GPU  92.7 MiB Metal
+   31.13  stop • Kessock Bridge and Ferry Road • offset 3.0 m
+exited Midge GT
+06-onfoot  1920x1080  Touring  238137 tris / 0 RT tris / 0 BLAS  0.207 ms CPU  0.805 ms GPU  93.0 MiB Metal
+manual save
+07-save  1920x1080  Touring  198047 tris / 0 RT tris / 0 BLAS  0.139 ms CPU  0.814 ms GPU  93.0 MiB Metal
+resumed
+entered Midge GT #0
+   44.40  drive • Net loft turn and the A9
+08-netloft  1920x1080  Touring  220974 tris / 0 RT tris / 0 BLAS  0.192 ms CPU  0.920 ms GPU  93.0 MiB Metal
+09-basin  1920x1080  Touring  284664 tris / 0 RT tris / 0 BLAS  0.222 ms CPU  0.957 ms GPU  94.1 MiB Metal
+10-east  1920x1080  Touring  251311 tris / 0 RT tris / 0 BLAS  0.184 ms CPU  0.888 ms GPU  94.1 MiB Metal
+11-climb  1920x1080  Touring  236774 tris / 0 RT tris / 0 BLAS  0.209 ms CPU  0.866 ms GPU  92.4 MiB Metal
+12-giveway  1920x1080  Touring  175868 tris / 0 RT tris / 0 BLAS  0.348 ms CPU  0.857 ms GPU  90.5 MiB Metal
+13-a9  1920x1080  Touring  265848 tris / 0 RT tris / 0 BLAS  0.234 ms CPU  0.897 ms GPU  94.2 MiB Metal
+   81.40  stop • Net loft turn and the A9 • offset 3.0 m
+PASS • 4884 live steps • 722 on foot • 1114 m • inn save and reload • net loft turn • A9 north • 100% car health • 0 contacts • 0 pedestrian hazards
+Rendered 4884 timed steps • peak sampled footprint 378143608 B • final Metal allocation 102645760 B
+Encode CPU • mean 0.226  p50 0.202  p95 0.382  p99 0.452  max 10.933 ms
+GPU • mean 0.892  p50 0.870  p95 0.956  p99 1.363  max 6.125 ms

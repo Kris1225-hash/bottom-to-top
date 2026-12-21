@@ -38,6 +38,12 @@ There are fourteen timed jobs with failure and restart conditions, eight vehicle
 
 Mainland driving streams continuously. Use **E** at the mainland terminal or follow the marked ramp approach and stop at the yellow boarding line. Loading, ramp closure and unloading are animated once you board. Ferry passages change districts with a brief fade at sea and can be skipped with **E**. Finish or abandon a job and clear your wanted level before boarding. Each ferry serves a selected part of a coast or island. Most UK streets and islands are outside this map. Both radio studios have playable interiors. Most other buildings are exteriors. There is no multiplayer or weapons system.
 
+## North Kessock
+
+Heading north out of Inverness, take the first left after the bridge. Follow **Ferry Road** downhill past the rail. Park on the seaward side and walk up to [The Old Ferry](Reports/northkessock/ferryinn.jpg) for a view back towards the cable stays. The stone quay runs out at the second red net loft. There is space to turn a lorry there. Give way to the A9 when you come back up. You can set a pin on the quay in the atlas. The old ferry is the inn’s name. There is no ferry service at this stop.
+
+The simulation [tests 96 departures](Reports/northkessock/traffic.txt) with different timings. The packaged app accepts `--kessock --every --vehicle 1 --drivers-eye --night --rain --quality 3 --out Build/Return` for the [cockpit run](Reports/northkessock/vesper.txt). Choose vehicle 0 through 7, or add `--delay 0.35` to change the merge timing. Each run parks, walks to the door, saves and reloads on foot, returns to the car, turns around and joins the northbound lane.
+
 ## Borrowed time
 
 Meet Finn on foot outside [Coinage Market](Reports/markets/coinage.jpg) in Truro. Choose with **A / D** or the D-pad and confirm with **E** or **Cross**. The ledgers pay £1,250 and give you 150 seconds. The record pays £2,200 and gives you 185 seconds including your time inside.

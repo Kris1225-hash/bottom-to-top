@@ -220,6 +220,7 @@ extension Canvas {
                 last=current
             }
         }
+        if visible(FirthBank.centre) || visible(FirthBank.mouth) {ferryLine(screen,scale)}
         if g.routeEnabled && !g.nav.points.isEmpty && s.sounds==nil && !g.needsTow {
             var old=screen(s.pos)
             for loc in g.nav.points {

@@ -195,6 +195,7 @@ extension Network {
         return nil
     }
     func area(_ p:V2)->String {
+        if FirthBank.near(p) && (FirthBank.frontage.distanceTo(p)<24 || FirthBank.nearest(p).edge<11) {return "North Kessock"}
         if SoundWatch.onIsland(p) {return "Tresco"}
         if let place=town(p)?.name ?? district(p)?.name {return place}
         if p.x > -3500 && p.y>=718 && p.y<2500 {
@@ -278,6 +279,7 @@ extension Network {
         return ground
     }
     func floorY(_ p:V2)->Float {
+        if let d=FirthBank.surface(p) {return d}
         if let (link,q)=span(p) {return link.height(q.y)}
         if let deck=walkway(p) {return deck}
         let e=edgeDistance(p)

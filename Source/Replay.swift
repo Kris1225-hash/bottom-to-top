@@ -9,6 +9,7 @@ struct Trail {
     var vmax:Float=35
     var pace=[Float]()
     var passing=[Float]()
+    var giveWay:(lane:V2,heading:V2)?
     init(_ name:String,_ cap:Float=35){title=name;vmax=cap}
     mutating func append(_ p:V2,_ fast:Float=0) {
         if let a=path.last {
@@ -432,6 +433,22 @@ final class RoadTest {
                     if distance<min(road.meters,48) {stalled=0}
                 }
             }
+            if let join=trail.giveWay,distance_squared(p,join.lane)<sq(33),
+               let road=FirthBank.onDrive(p),road.along<32,dot(currentAxis,road.f)<0 {
+                // Look right on the uphill leg. A through car can cover
+                // the entire sightline while a lorry is still turning.
+                let stop=road.along-7.45-(g.state.car?.model.length ?? 4)*0.5
+                let arrival=2.2+max(0,stop)/max(v,7)
+                if stop > -1.5 && g.traffic.contains(where:{ vehicle in
+                    let d=join.lane-vehicle.p
+                    let ahead=dot(d,join.heading)
+                    return ahead > -6 && ahead < vehicle.speed*arrival+5 && abs(dot(right(join.heading),d))<4.5 &&
+                        dot(dir(vehicle.yaw),join.heading)>0.78 && vehicle.speed>1
+                }) {
+                    speed=min(speed,stop<0.46 ? 0:min(1.18*stop,sqrt(18*max(0,stop))))
+                    stalled=0
+                }
+            }
             if crossTraffic {speed=0}
             if point+8>=path.count {speed=min(speed,max(0,(remain-1.85)*1.85))}
             if point+4>=path.count && remain<4.6 {speed=0;input.steer=0}
@@ -672,5 +689,48 @@ extension RoadTest {
         }
         steps += [.drive(t),.action]
         return steps
+    }
+}
+
+extension RoadTest {
+    // Start 100 m short of the bridge. Drive to the quay in the left
+    // lane, walk to the inn, save and reload, turn at the net loft and
+    // come back up the same road to rejoin the A9 towards the Black Isle.
+    static func northKessock(_ g:Game,_ car:Vehicle,_ delay:Float=0)->RoadTest {
+        typealias B=FirthBank
+        let w=g.world
+        let start=w.place("inverness",38).s,join=w.progress(B.mouth)
+        let lane=w.sample(w.main,start)
+        g.state.parked.removeAll{$0.id==0 || distance_squared($0.p,lane.p)<25}
+        g.enter(Parked(id:0,p:lane.p,yaw:yawOf(lane.f),model:car,color:car.paint))
+        g.refresh()
+        var trip=Trail("Kessock Bridge and Ferry Road",20)
+        trip.follow(w,start,join-6)
+        let stop=B.lengthOfDrive-40
+        for p in B.lane(6,stop) {trip.append(p)}
+        trip.plan()
+        var back=Trail("Net loft turn and the A9",16)
+        for p in B.lane(stop-2,B.lengthOfDrive-15) {back.append(p)}
+        back.append(B.point(-71,-4.65))
+        for k in 0...24 {
+            let phi=Float(k)*pi/24
+            back.append(B.point(-79-5.85*sin(phi),-5.85*cos(phi)))
+        }
+        back.append(B.point(-71,4.65))
+        for p in B.lane(B.lengthOfDrive-15,6) {back.append(p)}
+        back.follow(w,join+6,join+165)
+        let entry=w.sample(w.main,join)
+        back.giveWay=(entry.p,entry.f)
+        back.plan()
+        for j in back.path.indices {
+            let q=B.local(back.path[j])
+            if q.x < -60 {back.pace[j]=min(back.pace[j],4.9+max(0,q.x+71)*0.65)}
+        }
+        let route=RoadTest(g,part:"intro")
+        route.actions=[.drive(trip),.hold(0.6),.car,.walk(B.point(-36,4.6),0.66),
+                       .walk(B.point(0,5.48),0.84),.hold(0.76),.save,.hold(0.55),.load,
+                       .walk(B.point(-35,4.79),0.74),.walk(V2(repeating:.infinity),2.52),.car,
+                       .hold(0.6+delay),.drive(back)]
+        return route
     }
 }

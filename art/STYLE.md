@@ -206,3 +206,26 @@ Use the usual metre-scale Blender export. The origin is on the floor under the c
 ## Market back bars
 
 Leave the sightline over each trader's shoulders open enough to frame a face. Lit stock on the shelves should draw the eye towards a different corner of the hall each time. Reuse each trader's accent in the edging. Back bars are set against the side walls with the local origin at centre of footprint on the floor, stock facing +Z. Keep all fixtures within 3.84 m by 0.46 m by 2.65 m. Allow 1,900 / 350 triangles per back bar at the two detail levels. Model sleeves, instruments and old wood in broad areas of colour. Avoid fine parallel lines that crawl from the doorway.
+
+## North Kessock
+
+The sea-facing village below the A9 has one or two storeys of white harling, pitched blue-black slate roofs, rain-dark stone plinths and colourful storm doors. Sheltered entry porches, a bay with views along the firth, two dormers and a little net store give variety along the shore. Use shared walls, chimney stacks and irregular service yards to keep a tight profile. Lime #E1DBC6 and faded dusty blue #ABC1C2 catch low sunlight. Door colours include #14606A teal, #923C2E red and #C78133 ochre. Stripped timber and galvanised corrugated metal are appropriate on working buildings.
+
+One metre per unit, positive Z faces the waterfront. Centre the origin under the footprint at pavement height. Continue foundation stone to −1.2 m. Keep eaves, porches, steps and hardware within 0.45 m of the stated footprint unless specified. Standard Blender handoff. Shore cottage 1,460 / 335 / 64 triangles. Ferry inn 2,100 / 475 / 98. Net loft 1,050 / 240 / 56. Readable rooflines and warm, occasional windows at dusk matter more than extra furniture.
+
+## The creel boat
+
+Work boats on the firth are broad, round and dark below the painted sheer, with high protective bows, a solid contrasting wheelhouse and a working deck aft. Use an ivory bridge, reflective black-green wheelhouse windows, a heavy charcoal gunwale, buff rails and a few flashes of blaze orange. The paint channel varies per boat. Use the established Blender export with the origin at the waterline amidships and positive Z towards the bow. The fishing boat gets 3,650 / 790 / 140 triangles, with a recognisable bow, cabin and mast at all three levels.
+
+## The working quay
+
+Set the Scottish harbour props on paving with each pivot at ground centre and the most interesting side towards +Z. Keep a strip 1.2 m deep for the gear. The two clear footways run on either side. Use sun-bleached rope #D8BA80, dark green net #1D5347, rust #98432B, zinc #7C8989, warm white #DFDCCF and isolated signal orange #EC582B. Give moving silhouettes a separate pivot and name. Static clusters each have one body. Real-world thickness can be increased to 26–48 mm for the important rope and metal strokes.
+
+| Item | Width × height × depth in metres | Near / mid triangles |
+| --- | --- | --- |
+| Pair of rounded pots and marker buoys | 2.06 × 1.17 × 1.10 | 1,030 / 184 |
+| Fish boxes and ice | 1.76 × 1.26 × 1.04 | 740 / 140 |
+| Safety ring with its own post | 0.95 × 1.87 × 0.34 | 640 / 110 |
+| Net drying frame | 2.26 × 1.94 × 0.94 | 1,020 / 186 |
+
+Use handmade proportions. Keep the working ends distinct from the gear stores. The safety ring has a genuine opening. No national flags, lettering or copied branding.

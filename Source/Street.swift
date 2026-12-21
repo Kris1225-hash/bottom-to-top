@@ -1,6 +1,16 @@
 import Foundation
 import simd
 
+extension Network {
+    // The old ferry road has no through traffic. Its junction still
+    // cuts the A9 footway, including the wider apron near the stop line.
+    func pedestrianEdge(_ p:V2)->Float {
+        let d=edgeDistance(p)
+        guard FirthBank.near(p) else {return d}
+        return min(d,FirthBank.nearest(p).edge)
+    }
+}
+
 struct Traffic {
     var ref:LaneRef
     var s:Float
@@ -223,7 +233,7 @@ extension Game {
             let d=distance_squared(sample.p,p)
             if d<sq(original ? 8:48) || d>sq(162) {continue}
             if !original && world.town(sample.p,margin:10)==nil && walkers.chance(0.82) {continue}
-            if world.edgeDistance(sample.p)<0.42 || length(catalog.obstruction(sample.p,0.47))>0 || sample.p.y<4 || inlet(sample.p)<14 {continue}
+            if world.pedestrianEdge(sample.p)<0.42 || length(catalog.obstruction(sample.p,0.47))>0 || sample.p.y<4 || inlet(sample.p)<14 {continue}
             if people.contains(where:{distance_squared($0.p,sample.p)<4}) {continue}
             people.append(Walker(ref:ref,s:s,p:sample.p,yaw:yawOf(sample.f),phase:walkers.f()*tau,pace:walkers.range(0.78,1.68),timer:walkers.range(3,15),clothing:walkers.int(50),side:side,height:walkers.range(0.91,1.09)))
         }
@@ -453,7 +463,7 @@ extension Game {
             let running=state.driving && (abs(state.speed)>5 || hornClock>0)
             if running && d<sq(8) {w.panic=2.2}
             if running && d<sq(1.32) && w.panic>2 && abs(state.speed)>8 {
-                if state.law.grace<=0 {emit("hazard near pedestrian, player \(playerP) ped \(w.p) road \(world.roads[w.ref.id].code) at \(w.s) side \(w.side) actual edge \(world.edgeDistance(w.p))")}
+                if state.law.grace<=0 {emit("hazard near pedestrian, player \(playerP) ped \(w.p) road \(world.roads[w.ref.id].code) at \(w.s) side \(w.side) actual edge \(world.pedestrianEdge(w.p))")}
                 offences=true
                 let escape=unit(w.p-playerP)
                 w.p+=escape*1.4
@@ -469,7 +479,7 @@ extension Game {
             let dest=w.p+unit(step.p-w.p)*min(speed*dt,distance(step.p,w.p))
             var correction=catalog.obstruction(dest,0.29)
             for a in state.parked where abs(a.p.y-dest.y)<5 && abs(a.p.x-dest.x)<4 {correction+=a.box.push(dest,radius:0.34)}
-            if length_squared(correction)>0.0001 || world.floorY(dest)<0.5 || world.edgeDistance(dest)<0.31 {
+            if length_squared(correction)>0.0001 || world.floorY(dest)<0.5 || world.pedestrianEdge(dest)<0.31 {
                 w.ref=w.ref.flipped;w.s=road.meters-w.s;w.side*=(-1);w.timer=0
             } else {
                 w.phase+=Gait(speed).advance(distance(w.p,dest),w.height)

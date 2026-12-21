@@ -63,6 +63,48 @@ import simd
         for car in c.vehicles {precondition(Coinage.floor.penetration(car.box)<0)}
         print("PASS • \(points) walking probes around Coinage Market, max 5 cm step \(maxRise) m • \(sills) samples of the floor \(minFloor)...\(maxFloor) m")
     }
+    static func northKessock(_ c:Catalog) {
+        typealias B=FirthBank
+        var probes=0,walk=0
+        var high:Float = -100,diff:Float=0,slope:Float=0
+        for i in 1..<B.bank.count {
+            let a=B.bank[i-1],b=B.bank[i]
+            slope=max(slope,abs(b.edge().y-a.edge().y)/(b.s-a.s))
+            for j in 0...12 {for band in -8...8 {
+                let d=Float(band)*0.393
+                let at=lerp(a.edge(d),b.edge(d),Float(j)/12)
+                let p=xz(at)
+                high=max(high,c.groundMesh(p)-at.y)
+                if a.s>4 {diff=max(diff,abs(c.contactY(p)-at.y))}
+                // Each lane must admit the full width of the Atlas lorry.
+                // Also sweep the full pedestrian width up to each kerb.
+                let radius:Float=abs(band)<=5 ? 1.22:0.382
+                guard length(c.obstruction(p,radius))+length(c.countryCollision(p,radius))<0.002 else {
+                    print("blocked ferry lane",p,band,radius);exit(1)
+                }
+                probes+=1
+            }}
+        }
+        for z:Float in [-7.1,-4.3,-2,-1.66,0,1.66,2,4,5.6] {
+            for i in -856...578 {
+                let p=B.point(Float(i)/10,z)
+                let r:Float=abs(z)<3 ? 1.28:0.397
+                precondition(c.paved(p) && c.groundMesh(p)<c.contactY(p))
+                precondition(length(c.obstruction(p,r))+length(c.countryCollision(p,r))<0.002)
+                walk+=1
+            }
+        }
+        precondition(B.plots.count==11 && B.lengthOfDrive>250 && diff<0.022 && high < -0.06 && slope<0.13)
+        for (i,p) in B.plots.enumerated() {
+            for other in B.plots.prefix(i) {precondition(p.footprint.penetration(other.footprint)<(-0.7))}
+            precondition(c.vehicles.allSatisfy{$0.box.penetration(p.footprint)<0})
+            for x:Float in [-1,0,1] {for z:Float in [-1,0,1] {
+                let at=B.point(p.x+x*p.footprint.half.x,p.z+z*p.footprint.half.y)
+                precondition(abs(c.contactY(at)-B.level)<0.13 && abs(c.groundMesh(at)-B.level)<0.95)
+            }}
+        }
+        print("PASS • North Kessock • \(probes) road and \(walk) quay probes • highest substrate \(high) m • maximum error \(diff) m • steepest \(slope*100)%")
+    }
     static func main() {
         let w=Network()
         print("main \(Int(w.main.meters)) m, all \(Int(w.roads.reduce(0.0){$0+$1.meters})) m, \(w.roads.count) edges, \(w.nodes.count) nodes, \(w.circles.count) circles, \(w.branches.count) detours")
@@ -88,6 +130,7 @@ import simd
         }
         let catalog=Catalog(w)
         market(catalog)
+        northKessock(catalog)
         industrialSites(catalog)
         highlands(catalog)
         let sites=catalog.zebras.values.sorted{$0.id<$1.id}

@@ -44,3 +44,22 @@ extension Canvas {
         }
     }
 }
+
+extension Canvas {
+    func ferryLine(_ map:(V2)->V2,_ scale:Float) {
+        let path=FirthBank.centreline
+        if scale>0.36 {
+            for row in FirthBank.plots {
+                let b=row.footprint
+                let x=b.r*b.half.x,y=right(b.r)*b.half.y
+                quad(map(b.p+x+y),map(b.p+x-y),map(b.p-x-y),map(b.p-x+y),0x52675f)
+            }
+        }
+        let width=max(1.3,2*FirthBank.half*scale)
+        for i in 1..<path.count {
+            let a=map(path[i-1]),b=map(path[i])
+            line(a,b,width,0x9cac9d)
+            if scale>0.36 {disc(b,width*0.5,0x9cac9d,1,7)}
+        }
+    }
+}

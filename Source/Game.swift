@@ -213,6 +213,10 @@ final class Game {
                 catalog.restoreHighStreet(&run)
                 run.revision=9
             }
+            if run.revision==9 {
+                catalog.restoreFerryRoad(&run)
+                run.revision=10
+            }
             return run
         }
         state=upgraded(a.run);checkpoint=a.checkpoint.map(upgraded);resetScene();showIntro=0

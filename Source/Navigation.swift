@@ -21,6 +21,7 @@ struct NavPath {
             points.append(at);distance=simd_distance(from,at);next=distance
             tip="Destination";code="ON SITE";return
         }
+        if village(world,from,at,name) {return}
         let a=world.nearest(from,extended:true),b=world.nearest(at,extended:true)
         guard a.id>=0 && b.id>=0 else {points.append(at);return}
         var best=Float.infinity, route=[(LaneRef,Float,Float)]()
@@ -83,6 +84,35 @@ struct NavPath {
         if distance<10000 {points.append(at)}
         if next<=0 || distance<next {next=distance;tip="Destination";turn=0}
     }
+    private mutating func village(_ world:Network,_ from:V2,_ at:V2,_ name:String)->Bool {
+        typealias B=FirthBank
+        let start=B.onDrive(from),end=B.onDrive(at)
+        if start==nil && end==nil {return false}
+        var trunk=NavPath()
+        if let start,let end {
+            points+=B.lane(start.along,end.along)+[at]
+            distance=abs(end.along-start.along)+simd_distance(end.centre,at)
+            next=distance;tip="Destination";code="FERRY ROAD"
+        } else if let end {
+            trunk.update(world,from,B.mouth,name,0)
+            if trunk.distance<10000 {points=trunk.points+B.lane(0,end.along)+[at]}
+            else {points=trunk.points}
+            distance=trunk.distance+end.along+simd_distance(at,end.centre)
+            if trunk.tip=="Destination" || trunk.distance<65 {
+                let along=trunk.points.last(where:{distance_squared($0,B.mouth)>sq(4)}) ?? from
+                turn=angle(yawOf(B.bank[0].f)-yawOf(B.mouth-along))
+                next=max(1,trunk.distance);tip=turn>0 ? "Turn right":"Turn left";code="FERRY ROAD"
+            } else {tip=trunk.tip;next=trunk.next;turn=trunk.turn;code=trunk.code}
+        } else if let start {
+            trunk.update(world,B.mouth,at,name,0)
+            points+=B.lane(start.along,0)+trunk.points
+            distance=start.along+trunk.distance
+            let leaving=trunk.points.first(where:{distance_squared($0,B.mouth)>sq(4)}) ?? at
+            turn=angle(yawOf(leaving-B.mouth)-yawOf(-B.bank[0].f))
+            next=start.along;tip=turn>0 ? "Turn right":"Turn left";code="A9"
+        }
+        return true
+    }
 }
 func metric(_ dist:Float)->String {
     if !dist.isFinite {return "—"}
@@ -95,7 +125,7 @@ extension Game {
         guard state.job==nil else {return false}
         let hit=world.nearest(p,extended:true)
         guard hit.id>=0,world.sameLand(hit.pos,state.pos),hit.dist<1200 else {return false}
-        state.pin=hit.pos
+        state.pin=FirthBank.onDrive(p)?.centre ?? hit.pos
         target("@pin")
         return true
     }
