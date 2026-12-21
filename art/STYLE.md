@@ -266,3 +266,16 @@ Use a small amount of local maritime history to break up the blank wall above th
 At conversation distance, keep the same graphic headwear, shape of haircut, clothing and colours as the existing walking rigs. Sculpt a new, more expressive head with soft planes for each. Make them read as five different adults. No likenesses. Use an understated, friendly character style. Give cheeks volume, sculpt brow, nose, lids and a tapered jaw, and lightly exaggerate the readable almond eyes. Aim for the scale of an illustrated travel poster. Tiny black boxes stuck to a plane read poorly in this light. Allow 1,500 triangles per near head with its hat and hair. A sixth head for Isla can go to 1,720. Existing head meshes take over at distance. No separate low version.
 
 Same Blender recipe format, Y up, +Z nose, metres. Parts `head`, `eyes` and `closed` all pivot about the atlas joint at (0, 1.50, −0.005). Include ears, hats, brows, hair, mouth and cheeks in the head. Open eye markings, whites, irises and upper lid lines go together in eyes. Put the lowered lashes alone in closed. The skin under each eye is solid. Install the colour channels skin, hair, accent and optional wall (warm mid shadow of skin), stone (muted lip), trim (light facet of hair) on dull surfaces. Silhouette and planes come first, fine details next. Keep 1.6–2.8 mm of separation on raised linework to avoid flicker and sinks.
+
+## The Caledonian woods
+
+Work in silhouette with warm Scots pine bark #9B563C, cool Scots needles #244E47, blue shadows #163B3C, birch silver #E2DABF and young leaves #90A647. Keep canopy gaps above the tracks. Let an occasional crooked trunk and sprays of foliage break the horizon. Their cast shadows should read as canopies. A dark underskirt and one paler surface should carry through every level. No flat cutouts or crossed planes. The engine groups saplings and varies height, exposure and palette on the hill.
+
+All trees have their origin on the slope at the trunk, with one metre per unit, Y up, a reference height of 10 m and bare roots down to −0.92 m. Keep the same total height and the same dominant branch across all three Blender levels. One body. Use stone for bark, door for shaded leaves, wall for the mass and trim for the skylit top. Use accent sparingly for amber pine bark, catkins, silver highlights or rowan berries. Live colour channels, matte bark and leaf foliage. Budget in triangles.
+
+| Tree | Close | Medium | Distance |
+| --- | ---: | ---: | ---: |
+| Old Scots pine | 470 | 104 | 24 |
+| Larch | 362 | 76 | 18 |
+| Silver birch | 362 | 86 | 20 |
+| Rowan | 344 | 78 | 20 |

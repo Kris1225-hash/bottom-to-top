@@ -1,0 +1,10 @@
+# The Caledonian woods
+
+One original group of four tree species, all in art/Submissions/pinewood.py. Please use Read, Write or Edit only. Read art/STYLE.md, especially the section The Caledonian woods and the original workshop conventions. Look at Build/Untimbered.jpg for the region and the trees we have now. You can see how the thinnest old trees have skinny brown shafts and single isolated clumps of leaves at the ends. I am adding distant woods to these hills and a new lighting treatment at close range. Your four new types will be used together to build up layered open woods along several Scottish valleys, with different trees on the summits, beside streams and near houses.
+
+* scots. A mature Scots pine. An asymmetrical spread of wind-pruned layered pads of needles on quite contorted branches. Visible flakes of warm copper at elbows. Keep some trunk clear at eye level. Total canopy width no more than 7.2 m, spread up at the shoulders, some broken stubs. Clumps should overlap like fitted clouds, keep at least one gap for skylight and an unmistakable bent profile.
+* larch. A more slender tiered tree reaching up in a spire. No closed stack of centred cones. Sweeps of staggered needles with irregular hems and leaning sprays. Asymmetry, not a Christmas tree. Max width 5.2 m.
+* silver. A silver birch with a pale twisting trunk that divides below 3 m. Fine dark marks in the bark. An open, light airy canopy with round lobes, golden edges on a few clusters. Max width 6.1 m.
+* rowan. Two or three main boughs forming an arched shape. Compact compared to the birch, dark clustered leaves with scattered red clusters of berries at close level. Max width 6.3 m.
+
+Deliver a single file. Use all three LODs within the engine budgets. Keep roots rooted, boughs attached, and avoid stray detached glints. At the coarsest level the shape should match the medium level, with roughly the same mass in the same place. I will set the living colours of the five named channels, scale per tree and add the understory and forest floor.
