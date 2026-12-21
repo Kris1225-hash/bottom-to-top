@@ -279,3 +279,9 @@ All trees have their origin on the slope at the trunk, with one metre per unit, 
 | Larch | 362 | 76 | 18 |
 | Silver birch | 362 | 86 | 20 |
 | Rowan | 344 | 78 | 20 |
+
+## Rear elevations
+
+Use the street kit, existing metres, axes, footprint, front and plinth on each original model. At close and medium detail houses, pubs and shops have inhabited backs. Give each home a kitchen light, a way out if space permits, and an upper sash per inhabited storey. Let the position of the eaves, stacks and party walls guide these. Coal, peat, granite, warm brick, sandstone or limework should be apparent out back. Keep service doors dark but colourful and use the room window channel on glass. Cast iron or painted wood downpipes, woodwork a few inches proud, individual sills and small drain hoods have visible depth. No labels, yards or garden furniture in the footprint mesh.
+
+Reuse the palette and the existing front exactly. Relative budget over the previous pack in triangles per lot, close +196, medium +46 and no extra distant triangles. Stay inside the rear wall except for 24 cm of trim or pipework. Keep the sill and leading edge in front of each pane, each pane at least 30 mm in front of the back wall, at least 15 mm between trim depths. End openings and doors have to clear the adjacent downpipes, side bays, shop fascia and porch. Keep the old recipe entry point and export pipeline.
