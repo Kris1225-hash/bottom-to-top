@@ -306,3 +306,16 @@ The civic streets on the H and V grid are lined with upright hornbeams and clipp
 
 * Trees are 7.00 m high, trunk on the origin, standard axes and solid body. Trunk continues to -0.32 m. The first 2 m are almost vertical and 0.12 to 0.18 m diameter. Radius at most 1.15 m for the hornbeam and 1.66 m for the lime, across all rotations. Budget 760 / 182 / 45 triangles, including the tips.
 * The tree guard is separate, dark iron #173436 with blackened brass rims and four struts. A square grating at foot level spans 1.01 m in X and Z. Keep the open diameter above ground over 0.28 m, guard radius <= 0.265 m, top +/- 1.25 m high. Origin at street grade in the centre. Sink outer edging to -0.085 m and bring grating to Y +0.023 m. Budget 480 / 110 triangles. Signed Blender handoff as for furniture.
+
+## Domestic yards
+
+Carry the grit, slate, granite and red brick palette into everyday objects. Use a British wheelie bin with rounded lid flanges, a short two-level pack of cut firewood, a pair of tired terracotta herb pots, and a folding metal clothes airer. These are metre-scale foreground objects. Pick out a few narrow edges or seams in a lighter shade for wear. Allow 10 to 30 mm on major bevels. The plants should have leaf masses with occasional bright individual stems. For washing use folded solids with a little sag and room between the layers. No lettering or brands. Same Blender format, +Y up, +Z towards the viewer, root at the centre of the ground footprint. One body for each. At ground contact extend feet, wheel treads or pot base down to -0.04 m. Maxima include projecting handles and hanging cloth.
+
+| Model | Overall envelope in metres, width × height × depth | Close / middle triangles |
+| --- | --- | --- |
+| wheelie | 0.63 × 1.16 × 0.79 | 334 / 74 |
+| logshed | 1.49 × 1.38 × 0.71 | 520 / 98 |
+| herbpair | 1.03 × 0.83 × 0.61 | 496 / 80 |
+| airer | 1.66 × 1.26 × 0.78 | 420 / 94 |
+
+Keep the bin and rack feet near the edges of the footprint, and keep the whole back and sides present. Avoid very flat open cloth planes. Stock materials on one or two broad elements will vary by house. No distant version. No slab, house, fence or ground.
