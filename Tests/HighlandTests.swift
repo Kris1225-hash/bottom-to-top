@@ -10,6 +10,44 @@ extension Jobs {
             g.enter(Parked(id:0,p:p,yaw:yaw,model:.rally,color:Vehicle.rally.paint))
             return g
         }
+        var checks=0,protected=true,bolts=true,cooled=true
+        for ground in DeerGround.all {
+            for track in ground.tracks {
+                for t in stride(from:track.home-0.8,through:track.end+1,by:0.25) {
+                    let p=track.point(t)
+                    protected = protected && DeerGround.reserved(p,0) && w.edgeDistance(p)>5 &&
+                        !c.busy(p,1.2) && !HillLoch.contains(p,2) &&
+                        length(c.countryCollision(p,1.2))==0 && length(c.obstruction(p,1.2))==0 &&
+                        !c.fields(Tile(p)).covered(p,1.1)
+                    checks+=1
+                }
+            }
+            var herd=Herd(ground)
+            let home=herd.animals.map{$0.position},eye=ground.origin-ground.forward*23
+            for _ in 0..<180 {_=herd.advance(1/60,eye,11.2,47)}
+            bolts = bolts && herd.alarm==0 && herd.animals.allSatisfy{$0.speed==0 && $0.alert>0.05}
+            _=herd.advance(1/60,eye,84,96)
+            for _ in 0..<540 {_=herd.advance(1/60,eye,11.2,47)}
+            for (i,animal) in herd.animals.enumerated() {
+                bolts = bolts && distance(home[i],animal.position)>24 && animal.alert>0.97
+            }
+            for _ in 0..<2760 {_=herd.advance(1/60,eye-ground.forward*90,11.2,47)}
+            for (i,animal) in herd.animals.enumerated() {
+                cooled = cooled && distance(home[i],animal.position)<0.02 && animal.alert<0.01
+            }
+        }
+        check(protected && checks>4600,"\(checks) positions on deer tracks clear of hedges, solid trees, lanes and flocks")
+        check(bolts && cooled,"All herds watch a quiet car, scatter on a horn and settle after it passes")
+        let h=DeerGround.all[0],hear=h.origin-h.forward*22
+        let noisy=start(hear,0)
+        noisy.state.speed=21
+        noisy.updateWildlife(1/60)
+        let quiet=noisy.herds[0].alarm==0
+        noisy.state.speed=26
+        noisy.updateWildlife(1/60)
+        check(quiet && noisy.herds[0].alarm>0,"Speed through Blair alarms the same deer seen on foot")
+        noisy.resetScene()
+        check(noisy.herds.allSatisfy{$0.alarm==0} && noisy.hornClock==0,"Retry clears transient herd alarm and horn")
         let level=HillLoch.level
         // Test the terrain at driving height. Include three targets, so a
         // spit cutting off one of the bays doesn't invalidate the test.

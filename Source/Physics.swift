@@ -38,6 +38,7 @@ extension Game {
         if mode != .street {return}
         updateTraffic(dt)
         updateLaw(dt)
+        updateWildlife(dt)
         if state.trial != nil {updateGrid(dt,before)}
         else {updateJob(dt)}
         if mode != .street {return}
@@ -63,6 +64,19 @@ extension Game {
             say("Dunnet Head  /  sign the book on foot",6)
         }
         if saveClock>100 && state.law.level==0 && state.integrity>25 {store(true);saveClock=0}
+    }
+    func updateWildlife(_ dt:Float) {
+        let p=state.pos
+        if p.x<0 || p.y<26200 || p.y>34750 {return}
+        let noise:Float
+        if state.driving {
+            let siren=state.law.level>0 && state.law.seen
+            noise=hornClock>0 ? 84:siren ? 71:state.mph>52 ? 53:11.2
+        } else {noise=length_squared(state.velocity)>26 ? 16.2:7.6}
+        for i in herds.indices where abs(p.y-herds[i].origin.y)<300 {
+            if distance_squared(p,herds[i].origin)>sq(220) {herds[i].settle();continue}
+            if herds[i].advance(dt,p,noise,max(47,noise+12)) {emit("Herd scattered • \(i+1)")}
+        }
     }
     func floorHazard(_ p:V2)->Bool {
         if p.y < -120 || p.y>36450 {return true}

@@ -140,7 +140,7 @@ struct ArtLibrary {
             (["three_spires","wheal"],3),
             (["turnboard","yieldpost","refuge","belisha","waypost"],2),
             (["pillar","bench","bin","shelter","barrow"],2),
-            (["ewe","cropping","fivebar","stile","bale"],2),
+            (["ewe","cropping","fivebar","stile","bale"],2),(["stag","hind"],2),
             (["turbine","mast","receiver","dockcrane","stack","cooling","grain"],3),
             (["elm","oak","pine","spruce"],3),(["outcrop","heather","gorse"],2),
             (["bentgrass","sedge","buttercup"],1),(["timingarch","pennant"],2),
@@ -181,6 +181,18 @@ struct ArtLibrary {
                         guard let hip=joints["thigh"+s],let knee=joints["shin"+s],let ankle=joints["shoe"+s],
                               hip.y-knee.y>0.15,knee.y-ankle.y>0.15 else {
                             throw GameError.message("Short leg joint on \(key.name) side \(s)")
+                        }
+                    }
+                }
+                if key.name=="stag" || key.name=="hind" {
+                    let joints=Dictionary(uniqueKeysWithValues:m.parts.map{($0.name,$0.pivot)})
+                    guard joints["body"]==V3.zero,let neck=joints["neck"],let head=joints["head"],
+                          head.y>neck.y+0.26 && neck.y>0.6 else {
+                        throw GameError.message("Missing spine for \(key.name)")
+                    }
+                    for leg in ["lf","rf","lh","rh"] {
+                        guard let hip=joints[leg],let knee=joints[leg+"_lower"],hip.y-knee.y>0.22,knee.y>0.26 else {
+                            throw GameError.message("Incorrect leg joints on \(key.name) \(leg)")
                         }
                     }
                 }

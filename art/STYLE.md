@@ -66,6 +66,7 @@ Count rendered triangles, including caps. Boxes normally cost 12, a capped cylin
 | Kelham Works walk-in melt shop | 5,800 | 1,680 | 320 |
 | Moving bridge, trolley, magnet, salvage chest | 920 / 480 / 310 / 270 | 260 / 140 / 90 / 68 | cull |
 | Yard forklift, coil stillage, loading skip, weigh house, pallet | 1360 / 440 / 360 / 1620 / 228 | 344 / 124 / 96 / 438 / 64 | cull |
+| Highland red stag / hind | 1,840 / 1,360 | 510 / 380 | cull |
 | Small verge tuft / bloom | 10 / 29 | cull | cull |
 | Granite tor | 154 | 36 | cull |
 | Weathered stone | 42–100 | 12–27 | cull |
@@ -79,6 +80,10 @@ Prioritise the vehicle in the chase camera and facades on the pavement. Cull fin
 Use five-bar gates with both ends inside a continuous boundary. Set hinged posts into the ground at both terrain resolutions. Stiles span a pedestrian opening with room to jump from either side. Keep sheep legs planted and both grazing poses in the same paint and triangle order. The engine blends the neck and head between exported positions. A round bale shows its rolled ends along the local X axis.
 
 Keep the centre of each trunk over the origin for the first 1.8 m. Sink roots 750 mm into the slope. Touch every foliage mass to a branch or an overlapping crown. Run `./test-art.sh` to check the actual exported surfaces at all distances. Set broad crest trees against asymmetric groups of conical spruce. The far silhouette sets the proportions of the near version. Treat the Y extent as the height above ground and allow a small buried section underneath.
+
+## The quiet mile
+
+Wildlife at the forest gate should be recognisable by silhouette from the passenger window. Use warm russet summer coats, a pale rump, a deep umber mane on the stag and grey-brown ears with cream edges. Reserve a black glint for the nose and eyes. Each limb has a pivot for the shoulder or hip and another for the carpus or hock. Keep the total silhouette of the four legs distinct. Every hoof touches y=0 in the neutral pose. Aim the head toward +Z. The pitch of the neck and the head, step length and gait come from the game.
 
 ## Kelham Works
 

@@ -138,6 +138,7 @@ final class Renderer {
         for part in map.fittings {
             current.drawPart(part.part,part.pose(time.hours,time.clock,game.recorder?.pose),part.paint)
         }
+        current.wildlife(game,view,time.clock)
         for sheep in map.flock {
             let eye=distance(sheep.root.p,view.eye)
             let near=distance(xz(sheep.root.p),time.pos)

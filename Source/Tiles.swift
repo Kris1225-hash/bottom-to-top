@@ -462,7 +462,7 @@ final class TileBuilder {
             let pos=tile.lo+V2(t.f(),t.f())*Tile.side
             let height=t.range(5,14),style=t.f(),color=t.f()
             if w.edgeDistance(pos)<15 || atlas.driveway(pos) || atlas.busy(pos,4.2) || inlet(pos)<21 || LizardYard.contains(pos,3) {continue}
-            if patch.covered(pos,1.95) {continue}
+            if patch.covered(pos,1.95) || DeerGround.reserved(pos,4) {continue}
             let plot=Holding(Holding.survey(pos))
             // Keep tree belts and copses. Save the centre of a cut
             // meadow for the flock, instead of a uniform scatter.
@@ -485,7 +485,7 @@ final class TileBuilder {
             let size=rng.range(0.23,0.62)
             if rng.chance(north ? 0.12:0.034) {
                 let tint=rng.f()
-                if !atlas.busy(p,2.66+size) && e>2.6 {
+                if !atlas.busy(p,2.66+size) && e>2.6 && !DeerGround.reserved(p,1.2) {
                     let root=v3(p,atlas.groundMesh(p,pitch))
                     mesh.heath("outcrop",root,tint*tau,size*1.94,tint,1)
                 }

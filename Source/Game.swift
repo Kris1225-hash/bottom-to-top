@@ -65,6 +65,7 @@ final class Game {
     var jam:Float=0
     var camShake:Float=0
     var hornClock:Float=0
+    var herds=DeerGround.all.map(Herd.init)
     var tireSpin:Float=0
     var routeEnabled=true
     var automatic=true
@@ -97,6 +98,8 @@ final class Game {
     private(set) var sceneNumber:UInt=0
     func resetScene(){
         sceneNumber &+= 1
+        hornClock=0
+        herds=DeerGround.all.map(Herd.init)
         gridResult=nil;displayed=nil;passage=nil;crane=nil;relay=nil;desk=nil;recorder=nil;mode = .street;traffic=[];people=[];dust=[]
         goal=nil;nav=NavPath();crowdClock=0;damageClock=0;flash=0;lean=0;pitch=0;brakeLights=false;camShake=0
         closest=nil;nearbyCar=nil;noticeClock=0;lastArea="";jobChoice=0;tireSpin=0

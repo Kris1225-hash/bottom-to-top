@@ -98,7 +98,7 @@ extension TileBuilder {
             let roll=dice.f(),turn=dice.range(-pi,pi),strength=dice.range(0.24,0.98)
             let radius=dice.range(0.79,1.44),layers=2+dice.int(3)
             let name=moor ? (roll<0.73 ? "heather":"gorse"):(roll<0.91 ? "gorse":"heather")
-            if w.edgeDistance(p)<6.4 || atlas.busy(p,4) || atlas.paved(p) || isBridge(p) || inlet(p)<14 || LizardYard.contains(p,5) {continue}
+            if DeerGround.reserved(p,4.9) || w.edgeDistance(p)<6.4 || atlas.busy(p,4) || atlas.paved(p) || isBridge(p) || inlet(p)<14 || LizardYard.contains(p,5) {continue}
             for i in 0..<layers {
                 let side:Float=i%2==0 ? -1:1
                 let u=p+dir(turn+Float(i)*0.38)*side*Float((i+1)/2)*radius*1.09
