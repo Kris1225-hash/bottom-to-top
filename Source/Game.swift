@@ -138,6 +138,7 @@ final class Game {
     var drift:Float=0
     var jam:Float=0
     var camShake:Float=0
+    var streetContactDue:Float=0
     var hornClock:Float=0
     var heldBell=false
     var herds=DeerGround.all.map(Herd.init)
@@ -188,7 +189,7 @@ final class Game {
         liftFarewell=nil;workshop=Workshop()
         displacedDrivers.removeAll(keepingCapacity:true)
         sceneNumber &+= 1
-        hornClock=0;heldBell=false
+        hornClock=0;heldBell=false;streetContactDue=0
         airChoice=0;routeSheet=false;pipGap=0;pipHeld=false;coastPip=0;littleLight=nil
         transfer=nil;mounting=nil
         herds=DeerGround.all.map(Herd.init);lens=nil;flightView=false;gulls.reset()
@@ -665,7 +666,8 @@ final class Game {
         }
         if id==PennyBank.job {
             change=BankRoom()
-            state.job?.change=ChangeRun(prior:state.pennyBook ?? PennyDiary())
+            let diary=state.pennyBook ?? PennyDiary()
+            state.job?.change=ChangeRun(prior:diary)
         }
         if id==Sounding.job {state.job?.survey=Sounding()}
         if id==Redway.job {

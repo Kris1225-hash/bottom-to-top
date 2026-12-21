@@ -5,6 +5,16 @@ import simd
         let w=Network(),c=Catalog(w)
         let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/SimSaves",isDirectory:true)))
         let part=CommandLine.arguments.dropFirst().first ?? "full"
+        if part=="--street-contact" {
+            PavementContactTests.run(c)
+            var failed=0
+            try! StreetLifeTests.streetLifeTests(c) {ok,name in
+                print((ok ? "ok   ":"FAIL ")+name)
+                if !ok {failed+=1}
+            }
+            if failed>0 {exit(1)}
+            return
+        }
         if part=="--grid" || part=="--kit" {
             var failed=0
             let exporting=part=="--kit"

@@ -147,7 +147,9 @@ final class RoadTest {
         g.state.lifts?.home==[0,1,2,3,4] && g.state.lifts?.credits==5 && g.state.ride==nil &&
         g.state.escapes==0 && g.state.reached && g.mode == .arrived && g.atBookOnFoot && g.littleLight==nil
     }
-    var walkVia:V2?
+    var footTrack=[V2]()
+    var footMark:V2?
+    var footTimer:Float=0
     var printed=""
     var onEvent:((String)->Void)?
     var tick:Int=0
@@ -311,7 +313,7 @@ final class RoadTest {
         walk("end");actions += [.action]
     }
     func advance(_ g:Game){
-        index+=1;elapsedAction=0;point=0;stalled=0;lastPoint=0;overtake=0;passingRight=false;passingSingle=false;walkVia=nil
+        index+=1;elapsedAction=0;point=0;stalled=0;lastPoint=0;overtake=0;passingRight=false;passingSingle=false;footTrack=[];footMark=nil;footTimer=0
     }
     func note(_ s:String){onEvent?(String(format:"%8.2f  ",elapsed)+s)}
     func stop(_ message:String,_ g:Game){
@@ -354,7 +356,21 @@ final class RoadTest {
                     else {f=right(axis)*(dot(q-car.p,right(axis))>0 ? 1:-1)}
                 }
             }
-            input.run=true;input.movement=f
+            // Stopped road users are solid. Walk around a queue instead
+            // of pressing straight into the leading car until timeout.
+            if let previous=footMark,distance_squared(previous,p)<sq(0.22) {
+                footTimer+=dt
+            } else {footMark=p;footTimer=0}
+            if footTimer>0.23 {
+                footTimer=0
+                footTrack=footDetour(g,from:p,to:q,within:tolerance)
+            }
+            while let hop=footTrack.last,distance_squared(p,hop)<sq(0.24) {footTrack.removeLast()}
+            if let hop=footTrack.last {
+                f=unit(hop-p)
+                input.run=distance(p,hop)>1.67
+            } else {input.run=true}
+            input.movement=f
         case .car:
             let drove=g.state.driving
             g.toggleVehicle()
@@ -1204,5 +1220,66 @@ extension RoadTest {
         a += [.drive(exit),.waitForLaw,.car,.walk(finish.p,3.27),.action,.hold(0.62),.action]
         driver.actions=a
         return driver
+    }
+}
+
+// A small local route for the test walker, computed only after getting
+// held up. The output is a set of target directions for ordinary controls.
+// Players, parked cars, traffic and terrain are never repositioned here.
+private extension RoadTest {
+    func footDetour(_ g:Game,from start:V2,to goal:V2,within tolerance:Float)->[V2] {
+        let half=34,side=2*half+1,mid=half*side+half,h:Float=0.395
+        let radius:Float=0.49
+        var cars=g.traffic.filter{distance_squared($0.p,start)<sq(23)}.map(\.box)
+        for v in g.state.parked where distance_squared(v.p,start)<sq(23) {cars.append(v.box)}
+        for v in g.state.law.cops where distance_squared(v.p,start)<sq(23) {
+            cars.append(OBB(v.p,V2(Vehicle.patrol.width,Vehicle.patrol.length),v.yaw))
+        }
+        let people=g.people.map(\.p).filter{distance_squared($0,start)<sq(21)}
+        let delta=goal-start,f=unit(delta),cross=right(f)
+        func pos(_ i:Int)->V2 {start+f*(Float(i%side-half)*h)+cross*(Float(i/side-half)*h)}
+        func clear(_ p:V2)->Bool {
+            let near=distance_squared(p,start)<sq(0.72)
+            let spacing:Float=near ? 0.373:radius
+            if cars.contains(where:{$0.distanceTo(p)<spacing}) {return false}
+            if people.contains(where:{distance_squared($0,p)<sq(spacing+0.29)}) {return false}
+            if !g.catalog.clearForFoot(p,spacing) || g.floorHazard(p) {return false}
+            if g.state.cycleObstacle(p)?.distanceTo(p) ?? 10 < spacing {return false}
+            return length_squared(g.change.obstacle(p,spacing))<0.0001
+        }
+        var parent=[Int](repeating:-1,count:side*side)
+        var open=[mid],head=0,found=mid,score=distance(start,goal)
+        parent[mid]=mid
+        while head<open.count {
+            let n=open[head],a=pos(n);head+=1
+            let d=distance(a,goal)
+            if d<score {found=n;score=d}
+            if d<tolerance*0.91 {break}
+            if n%side==0 || n%side==side-1 || n<side || n>=side*(side-1) {continue}
+            for k in [1,1+side,1-side,side,-side,side-1,-side-1,-1] {
+                let m=n+k
+                if parent[m] != -1 {continue}
+                let p=pos(m)
+                if !clear(p) {parent[m] = -2;continue}
+                if !clear((a+p)*0.5) || g.catalog.contactY(p)-g.catalog.contactY(a)>0.46 {continue}
+                parent[m]=n;open.append(m)
+            }
+        }
+        if found==mid {return []}
+        var chain=[V2](),n=found
+        while n != mid {chain.append(pos(n));n=parent[n]}
+        var bent=[V2](),anchor=start
+        while let next=chain.last {
+            var limit=chain.count-1
+            for k in chain.indices {
+                let segments=max(1,Int(ceil(distance(anchor,chain[k])/0.16)))
+                if (1...segments).allSatisfy({clear(lerp(anchor,chain[k],Float($0)/Float(segments)))}) {limit=k;break}
+            }
+            anchor=chain[limit]
+            if anchor==next && distance_squared(anchor,start)<sq(0.11) {break}
+            chain.removeSubrange(limit...)
+            bent.append(anchor)
+        }
+        return bent.reversed()
     }
 }

@@ -118,7 +118,7 @@ extension Game {
 
     // A deterministic order keeps a following unit behind the leader in
     // narrow lanes. The player and road traffic retain control of their cars.
-    func confinePatrol(_ car:inout Police,_ team:[Police],_ index:Int,_ player:OBB,_ prev:V2) {
+    func confinePatrol(_ car:inout Police,_ team:[Police],_ index:Int,_ player:OBB?,_ prev:V2) {
         let f=dir(car.yaw)
         let nearTraffic=traffic.filter{distance_squared($0.p,car.p)<sq(10)}
         let parked=state.parked.filter{abs($0.p.y-car.p.y)<9 && abs($0.p.x-car.p.x)<9}
@@ -133,14 +133,14 @@ extension Game {
             for a in parked {resolve(a.box,0)}
             for a in nearTraffic {resolve(a.box,a.speed*max(0,dot(f,dir(a.yaw))))}
             for other in team.prefix(index) {resolve(other.hull,other.speed)}
-            resolve(player,abs(state.speed))
+            if let player {resolve(player,abs(state.speed))}
             if distance_squared(car.p,start)<0.000001 {break}
             if floorHazard(car.p) {car.p=prev;car.speed=0;break}
             let hit=catalog.obstruction(car.p,1.01)
             if hit != .zero {car.p+=hit}
         }
-        if player.penetration(car.hull)<0.001 && !team.prefix(index).contains(where:{$0.hull.penetration(car.hull)>0.001}) {return}
-        let hard=[player]+team.prefix(index).map{$0.hull}
+        if (player?.penetration(car.hull) ?? 0)<0.001 && !team.prefix(index).contains(where:{$0.hull.penetration(car.hull)>0.001}) {return}
+        let hard=(player.map{[$0]} ?? [])+team.prefix(index).map{$0.hull}
         let bodies=hard+nearTraffic.map{$0.box}+parked.map{$0.box}
         var correction=V2.zero,cost=Float.infinity
         let hull=car.hull

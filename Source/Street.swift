@@ -22,6 +22,7 @@ struct Traffic {
     var color:Int
     var lane:Int
     var wait:Float=0
+    var footHornDue:Float=0
     var time:Float=0
     var stun:Float=0
     var braking=false
@@ -344,6 +345,7 @@ extension Game {
         var offences=false
         for idx in traffic.indices {
             var car=traffic[idx]
+            let priorWait=car.wait
             let r=world.roads[car.ref.id]
             let dist=distance_squared(playerP,car.p)
             var wish=min(car.model.maxSpeed*0.88,r.style.limit*car.wanted)
@@ -547,6 +549,8 @@ extension Game {
             car.speed+=clamp(wish-car.speed,-dt*14,dt*4.1)
             car.wait=car.speed<0.25 ? car.wait+dt:0
             car.time+=dt
+            var before=car
+            before.wait=priorWait
             var target=advanceTraffic(&car,car.speed*dt)
             target.p-=right(target.f)*car.shoulder
             let rotation=clamp(angle(yawOf(target.f)-car.yaw),-dt*3.65,dt*3.65)
@@ -555,6 +559,8 @@ extension Game {
             car.wheelTurn=mix(car.wheelTurn,clamp(desiredSteer*2.3,-1,1),min(1,dt*9))
             car.travelled+=car.speed*dt
             car.p+=unit(target.p-car.p)*min(distance(target.p,car.p),dt*(car.speed+min(4,car.speed*0.6)))
+            keepTrafficClear(&car,before,traffic[idx].shoulder,dt)
+            maybeHonkAtJo(&car)
             if let model=state.car?.model,distance_squared(state.pos,car.p)<sq(9) {
                 let hero=OBB(state.pos,V2(model.width,model.length),state.yaw)
                 let push=hero.separate(car.box)
@@ -601,27 +607,26 @@ extension Game {
             var w=people[idx]
             if w.quay==nil && w.garden==nil {w.timer-=dt}
             w.panic=max(0,w.panic-dt)
-            let d=distance_squared(playerP,w.p)
-            let running=state.driving && (abs(state.speed)>5 || hornClock>0)
-            if running && d<sq(8) {w.panic=2.2}
-            if state.cycling && hornClock>0 && d<sq(11) && dot(w.p-playerP,state.direction)>0 {w.panic=2.1}
-            if running && d<sq(1.32) && w.panic>2 && abs(state.speed)>8 {
-                if state.law.grace<=0 {emit("hazard near pedestrian, player \(playerP) ped \(w.p) road \(world.roads[w.ref.id].code) at \(w.s) side \(w.side) actual edge \(world.pedestrianEdge(w.p))")}
-                offences=true
-                let escape=unit(w.p-playerP)
-                w.p+=escape*1.4
-            }
+            if streetThreat(w.p) {w.panic=max(w.panic,1.75)}
+            if state.cycling && hornClock>0 && distance_squared(playerP,w.p)<sq(11) && dot(w.p-playerP,state.direction)>0 {w.panic=2.1}
+            let before=w
             if let i=w.garden {
                 walkGarden(&w,catalog.gardenRoutes[i],dt)
+                keepScriptedWalker(before,&w)
                 people[idx]=w
                 continue
             }
             if let i=w.quay {
                 workQuay(&w,QuayShift.routes[i],dt)
+                keepScriptedWalker(before,&w)
                 people[idx]=w
                 continue
             }
-            if visitZebra(&w,dt) {people[idx]=w;continue}
+            if visitZebra(&w,dt) {
+                keepScriptedWalker(before,&w)
+                people[idx]=w
+                continue
+            }
             let speed=w.strideSpeed
             if w.timer < -2.5 {w.timer=walkers.range(4,13)}
             let road=world.roads[w.ref.id]
@@ -629,7 +634,11 @@ extension Game {
             if w.s>road.meters-11 {w.ref=w.ref.flipped;w.s=11.1;w.side*=(-1)}
             let shift=w.panic>0 ? sign(w.side)*2.4:0
             let step=road.sample(w.s,reverse:w.ref.reverse,offset:w.side+shift)
-            let dest=w.p+unit(step.p-w.p)*min(speed*dt,distance(step.p,w.p))
+            let wish=w.p+unit(step.p-w.p)*min(speed*dt,distance(step.p,w.p))
+            let dest=keepWalkerOnFoot(from:w.p,to:wish,sidestep:true)
+            if distance_squared(w.p,dest)<0.000001 && dest != wish {
+                w.ref=before.ref;w.s=before.s;w.side=before.side
+            }
             var correction=catalog.obstruction(dest,0.29)
             if let rack=state.cycleObstacle(dest) {correction+=rack.push(dest,radius:0.34)}
             for a in state.parked where abs(a.p.y-dest.y)<5 && abs(a.p.x-dest.x)<4 {correction+=a.box.push(dest,radius:0.34)}
@@ -708,12 +717,12 @@ extension Game {
         var hero=state.car.map{OBB(p,V2($0.model.width,$0.model.length),state.yaw)} ?? OBB(p,V2(repeating:0.82))
         for k in law.cops.indices {
             var unitCar=law.cops[k]
-            let v=unitCar.p
+            let before=unitCar,v=unitCar.p
             let range=distance(v,p)
             if let block=law.getaway?.roadblock,block==v {
                 law.cops[k].lost=observed[k] ? 0:unitCar.lost+dt
                 if range<10 {
-                    roadblockContact(unitCar,hero)
+                    if state.driving || state.cycling {roadblockContact(unitCar,hero)}
                     hero.p=state.pos
                     if observed[k] && hero.penetration(unitCar.hull) > -1.16 && abs(pace)<4.2 {near=true}
                 }
@@ -811,7 +820,8 @@ extension Game {
                     unitCar.lastHit=2.25
                 }
             }
-            confinePatrol(&unitCar,law.cops,k,hero,v)
+            confinePatrol(&unitCar,law.cops,k,state.motoring ? hero:nil,v)
+            keepPatrolClear(&unitCar,before)
             unitCar.travelled=(unitCar.travelled ?? 0)+distance(unitCar.p,v)
             unitCar.wheelTurn=clamp(turn*2.1,-1,1)
             law.cops[k]=unitCar

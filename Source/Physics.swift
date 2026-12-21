@@ -198,6 +198,7 @@ extension Game {
             p+=e.box.push(p,radius:0.39)
         }
         if catalog.contactY(p)-catalog.contactY(old)>0.52 && state.lift<0.5 {p=old}
+        p=keepJoOnFoot(from:old,to:p)
         state.pos=p
         state.stepPhase+=Gait(length(state.velocity)).advance(distance(p,old),1.02)
         state.speed=0;drift=0;lean=0;pitch=0;brakeLights=false
@@ -218,7 +219,7 @@ extension Game {
     func drive(_ dt:Float,_ i:Control){
         guard let car=state.car else{return}
         let model=car.model
-        let old=state.pos,f=state.direction
+        let old=state.pos,oldYaw=state.yaw,f=state.direction
         let surface=world.nearest(old)
         let (dirt,grass)=tyreSurface(old,surface)
         let traction:Float=dirt ? (model == .rally ? 0.91:0.65):(1-state.wet*0.12)
@@ -309,6 +310,7 @@ extension Game {
             state.slide=dot(result,right(state.direction))
             if severity>3.0 {impact(severity*0.79/model.mass,"Impact",from:-normal)}
         }
+        p=keepDriverClear(from:old,yaw:oldYaw,to:p,model:model)
         state.pos=p
         if (drift>0.47 || (dirt && av>6)) && dust.count<96 && effects.chance(0.72) {
             let puff=p-yawForward*span+right(yawForward)*(effects.chance(0.5) ? 0.81:-0.81)

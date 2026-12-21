@@ -105,7 +105,7 @@ extension Run {
     var validChange:Bool {
         if pennyBook?.valid==false {return false}
         guard let j=job,j.id==PennyBank.job else {return penny==nil}
-        guard let b=j.change,b.prior.valid,!cycling,!aboard,ride==nil,blackbird?.order==nil,
+        guard let b=j.change,b.prior.valid,j.stage==b.stage.rawValue,!cycling,!aboard,ride==nil,blackbird?.order==nil,
               j.flowers==nil,j.shift==nil,j.tail==nil,j.survey==nil,j.film==nil,j.pressing==nil,
               (0...3).contains(b.bangs),b.seen.count<=128,b.seen.allSatisfy({$0.utf8.count<=90}),
               b.page.map({(0...2).contains($0)}) != false,
