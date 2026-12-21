@@ -19,6 +19,7 @@ struct Mix {
     var slip:Float=0
     var step:Float=0
     var freewheel:Float=0
+    var projector:Float=0
     var horn:Float=0
     var station:Int=0
     var recording=RadioCut()
@@ -55,6 +56,7 @@ struct Mix {
         step=s.motoring ? 0:length(s.velocity)
         if s.cycling {freewheel=abs(s.speed)*(1-sat((s.bike?.effort ?? 0)*1.76))}
         station=ui.page == .title ? 1:s.station
+        if let lamp=s.show,moving {station=0;projector=lamp.started ? lamp.speed:0}
         recording=s.cut ?? RadioCut()
         held=ui.page != .play && (g.desk != nil || g.recorder != nil || g.relay != nil || g.crane != nil)
         if let tape=g.recorder {
@@ -109,7 +111,7 @@ final class Synth {
     var gain:Float=0,engine:Float=0,rev:Float=54,siren:Float=0,wind:Float=0
     var motorPhase:Float=0,sirenPhase:Float=0,lfo:Float=0
     var pace:Float=0,radio:Float=0,station=0
-    var pawl:Float=0
+    var pawl:Float=0,shuttle:Float=0,flywheel:Float=0
     var seed:UInt32=9439
     var low:Float=0,mid:Float=0
     var beat:Float=0,bass:Float=0,pad:Float=0,fifth:Float=0,arp:Float=0
@@ -168,6 +170,13 @@ final class Synth {
             pace+=mix.step*dt*0.63
             if pace>1 {pace-=1}
             a+=low*exp(-pace*20)*0.49
+        }
+        if mix.projector>0 {
+            shuttle+=dt*mix.projector
+            shuttle-=floor(shuttle)
+            let impact=exp(-shuttle*27)+0.44*exp(-abs(shuttle-0.56)*37)
+            let motor=wave(&flywheel,mix.projector*5.84)
+            a+=impact*(0.041*noise+0.079*mid+0.046*motor)+motor*0.0102
         }
         if siren>0.01 {a+=siren*0.072*wave(&sirenPhase,765+287*modulation)}
         if mix.horn>0 {a+=0.108*wave(&beepPhase,335)+0.047*sin(beepPhase*tau*1.25)}

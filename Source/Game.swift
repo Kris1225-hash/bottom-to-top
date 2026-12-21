@@ -122,6 +122,7 @@ final class Game {
     var jam:Float=0
     var camShake:Float=0
     var hornClock:Float=0
+    var heldBell=false
     var herds=DeerGround.all.map(Herd.init)
     var lens:SurveyLens?
     var flightView=false
@@ -158,12 +159,12 @@ final class Game {
     private(set) var sceneNumber:UInt=0
     func resetScene(){
         sceneNumber &+= 1
-        hornClock=0
+        hornClock=0;heldBell=false
         transfer=nil;mounting=nil
         herds=DeerGround.all.map(Herd.init);lens=nil;flightView=false
         gridResult=nil;displayed=nil;passage=nil;crane=nil;relay=nil;desk=nil;recorder=nil;mode = .street;traffic=[];people=[];dust=[]
         goal=nil;nav=NavPath();crowdClock=0;damageClock=0;flash=0;lean=0;pitch=0;brakeLights=false;camShake=0
-        closest=nil;nearbyCar=nil;noticeClock=0;lastArea="";jobChoice=0;tireSpin=0
+        closest=nil;nearbyCar=nil;noticeClock=0;lastArea="";jobChoice=state.job?.film?.routeB==true ? 1:0;tireSpin=0
         refresh()
     }
     func store(_ auto:Bool=false) {
@@ -230,16 +231,22 @@ final class Game {
                 catalog.restoreYards(&run)
                 run.revision=14
             }
+            if run.revision==14 {
+                catalog.restoreRedway(&run)
+                run.revision=15
+            }
             catalog.fitPlover(&run)
             return run
         }
         state=upgraded(a.run);checkpoint=a.checkpoint.map(upgraded);resetScene();showIntro=0
-        say(state.aboard ? "Back at the helm":state.atOche ? "Back at the board":"Back on the road");emit("resumed")
+        say(state.projecting ? "Back at the projector":state.aboard ? "Back at the helm":state.atOche ? "Back at the board":"Back on the road");emit("resumed")
     }
     func load(){
         do {restore(try saves.load())} catch {say("No readable manual save")}
     }
     func streetSite(_ m:Site)->Bool {
+        if deliveringFilm {return state.job?.goals.contains(m.id)==true}
+        if m.id==Redway.finish && state.hasReel {return state.job==nil}
         if m.id==OldFerry.id {return state.job==nil && state.trial==nil}
         if m.id==Pressing.flip && state.job==nil {return true}
         switch m.type {
@@ -316,10 +323,12 @@ final class Game {
         }
     }
     func target(_ id:String?) {
+        if state.projecting {lampChoice();return}
         if state.aboard {chooseChart(id);return}
         if state.sounds != nil {pickChannel(id);return}
         if let j=state.job {
             if let id,let n=j.goals.firstIndex(of:id) {jobChoice=n} else {jobChoice+=1}
+            if deliveringFilm && state.job?.stage==0 {state.job?.film?.routeB=jobChoice%2==1}
             refresh();say("Route • \(goal?.title ?? "North")")
         } else {
             if id != "@pin" {state.pin=nil}
@@ -331,12 +340,14 @@ final class Game {
     func toggleVehicle(){
         guard mode == .street else {return}
         flightView=false
+        if state.projecting {leaveLamp();return}
         if state.aboard {moor();return}
         if state.atOche {leaveOche();return}
         if state.atDeck {leaveDeck();return}
         if state.atScope {state.job?.survey?.console=false;refresh();return}
         if state.cycling {parkPlover();return}
         if bikeInReach {mountPlover();return}
+        if deliveringFilm {say("Take the Plover from Freehub");return}
         if state.sounds != nil && landing == nil {say("Use the pilot boat on the pontoon");return}
         if let j=landing {boardLaunch(j);return}
         if var car=state.car {
@@ -406,6 +417,7 @@ final class Game {
         case .street:break
         }
         refresh()
+        if state.projecting {lampAction();return}
         if state.atOche {dartButton();return}
         if state.atDeck {dropNeedle();return}
         if state.cycling {say("Step off the bike first");return}
@@ -421,6 +433,7 @@ final class Game {
         if site.type != .port && site.type != .garage && site.type != .sprint && site.type != .record && site.id != "buyer" && state.driving {
             say("Get out on foot  /  F");return
         }
+        if site.story==Redway.job && site.id != Redway.start {useCinema(site);return}
         if site.id==OldFerry.id {useOche();return}
         if site.id==Pressing.flip {useDeck();return}
         switch site.type {
@@ -453,7 +466,7 @@ final class Game {
         refresh()
     }
     func startJob(_ id:Int,extra:Bool=false){
-        guard state.job==nil,!state.cycling,contracts.indices.contains(id) else {return}
+        guard state.job==nil,!state.cycling,!state.projecting,contracts.indices.contains(id) else {return}
         let c=contracts[id]
         if id==GridCourse.job {
             guard state.driving,abs(state.speed)<2.81,distance(state.pos,catalog.grid[0].start.p)<6.05 else {
@@ -461,6 +474,9 @@ final class Game {
             }
         }
         checkpoint=state
+        if id==Redway.job && !borrowPlover() {
+            checkpoint=nil;mode = .street;say("Leave space for the Plover outside Freehub");return
+        }
         if id==4 && !placeKestrel() {
             checkpoint=nil;mode = .street;say("Clear a space in the River Street yard")
             return
@@ -469,6 +485,11 @@ final class Game {
         state.goal=nil;jobChoice=0;mode = .street;showIntro=0
         say(c.name+"  /  "+c.sender,3)
         if id==Sounding.job {state.job?.survey=Sounding()}
+        if id==Redway.job {
+            state.job?.film=FilmRun()
+            nav=NavPath();heldBell=false
+            say("Plover ready   /   Ride the red path north",4)
+        }
         if id==Pressing.contract {
             if extra {
                 let cut=Pressing(Int(state.clock.truncatingRemainder(dividingBy:100)*3))
@@ -585,6 +606,7 @@ final class Game {
     }
     func recover(penalty:Bool=true){
         flightView=false;mounting=nil
+        if state.projecting {leaveLamp();return}
         if state.atOche {leaveOche();return}
         if state.atDeck {leaveDeck();return}
         if needsTow || state.sounds != nil {lifeboat(penalty);return}

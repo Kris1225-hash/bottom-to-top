@@ -273,6 +273,19 @@ final class Session {
             }
         case .play:
             if g.lens != nil {photographer(key);return}
+            if g.state.projecting && g.mode == .street {
+                if key=="escape" || key=="pause" {show(.pause)}
+                else if key=="f" {g.leaveLamp();camera.recenter(g)}
+                else if key=="e" || key=="return" {g.action()}
+                else if key=="g" {g.lampChoice()}
+                else if key=="k" || key=="f5" {g.store()}
+                else if key=="l" || key=="f9" {g.load();camera.recenter(g)}
+                if !g.state.projecting || key=="e" || key=="return" {
+                    held.removeAll();pad=PadInput();lastPose=nil;time=0
+                }
+                jump=false
+                return
+            }
             if g.state.atOche && g.mode == .street {
                 let leg=g.state.darts
                 if key=="pause" {show(.pause)}
@@ -338,7 +351,7 @@ final class Session {
             case "escape":show(.pause)
             case "e","return":
                 g.action()
-                if g.mode != .street || g.lens != nil || g.state.atScope || g.state.atDeck || g.state.atOche {held.removeAll();jump=false;lastPose=nil;time=0}
+                if g.mode != .street || g.lens != nil || g.state.atScope || g.state.atDeck || g.state.atOche || g.state.projecting {held.removeAll();jump=false;lastPose=nil;time=0}
             case "f":
                 let afloat=g.state.aboard,biking=g.state.cycling
                 g.toggleVehicle()
@@ -455,8 +468,8 @@ final class Session {
                 if driving != lastDriving {
                     camera.recenter(g);lastDriving=driving
                 }
-                if !driving && !g.state.atDeck && !g.state.atScope && !g.state.atOche && (h != 0 || v != 0) {camera.spin(h*dt*2.55,-v*dt*0.87,false)}
-                if !g.state.atDeck && !g.state.atScope && !g.state.atOche && pad.right != .zero {camera.spin(pad.right.x*dt*2.85,-pad.right.y*dt*1.23,driving)}
+                if !driving && !g.state.atDeck && !g.state.atScope && !g.state.atOche && !g.state.projecting && (h != 0 || v != 0) {camera.spin(h*dt*2.55,-v*dt*0.87,false)}
+                if !g.state.atDeck && !g.state.atScope && !g.state.atOche && !g.state.projecting && pad.right != .zero {camera.spin(pad.right.x*dt*2.85,-pad.right.y*dt*1.23,driving)}
                 camera.back=held.contains("x") || pad.rear
                 var input=Control()
                 input.gas=clamp(y+(driving ? v+pad.gas:pad.left.y),-1,1)
@@ -465,12 +478,13 @@ final class Session {
                     input.gas=clamp(y+v+pad.left.y,-1,1)
                     input.steer=clamp(x+h+pad.left.x,-1,1)
                 }
+                if g.state.projecting {input.gas=clamp(y+v+pad.gas+pad.left.y,-1,1)}
                 input.brake=held.contains("space") || pad.brake
                 input.horn=held.contains("b") || pad.horn
                 input.run=held.contains("shift") || pad.run
                 input.boost=held.contains("shift") || pad.sprint
                 input.camera=camera.yaw
-                let usingDeck=g.state.atDeck
+                let usingDeck=g.state.atDeck || g.state.projecting
                 time+=Double(dt)
                 while time>=1.0/60 {
                     input.jump=jump;jump=false
@@ -480,7 +494,7 @@ final class Session {
                     lastPose?.trial=nil
                     g.step(1/60,input);time-=1.0/60
                 }
-                if usingDeck && !g.state.atDeck {
+                if usingDeck && !g.state.atDeck && !g.state.projecting {
                     held.removeAll();pad=PadInput();lastPose=nil;camera.recenter(g)
                 }
                 interpolate(time)

@@ -65,6 +65,15 @@ final class Camera {
     }
     func recenter(_ g:Game) {yaw=g.state.yaw;orbit=0;last=nil;lift=0;recent=0}
     @discardableResult func update(_ g:Game,_ dt:Float)->Viewpoint {
+        if let lamp=g.state.show,g.mode == .street {
+            last=nil
+            let p=v3(Redway.screen,Redway.hall+3.3)
+            let active=lamp.started
+            let wide=active ? (lamp.replay ? Float(0.361):0.463):0.489
+            let pitch:Float=active && lamp.replay ? -0.003:-0.222
+            viewpoint=Viewpoint(eye:p+V3(0,-0.508,11.24),target:p+up*pitch,fov:wide)
+            return viewpoint
+        }
         if let match=g.state.darts,match.playing,g.mode == .street {
             last=nil
             let face=OldFerry.target
@@ -367,6 +376,7 @@ extension Mesh {
         reset()
         eyeForPortraits=cam.eye
         let s=g.visible,eye=xz(cam.eye)
+        if Redway.near(eye,246) {pictureShow(s,eye)}
         ferries(g,eye)
         if eye.y<2890 {harbourLife(g,eye)}
         if FirthBank.near(eye,338) {

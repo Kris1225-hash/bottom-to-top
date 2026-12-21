@@ -207,6 +207,8 @@ struct ArtLibrary {
             (["weighhouse","forklift","stillage","skip","pallet"],2),
             (["kelham"],3),(["gantry","hoist","magnet","toolchest"],2),
             (Portrait.allCases.map(\.rawValue),1),
+            (["lanternegress","lightmosaic","railfrieze"],2),
+            (["picturehouse","lantern","filmcan","reelpost","clubseat","sheffieldrack","rushbox","courtlamp","courtbed"],2),
             (["courier","grip"],1),(["walker0","walker1","walker2","walker3"],2)
         ]
         for (names,levels) in required {
@@ -218,6 +220,12 @@ struct ArtLibrary {
         }
         return library
     }
+    static let filmAssets:[String:(Int,Int)]=[
+        "lanternegress":(448,124),"lightmosaic":(496,144),"railfrieze":(496,144),
+        "lantern":(2020,580),"picturehouse":(1560,440),"filmcan":(376,108),
+        "rushbox":(1260,360),"reelpost":(500,126),"clubseat":(350,92),
+        "sheffieldrack":(232,76),"courtlamp":(580,132),"courtbed":(1120,224)
+    ]
     static var shared:ArtLibrary? {try? bundled.get()}
     init(at base:URL)throws {
         let files=try FileManager.default.contentsOfDirectory(at:base,includingPropertiesForKeys:nil)
@@ -270,6 +278,19 @@ struct ArtLibrary {
                     guard m.parts.count==1,m.parts[0].name==(helmet ? "head":"body"),
                           distance(m.parts[0].pivot,pivot)<0.0001,m.triangles<=(helmet ? 900:720) else {
                         throw GameError.message("Freehub kit needs its socket and triangle budget")
+                    }
+                }
+                if let ceiling=Self.filmAssets[key.name] {
+                    var joints:[String:V3]=["body":.zero]
+                    if key.name=="lantern" {
+                        joints["feed"]=V3(0.228,1.70,0.247)
+                        joints["take"]=V3(0.228,1.70,-0.247)
+                    }
+                    if key.name=="rushbox" {joints["shutter"]=V3(0,1.01,0.392)}
+                    guard key.level<2,m.triangles<=(key.level==0 ? ceiling.0:ceiling.1),
+                        m.parts.count==joints.count,Set(m.parts.map(\.name))==Set(joints.keys),
+                        m.parts.allSatisfy({distance($0.pivot,joints[$0.name]!)<0.0001}) else {
+                        throw GameError.message("Wrong joints or budget on film society model " + key.name)
                     }
                 }
                 if key.name=="plover" {

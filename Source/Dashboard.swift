@@ -142,6 +142,7 @@ extension Canvas {
             }
         case .play:
             if let lens=g.lens {surveyPanel(g,view,ui,lens)}
+            else if let lamp=g.state.show,g.mode == .street {showPanel(ui,g.state,lamp)}
             else if g.state.atOche && g.mode == .street,let d=g.state.darts {dartPanel(g,ui,d,view)}
             else if g.state.atDeck && g.mode == .street,let disc=g.state.pressing {sleeveBoard(g,ui,disc,view)}
             else if g.state.atScope && g.mode == .street,let r=g.state.sounds {receiver(g,ui,r)}
@@ -219,6 +220,7 @@ extension Canvas {
                 }
             }
         }}
+        redwayLines(map,scale,s.pos,span)
         if FirthBank.near(s.pos,span) {
             ferryLine(map,scale)
         }
@@ -357,7 +359,7 @@ extension Canvas {
         let labelWidth=min(310,font.width(place,23,.black)+20)
         text(place,298,805,23,0x061319,.black,.left,0.92,0,0.08,labelWidth)
         text(place,296,803,23,parchment,.black,.left,1,0,0.08,labelWidth)
-        let location=g.atRemoteStation ? (SoundWatch.inside(s.pos) ? "SOUND WATCH":"SLIPWAY"):g.landing != nil ? "PONTOON":road
+        let location=Redway.onPath(s.pos,0.4) ? "REDWAY":distance_squared(s.pos,Redway.lantern)<sq(10) ? "COURTYARD CINEMA":g.atRemoteStation ? (SoundWatch.inside(s.pos) ? "SOUND WATCH":"SLIPWAY"):g.landing != nil ? "PONTOON":road
         text(location+"   /   "+w.county(s.pos).uppercased(),298,840,12,mint,.black,.left,1,1.5,0,335)
         if let lap=s.trial {gridHUD(g,lap)}
         else if let job=s.job {
@@ -374,6 +376,11 @@ extension Canvas {
             } else {task=job.goalText(s.law.level>0)}
             text(task,62,92,15,parchment,.plain,.left,1,0,0,390)
             var status=metric(g.nav.distance)+"   "+(g.goal?.title ?? "")
+            if job.id==Redway.job {
+                if g.nav.choice.hasSuffix("/plover") {status=metric(g.nav.distance)+"    Plover"}
+                else if job.stage==0 && job.film?.open != true {status+="    /    "+ui.hint("G","→")+"    Switch"}
+                else if job.stage==1 {status+="    /    "+(job.film?.printTitle ?? "Film")}
+            }
             if [0,5,9].contains(job.id) {status+="    /    CASE \(Int(job.quality))%"}
             if job.id==6 && job.stage==1 {status="OVER LIMIT   "+String(format:"%.1f / 5.0s",job.over)}
             text(status.uppercased(),62,127,12,tint,.bold,.left,1,0.6,0,381)
@@ -393,7 +400,7 @@ extension Canvas {
             text(desc+"    /    "+metric(g.nav.distance).uppercased(),60,52,11.5,lemon,.black,.left,1,1.6)
             text(name,60,79,24,parchment,.black,.left,1,0,0.065,318)
         }
-        if s.trial==nil && s.driving && g.nav.distance>22 && g.nav.next>2 && g.nav.next<240 {
+        if s.trial==nil && (s.driving || (s.cycling && g.deliveringFilm)) && g.nav.distance>22 && g.nav.next>2 && g.nav.next<240 {
             let y:Float=s.job == nil ? 136:173
             panel(38,y,329,59,9,tar,0.88)
             let icon=V2(69,y+29)
@@ -471,7 +478,11 @@ extension Canvas {
             text(ui.hint("SHIFT","RB") + "   "+pace+"      "+ui.hint("M","↑")+"   Map",1432,830,13,parchment,.bold,.center)
         }
         var prompt="",keyName="E"
-        if s.cycling {
+        if let (button,label)=redwayPrompt(g) {keyName=button;prompt=label}
+        else if g.deliveringFilm && !s.cycling {
+            if s.job?.film?.open==true && s.job?.stage==0 {keyName="WASD";prompt="Walk to the open shutter"}
+            else if let stand=s.plover.stand {keyName="WASD";prompt="Plover   /   "+metric(distance(stand,s.pos))}
+        } else if s.cycling {
             if let m=g.closest {keyName="F";prompt="Step off  /  "+m.title}
             else if abs(s.speed)<0.88 {keyName="F";prompt="Park the Plover"}
         } else if let m=g.closest,m.id==OldFerry.id {
@@ -525,7 +536,7 @@ extension Canvas {
         var alternative:String?
         if !s.motoring,keyName=="E" {
             if g.bikeInReach {alternative="Ride  /  Plover"}
-            else if let i=g.nearbyCar {alternative="Drive  /  "+s.parked[i].model.name}
+            else if let i=g.nearbyCar,!g.deliveringFilm {alternative="Drive  /  "+s.parked[i].model.name}
         }
         if ui.padActive {
             switch keyName {
@@ -533,6 +544,9 @@ extension Canvas {
                 keyName=s.driving ? ui.padName("RT"):"LEFT STICK"
                 if s.driving {prompt="Drive    •    "+ui.padName("X")+" to handbrake"}
             case "F":keyName=ui.padName("Y")
+            case "B":keyName=ui.padName("LB")
+            case "G":keyName="→"
+            case "SPACE":keyName=ui.padName("X")
             default:keyName=ui.padName("A")
             }
         }

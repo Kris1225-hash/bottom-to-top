@@ -219,7 +219,7 @@ extension Catalog {
             return
         }}
     }
-    private func relocateRoadside(_ r:inout Run,_ blocked:(Parked)->Bool) {
+    func relocateRoadside(_ r:inout Run,_ blocked:(Parked)->Bool) {
         func legal(_ box:OBB,_ key:Int)->Bool {
             if (walls[Tile(box.p,32)] ?? []).contains(where:{$0.shape.penetration(box) > -0.19}) {return false}
             if let player=r.car,player.id != key && player.box.penetration(box) > -0.37 {return false}

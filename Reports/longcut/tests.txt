@@ -1,0 +1,59 @@
+ok    Redway entry clear over 333 samples at 0.1 m, rise 0.0042495728, gap 2.1661265
+ok    Redway entry asphalt stays clear of V6 and motor traffic, edge 0.4925791
+ok    Redway cut clear over 1189 samples at 0.1 m, rise 0.0017814636, gap 2.559453
+ok    Redway cut asphalt stays clear of V6 and motor traffic, edge 17.350628
+ok    Redway avenue clear over 2914 samples at 0.1 m, rise 0.001824379, gap 2.5448046
+ok    Redway avenue asphalt stays clear of V6 and motor traffic, edge 17.350628
+ok    Redway low clear over 1648 samples at 0.1 m, rise 0.0017671585, gap 2.4201953
+ok    Redway low asphalt stays clear of V6 and motor traffic, edge 27.955
+ok    Redway returning clear over 2168 samples at 0.1 m, rise 0.0021333694, gap 2.4503868
+ok    Redway returning asphalt stays clear of V6 and motor traffic, edge 20.472187
+ok    The projector, screens, racks, garden, trees and lights have separate footprints
+ok    Free access from the front of mk/freehub
+ok    Free access from the front of mk/whistle
+ok    Free access from the front of mk/starlight
+ok    Free access from the front of mk/courtyard
+ok    The film club starts on foot at Freehub
+ok    Recall the actual Plover, retain mileage
+ok    Outbound line uses the redway rather than the car network
+ok    The second choice redraws the longer red loop
+ok    Save and reload the route choice on the bike
+ok    Cancellation puts the original borrowed bike back
+ok    Late print fails the job
+ok    Retry at Freehub starts a full shift
+ok    The film run cannot board cars at an archive
+ok    The locker ignores an empty hand
+ok    Correct bell opens the shutter
+ok    Taking film requires stepping down
+ok    No reaching through the back of the archive
+ok    One film tin on the carrier with the right fee
+ok    Leaving the bike behind does not deliver the tin
+ok    Film arrives at its own projector
+ok    Third torn splice ends the show
+ok    A failed projection can restart the whole delivery
+ok    Freeze delivery time at a saved film frame
+ok    Credit the right screening and fee
+ok    Replay an unlocked reel without a second delivery
+ok    A free screening ends normally without a second payout
+ok    Both films can be selected from a full archive
+ok    One held bell cannot release the two-ring print
+ok    Late second ring resets the Starlight bell
+ok    The first bell survives a mid-call save
+ok    Correct bell opens the shutter
+ok    Taking film requires stepping down
+ok    No reaching through the back of the archive
+ok    One film tin on the carrier with the right fee
+ok    Leaving the bike behind does not deliver the tin
+ok    Film arrives at its own projector
+ok    Third torn splice ends the show
+ok    A failed projection can restart the whole delivery
+ok    Freeze delivery time at a saved film frame
+ok    Credit the right screening and fee
+ok    Replay an unlocked reel without a second delivery
+ok    A free screening ends normally without a second payout
+ok    Both films can be selected from a full archive
+ok    An old walker and bicycle clear new street furniture
+ok    Only intersecting vehicles move on upgrade
+ok    Cannot open a projector away from the square
+ok    Locked copies are rejected
+58 cinema checks • 0 failed

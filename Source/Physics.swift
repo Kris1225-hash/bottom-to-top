@@ -35,7 +35,7 @@ extension Game {
         showIntro-=dt;noticeClock-=dt;regionClock-=dt;saveClock+=dt
         flash=max(0,flash-dt*2.8);damageClock-=dt;camShake=max(0,camShake-dt*2.4);hornClock-=dt
         let before=state.pos
-        if state.atDeck || state.atScope || state.atOche {state.velocity = .zero}
+        if state.atDeck || state.atScope || state.atOche || state.projecting {state.velocity = .zero}
         else if state.aboard {pilot(dt,input)}
         else if state.trial?.waiting == true {
             state.speed=0;state.slide=0;brakeLights=true
@@ -47,7 +47,11 @@ extension Game {
         if !state.motoring && moved<1 {state.foot+=moved}
         if state.pos.x > -3500 {state.maxZ=max(state.maxZ,state.pos.y)}
         if state.driving {state.record=max(state.record,abs(state.speed))}
-        if input.horn && hornClock<0 {hornClock=0.55;sound?(state.cycling ? .cycleBell:.beep)}
+        if !state.projecting && input.horn && hornClock<0 && (!deliveringFilm || !heldBell) {
+            hornClock=deliveringFilm ? 0.29:0.55;sound?(state.cycling ? .cycleBell:.beep)
+            if deliveringFilm {ringArchive()}
+        }
+        heldBell=input.horn
         if !state.aboard && floorHazard(state.pos) {
             state.pos=before
             if state.driving {state.speed *= -0.18;state.slide=0;impact(4,"Waterline")}
@@ -58,6 +62,8 @@ extension Game {
         if !state.aboard || world.edgeDistance(state.pos)<160 {updateTraffic(dt)}
         if !state.aboard {updateLaw(dt)}
         updateWildlife(dt)
+        if state.projecting || deliveringFilm {tickCinema(dt,input)}
+        if mode != .street {return}
         if state.atDeck {advanceDeck(dt)}
         if state.atOche {advanceDarts(dt,input)}
         if state.sounds != nil {stepSounding(dt,input)}
@@ -78,6 +84,7 @@ extension Game {
         }
         refresh()
         if let lap=state.trial {guideLap(lap,dt)}
+        else if deliveringFilm && routeEnabled {guideRedway(dt)}
         else if let target=goal,routeEnabled,!needsTow,state.sounds==nil {nav.update(world,state.pos,target.interaction,target.id,dt)}
         let area=state.aboard ? SailingGround.zone(state.pos):world.area(state.pos)
         if area != lastArea {lastArea=area;regionClock=3.7}
@@ -253,6 +260,7 @@ extension Game {
     }
     func updateJob(_ dt:Float) {
         guard var j=state.job,mode == .street else {return}
+        if j.film != nil && j.stage==2 {return}
         j.time-=dt
         if j.time<=0 {fail("The clock ran out");return}
         if j.quality<=0 {fail(j.flowers != nil ? "The blooms are too badly bruised":"Cargo damaged beyond repair");return}

@@ -68,6 +68,8 @@ final class Renderer {
     let raster,sky,shadow:MTLRenderPipelineState
     let ray,glassRay:MTLRenderPipelineState?
     let cabinPipeline,mirrorPipeline:MTLRenderPipelineState
+    let projection:MTLRenderPipelineState
+    let film=PicturePlane(),filmUpload=UploadRing()
     let dash=Mesh(28000),dashUpload=UploadRing()
     let mirror,mirrorDepth,nearside,offside,wingDepth:MTLTexture
     let flank=Mesh(26000),flankUpload=UploadRing()
@@ -111,6 +113,7 @@ final class Renderer {
             lib=try library(d,"World.metal")
         }
         raster=try pipeline(d,lib,"world_vertex","raster_fragment")
+        projection=try pipeline(d,lib,"picture_vertex","picture_fragment",blend:true)
         cabinPipeline=try pipeline(d,lib,"world_vertex","cabin_fragment")
         mirrorPipeline=try pipeline(d,lib,"world_vertex","rear_fragment")
         mirror=try bgraTexture(d,440,116);mirrorDepth=try depthTexture(d,440,116)
@@ -253,6 +256,19 @@ final class Renderer {
             }
         } else {enc.setRenderPipelineState(raster);enc.setFragmentTexture(shadowMap,index:0)}
         for b in visible {issue(enc,b)}
+        if PicturePlane.inView(view) {
+            film.compose(time)
+            if let reel=filmUpload.upload(device,slot,film.v) {
+                var gate=V4(v3(Redway.screen,Redway.hall+3.30)+V3(0,0,0.024),film.frame)
+                enc.setDepthStencilState(glassDepth)
+                enc.setRenderPipelineState(projection)
+                enc.setVertexBuffer(reel,offset:0,index:0)
+                enc.setVertexBytes(&gate,length:MemoryLayout<V4>.stride,index:2)
+                enc.setFragmentBytes(&gate,length:MemoryLayout<V4>.stride,index:5)
+                enc.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:film.v.count)
+                stats.triangles+=film.v.count/3;stats.batches+=1
+            }
+        }
         // The station panes transmit primary rays, so they stay out of the
         // opaque TLAS and the shadow map. Glass only reads the scene depth.
         for (p,b) in windows where distance_squared(p,xz(view.eye))<sq(135) {

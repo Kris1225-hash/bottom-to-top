@@ -14,6 +14,7 @@ struct Contract {
     let receipt:String
     func outcome(_ pay:Int)->String {
         if id==1 && pay>1250 {return "The ledgers name them. The record puts them in the room. Flip Side is on your radio."}
+        if id==Redway.job && pay>1150 {return "Starlight is back on the circuit. Replay Night post at the projector. That includes £550 for the long ride."}
         if id==6 && pay>2100 {return "Iona has your photograph. The fee includes £250 for the survey."}
         return receipt
     }
@@ -32,7 +33,8 @@ let contracts:[Contract]=[
     .init(id:10,name:"Iron and bronze",sender:"NEL / TIDE FM",brief:"Record the wheel at Wheal South and the bells in Truro. Pick either order. Bring both to my desk at Tide FM before we go live. Three bad takes lose the slot.",start:"fieldwork",seconds:375,payment:1650,zone:"KYNANCE",tint:0xffbd70,receipt:"Cornwall is on 95.7 FM. You can now use Iron and Bronze at either studio."),
     .init(id:11,name:"Grid fifteen",sender:"KIT / SPLIT CLUB",brief:"One lap, all fifteen roundabouts. Choose your first turn, then cross each beam clockwise in the same car. Beat the pace car or your own best time. H6 appears twice. Only the first pass counts.",start:"fifteen",seconds:450,payment:1350,zone:"MILTON KEYNES",tint:0xfcc956,receipt:"All fifteen beams passed."),
     .init(id:12,name:"Petal to the metal",sender:"MAZ / FLOWER FLIGHT",brief:"Last freight flight of the day. Fetch the Telegraph flowers or take the long way to Pelistry for a bigger fee. Strap the crate down while parked. Hard turns bruise the blooms. Carry them to the airfield counter.",start:"scilly/job",seconds:289,payment:1670,zone:"HUGH TOWN",tint:0xf9cc5a,receipt:"Maz has the flowers. They’ll be in the mainland markets by morning."),
-    .init(id:13,name:"Soundings",sender:"JOSS / SOUND WATCH",brief:"Borrow the launch. Take three readings at a yellow buoy in the Inner Channel or go west for an extra £625. Land on Tresco, tune both bands at the watch house and get the log back to this pier. Three misses lose the signal.",start:"scilly/sound",seconds:325,payment:1840,zone:"HUGH TOWN PIER",tint:0x6fe4be,receipt:"Clear as a bell. That low rumble under the tide is the whole island singing.")
+    .init(id:13,name:"Soundings",sender:"JOSS / SOUND WATCH",brief:"Borrow the launch. Take three readings at a yellow buoy in the Inner Channel or go west for an extra £625. Land on Tresco, tune both bands at the watch house and get the log back to this pier. Three misses lose the signal.",start:"scilly/sound",seconds:325,payment:1840,zone:"HUGH TOWN PIER",tint:0x6fe4be,receipt:"Clear as a bell. That low rumble under the tide is the whole island singing."),
+    .init(id:14,name:"The long cut",sender:"RAY / COURTYARD CINEMA",brief:"Ride the Plover to Whistle. Ring once for the coast film, or twice at Starlight for Night post and £550 extra. Get off, take the tin and pedal back. You’re running the projector tonight.",start:Redway.start,seconds:149,payment:1150,zone:"MILTON KEYNES",tint:0xffb754,receipt:"The last light is back on the circuit. Replay it any time at the courtyard projector.")
 ]
 struct ActiveJob:Codable {
     var id:Int
@@ -43,6 +45,7 @@ struct ActiveJob:Codable {
     var spoiled:Int?
     var flowers:FlowerBox?
     var survey:Sounding?
+    var film:FilmRun?
     var pressing:Pressing?
     var iron,bronze:FieldTake?
     var quality:Float=100
@@ -52,6 +55,7 @@ struct ActiveJob:Codable {
     var contract:Contract {contracts[id]}
     var goals:[String] {
         switch id {
+        case Redway.job:return stage==0 ? [Redway.short,Redway.long]:[Redway.finish]
         case 0:return ["westTape","eastTape"]
         case 1:
             if pressing != nil && stage<2 {return [stage==0 ? Pressing.voss:Pressing.flip]}
@@ -76,6 +80,12 @@ struct ActiveJob:Codable {
     }
     func goalText(_ hot:Bool)->String {
         switch id {
+        case Redway.job:
+            if stage==1 {return "Ride to the cinema, then walk to the projector"}
+            if stage==2 {return "Hold the film at its marked speed"}
+            if film?.open==true {return "Step off and collect the print at the shutter"}
+            if film?.rings==1 {return "Starlight   /   Ring the bell once more"}
+            return "Ring once at Whistle or twice at Starlight"
         case 0:return "Hand off on foot at either studio"
         case 1:
             if pressing != nil {
@@ -141,7 +151,7 @@ struct Law:Codable {
     }
 }
 struct Run:Codable {
-    static let currentRevision=14
+    static let currentRevision=15
     var revision=Run.currentRevision
     var pos:V2
     var yaw:Float=0
@@ -192,6 +202,8 @@ struct Run:Codable {
     var practice:Pressing?
     var flipUnlocked:Bool?
     var darts:DartLeg?
+    var show:Projector?
+    var prints:Int?
     var pubWins,bestLeg,playedLegs:Int?
     var trial:GridLap?
     var westTime,eastTime:GridLap?
@@ -231,6 +243,12 @@ final class SaveBank {
     }
     private func decode(_ data:Data)throws->Archive {
         let a=try JSONDecoder().decode(Archive.self,from:data)
+        if a.run.job?.id==Redway.job {
+            guard let initial=a.checkpoint,initial.job==nil,!initial.motoring,initial.show==nil,
+                  distance(initial.pos,Redway.shop)<3.36 else {
+                throw GameError.message("Missing start at Freehub")
+            }
+        }
         if a.run.sounds != nil {
             guard let start=a.checkpoint,start.job==nil,start.inSound,!start.motoring,start.leftAtTresco != true else {
                 throw GameError.message("Missing start of the survey")
@@ -253,7 +271,7 @@ final class SaveBank {
             guard (3...Run.currentRevision).contains(r.revision),abs(r.pos.x)<50000,abs(r.pos.y)<50000,r.law.level>=0,r.law.level<=3,
                   r.job.map({contracts.indices.contains($0.id)}) ?? true, r.availableStations.contains(r.station),r.validPressing,r.validDarts,
                   r.pin.map({abs($0.x)<50000 && abs($0.y)<50000}) ?? true,
-                  r.validGridArchive,r.vesselOK,r.validSounding,r.validBike,
+                  r.validGridArchive,r.vesselOK,r.validSounding,r.validBike,r.validCinema,
                   r.parked.count<4000,r.parked.allSatisfy({abs($0.p.x)<50000 && abs($0.p.y)<50000}) else {
                 throw GameError.message("Incompatible road book")
             }

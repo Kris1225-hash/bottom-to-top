@@ -38,7 +38,7 @@ struct Mounting {
 // Mounted bikes use the player's position. Parking stores a separate
 // contact mid-point, so loading an old car save cannot clone a bike.
 struct Bicycle:Codable {
-    static let depot=V2(5441.73,8568.12)
+    static let depot=Redway.rack
     static let wheelbase:Float=1.07
     static let radius:Float=0.345
     static let fullLock:Float=0.55
@@ -74,7 +74,7 @@ extension Run {
         guard b.valid else {return false}
         if b.mounted {
             return !driving && !aboard && !atDeck && !atScope && !atOche && trial==nil &&
-                   sounds==nil && job==nil && abs(speed)<30 && abs(steer)<1.01
+                   sounds==nil && (job==nil || job?.id==Redway.job) && show==nil && abs(speed)<30 && abs(steer)<1.01
         }
         return true
     }
@@ -82,11 +82,11 @@ extension Run {
 extension Catalog {
     // If the player stopped at the window in an older save, move the
     // bicycle along the pavement. Never move, replace or repaint a car.
-    func freeStand(_ run:Run)->V2? {
+    func freeStand(_ run:Run,_ yaw:Float=0)->V2? {
         for offset:Float in [0,2.35,4.65,6.96,-2.35,-4.7,-6.98] {
             for shift:Float in [0,-1.35] {
                 let place=Bicycle.depot+V2(shift,offset)
-                let box=OBB(place,V2(0.69,1.78))
+                let box=OBB(place,V2(0.69,1.78),yaw)
                 guard (run.car.map{box.penetration($0.box) < -0.12} ?? (box.distanceTo(run.pos)>0.48)),
                       !run.parked.contains(where:{distance_squared(place,$0.p)<49 && box.penetration($0.box) > -0.16}),
                       (walls[Tile(place,32)] ?? []).allSatisfy({box.penetration($0.shape) < -0.16}),
@@ -104,7 +104,7 @@ extension Catalog {
 }
 extension Game {
     var bikeInReach:Bool {
-        guard !state.motoring,state.job==nil,state.lift<0.25,let box=state.cycleObstacle(state.pos,3) else {return false}
+        guard !state.motoring,state.show==nil,state.job==nil || state.job?.id==Redway.job,state.lift<0.25,let box=state.cycleObstacle(state.pos,3) else {return false}
         let p=state.pos
         if abs(p-box.p).max() > 3 || box.distanceTo(p)>1.42 {return false}
         // A bike leaning against glass cannot be collected through a wall.

@@ -90,7 +90,7 @@ struct Wall {
     var shape:OBB
     var maxHeight:Float
     var base:Float
-    var type:Int // 0 building, 1 island, 2 tree, 3 vehicle barrier, 4 equipment, 5 street furniture, 6 household items
+    var type:Int // 0 building, 1 island, 2 tree, 3 vehicle barrier, 4 equipment, 5 street furniture, 6 household items, 7 Redway
 }
 struct Landmark {
     let name:String
@@ -106,6 +106,8 @@ final class Catalog {
     var stands=[Tile:[StreetStand]]()
     var planters=[Tile:[TownPlanter]]()
     var household=[Tile:[HouseholdItem]]()
+    private var redways=false
+    var redwayProps=[Tile:[Redway.Prop]]()
     let pastures=PastureCache()
     private var walkSurfaces=[Tile:[Forecourt]]()
     private var terraces=[Tile:[SiteLevel]]()
@@ -226,6 +228,10 @@ final class Catalog {
         addDisplays()
         plantHighStreets()
         placeYardProps()
+        // Place paths last so the existing road layout, shopfronts,
+        // parking IDs and procedural planting are unchanged.
+        redways=true
+        Redway.install(self)
     }
     func site(_ id:String)->Site { markers[lookup[id]!] }
     func reserve(_ shape:OBB) {
@@ -724,6 +730,7 @@ struct Forecourt {
 }
 extension Catalog {
     func paved(_ p:V2)->Bool {
+        if redways && Redway.onPath(p) {return true}
         if FirthBank.surface(p) != nil {return true}
         return walkSurfaces[Tile(p,32)]?.contains(where:{$0.height(at:p) != nil})==true
     }
@@ -743,6 +750,10 @@ extension Catalog {
         let edge=world.edgeDistance(p)
         var y=edge>2.62 && !LizardYard.contains(p) && world.span(p)==nil ? ground(p,edge):world.contactY(p)
         if edge>2.62 && FirthBank.near(p) {y=groundMesh(p)}
+        if redways && Redway.near(p) {
+            if Redway.onPath(p,0.08) {y=Redway.surface(p,groundMesh(p))}
+            else if edge>2.62 {y=groundMesh(p)}
+        }
         if let slabs=walkSurfaces[Tile(p,32)] {
             for slab in slabs {if let top=slab.height(at:p) {y=max(top,y)}}
         }
@@ -935,6 +946,7 @@ extension Catalog {
     }
     func ground(_ p:V2,_ edge:Float)->Float {
         let ground=graded(p,edge)
+        if redways && edge>2.62 && Redway.near(p) {return Redway.ground(p,ground)}
         if edge>2.7 && FirthBank.near(p) {return FirthBank.depth(p,ground)}
         return ground
     }

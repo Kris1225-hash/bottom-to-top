@@ -1263,3 +1263,33 @@ fragment half4 cabin_fragment(Vary in [[stage_in]],constant Frame &fr [[buffer(1
     color+=grain*(.016-.012*max(metallic,gloss));
     return half4(half3(saturate(color)),1);
 }
+
+// A projected print is painted on the actual fabric, with the scene's
+// reversed depth test and perspective. A read-only depth state keeps
+// the separate colour passes in registration. Seating, visitors, the
+// projector itself and anything passing in front still occlude the film.
+struct PrintPoint {float2 p; float4 color;};
+struct PrintVary {float4 position [[position]];float2 uv;half4 ink;};
+vertex PrintVary picture_vertex(uint i [[vertex_id]],device const PrintPoint* v [[buffer(0)]],
+                               constant Frame &fr [[buffer(1)]],constant float4 &centre [[buffer(2)]]) {
+    PrintVary out;
+    out.uv=v[i].p/float2(960.,540.);
+    float3 pos=centre.xyz+float3((.5-out.uv.x)*6.36,(.5-out.uv.y)*3.57,0.);
+    out.position=fr.vp*float4(pos,1.);
+    out.ink=half4(v[i].color);
+    return out;
+}
+fragment half4 picture_fragment(PrintVary in [[stage_in]], constant Frame &fr [[buffer(1)]],
+                               constant float4 &setting [[buffer(5)]]) {
+    float2 d=in.uv-.5;
+    if(any(abs(d)>.5))discard_fragment();
+    float2 uv=in.uv*float2(960,540);
+    float sample=setting.w;
+    float coarse=fract(52.982*fract(dot(floor(uv)+float2(sample*1.113,sample),float2(.06711056,.00583715))));
+    float dust=smoothstep(.986,.998,coarse)*.014;
+    float vignette=1.036-.404*dot(d,d);
+    float warm=(.977+.018*sin(sample*7.9))*vignette;
+    float3 tint=float3(in.ink.rgb)*float3(1.,.987,.946)*warm;
+    tint+=(coarse-.5)*.062+dust+.010+fr.sun.w*.023;
+    return half4(half3(tint),in.ink.a);
+}

@@ -44,6 +44,7 @@ final class TileBuilder {
                 if medium && placed.onArcade {mesh.arcade(placed)}
             }
         }
+        if let props=atlas.redwayProps[tile] {redwayGarden(props)}
         if tile==Coinage.tile {mesh.coinageHall()}
         if medium,let stands=atlas.stands[tile] {
             for item in stands {mesh.streetAsset(item)}
@@ -99,7 +100,7 @@ final class TileBuilder {
             skirt(j,j+1);skirt(n*steps+j,n*steps+j+1)
             skirt(j*n,j*n+n);skirt(j*n+steps,(j+1)*n+steps)
         }
-        if medium {kitchenPaths(nodes,steps)}
+        if medium {kitchenPaths(nodes,steps);redway(nodes,steps)}
         if HighlandWoods.region(tile.mid) {pinewood(nodes,steps)}
         if wet {tidalSurface(nodes,steps,0)}
         if HillLoch.contains(tile.mid,Tile.side/2) {tidalSurface(nodes,steps,HillLoch.level)}
@@ -480,7 +481,7 @@ final class TileBuilder {
         for _ in 0..<scatter {
             let pos=tile.lo+V2(t.f(),t.f())*Tile.side
             let height=t.range(5,14),style=t.f(),color=t.f()
-            if w.edgeDistance(pos)<15 || atlas.driveway(pos) || atlas.busy(pos,4.2) || inlet(pos)<21 || LizardYard.contains(pos,3) {continue}
+            if w.edgeDistance(pos)<15 || Redway.onPath(pos,3) || atlas.driveway(pos) || atlas.busy(pos,4.2) || inlet(pos)<21 || LizardYard.contains(pos,3) {continue}
             if patch.covered(pos,1.95) || DeerGround.reserved(pos,4) {continue}
             let plot=Holding(Holding.survey(pos))
             // Keep tree belts and copses. Save the centre of a cut

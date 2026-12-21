@@ -78,6 +78,9 @@ extension Mesh {
                 let (offset,scale)=plan.shape(bay,tier)
                 let frame=root.moved(offset)
                 drawModel(model,frame.scaled(scale),palette)
+                if lod<2 && kind == .grid && tier==0 && Redway.near(lot.p,31) {
+                    gardenLobby(lot,bay,plan.bays,frame,scale,palette)
+                }
                 if lod<2 && kind == .harbour && !lot.sign.isEmpty && bay==plan.bays/2 {
                     plantBoxes(lot,frame,scale)
                 }

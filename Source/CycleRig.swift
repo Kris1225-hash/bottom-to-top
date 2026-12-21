@@ -200,6 +200,19 @@ extension Mesh {
         let paint=ArtPaint(paint:rgb(Bicycle.color),accent:rgb(0xf5b64a),car:true,
                            lights:bike.mounted && power>0.08,stop:false)
         for part in model.parts {drawPart(part,root.applied(to:pose.transform(part)),paint)}
+        if let cut=s.job?.film,s.job?.stage==1,let far=cut.far {
+            let tin=root.moved(V3(0,0.753,-0.656))
+            filmCan(tin,far,near ? 0:1)
+            self.t=tin
+            for x:Float in [-0.089,0.089] {
+                let band=rgb(0xffb039)
+                beam(V3(x,0.085,-0.127),V3(x,0.085,0.127),0.015,band,.rubber)
+                for z:Float in [-1,1] {
+                    beam(V3(x,0.085,z*0.127),V3(x,-0.018,z*0.159),0.015,band,.rubber)
+                }
+            }
+            self.t = .identity
+        }
         if let change=mounting,change.approaching {
             let local=change.ground
             var at=p+right(dir(yaw))*local.x+dir(yaw)*local.y
