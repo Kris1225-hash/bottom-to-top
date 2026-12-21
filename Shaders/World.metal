@@ -1319,3 +1319,153 @@ fragment half4 picture_fragment(PrintVary in [[stage_in]], constant Frame &fr [[
     tint+=(coarse-.5)*.062+dust+.010+fr.sun.w*.023;
     return half4(half3(tint),in.ink.a);
 }
+
+
+// Independent service bay pipelines. Keep the indoor light loop and its
+// ray query state out of every highway fragment, including mirror hits.
+// Each bay has two rows of diffusers above the vehicle. Reflection rays
+// use the same opaque bay and car meshes as the primary pass. The analytic
+// strip highlight also gives the raster presets a legible paint finish.
+float3 bayLamp(uint i) {
+    return float3((i&1u) ? 2.8:-2.8,5.79,(i&2u) ? 2.5:-2.5);
+}
+float3 bayStrips(float3 p,float3 r,float width) {
+    float2 at=abs(p.xz+(5.845-p.y)*r.xz/max(.005,r.y));
+    float2 gap=max(abs(at-float2(2.8,2.5))-float2(.116,1.72),0.);
+    float falloff=1./(1.+dot(gap,gap)*width);
+    return float3(1.,.975,.87)*smoothstep(.04,.22,r.y)*falloff;
+}
+float3 bayDiffusion(float3 p,float3 n,float3 c,uint m,uint mask) {
+    float3 ambient=float3(.293,.355,.397)+max(n.y,0.)*float3(.158,.162,.162);
+    if(m==25u || m==18u || m==6u) return min(float3(1.),c*1.43+.13);
+    for(uint i=0;i<4;i++) {
+        float3 v=bayLamp(i)-p;
+        float sq=max(dot(v,v),.01);
+        float lambert=saturate(dot(n,v)*rsqrt(sq)*.83+.17);
+        float3 tone=(i&1u) ? float3(1.,.91,.74):float3(.79,.91,1.);
+        ambient+=tone*(12.6*lambert/(sq+17.))*((mask&(1u<<i)) ? .08:1.);
+    }
+    // Bounce off the lower wall and a cool grazing accent at the doors.
+    ambient+=float3(.021,.065,.06)*saturate(2.2-p.y);
+    float wall=smoothstep(5.1,9.86,max(abs(p.x),abs(p.z)));
+    ambient*=1.-.15*wall;
+    if(m!=47u) ambient*=.76+.24*smoothstep(0.,.49,p.y);
+    return c*ambient;
+}
+half4 baySurface(Vary in,constant Frame &fr,float4 bounce,uint mask) {
+    float3 p=in.world,c=float3(in.tint),d=normalize(p-fr.eyeTime.xyz);
+    float3 n=normalize(float3(in.normal));
+    if(dot(n,d)>0.) n=-n;
+    float3 reflected=reflect(d,n);
+    float fresnel=pow(saturate(1.+dot(d,n)),3.);
+    uint m=in.mat;
+    float3 surface=bayDiffusion(p,n,c,m,mask);
+    float3 fallback=mix(float3(.097,.175,.208),float3(.69,.74,.71),smoothstep(-.28,.64,reflected.y));
+    float3 mirror=mix(fallback,bounce.rgb,bounce.a);
+    if(m==47u) {
+        float2 uv=p.xz;
+        float grit=hash2(floor(uv*172.))-.5;
+        float cloud=smoothNoise(uv*1.38);
+        float2 joint=abs(fract((uv+.57)*.44)-.5);
+        float seam=smoothstep(.496,.499,max(joint.x,joint.y));
+        // Broad contact term under the sill even on raster presets.
+        float2 edge=abs(p.xz)-fr.studio.xz*float2(.384,.428);
+        float shade=smoothstep(-.21,.49,max(edge.x,edge.y));
+        float3 ceramic=surface*(.88+grit*.055+cloud*.104-seam*.143);
+        float wet=.66+cloud*.34;
+        surface=mix(ceramic,mirror,wet*(.061+fresnel*.155+bounce.a*(.14+.16*fresnel)));
+        surface+=bayStrips(p,reflected,7.6)*.183;
+        surface*=.38+.62*shade;
+    } else if(m==5u || m==10u || m==15u || m==27u || m==4u) {
+        bool alloy=m==10u;
+        float gloss=m==15u ? .19:(alloy ? .73:1.);
+        float amount=gloss*((alloy ? .21:.116)+fresnel*.45);
+        surface=mix(surface,mirror,amount);
+        surface+=bayStrips(p,reflected,alloy ? 34.:65.)*gloss*.62;
+        // A broad edge on each flank picks up the open service door.
+        float edge=pow(saturate(dot(reflected,normalize(float3(.82,.38,.49)))),9.);
+        surface+=float3(.97,.75,.51)*edge*gloss*.21;
+        surface+=float3(.68,.83,.95)*fresnel*.095;
+    } else if(m==11u) {
+        surface+=float3(.055,.059,.060)*fresnel;
+    }
+    return half4(half3(finishColor(surface)),1.h);
+}
+fragment half4 bay_fragment(Vary in [[stage_in]],constant Frame &fr [[buffer(1)]]) {
+    return baySurface(in,fr,float4(0.),0u);
+}
+half4 bayGlass(Vary in,constant Frame &fr,float4 bounce) {
+    float3 d=normalize(in.world-fr.eyeTime.xyz);
+    float3 n=normalize(float3(in.normal));
+    float rim=pow(saturate(1.-abs(dot(d,n))),3.);
+    float3 r=reflect(d,n);
+    float3 colour=mix(float3(.146,.225,.235),bounce.rgb,bounce.a);
+    colour=colour*float3(.66,.82,.9)+bayStrips(in.world,r,71.)*.96;
+    return half4(half3(finishColor(colour)),half(.46+.34*rim));
+}
+fragment half4 bay_glass_fragment(Vary in [[stage_in]],constant Frame &fr [[buffer(1)]]) {
+    return bayGlass(in,fr,float4(0.));
+}
+#if ENABLE_RT
+float4 bayReflection(float3 p,float3 n,float3 direction,raytracing::instance_acceleration_structure scene,
+                     constant MeshRef *meshes) {
+    using namespace raytracing;
+    intersector<triangle_data,instancing> closest;
+    closest.assume_geometry_type(geometry_type::triangle);
+    closest.accept_any_intersection(false);
+    float3 origin=p+n*.008;
+    auto hit=closest.intersect(ray(origin,direction,.004f,31.),scene,0xff);
+    if(hit.type!=intersection_type::triangle) return float4(0.);
+    const device Vtx *tri=meshes[hit.instance_id].points+3*hit.primitive_id;
+    float2 b=hit.triangle_barycentric_coord;
+    float3 color=(float3(tri[0].color.rgb)*(1.-b.x-b.y)+float3(tri[1].color.rgb)*b.x+float3(tri[2].color.rgb)*b.y)/255.;
+    float3 normal=float3(tri[0].normal.xyz)/32000.;
+    if(dot(normal,direction)>0.) normal=-normal;
+    return float4(saturate(bayDiffusion(origin+direction*hit.distance,normal,color,tri->mat,0u)),1.);
+}
+fragment half4 bay_glass_ray_fragment(Vary in [[stage_in]],constant Frame &fr [[buffer(1)]],
+                                       raytracing::instance_acceleration_structure scene [[buffer(2)]],
+                                       constant MeshRef *meshes [[buffer(3)]]) {
+    float3 d=normalize(in.world-fr.eyeTime.xyz);
+    float3 n=normalize(float3(in.normal));
+    if(dot(d,n)>0.) n=-n;
+    float4 bounce=0.;
+    if((uint(fr.weather.w)&2u)==0u) bounce=bayReflection(in.world,n,reflect(d,n),scene,meshes);
+    return bayGlass(in,fr,bounce);
+}
+fragment half4 bay_ray_fragment(Vary in [[stage_in]],constant Frame &fr [[buffer(1)]],
+                               raytracing::instance_acceleration_structure scene [[buffer(2)]],
+                               constant MeshRef *meshes [[buffer(3)]]) {
+    using namespace raytracing;
+    float3 v=in.world-fr.eyeTime.xyz;
+    float dist=length(v);
+    float3 n=normalize(float3(in.normal));
+    n=dot(v,n)<0.?n:-n;
+    uint mask=0;
+    if((uint(fr.weather.w)&1u)==0u) {
+        intersector<triangle_data,instancing> block;
+        block.assume_geometry_type(geometry_type::triangle);
+        block.accept_any_intersection(true);
+        for(uint i=0;i<4;i++) {
+            float3 vLamp=bayLamp(i)-in.world;
+            float reach=length(vLamp);
+            if(reach>.18 && dot(n,vLamp)>0.) {
+                ray segment(in.world+n*.006,vLamp/reach,.003,reach-.055);
+                if(block.intersect(segment,scene,0xff).type==intersection_type::triangle) mask|=1u<<i;
+            }
+        }
+    }
+    uint surface=in.mat;
+    bool polished=surface==47u || surface==5u || surface==10u || surface==15u || surface==27u || surface==4u;
+    float4 reflected=0.;
+    if(polished && (uint(fr.weather.w)&2u)==0u) {
+        float3 mirror=n;
+        if(surface==47u) {
+            float2 ripple=in.world.xz*5.69;
+            mirror=normalize(n+float3(smoothNoise(ripple)-.5,0.,smoothNoise(ripple.yx+5.4)-.5)*.013);
+        }
+        reflected=bayReflection(in.world,n,reflect(v/max(.001,dist),mirror),scene,meshes);
+    }
+    return baySurface(in,fr,reflected,mask);
+}
+#endif

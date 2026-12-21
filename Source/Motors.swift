@@ -2,11 +2,11 @@ import Foundation
 import simd
 
 extension Mesh {
-    func motor(_ model:Vehicle,_ color:Int,_ root:Basis,detail:Int=0,steer:Float=0,spin:Float=0,stop:Bool=false,lights:Bool=false,time:Float=0,hp:Float=100,number:Int=7,suspension:V2 = .zero,cab:CarTrim?=nil) {
+    func motor(_ model:Vehicle,_ color:Int,_ root:Basis,detail:Int=0,steer:Float=0,spin:Float=0,stop:Bool=false,lights:Bool=false,time:Float=0,hp:Float=100,number:Int=7,suspension:V2 = .zero,cab:CarTrim?=nil,rim:Int=0) {
         let rig=Chassis(root,suspension,steer,spin*0.35)
         guard let asset=ArtLibrary.shared?[model.asset,detail] else {return}
         let tint=ArtPaint(paint:rgb(color)*(hp<30 ? 0.78:1),car:true,lights:lights,stop:stop,clock:time)
-        bodywork(model,asset,rig,tint,detail,number,cab)
+        bodywork(model,asset,rig,tint,detail,number,cab,rim:rim)
     }
     func human(_ p:V3,_ yaw:Float,_ phase:Float,_ pace:Float,_ skin:Int,_ scale:Float=1,hero:Bool=false,jump:Float=0,detail:Bool=true,time:Float=0,deck:Basis?=nil,glance:Float=0,carry:FlowerBox?=nil,helm:Float?=nil,perched:Bool=false,throwing:DartLeg?=nil,isla:Bool=false,seated:Bool=false,busSeat:Int?=nil,sit:Float=1,tap:Float=0,staff:Bool=false) {
         let tan=rgb([0xa86844,0x844a32,0xe2a276,0xb87d55,0x683727,0xe1b38e][skin%6])

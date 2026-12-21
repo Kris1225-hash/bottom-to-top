@@ -125,6 +125,7 @@ extension Canvas {
         paragraph("The yellow line follows your chosen job. Enter roundabouts clockwise and give way to the right. To shake a patrol, break sight behind buildings or pull away until the search bar fills. Hold still near the police and they can arrest you.",109,766,15.2,1370,parchment)
     }
     func dialog(_ g:Game,_ ui:Panels){
+        if g.mode == .shop {workOrder(g,ui);return}
         box(0,0,1600,900,0x06121d,0.44)
         if case .brief(let id)=g.mode {
             if g.routeSheet && g.sceneRoute != nil {
@@ -138,8 +139,8 @@ extension Canvas {
         }
         if case .call=g.mode {airBrief(g,ui,nil);return}
         if case .summary(GridCourse.job,let pay)=g.mode,let result=g.gridResult {gridBook(g,ui,result,pay);return}
-        var title="",kicker="",detail="",footer="",amount="",color=mint
-        var height:Float=364
+        var title="",kicker="",detail="",footer="",color=mint
+        let height:Float=329
         switch g.mode {
         case .failed(let why):
             kicker="JOB FAILED";title=g.state.job?.contract.name ?? "Try again"
@@ -153,20 +154,11 @@ extension Canvas {
             footer="E   Call recovery";color=coral
         case .summary(let id,let pay):airReceipt(g,ui,id,pay);return
         case .arrived:airCoast(g,ui);return
-        case .shop:
-            kicker="WORKSHOP     /     "+money(g.state.cash);title=g.state.car?.model.name ?? "Garage"
-            detail="Condition \(Int(g.state.integrity))%     •     "+(g.state.tuning>0 ? "Sport intake fitted":"Standard engine")
-            amount="E   Repair "+g.state.repairTag+"     Y   Paint £40     U   Tune £350"
-            footer="ESC   Leave workshop";height=399;color=skyBlue
         default:return
         }
         if ui.padActive {
             if footer.hasPrefix("E   ") {footer=ui.padName("A")+footer.dropFirst()}
             footer=footer.replacingOccurrences(of:"ESC   ",with:ui.padName("B")+"   ")
-            if g.mode == .shop {
-                let cost=g.state.repairTag
-                amount=ui.padName("A")+"  Repair "+cost+"     "+ui.padName("Y")+"  Paint £40     "+ui.padName("X")+"  Tune £350"
-            }
         }
         let y=(900-height)/2
         panel(382,y,836,height,18,tar,0.975)
@@ -174,10 +166,8 @@ extension Canvas {
         text(kicker,442,y+42,13,color,.black,.left,1,1.47)
         text(title.uppercased(),419,y+88,46,parchment,.black,.left,1,-0.97,0.1,735)
         paragraph(detail,423,y+174,18,736,parchment)
-        text(amount,423,y+height-139,22,color,.black,.left,1,0,0.045,750)
         box(422,y+height-87,751,1.3,0x435155)
         text(footer,423,y+height-54,17,lemon,.bold,.left,1,0,0,748)
-        if g.mode == .shop && g.noticeClock>0 {text(g.notice,800,y+height+29,17,parchment,.bold,.center)}
     }
 }
 

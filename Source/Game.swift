@@ -99,6 +99,7 @@ final class Game {
     var visible:Run {displayed ?? state}
     var checkpoint:Run?
     var mode:GameMode = .street
+    var workshop=Workshop()
     var crane:YardCrane?
     var relay:Relay?
     var recorder:FieldRecorder?
@@ -175,7 +176,7 @@ final class Game {
     // Camera-side transient effects must never survive a load or retry.
     private(set) var sceneNumber:UInt=0
     func resetScene(){
-        liftFarewell=nil
+        liftFarewell=nil;workshop=Workshop()
         displacedDrivers.removeAll(keepingCapacity:true)
         sceneNumber &+= 1
         hornClock=0;heldBell=false
@@ -188,7 +189,7 @@ final class Game {
         refresh()
     }
     func store(_ auto:Bool=false) {
-        guard mode == .street || mode == .arrived || {if case .summary=mode{return true};return false}() else {return}
+        guard mode == .street || mode == .arrived || (auto && mode == .shop) || {if case .summary=mode{return true};return false}() else {return}
         if auto && !automatic {return}
         if auto,let f=saveRequested {f(state,checkpoint);saveClock=0;return}
         do {
@@ -521,7 +522,7 @@ final class Game {
         case .brief(let n):startJob(n,extra:n==Pressing.contract && marketRoute);return
         case .failed,.busted,.wrecked:retry();return
         case .summary,.arrived:mode = .street;store(true);return
-        case .shop:repair();return
+        case .shop:buyWork();return
         case .street:break
         }
         refresh()
@@ -570,7 +571,7 @@ final class Game {
         case .garage:
             if !state.driving {say("Pull a car into the workshop");return}
             if state.law.level>0 {say("Workshop shut while the law is watching");return}
-            mode = .shop
+            openWorkshop(site)
         case .postcard:
             state.collected.append(site.id); state.cash+=150;sound?(.pickup)
             say("Postcard  \(state.collected.count) / \(catalog.markers.filter{$0.type == .postcard}.count)   +£150  •  "+site.title,4)
@@ -712,29 +713,6 @@ final class Game {
             state=a;checkpoint=nil;resetScene();say("Job cancelled • back at the start")
             store(true)
         } else {mode = .street}
-    }
-    func repair() {
-        guard state.car != nil else {return}
-        if state.freeService {
-            state.lifts?.redeemed+=1;state.car?.hp=100;mode = .street
-            say("Two pips   /   Repair covered");sound?(.scan);store(true);return
-        }
-        let cost=state.repairPrice
-        if state.cash<cost {say("Need £\(cost) for repairs");return}
-        state.cash-=cost;state.car?.hp=100;mode = .street;say("Back to full health  /  −£\(cost)");sound?(.scan)
-    }
-    func spray() {
-        guard mode == .shop,state.car != nil else {return}
-        guard state.cash>=40 else {say("Need £40");return}
-        state.cash-=40;let old=state.car!.color
-        state.car?.color=paints[((paints.firstIndex(of:old) ?? 0)+1)%paints.count]
-        say("Fresh paint  /  −£40");sound?(.scan)
-    }
-    func tune() {
-        guard mode == .shop,let c=state.car else{return}
-        guard !state.tuned.contains(c.id) else {say("Already tuned");return}
-        guard state.cash>=350 else {say("Need £350");return}
-        state.cash-=350;state.tuned.append(c.id);sound?(.accept);say("Sport intake fitted  /  −£350")
     }
     func recover(penalty:Bool=true){
         interruptLift()

@@ -46,6 +46,7 @@ struct Parked:Codable {
     var model:Vehicle
     var color:Int
     var hp:Float=100
+    var rim:Int?
     var box:OBB {OBB(p,V2(model.width,model.length),yaw)}
 }
 enum SiteType:String,Codable {

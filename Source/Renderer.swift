@@ -80,7 +80,8 @@ final class Renderer {
     let device:MTLDevice
     let queue:MTLCommandQueue
     let raster,sky,shadow:MTLRenderPipelineState
-    let ray,glassRay:MTLRenderPipelineState?
+    let ray,glassRay,bayRay,bayGlassRay:MTLRenderPipelineState?
+    let bayRaster,bayGlass:MTLRenderPipelineState
     let cabinPipeline,mirrorPipeline:MTLRenderPipelineState
     let projection:MTLRenderPipelineState
     let film=PicturePlane(),filmUpload=UploadRing()
@@ -98,6 +99,18 @@ final class Renderer {
     let builder:RTBuilder
     let stream:WorldStream
     let current=Mesh(150000)
+    private var serviceRoom:(title:String,mesh:Batch)?
+    private func workshopMap(_ title:String)throws->(world:[Batch],casters:[Batch],fittings:[TurningPart],flock:[PastureAnimal]) {
+        if serviceRoom?.title != title {
+            let shell=Mesh(34000)
+            shell.box(V3(0,-0.08,0),V3(20.12,0.16,20.12),rgb(0x626d70),.millFloor)
+            shell.serviceBay(title)
+            let batch=try require(Batch(device,shell),"Could not upload service bay")
+            serviceRoom=(title,batch)
+        }
+        let room=try require(serviceRoom?.mesh,"No service bay mesh")
+        return ([room],[room],[],[])
+    }
     let dynamic=UploadRing()
     let carPanes=Mesh(12000),paneUpload=UploadRing()
     let ghost=Mesh(12000),ghostUpload=UploadRing()
@@ -127,6 +140,8 @@ final class Renderer {
             lib=try library(d,"World.metal")
         }
         raster=try pipeline(d,lib,"world_vertex","raster_fragment")
+        bayRaster=try pipeline(d,lib,"world_vertex","bay_fragment")
+        bayGlass=try pipeline(d,lib,"world_vertex","bay_glass_fragment",blend:true)
         projection=try pipeline(d,lib,"picture_vertex","picture_fragment",blend:true)
         cabinPipeline=try pipeline(d,lib,"world_vertex","cabin_fragment")
         mirrorPipeline=try pipeline(d,lib,"world_vertex","rear_fragment")
@@ -172,9 +187,11 @@ final class Renderer {
             do {
                 let opaque=try pipeline(d,lib,"world_vertex","ray_fragment")
                 let transparent=try pipeline(d,lib,"world_vertex","glass_ray_fragment",blend:true)
-                ray=opaque;glassRay=transparent
-            } catch {warning="RT pipeline: "+error.localizedDescription;ray=nil;glassRay=nil}
-        } else {ray=nil;glassRay=nil}
+                let surface=try pipeline(d,lib,"world_vertex","bay_ray_fragment")
+                let panes=try pipeline(d,lib,"world_vertex","bay_glass_ray_fragment",blend:true)
+                ray=opaque;glassRay=transparent;bayRay=surface;bayGlassRay=panes
+            } catch {warning="RT pipeline: "+error.localizedDescription;ray=nil;glassRay=nil;bayRay=nil;bayGlassRay=nil}
+        } else {ray=nil;glassRay=nil;bayRay=nil;bayGlassRay=nil}
         less=depthState(d,.less,true);greater=depthState(d,.greater,true);always=depthState(d,.always,false)
         stream=WorldStream(atlas,d);builder=RTBuilder(d)
         depth=try depthTexture(d,8,8,true);shadowMap=try depthTexture(d,8,8,true)
@@ -184,16 +201,29 @@ final class Renderer {
         if target.width != depth.width || target.height != depth.height {depth=try depthTexture(device,target.width,target.height,true)}
         if quality.shadows != shadowMap.width {shadowMap=try depthTexture(device,quality.shadows,quality.shadows,true)}
         stream.schedule(game.chartPosition,quality,sync)
-        let map=stream.batches(view,quality)
+        // Keep the actual junction resident while viewing an isolated indoor bay.
+        let indoors=game.mode == .shop
+        let map=indoors ? try workshopMap(game.workshop.title):stream.batches(view,quality)
         phases?.mark(.stream)
         var frame=FrameUniforms(game,view,quality,Float(target.width)/Float(target.height),test)
         carPanes.reset()
-        current.animated(game,view,&frame,carPanes)
+        if indoors,let car=game.state.car {
+            let preview=game.workshop.preview(car)
+            let model=car.model
+            frame.studio=V4(model.width,model.height,model.length,-4)
+            frame.sun=V4(0,1,0,0.81);frame.weather=V4(0,1,12,test)
+            frame.storm = .zero;frame.lantern = .zero
+            current.reset()
+            let cab=BodySkin.fleet[model.rawValue].map{CarTrim($0,carPanes,game.state,nil,false,false,car.id)}
+            current.motor(model,preview.color,.identity,hp:car.hp,number:car.id,cab:cab,rim:preview.rimID)
+        } else {
+            current.animated(game,view,&frame,carPanes)
+        }
         let time=game.visible
         for part in map.fittings {
             current.drawPart(part.part,part.pose(time.hours,time.clock,game.recorder?.pose),part.paint)
         }
-        current.wildlife(game,view,time.clock)
+        if !indoors {current.wildlife(game,view,time.clock)}
         for sheep in map.flock {
             let eye=distance(sheep.root.p,view.eye)
             let near=distance(xz(sheep.root.p),time.pos)
@@ -222,7 +252,7 @@ final class Renderer {
             let rt=try builder.encode(cb,map.casters,dynamicBatch)
             stats.rtTriangles=rt.primitives;stats.rtBLAS=rt.resources.count
             scene=rt
-        } else {
+        } else if !indoors {
             let pass=MTLRenderPassDescriptor()
             pass.depthAttachment.texture=shadowMap
             pass.depthAttachment.clearDepth=1
@@ -257,8 +287,8 @@ final class Renderer {
         enc.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3)
         enc.setVertexBytes(&frame,length:size,index:1)
         enc.setDepthStencilState(greater)
-        if let scene,let ray {
-            enc.setRenderPipelineState(ray)
+        if let scene,let selected=indoors ? bayRay:ray {
+            enc.setRenderPipelineState(selected)
             enc.setFragmentAccelerationStructure(scene.scene,bufferIndex:2)
             for g in scene.resources {enc.useResource(g,usage:.read,stages:.fragment)}
             // Same order as TLAS instances. A closest hit fetches three packed
@@ -268,7 +298,8 @@ final class Renderer {
             addresses.withUnsafeBufferPointer {refs in
                 enc.setFragmentBytes(refs.baseAddress!,length:refs.count*MemoryLayout<UInt64>.stride,index:3)
             }
-        } else {enc.setRenderPipelineState(raster);enc.setFragmentTexture(shadowMap,index:0)}
+        } else if indoors {enc.setRenderPipelineState(bayRaster)}
+        else {enc.setRenderPipelineState(raster);enc.setFragmentTexture(shadowMap,index:0)}
         for b in visible {issue(enc,b)}
         if PicturePlane.inView(view) {
             film.compose(time)
@@ -285,7 +316,7 @@ final class Renderer {
         }
         // The station panes transmit primary rays, so they stay out of the
         // opaque TLAS and the shadow map. Glass only reads the scene depth.
-        for (p,b) in windows where distance_squared(p,xz(view.eye))<sq(135) {
+        for (p,b) in windows where !indoors && distance_squared(p,xz(view.eye))<sq(135) {
             enc.setDepthStencilState(glassDepth)
             enc.setRenderPipelineState(scene != nil ? (glassRay ?? glass):glass)
             issue(enc,b)
@@ -293,13 +324,14 @@ final class Renderer {
         }
         if let b=glazing {
             enc.setDepthStencilState(glassDepth)
-            enc.setRenderPipelineState(scene != nil ? (glassRay ?? glass):glass)
+            let plain=indoors ? bayGlass:glass,reflected=indoors ? bayGlassRay:glassRay
+            enc.setRenderPipelineState(scene != nil ? (reflected ?? plain):plain)
             enc.setVertexBuffer(b,offset:0,index:0)
             enc.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:carPanes.count)
             stats.triangles+=carPanes.count/3;stats.batches+=1
         }
         ghost.reset()
-        if showGhost && time.trial != nil {
+        if !indoors && showGhost && time.trial != nil {
             ghost.timeCar(game,view)
             if let buffer=ghostUpload.upload(device,slot,ghost.v) {
                 // Select just the nearest surface before alpha blending. This
@@ -314,8 +346,8 @@ final class Renderer {
         }
         // Scene depth clips the droplets. Translucency never writes to
         // a shadow map and these tiny effects do not enter the TLAS.
-        spray.prepare(game,view)
-        if showSpray,let buffer=mistUpload.upload(device,slot,spray.particles) {
+        if !indoors {spray.prepare(game,view)}
+        if !indoors && showSpray,let buffer=mistUpload.upload(device,slot,spray.particles) {
             enc.setDepthStencilState(glassDepth)
             enc.setRenderPipelineState(sprayPipeline)
             enc.setVertexBuffer(buffer,offset:0,index:0)

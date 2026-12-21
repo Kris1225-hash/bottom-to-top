@@ -150,7 +150,8 @@ struct PadRouter {
         case .workshop:
             if fresh.contains(.west) {output.press="u"}
             else if fresh.contains(.north) {output.press="y"}
-            return output
+            else if fresh.contains(.r1) {output.press="c"}
+            else if fresh.contains(.l1) {output.press="backcam"}
         case .help:
             if fresh.contains(.west) {output.press="tab"}
             return output

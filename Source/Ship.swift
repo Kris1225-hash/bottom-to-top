@@ -65,7 +65,7 @@ extension Mesh {
             let aboard=trip?.boarded ?? 1
             if let car {
                 let z=mix(-25.83,-5.45,aboard)
-                motor(car.model,car.color,root.moved(V3(0,2.69,z)),spin:(z+5.45)/0.35,stop:aboard>=0.97,hp:car.hp,number:car.id)
+                motor(car.model,car.color,root.moved(V3(0,2.69,z)),spin:(z+5.45)/0.35,stop:aboard>=0.97,hp:car.hp,number:car.id,rim:car.rimID)
             } else {
                 let z=mix(-19.36,-7,aboard)
                 let x=1.15+ease(0.51,1,aboard)*2.45

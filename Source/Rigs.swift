@@ -58,11 +58,16 @@ extension Vehicle {
     }
 }
 extension Mesh {
-    func bodywork(_ vehicle:Vehicle,_ model:ArtModel,_ rig:Chassis,_ tint:ArtPaint,_ detail:Int,_ number:Int,_ cab:CarTrim?=nil) {
+    func bodywork(_ vehicle:Vehicle,_ model:ArtModel,_ rig:Chassis,_ tint:ArtPaint,_ detail:Int,_ number:Int,_ cab:CarTrim?=nil,rim:Int=0) {
         for part in model.parts {
             switch part.name {
-            case "frontL","frontR":drawPart(part,rig.wheel(part.pivot,front:true),tint)
-            case "rearL","rearR":drawPart(part,rig.wheel(part.pivot,front:false),tint)
+            case "frontL","frontR","rearL","rearR":
+                let axle=rig.wheel(part.pivot,front:part.name=="frontL" || part.name=="frontR")
+                if rim != 0 && detail==0,let style=WorkshopWheel.design(rim),
+                   let fit=WorkshopWheel.fleet[vehicle]?[part.name] {
+                    drawPart(fit.tyre,axle,tint)
+                    drawPart(style,axle.applied(to:fit.mount),tint)
+                } else {drawPart(part,axle,tint)}
             case "entryFore","entryAft":WrenDoor.draw(part,rig.shell,cab?.entry ?? 0,tint,self,cab?.glass)
             case "body":
                 if let cab {cab.assemble(self,rig,tint)}

@@ -3,7 +3,7 @@ set -euo pipefail
 cd "${0:A:h}"
 mkdir -p Build
 export CLANG_MODULE_CACHE_PATH="$PWD/Build/Modules"
-core=(Source/{Math,MetalSupport,District,Offshore,Roads,Mainland,Land,SeaBed,Harbour,Highland,BlackIsle,OldFerry,Wildlife,Pastures,Canopy,HighStreet,Market,Zebras,Catalog,BlockPlans,Household,Redway,Wayfinding,SteelValley,Terminus,BusShift,GridCourse,Kelham,Navigation,Contracts,Getaway,Blackbird,Displaced,Script,Airwaves,Callboxes,ServiceStops,Lifts,FlipSide,FirthSave,Darts,GridLap,Game,Plover,Film,Seamanship,Soundings,Pilotage,Freight,Survey,Crane,Relay,Radio,Fieldwork,Crossings,Street,Patrol,Walking,Weather,Physics,Replay}.swift)
+core=(Source/{Math,MetalSupport,District,Offshore,Roads,Mainland,Land,SeaBed,Harbour,Highland,BlackIsle,OldFerry,Wildlife,Pastures,Canopy,HighStreet,Market,Zebras,Catalog,BlockPlans,Household,Redway,Wayfinding,SteelValley,Terminus,BusShift,GridCourse,Kelham,Navigation,Contracts,Getaway,Blackbird,Displaced,Script,Airwaves,Callboxes,ServiceStops,Lifts,Workshop,FlipSide,FirthSave,Darts,GridLap,Game,Plover,Film,Seamanship,Soundings,Pilotage,Freight,Survey,Crane,Relay,Radio,Fieldwork,Crossings,Street,Patrol,Walking,Weather,Physics,Replay}.swift)
 if [[ "${1:-}" == "--guide-data" ]]; then
     mkdir -p Build/tmp/pdfs
     swiftc -j 3 -swift-version 5 "${core[@]}" Tools/RouteGuide.swift -o Build/RouteGuide

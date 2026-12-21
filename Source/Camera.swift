@@ -7,6 +7,7 @@ struct Viewpoint {
     var fov:Float=1.06
     var bank:Float=0
     var seat:DrivingSeat?
+    var filmShift=V2.zero
     var forward:V3 {unit(target-eye)}
     var cameraUp:V3 {let x=unit(cross(up,forward));return up*cos(bank)+x*sin(bank)}
     var horizontal:V3 {unit(cross(cameraUp,forward))}
@@ -15,7 +16,7 @@ struct Viewpoint {
         let v=look(eye,target,cameraUp)
         // Reversed infinite Z keeps fine road paint stable 36 km from the origin.
         let y=1/tan(fov*0.5)
-        let p=simd_float4x4(V4(y/aspect,0,0,0),V4(0,y,0,0),V4(0,0,0,1),V4(0,0,0.105,0))
+        let p=simd_float4x4(V4(y/aspect,0,0,0),V4(0,y,0,0),V4(filmShift.x,filmShift.y,0,1),V4(0,0,0.105,0))
         return p*v
     }
     func project(_ p:V3,_ aspect:Float=16/9)->V3? {
@@ -23,7 +24,7 @@ struct Viewpoint {
         let d=dot(q,forward)
         if d<0.2 {return nil}
         let v=d*tan(fov*0.5)
-        return V3(dot(q,horizontal)/(v*aspect),dot(q,vertical)/v,d)
+        return V3(dot(q,horizontal)/(v*aspect)+filmShift.x,dot(q,vertical)/v+filmShift.y,d)
     }
 }
 final class Camera {
@@ -428,7 +429,7 @@ extension Mesh {
         let dark=power>0.015
         var pools=[TrafficPool]()
         var driverVisible=false
-        func drawCar(_ model:Vehicle,_ pos:V2,_ yaw:Float,_ color:Int,_ id:Int,_ owner:Bool,_ brake:Bool,_ hp:Float=100,travel:Float=0,wheelTurn:Float=0,running:Bool=true) {
+        func drawCar(_ model:Vehicle,_ pos:V2,_ yaw:Float,_ color:Int,_ id:Int,_ owner:Bool,_ brake:Bool,_ hp:Float=100,travel:Float=0,wheelTurn:Float=0,running:Bool=true,rim:Int=0) {
             let d=distance(eye,pos)
             if d>219 && !owner {return}
             let behind:Float=cam.seat==nil ? (running && dark ? 27:11):154
@@ -447,7 +448,7 @@ extension Mesh {
                     if change != nil {driverVisible=true}
                     trim=CarTrim(cut,panes,s,between ? nil:change,owner,running && !between,id,previous?.driverID)
                 }
-                motor(model,color,root,detail:close ? 0:d<54 ? 1:2,steer:owner ? s.steer:wheelTurn,spin:owner ? g.tireSpin:travel/0.35,stop:brake,lights:running && dark,time:s.clock,hp:hp,number:id,suspension:movement,cab:trim)
+                motor(model,color,root,detail:close ? 0:d<54 ? 1:2,steer:owner ? s.steer:wheelTurn,spin:owner ? g.tireSpin:travel/0.35,stop:brake,lights:running && dark,time:s.clock,hp:hp,number:id,suspension:movement,cab:trim,rim:rim)
                 if let box=s.job?.flowers,owner || trim?.change?.entering==false {
                     flowerRack(root,model,box,movement)
                 }
@@ -467,7 +468,7 @@ extension Mesh {
                 pools.append(TrafficPool(front:(left+rightLamp)*0.5,rear:rear,forward:shell.z,power:power,red:red,distance:d))
             }
         }
-        for c in s.parked where abs(c.p.y-eye.y)<214 && abs(c.p.x-eye.x)<214 {drawCar(c.model,c.p,c.yaw,c.color,c.id,false,false,c.hp,running:false)}
+        for c in s.parked where abs(c.p.y-eye.y)<214 && abs(c.p.x-eye.x)<214 {drawCar(c.model,c.p,c.yaw,c.color,c.id,false,false,c.hp,running:false,rim:c.rimID)}
         for c in g.traffic {drawCar(c.model,c.p,c.yaw,c.color,Int((c.wanted-0.8)*1300)+530,false,c.braking,travel:c.travelled,wheelTurn:c.wheelTurn)}
         for c in s.law.cops {drawCar(.patrol,c.p,c.yaw,0xe3e9e7,0,false,false,travel:c.travelled ?? 0,wheelTurn:c.wheelTurn ?? 0)}
         fr.lightTraffic(pools)
@@ -504,7 +505,7 @@ extension Mesh {
         }
         plover(s,g.catalog,eye,&fr,power,g.mounting)
         if s.aboard {pilotLaunch(s,panes)}
-        else if let player=s.car {drawCar(player.model,s.pos,s.yaw,player.color,player.id,true,g.brakeLights,player.hp)}
+        else if let player=s.car {drawCar(player.model,s.pos,s.yaw,player.color,player.id,true,g.brakeLights,player.hp,rim:player.rimID)}
         else if !s.cycling && s.shift?.insert==nil && g.mounting==nil && !s.atDeck && !s.atScope && !s.atOche && g.recorder==nil && g.lens==nil && !driverVisible && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.contactY(s.pos))>2.24) {human(v3(s.pos,g.catalog.contactY(s.pos)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock,carry:s.job?.flowers,staff:s.shift != nil && s.job?.stage==2)}
         t = .identity
         for d in g.dust {crown(d.p,V3(repeating:d.size*min(1,d.life*4)),d.color,4,.matte)}

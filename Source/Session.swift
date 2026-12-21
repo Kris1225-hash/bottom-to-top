@@ -164,6 +164,7 @@ final class Session {
     func hover(_ p:V2,_ down:Bool=false){
         guard !padPanel.visible else {return}
         if down {ui.padActive=false}
+        if ui.page == .play && game.mode == .shop {if down {workshopPoint(p)};return}
         if ui.page == .tapes {if down {tapePoint(p)};return}
         if down,ui.page == .play,game.conversation != nil {conversationPoint(p);return}
         if ui.page == .album {if down {albumPoint(p)};return}
@@ -339,6 +340,12 @@ final class Session {
                 if key=="e" || key=="return" {g.action();jump=false}
                 return
             }
+            if g.mode == .shop {
+                g.shopKey(key)
+                if g.mode == .street {camera.recenter(g);lastPose=nil;time=0;pad=PadInput()}
+                if key != "q" && key != "r" {held.removeAll()}
+                jump=false;return
+            }
             if g.mode == .crane {
                 g.craneInput(key)
                 if g.mode != .crane {held.removeAll();pad=PadInput();lastPose=nil;time=0}
@@ -369,8 +376,7 @@ final class Session {
                     g.marketRoute.toggle();g.sound?(.beep)
                 } else if case .brief(GridCourse.job)=g.mode,["a","d","left","right","g"].contains(key) {
                     g.startEast.toggle();g.sound?(.beep)
-                } else if key=="u" {g.tune()}
-                else if key=="y" {g.spray()}
+                }
                 held.removeAll();return
             }
             switch key {
@@ -420,7 +426,8 @@ final class Session {
         case .photo:camera.photoYaw-=x*0.008;camera.photoLift=clamp(camera.photoLift+y*0.005,-0.15,1.42)
         case .atlas:ui.pan+=V2(-x,y)/(ui.zoom*0.54)
         case .play:
-            if game.lens != nil {game.lens?.aim(V2(x,-y)*0.00178)}
+            if game.mode == .shop {game.workshop.turn(-x*0.008,y*0.006)}
+            else if game.lens != nil {game.lens?.aim(V2(x,-y)*0.00178)}
             else {camera.spin(x*0.006,y*0.004,game.state.motoring)}
         default:break
         }
@@ -428,7 +435,8 @@ final class Session {
     func scroll(_ amount:Float){
         guard !padPanel.visible else {return}
         ui.padActive=false
-        if ui.page == .play && game.lens != nil {game.lens?.zoom(amount*0.062)}
+        if ui.page == .play && game.mode == .shop {game.workshop.zoom=clamp(game.workshop.zoom*exp(-amount*0.042),0.64,1.21)}
+        else if ui.page == .play && game.lens != nil {game.lens?.zoom(amount*0.062)}
         else if ui.page == .atlas {ui.zoom=clamp(ui.zoom*exp(amount*0.048),0.035,7)}
         else if ui.page == .photo {camera.photoDist=clamp(camera.photoDist-amount*0.26,2,42)}
     }
@@ -471,6 +479,12 @@ final class Session {
             if g.lens != nil {
                 let pan=V2(x+h*0.44,v*0.69)+pad.right+pad.left*0.23
                 liveLens(dt,pan,y+pad.gas+axis("=","-"))
+            }
+            else if g.mode == .shop {
+                g.workshop.turn((axis("r","q")+pad.right.x)*dt*1.66,pad.right.y*dt*1.27)
+                g.noticeClock-=dt;g.workshop.stamp=max(0,g.workshop.stamp-dt)
+                view=g.workshop.viewpoint(g.state.car?.model ?? .hatch)
+                lastPose=nil;time=0
             }
             else if g.mode == .desk {g.tickDesk(dt)}
             else if g.mode == .crane {
@@ -571,5 +585,25 @@ extension Session {
             game.target(site.id)
         } else if !game.pin(p) {toast("Pick a road in the district you are visiting");return}
         show(.play)
+    }
+}
+
+extension Session {
+    func workshopPoint(_ p:V2) {
+        let w=game.workshop
+        if p.x>1109 && p.x<1571 {
+            if p.y>=183 && p.y<447,let car=game.state.car {
+                let index=Int((p.y-183)/66)
+                guard let row=Workshop.Row(rawValue:index) else {return}
+                game.workshop.choose(row,car);game.noticeClock=0;game.sound?(.blip)
+            } else if p.y>=696 && p.y<765 {press("return")}
+            else if p.y>=790 && p.y<831 && p.x>1430 {press("escape")}
+            else if p.x>=1124 && p.x<1554 && p.y>=546 && p.y<608 {
+                let phase=(p.x-1124)/430
+                if w.row == .paint {game.workshop.colour=min(w.chips.count-1,Int(phase*Float(w.chips.count)))}
+                else if w.row == .wheels {game.workshop.wheel=Int((p.x-1124)/109)}
+                game.noticeClock=0
+            } else if p.y>486 && p.y<536 && p.x>1460 {press(p.x<1517 ? "left":"right")}
+        } else if p.y>820 && p.x<220 {press("c")}
     }
 }
