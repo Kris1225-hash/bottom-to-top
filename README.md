@@ -28,13 +28,13 @@ The continuous mainland spine runs for **44.52 game km**. Together the roads cov
 | --- | --- |
 | Cornwall and the south | The Lizard, both studio roads, Helston, Truro, Bodmin, Dartmoor, the A303 and the stones. Deliver a master tape, record the wheel and bells for Tide FM, escape the ledger patrol and race via either timing gate. |
 | Milton Keynes and the Midlands | The H/V grid includes 15 clockwise roundabouts. Borrow a bicycle from Freehub, collect a film and run the outdoor cinema. Repair both relay cabinets on foot in either order. Get the signal through with three fuses. Join the Split Club and set a time round the grid. Drive north along the M1. |
-| Northern England | Work the crane inside Kelham Works, take the Kestrel through a pursuit to the Leeds breakers, then choose the A66 or the rough ridge for a fragile generator. |
+| Northern England | Work the crane inside Kelham Works or drive the last bus from River Street to Steel End. Take the Kestrel through a pursuit to the Leeds breakers, then choose the A66 or the rough ridge for a fragile generator. |
 | Scotland | Run a quiet forestry delivery around Blair, cross the Highlands and the Kessock-style A9 bridge, then fit a fuse, tune the Brough dial and get the last transmission out from Dunnet Head. |
 | Northern Ireland | The fictional Solway freight service takes you or your vehicle to Belfast. Explore 16.12 km of roads and get the press bundle to Larne by Whitehead or the inland A8. |
 | Orkney | Board at North coast pier for South Ronaldsay. Take the barriers north through Burray to Kirkwall across 9.62 km of roads. Make a choice at the works or the west beach on the valve delivery. |
 | Isles of Scilly | Cross from Penryn to Hugh Town. St Mary’s has 11.48 km of roads and lanes, including the Garrison loop, Peninnis, the northern headlands, two flower farms and a working airfield. Pilot the launch to Tresco and walk to the old lifeboat station. |
 
-There are fifteen timed jobs with failure and restart conditions, nine vehicle types, traffic, walkers, patrols, workshops and postcard stops. The car models have separate handling, grip, speed and power. A quick getaway still needs a few seconds out of sight. Getting boxed in at low speed risks an arrest. Pull into a workshop when the chase is over. Vehicles you leave in a district stay in the road book.
+There are sixteen timed jobs with failure and restart conditions, nine vehicle types, traffic, walkers, patrols, workshops and postcard stops. The car models have separate handling, grip, speed and power. A quick getaway still needs a few seconds out of sight. Getting boxed in at low speed risks an arrest. Pull into a workshop when the chase is over. Vehicles you leave in a district stay in the road book.
 
 Mainland driving streams continuously. Use **E** at the mainland terminal or follow the marked ramp approach and stop at the yellow boarding line. Loading, ramp closure and unloading are animated once you board. Ferry passages change districts with a brief fade at sea and can be skipped with **E**. Finish or abandon a job and clear your wanted level before boarding. Each ferry serves a selected part of a coast or island. Most UK streets and islands are outside this map. Both radio studios have playable interiors. Most other buildings are exteriors. There is no multiplayer or weapons system.
 
@@ -172,6 +172,22 @@ Select *Grid fifteen* in the road atlas under **Jobs**. In Milton Keynes, stop a
 ## Steel Valley
 
 Find the [Wren 24](Reports/wren/README.md) at the River Street depot in Sheffield, on the north side of the road just west of the melt shop. Approach the passenger side to watch both glass doors open. The driver's side has its own hinged door. Switch to the driver’s seat to see the dedicated steering pod and look left across the ticket reader. Press **F** or **Triangle** to drive. Both doors work when you get out, depending on which side has space. If you park it somewhere else, the road book remembers.
+
+### Clocking off
+
+Find Sal’s **Clocking off** job on the atlas. Get out and stand by the time office at River Street. Press **E** or **Cross** to see the running board. Pick a route with **A/D** or D-pad left/right, then clock in. You have **4 minutes 15 seconds** including the walk to the train.
+
+| Service | After Melt Shop and Picture Palace | People | Base pay |
+| --- | --- | --- | --- |
+| 24 | West Street, Cutlers’ Row, Steel End | 8 | £1,560 |
+| 24A | Crown Works, Wicker Arches, Forge Road, Steel End | 10 | £2,030 |
+
+1. Walk to the front doors and press **F** or **Triangle**. Use **G** or D-pad right to change branch before the doors open at Picture Palace. Leave room for the back wheels at the corners. Smooth braking keeps your passengers comfortable.
+2. Listen for the stop bell. Place the **front door** beside the flag on your left. Follow the gap and angle indicators. Bring the bus to a complete stop with **Space** or **Square**. Press **E** or **Cross** to release the doors. A good stop earns £40. The brakes stay locked until everyone is through.
+3. At Steel End, let the last passenger out, leave the bus and follow the crew up the ramp. Take the staff to the red lamp. Press **E** or **Cross** to fit it into the box. When the last passenger boards and the lamp turns green, tap twice about half a second apart to release the train. Holding the button won’t do it. A missed pair resets after 1.9 seconds.
+4. The ride bonus is worth up to £240. Police attention, serious damage, an empty comfort meter or missing the train will end the shift. Retry from the failure screen. You can save during boarding or even while inserting the staff.
+
+The [cutlery works, grinding shops and rolling mills](Reports/wren/README.md#working-streets) have small-paned windows, painted loading bays and open yards. The clock on each portable workshop follows game time. The passenger train runs to the tunnel and back. You can watch it from the platform.
 
 ## Hot metal
 
@@ -325,6 +341,9 @@ The game scales the internal image to the drawable. Metal RT checks device suppo
 ./run.sh --market --retry --quality 3 --every --out Build/Acetate
 ./run.sh --market --lanes --night --quality 3 --every --out Build/Clays
 ./run.sh --market --lanes --rain --midge --quality 3 --every --out Build/West
+./run.sh --bus --quality 3 --rain --night --drivers-eye --every --out Build/WestStreet
+./run.sh --bus --wicker --rain --evening --quality 3 --every --pad-prompts --out Build/WickerArches
+./run.sh --bus --wicker --rain --sunset --quality 3 --pad-prompts --movie --fps 30 --out Build/Connection
 ./run.sh --forge --quality 3 --every --movie --fps 60 --out Build/Dispatch
 ./run.sh --forge --wide --quality 3 --every --out Build/Receiving
 ./run.sh --wildlife --quality 3 --out Build/Survey
@@ -350,6 +369,8 @@ The window test logs Metal drawable [presentation timestamps](Reports/display/di
 The wheel and bells checks drive from the pub, complete *Dead air*, record both locations, save and reload between takes, walk back into Tide FM and broadcast. The shorter `--field` check cuts between locations and tests the controller path, including a disconnect and reconnect during a take. Add `--movie --fps 60` to record that edit without the interruptions.
 
 The grid runs start at the V6 arch and feed simulated DualSense input through the game's controller path. Each tests a failed start, retry, save, resume, ghost, finish and saved best. Add `--every` to render every tick. Use `--movie --fps 60` for an edited lap that omits the retry and save. The two Vesper recordings are generated by running `./sim.sh --kit`. They use the live driving simulation and a speed cap of 23 m/s.
+
+The two `--bus` tests start on foot outside the office and drive through to the departure. Each loads a mid-boarding save at the third stop. The movie uses live-speed cuts between play, passenger views and trackside cameras. `--pad-prompts` shows the DualSense labels. The automated driver feeds simulated controls. `--rain` holds road wetness and rainfall, `--evening` holds the light, and `--sunset` starts the clock at 17:26 and lets it run after sign-on.
 
 To regenerate the movies with the optional Homebrew FFmpeg executable, use `./run.sh --clip --quality 3 --fps 60 --out Build/Reel` or add `--islands` for ferries or `--studio` for a continuous recording session. Recording uses the game's own frames and stereo mixer. No screen recording is required.
 

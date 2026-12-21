@@ -208,7 +208,7 @@ final class Camera {
                 if let room,room.inside(xz(b)),b.y>room.level+3.88 {
                     eye=lerp(origin,eye,max(0.075,t-0.08));break
                 }
-                if let a=g.catalog.walls[Tile(xz(b),32)],a.contains(where:{($0.type==0 || $0.type==9 || $0.type==10) && $0.base+$0.maxHeight+0.51>b.y && $0.shape.distanceTo(xz(b))<0.18}) {
+                if let a=g.catalog.walls[Tile(xz(b),32)],a.contains(where:{($0.screensCamera) && $0.base+$0.maxHeight+0.51>b.y && $0.shape.distanceTo(xz(b))<0.18}) {
                     eye=lerp(origin,eye,max(indoors ? 0.038:0.17,t-0.08));break
                 }
             }
@@ -511,7 +511,7 @@ extension Camera {
         for i in 1...21 {
             let u=Float(i)/21
             let q=lerp(pivot,eye,u)
-            if let walls=g.catalog.walls[Tile(xz(q),32)],walls.contains(where:{($0.type==0 || $0.type==9 || $0.type==10) && $0.base+$0.maxHeight>q.y && $0.shape.distanceTo(xz(q))<0.15}) {
+            if let walls=g.catalog.walls[Tile(xz(q),32)],walls.contains(where:{($0.screensCamera) && $0.base+$0.maxHeight>q.y && $0.shape.distanceTo(xz(q))<0.15}) {
                 eye=lerp(pivot,eye,max(0.096,u-0.07))
                 break
             }
@@ -527,6 +527,9 @@ extension Camera {
         let p=move.entering ? s.pos:car.p,yaw=move.entering ? s.yaw:car.yaw
         let frame=Chassis.frame(g.catalog,p,yaw,car.model,true)
         let d=DoorShape(car.model)
+        if car.model == .wren && !move.walking {
+            return busDoorCamera(g,move,frame,last)
+        }
         let shoulder=frame.at(V3(move.side*0.62,d.hip.y+0.273,d.hip.z))
         let centre=frame.at(V3(0,d.hip.y+0.324,d.hip.z))
         let t=move.time
@@ -553,7 +556,7 @@ extension Camera {
         for j in 1...16 {
             let a=Float(j)/16
             let hit=lerp(centre,eye,a)
-            if let walls=g.catalog.walls[Tile(xz(hit),32)],walls.contains(where:{($0.type==0 || $0.type==9 || $0.type==10) && $0.base+$0.maxHeight+0.51>hit.y && $0.shape.distanceTo(xz(hit))<0.18}) {
+            if let walls=g.catalog.walls[Tile(xz(hit),32)],walls.contains(where:{($0.screensCamera) && $0.base+$0.maxHeight+0.51>hit.y && $0.shape.distanceTo(xz(hit))<0.18}) {
                 eye=lerp(centre,eye,max(0.09,a-0.09))
                 break
             }
@@ -561,5 +564,39 @@ extension Camera {
         eye.y=max(eye.y,g.catalog.contactY(xz(eye))+0.49)
         let fov=mix(start.fov,last.fov,u)
         return Viewpoint(eye:eye,target:target,fov:mix(fov,0.939,focus),bank:mix(start.bank,last.bank,u))
+    }
+}
+
+extension Camera {
+    // A pivot at the vehicle centre can travel through the high roof of
+    // the saloon. Stay on the pavement side of the sill while it opens.
+    private func busDoorCamera(_ g:Game,_ action:VehicleTransfer,_ frame:Basis,_ last:Viewpoint)->Viewpoint {
+        let s=action.side
+        let near=action.sliding
+        let z:Float=near ? WrenCab.threshold.z:2.17
+        let focus=ease(0.06,0.46,action.seated)
+        let target=frame.at(V3(s*mix(1.61,0.92,focus),mix(1.12,1.37,focus),z))
+        let from=frame.at(V3(s*1.67,1.42,z))
+        let aim=frame.at(V3(s*mix(3.73,3.98,focus),mix(1.84,1.96,focus),z-(near ? 2.88:3.04)))
+        // Shorten the camera arm from the step if there is a bench or post.
+        var eye=aim
+        for i in 1...24 {
+            let u=Float(i)/24,q=lerp(from,aim,u)
+            if g.catalog.walls[Tile(xz(q),32)]?.contains(where:{
+                $0.screensCamera && $0.base+$0.maxHeight+0.27>q.y && $0.shape.distanceTo(xz(q))<0.24
+            })==true {
+                eye=lerp(from,aim,max(0.12,u-0.086))
+                break
+            }
+        }
+        let step=action.entering ? ease(0.78,1,action.seated):1-ease(0,0.184,action.seated)
+        if step>0 {
+            // Lift the view before swinging over the roof into chase mode.
+            let raise:Float=action.entering ? 1.73*sin(pi*step):0
+            eye=lerp(eye,last.eye,step)+up*raise
+        }
+        let at=lerp(target,last.target,step)
+        let fov=mix(near ? 0.809:0.822,last.fov,step)
+        return Viewpoint(eye:eye,target:at,fov:fov,bank:last.bank*step)
     }
 }

@@ -1,0 +1,15 @@
+8-parked  1920x1080  Metal RT  415208 tris / 473250 RT tris / 13 BLAS  35.984 ms CPU  95.132 ms GPU  168.7 MiB Metal
+8-r-19  1920x1080  Metal RT  408615 tris / 474498 RT tris / 13 BLAS  0.641 ms CPU  3.907 ms GPU  168.7 MiB Metal
+8-r-34  1920x1080  Metal RT  410484 tris / 474498 RT tris / 13 BLAS  0.530 ms CPU  2.935 ms GPU  168.7 MiB Metal
+8-r-47  1920x1080  Metal RT  415230 tris / 475192 RT tris / 13 BLAS  0.595 ms CPU  2.929 ms GPU  168.7 MiB Metal
+8-r-61  1920x1080  Metal RT  415230 tris / 475192 RT tris / 13 BLAS  0.858 ms CPU  2.969 ms GPU  168.7 MiB Metal
+8-r-83  1920x1080  Metal RT  416766 tris / 475192 RT tris / 13 BLAS  0.489 ms CPU  2.926 ms GPU  168.7 MiB Metal
+8-profile  1920x1080  Metal RT  421687 tris / 474473 RT tris / 13 BLAS  0.755 ms CPU  2.434 ms GPU  168.7 MiB Metal
+8-front  1920x1080  Metal RT  421687 tris / 474473 RT tris / 13 BLAS  0.517 ms CPU  3.920 ms GPU  168.7 MiB Metal
+8-exit  1920x1080  Metal RT  415082 tris / 475044 RT tris / 13 BLAS  0.513 ms CPU  10.958 ms GPU  168.7 MiB Metal
+8-l-19  1920x1080  Metal RT  421487 tris / 474284 RT tris / 13 BLAS  0.583 ms CPU  2.884 ms GPU  168.7 MiB Metal
+8-l-34  1920x1080  Metal RT  424794 tris / 474978 RT tris / 13 BLAS  0.825 ms CPU  3.031 ms GPU  168.7 MiB Metal
+8-l-47  1920x1080  Metal RT  424984 tris / 475168 RT tris / 13 BLAS  0.754 ms CPU  2.999 ms GPU  168.7 MiB Metal
+8-l-61  1920x1080  Metal RT  424984 tris / 475168 RT tris / 13 BLAS  0.664 ms CPU  3.071 ms GPU  168.7 MiB Metal
+8-l-83  1920x1080  Metal RT  422173 tris / 474586 RT tris / 13 BLAS  0.501 ms CPU  3.337 ms GPU  168.7 MiB Metal
+PASS • 2 board and leave cycles • 4 saves during transfers • 4 clean reloads

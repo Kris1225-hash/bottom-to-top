@@ -66,6 +66,8 @@ ok    Approach the Wren at the offside service door
 ok    Approach the Wren through the nearside plug doors
 ok    Wren stationary after boarding, clear of parked cars and pavement
 ok    Exit the Wren onto a clear slab
+ok    Driver lands beside the hinged door
+ok    Blocked driver door uses front passenger step with clear pavement
 ok    Road book restores a driven Wren by ID
 ok    Clock is a real contract
 ok    Sign on with the chosen destination
@@ -237,7 +239,7 @@ rail passengers aboard • 8
 first bell
 guard cleared • 8 aboard • 5 clean stops
 delivered Clocking off +£1933
-24 12815 complete SIMD2<Float>(4778.445, 13961.796) HP 100.0 contacts 0 tickets 8 remaining 0
+24 12815 complete SIMD2<Float>(4778.4478, 13961.793) HP 100.0 contacts 0 tickets 8 remaining 0
 ok    24 from the clock to the bell with passengers and a mid-boarding reload
 ok    24 every stop within 77 cm, no contact
     0.02  northing 13 km • Sheffield • 0 mph • hp 100 • 0 escapes
@@ -286,7 +288,7 @@ rail passengers aboard • 10
 first bell
 guard cleared • 10 aboard • 6 clean stops
 delivered Clocking off +£2437
-24A 12298 complete SIMD2<Float>(4778.4463, 13961.794) HP 100.0 contacts 0 tickets 10 remaining 0
+24A 12298 complete SIMD2<Float>(4778.447, 13961.794) HP 100.0 contacts 0 tickets 10 remaining 0
 ok    24A from the clock to the bell with passengers and a mid-boarding reload
 ok    24A every stop within 77 cm, no contact
     0.02  northing 13 km • Sheffield • 0 mph • hp 100 • 0 escapes
@@ -329,7 +331,7 @@ rail passengers aboard • 8
 first bell
 guard cleared • 8 aboard • 5 clean stops
 delivered Clocking off +£1945
-24 wet 12370 complete SIMD2<Float>(4778.446, 13961.795) HP 100.0 contacts 0 tickets 8 remaining 0
+24 wet 12370 complete SIMD2<Float>(4778.4478, 13961.793) HP 100.0 contacts 0 tickets 8 remaining 0
 ok    Keep full rain through a reload on the 24 wet
 ok    24 wet from the clock to the bell with passengers and a mid-boarding reload
 ok    24 wet every stop within 77 cm, no contact
@@ -379,8 +381,8 @@ rail passengers aboard • 10
 first bell
 guard cleared • 10 aboard • 6 clean stops
 delivered Clocking off +£2449
-24A wet 12794 complete SIMD2<Float>(4778.443, 13961.797) HP 100.0 contacts 0 tickets 10 remaining 0
+24A wet 12794 complete SIMD2<Float>(4778.448, 13961.793) HP 100.0 contacts 0 tickets 10 remaining 0
 ok    Keep full rain through a reload on the 24A wet
 ok    24A wet from the clock to the bell with passengers and a mid-boarding reload
 ok    24A wet every stop within 77 cm, no contact
-209 bus checks • 0 failed
+211 bus checks • 0 failed

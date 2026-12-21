@@ -101,3 +101,71 @@ extension Assemblies {
         print("PASS • \(turns) door poses • skin area, closure, both sides, rigid swing and window apertures")
     }
 }
+
+extension Assemblies {
+    // Force both directions of travel at every stand, without moving the
+    // meshes out of the way. A shoulder camera behind the roof fails this
+    // check even if the camera point is outside the bus.
+    static func busCamera(_ c:Catalog)throws {
+        let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/BusCameraTest")))
+        g.automatic=false;g.showIntro=0
+        let depot=c.steel.depot
+        let sites=[depot]+c.steel.stops
+        var rays=0,poses=0,nearest:Float=99,edge:Float=0
+        for (i,stop) in sites.enumerated() {
+            var car=try require(c.vehicles.first{$0.model == .wren},"Missing camera bus")
+            car.p=i==0 ? c.steel.bay:stop.dock
+            car.yaw=stop.yaw
+            let root=Chassis.frame(c,car.p,car.yaw,.wren,true)
+            for side:Float in [-1,1] {
+                let z:Float=side<0 ? 2.597:1.784
+                let toe=car.p+stop.forward*z+stop.across*(side*(car.model.width*0.5+0.85))
+                for level in 0...3 {for boarding in [true,false] {
+                    let viewer=Camera()
+                    viewer.cam=level
+                    func mount(_ inBus:Bool) {
+                        g.transfer=nil;g.state.parked=[]
+                        if inBus {g.enter(car)}
+                        else {g.state.car=nil;g.state.pos=toe;g.state.yaw=stop.yaw;g.state.parked=[car]}
+                        viewer.recenter(g)
+                    }
+                    mount(!boarding)
+                    _=viewer.update(g,1/60)
+                    mount(boarding)
+                    let move=VehicleTransfer(car,toe,stop.yaw,boarding)
+                    let n=Int(ceil(move.duration*60))
+                    for tick in 0..<n {
+                        var pose=move
+                        pose.age=Float(tick)/60
+                        g.transfer=pose
+                        let v=viewer.update(g,1/60),local=root.localPoint(v.eye)
+                        poses+=1
+                        guard v.fov>0.1,length(v.target-v.eye)>0.16 else {throw GameError.message("Degenerate boarding camera")}
+                        if v.seat != nil {continue}
+                        let sideGap=side*local.x-1.18
+                        if abs(local.x)<1.24 && abs(local.z)<3.79 && local.y<3.232 {
+                            throw GameError.message("Eye inside high roof at "+stop.title+" mode "+String(level)+" "+String(tick)+" "+String(describing:local))
+                        }
+                        guard pose.seated>=0.17 && pose.seated<=0.69 else {continue}
+                        let sample=root.at(V3(side*1.202,1.37,side<0 ? 2.597:2.17))
+                        let hit=try require(v.project(sample),"Step behind camera at "+stop.title)
+                        let ndc=max(abs(hit.x),abs(hit.y))
+                        guard sideGap>0.51 && ndc<0.9 else {
+                            throw GameError.message("Sill hidden at "+stop.title+" mode "+String(level)+" "+String(tick)+" "+String(describing:local)+" "+String(ndc))
+                        }
+                        for step in 0...12 {
+                            let q=lerp(v.eye,sample,Float(step)/12)
+                            let list=c.walls[Tile(xz(q),32)] ?? []
+                            if list.contains(where:{$0.screensCamera && $0.base+$0.maxHeight>q.y && $0.shape.distanceTo(xz(q))<0.037}) {
+                                throw GameError.message("Obstructed bus camera at "+stop.title)
+                            }
+                        }
+                        nearest=min(nearest,sideGap);edge=max(edge,ndc);rays+=1
+                    }
+                }}
+            }
+        }
+        print("Wren sightlines •",poses,"poses •",rays,"clear views • side clearance",nearest,"m • frame limit",edge)
+        guard rays>6700 else {throw GameError.message("Incomplete step coverage")}
+    }
+}

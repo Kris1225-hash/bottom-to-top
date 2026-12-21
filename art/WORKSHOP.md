@@ -14,6 +14,12 @@ From the project directory, using the installed Blender 5.1 executable and a Met
 
 Running ./models.sh with no arguments rebuilds **all** studios and packs with up to three background instances of Blender. The default targets are art/Studio and art/Packs. Save hand-edited projects under a separate filename before regenerating from a recipe. The commands recreate the studio with the recipe's name.
 
+### Full round trip
+
+Run `./check-studios.sh` from the repository root to evaluate every recipe, open each new Blender file in a fresh background process with automatic script execution disabled, and compare the two exports with the game packs. This uses up to three Blender processes at a time. The check writes to a new `Build/StudioCheck-*` directory. It leaves hand-edited studios alone. See the [pack-by-pack comparison](../Reports/art/studios.csv) and [total model count](../Reports/art/studios.txt).
+
+The launcher checks for a Metal device before starting Blender. If this preflight fails, keep the existing packs and run the workshop in a logged-in macOS session with GPU access. No administrator prompt is needed. The game and its normal build use the checked-in geometry directly.
+
 ## Export an edited .blend
 
 Keep the root and joint empties, mesh parenting and material slots. The vertices, topology, bevel modifiers, materials and joint positions can all be changed in Blender. Each material carries btt_colour, btt_srgb and btt_material properties which the exporter reads. Copy a project material to make a new one. Colour values in btt_srgb are 24-bit integers. A non-fixed btt_colour is a live paint channel that the game controls.

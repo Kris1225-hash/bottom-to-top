@@ -403,9 +403,28 @@ final class Game {
             let f=dir(state.yaw),r=right(f)
             var dest:V2?
             let exits=state.shift==nil ? [r,-r,-f,f]:[-r,r,-f,f]
-            for q in exits {
-                let pos=car.p+q*(abs(dot(q,f))>0.5 ? car.model.length*0.5+0.88:car.model.width*0.5+0.85)
-                if !OldFerry.inside(pos) && catalog.studio(pos)?.inside(pos) != true && catalog.clearForFoot(pos,0.39) && length(catalog.countryCollision(pos,0.4))<0.05 && world.floorY(pos)>0 && !floorHazard(pos) && (state.cycleObstacle(pos)?.distanceTo(pos) ?? 2)>0.48 && !state.parked.contains(where:{$0.box.distanceTo(pos)<0.48}) {dest=pos;break}
+            func clear(_ pos:V2)->Bool {
+                !OldFerry.inside(pos) && catalog.studio(pos)?.inside(pos) != true &&
+                catalog.clearForFoot(pos,0.39) && length(catalog.countryCollision(pos,0.4))<0.05 &&
+                world.floorY(pos)>0 && !floorHazard(pos) && (state.cycleObstacle(pos)?.distanceTo(pos) ?? 2)>0.48 &&
+                !state.parked.contains(where:{$0.box.distanceTo(pos)<0.48})
+            }
+            if car.model == .wren {
+                // Both doors of the bus are well ahead of the midpoint.
+                // Step straight onto the kerb when the landing is clear.
+                let entry=DoorShape(car.model)
+                for q in exits.prefix(2) {
+                    let along=dot(q,r)<0 ? WrenCab.threshold.z:entry.back-0.175
+                    let foot=car.p+f*along
+                    let pos=foot+q*(car.model.width*0.5+0.85)
+                    if clear(pos) && clear(foot+q*(entry.x+0.435)) {dest=pos;break}
+                }
+            }
+            if dest==nil {
+                for q in exits {
+                    let pos=car.p+q*(abs(dot(q,f))>0.5 ? car.model.length*0.5+0.88:car.model.width*0.5+0.85)
+                    if clear(pos) {dest=pos;break}
+                }
             }
             guard let dest else {say("Both doors blocked");return}
             state.job?.flowers?.release()

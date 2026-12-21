@@ -67,3 +67,11 @@ Two revisions moved raised metalwork clear of the name boards. The geometry chec
 The first in-engine close-ups showed a white dial without divisions, and the ends of the rolled steel looked like paper. The revised Blender pack draws twelve painted ticks, a separate iron bezel, lap cuts on the coil ends and steel tags. The game turns the hands against its own clock. The [geometry checks](../../Tests/RailTests.swift) exercise all 720 positions in half a day and trace the open bores at the near level. Full-size pairs live in `Preview/Wren/Stock`.
 
 The 87 saddles, 97 racks and 37 stores are solid. Nine points per plinth must fit the hardstand, stay clear of the footway and remain within 25 cm of the ground. Revision 20 moves an old walker, bicycle or vehicle clear of new equipment. The checks [save and reload](shift.txt) both the current journey and the retry point, then repeat the round trip to catch double moves. [All 13 checks](checked.txt) passed together.
+
+## Stepping down
+
+[Door camera probes](door-views.txt) · [Both sides in Truro](boarding.txt) · [Two bells shot list](two-bells.txt)
+
+The first recording at Steel End caught the camera travelling through the bus roof. The character was leaving through the front doors and walking back to a position beside the middle of the vehicle. The new landing is beside the opening with a nominal 85 cm gap. If the driver's step is obstructed, the bus tries the passenger entrance. On duty the pavement side takes priority. The camera arm now extends from the sill for the middle of the movement. The test swept 14,904 camera poses over the depot and eight stops, both sides, four camera choices, entering and leaving. All 7,776 sightlines sampled during the step were clear.
+
+The film follows a complete wet 24A duty, edited to 19 live-speed shots. The ticket reader, saloon and platform inserts use cameras attached to the simulation. They change neither the passengers' paths nor the bus position. The final cut follows the last person onto the train, then the driver’s signal. The west service has a separate night cut with the right-hand cab view in `Preview/ClockingOff/West Street.mp4`. Both use the game's stereo synth.

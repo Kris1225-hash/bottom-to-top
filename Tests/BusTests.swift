@@ -138,6 +138,17 @@ func busTests(_ c:Catalog,_ check:(Bool,String)->Void)throws {
     g.store();g.toggleVehicle()
     check(g.state.parked.filter{$0.id==bay.id}.count==1 && !g.state.driving && bay.box.distanceTo(g.state.pos)>0.7,
           "Exit the Wren onto a clear slab")
+    let driverStep=g.state.pos
+    check(g.transfer?.walk.total==0 && g.transfer?.side==1 && c.paved(driverStep) &&
+          abs(d.local(driverStep).y-1.784)<0.01,"Driver lands beside the hinged door")
+    g.load()
+    g.state.bike=Bicycle()
+    g.state.bike?.stand=driverStep
+    g.toggleVehicle()
+    let nearStep=g.state.pos
+    check(g.transfer?.walk.total==0 && g.transfer?.sliding==true && c.paved(nearStep) &&
+          abs(d.local(nearStep).y-2.597)<0.01 && bay.box.distanceTo(nearStep)>0.79,
+          "Blocked driver door uses front passenger step with clear pavement")
     g.load()
     check(g.state.driving && g.state.car?.model == .wren && g.state.car?.id==bay.id && g.state.parked.allSatisfy{$0.id != bay.id},
           "Road book restores a driven Wren by ID")

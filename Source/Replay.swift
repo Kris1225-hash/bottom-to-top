@@ -829,7 +829,7 @@ extension RoadTest {
             } else {list.append(.hold(shift.duration+0.43))}
             prev=next
         }
-        list += [.car,.hold(2.07),.walk(stop.point(-1.63,1.62),0.38),.walk(stop.point(-1.62,5.83),0.35),
+        list += [.car,.hold(2.07),.walk(stop.point(-1.63,2.19),0.43),.walk(stop.point(-1.62,5.83),0.35),
                  .walk(SteelEnd.entrance,0.54),.walk(V2(4780.63,13958.37),0.52),
                  .walk(V2(4779.68,13960.97),0.36),.walk(SteelEnd.release,0.32),.action,
                  .waitForGuard,.hold(0.48),.action,.hold(0.47),.action,.hold(1.2),.action,.hold(12)]

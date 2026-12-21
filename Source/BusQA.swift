@@ -13,13 +13,16 @@ extension QA {
         if opt.has("--night") {g.overrideHour=21.76}
         if opt.has("--early") {g.overrideHour=15.33}
         if opt.has("--evening") {g.overrideHour=18.16}
+        let sunset=opt.has("--sunset")
+        if sunset {g.overrideHour=17.44}
         if rain {g.state.wet=0.74;g.state.precipitation=0.56}
         let route=RoadTest.nightBus(g,east)
         let trip=BusShift(east:east)
         let movie=opt.has("--movie") ? try ReelWriter(self,"Two bells"):nil
         var hazards=0,fares=0,neat=0,boarded=false
         var cpu=[Double](),gpu=[Double](),stops=Set<Int>(),images=Set<String>()
-        var peak:UInt64=0,metal:UInt64=0,walk=0,metres:Float=0,low:Float=100,cut=true
+        var peak:UInt64=0,metal:UInt64=0,walk=0,metres:Float=0,low:Float=100
+        var previous="",cuts=[String](),legStart=0,lastLeg = -1
         g.event={msg in
             if msg.hasPrefix("hazard near") {hazards+=1}
             if msg.hasPrefix("validated ticket") {fares+=1}
@@ -63,28 +66,34 @@ extension QA {
             s.view=s.camera.update(g,1/60)
             if n%60==1 {peak=max(peak,footprint());metal=max(metal,UInt64(r.device.currentAllocatedSize))}
             let shift=run.shift
-            let dwell=shift?.dwell,platform=shift?.walk,stage=run.job?.stage
+            let dwell=shift?.dwell,stage=run.job?.stage
             let leg=shift?.index ?? -1
+            if sunset && shift != nil {g.overrideHour=nil}
+            if lastLeg != leg {lastLeg=leg;legStart=n}
             if dwell != nil {stops.insert(leg)}
             if let t=shift,let j=run.job {
                 try check(t.east==east && run.validShift,"inconsistent register")
                 if j.stage==1 && dwell != nil {try check(run.speed==0,"moving with passengers at doors")}
             }
             try autoreleasepool {
-                let record=movie != nil && (n<636 || leg==0 && (g.fit?.inRange==true || dwell != nil) ||
-                    leg==1 && abs(run.speed)>12 && route.elapsedAction<6 ||
-                    leg==2 && (g.fit?.inRange==true || dwell != nil) ||
-                    (leg>=3 && route.elapsedAction<3.5 && run.mph>15) ||
-                    (shift?.final==true && ((dwell ?? 999)<6 || (platform != nil && (platform ?? 0)<16) || stage==3)) ||
-                    run.railAge != nil)
-                if record,let movie {
-                    if cut {log("Cut in • \(movie.ticks) / 60 s • tick \(n)")}
-                    try movie.push(self,cut)
-                } else if every || n%12==1 {
-                    let (x,y)=try frame(sync:n==1)
-                    cpu.append(x);gpu.append(y)
+                if let movie,let cut=serviceShot(n,Float(n-legStart)/60) {
+                    let viewer=s.view
+                    defer {s.view=viewer;s.photoRequested=false}
+                    if let camera=cut.view {s.view=camera;s.photoRequested=camera.seat==nil}
+                    if cut.name != previous {
+                        log(String(format:"%6.2f s • tick %5d • ",Double(movie.ticks)/60,n)+cut.name)
+                        cuts.append(cut.name)
+                    }
+                    try movie.push(self,cut.name != previous)
+                    previous=cut.name
+                } else {
+                    previous=""
+                    movie?.cue=nil
+                    if every || n%12==1 {
+                        let (x,y)=try frame(sync:n==1)
+                        cpu.append(x);gpu.append(y)
+                    }
                 }
-                cut = !record
                 try take("00-office",n==8)
                 if g.mode == .brief(BusShift.job) {try take(g.viaWicker ? "02-wicker":"01-west")}
                 try take("03-depot",stage==0 && g.nearbyCar != nil)
@@ -120,6 +129,10 @@ extension QA {
         try check(g.state.done.contains(BusShift.job) && !g.state.driving && g.state.railAge != nil && walk>450,"missing train departure")
         try check(low==100 && g.state.contacts==0 && hazards==0,"contact with traffic or pedestrians")
         try movie?.close()
+        if let movie {
+            log("Movie • "+String(movie.count)+" frames at "+String(movie.fps)+" fps • "+String(cuts.count)+" shots at live speed")
+            try check(["Clocking in","Ticket reader","Save and resume","Steel End","Staff","Two bells","Departure"].allSatisfy{cuts.contains($0)},"incomplete film")
+        }
         let t=s.composer.frame
         log("PASS • \(route.frames) live steps • \(walk) on foot • \(Int(metres)) m • \(fares) riders • \(neat) clean stops • third stop save and resume • train cleared • zero contacts or hazards")
         log("Rendered \(cpu.count) timed steps at \(t.width) × \(t.height) • peak sampled footprint \(peak) B • Metal \(metal) B")
@@ -130,5 +143,90 @@ extension QA {
     private func runHasSave(_ route:RoadTest,_ trip:BusShift)->Bool {
         guard let save=route.saveMark,let step=save.shift else {return false}
         return step.east==trip.east && step.index==2 && save.driving && step.riders==6
+    }
+}
+
+// A short cut of the very same simulation. Select cameras from the
+// working timetable and the doors, never by moving the driver or train.
+private struct ServiceShot {
+    let name:String
+    var view:Viewpoint?
+    init(_ name:String,_ view:Viewpoint?=nil) {self.name=name;self.view=view}
+}
+
+extension QA {
+    private func serviceShot(_ frame:Int,_ seconds:Float)->ServiceShot? {
+        let run=g.state
+        if frame<=576 {return ServiceShot("Clocking in")}
+        if let age=run.railAge {
+            if g.mode != .street {return ServiceShot("Pay slip")}
+            if age<2.18 {
+                return ServiceShot("Doors close",Viewpoint(eye:V3(4753.61,26.67,13961.54),target:V3(4757.27,26.18,13964.08),fov:0.637))
+            }
+            if age<6.28 {
+                let train=BranchTrain(age)
+                let eye=V3(4731.92,26.86,13960.44)
+                let nose=V3(train.centre(true).x-5.12,26.33,13965.5)
+                return ServiceShot("Departure",Viewpoint(eye:eye,target:nose,fov:0.617))
+            }
+            if age<11.98 {
+                let train=BranchTrain(age)
+                let eye=V3(4691.1,30.28,13954.95)
+                let nose=V3(train.centre(true).x-1.42,26.27,13965.25)
+                return ServiceShot("Cutting",Viewpoint(eye:eye,target:nose,fov:0.645))
+            }
+            return nil
+        }
+        guard let work=run.shift else {return nil}
+        func mounted(_ label:String,_ from:V3,_ toward:V3,_ lens:Float)->ServiceShot {
+            let bus=Chassis.frame(g.catalog,run.pos,run.yaw,.wren,true)
+            return ServiceShot(label,Viewpoint(eye:bus.at(from),target:bus.at(toward),fov:lens))
+        }
+        if let t=work.walk {
+            if run.driving {return ServiceShot("Take the staff")}
+            if !run.driving && run.job?.stage==2 {return ServiceShot("Steel End")}
+            if work.insert != nil {return ServiceShot("Staff")}
+            if t>work.lastBoard-0.43 {return ServiceShot("Two bells")}
+            if t>work.lastBoard-4.69 {
+                // The last to board walks to the far motor car. Follow
+                // the passenger, then settle on the open vestibule.
+                let passenger=(0..<work.total).max{work.trainTime($0)<work.trainTime($1)} ?? 0
+                let at=work.trainDoor(passenger)
+                let centre=work.leaving(passenger,g.catalog,.identity,t).feet.p+up*1.113
+                let anchor=V3(at,26.19,13963.6)
+                let target=lerp(centre,anchor,0.37)
+                return ServiceShot("The last connection",Viewpoint(eye:V3(at-1.572,26.914,13958.673),target:target,fov:0.919))
+            }
+            return nil
+        }
+        if let t=work.dwell {
+            if work.final {
+                if t>2.07 && t<5.29 {
+                    return mounted("Alighting",V3(-3.61,1.62,5.935),V3(-1.52,1.157,2.108),0.775)
+                }
+                if t>work.duration-0.35 {return ServiceShot("Take the staff")}
+                return nil
+            }
+            if work.index==0 {
+                if t<2.04 {return ServiceShot("Melt Shop")}
+                if t<4.34 {
+                    return mounted("Ticket reader",V3(0.121,1.907,3.23),V3(-0.597,1.547,2.541),1.012)
+                }
+            }
+            if work.index==2 && t>1.08 && t<4.87 {return ServiceShot("Save and resume")}
+            return nil
+        }
+        if run.driving && work.final {
+            if seconds>4.14 && seconds<=7.49 {
+                return mounted("Saloon",V3(0.056,1.762,1.711),V3(-0.079,1.458,-1.92),0.96)
+            }
+            if g.fit?.inRange==true {return ServiceShot("Last stop")}
+        } else if work.index==0 && g.fit?.inRange==true {return ServiceShot("Docking")}
+        else if work.index==1 && seconds>6.18 && seconds<11.95 {
+            return ServiceShot("From the cab",DrivingSeat(g,.wren,0,0).windshield)
+        } else if work.index==3 && seconds>=7.15 && seconds<11.32 {
+            return ServiceShot(work.east ? "Wicker Arches":"Cutlers’ Row")
+        }
+        return nil
     }
 }

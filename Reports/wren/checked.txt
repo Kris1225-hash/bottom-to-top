@@ -11,4 +11,4 @@ PASS wheel
 PASS bells
 PASS renderer-build
 PASS renderer
-All requested checks passed. Logs in Build/Trial
+All requested checks passed. Logs in Build/ClockChecks

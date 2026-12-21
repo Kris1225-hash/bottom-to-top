@@ -6,6 +6,7 @@ import simd
         do {try run()} catch {print(error);exit(1)}
     }
     static func run()throws{
+        if CommandLine.arguments.contains("--bus-door") {try Assemblies.busCamera(Catalog(Network()));return}
         if CommandLine.arguments.contains("--riders") {try Assemblies.transfer(Catalog(Network()));return}
         if CommandLine.arguments.contains("--works") {try Assemblies.worksTest(Catalog(Network()));return}
         if CommandLine.arguments.contains("--rail") {try Assemblies.railway(Catalog(Network()));return}
@@ -36,6 +37,7 @@ import simd
         let w=Network(),c=Catalog(w)
         try SignSight.audit(c,verbose:false)
         try Assemblies.cockpit(c)
+        try Assemblies.busCamera(c)
         try Assemblies.railway(c)
         try Assemblies.worksTest(c)
         try Assemblies.transfer(c)
