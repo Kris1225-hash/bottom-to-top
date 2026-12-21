@@ -39,6 +39,32 @@ def read_table(path):
         return list(csv.DictReader(file))
 
 
+def check_samples(root, leg, preset, trajectory, log):
+    """Independently match the one-second resource readings to the recorded route."""
+    tag = f'{root}/{leg}'
+    memory = read_table(root / f'memory-{leg}.csv')
+    expect(len(memory) == len(trajectory), f'{tag} incomplete resource samples')
+    last_build = 0
+    for state, frame in zip(trajectory, memory):
+        expect(frame['tick'] == state['tick'] and
+               abs(float(frame['northing']) - float(state['z'])) < .01,
+               f'{tag} resource sample off route at tick {state["tick"]}')
+        expect(all(math.isfinite(float(v)) for v in frame.values()), f'{tag} nonfinite reading')
+        expect(all(float(frame[k]) > 0 for k in
+                   ('footprint_B', 'metal_B', 'cpu_ms', 'gpu_ms', 'triangles', 'mesh_count')),
+               f'{tag} missing resource measurement')
+        rays = int(frame['rt_triangles'])
+        expect(rays > 0 if preset == 'Metal RT' else rays == 0,
+               f'{tag} unexpected ray geometry at tick {frame["tick"]}')
+        builds = int(frame['builds'])
+        expect(builds >= last_build, f'{tag} tile count went backwards')
+        last_build = builds
+    recorded = tuple(map(int, find(log, r'peak phys_footprint (\d+) bytes • peak Metal allocation (\d+) bytes')))
+    peaks = tuple(max(int(row[k]) for row in memory) for k in ('footprint_B', 'metal_B'))
+    expect(peaks == recorded, f'{tag} memory peaks disagree')
+    return peaks
+
+
 def check_leg(root, leg):
     tag = f'{root}/{leg}'
     log = (root / f'drive-{leg}.txt').read_text()
@@ -52,6 +78,7 @@ def check_leg(root, leg):
         expect(i >= 0, f'{tag} missing or out of order {event!r}')
         i += len(event)
     preset, = find(log, r'Metal .*? • (.*?) • 60 Hz fixed input')
+    expect(preset in ('Touring', 'Metal RT'), f'{tag} expected a 1080p preset')
     ticks, renders = map(int, find(log, r'simulated (\d+) ticks .*? • (\d+) rendered'))
     expect(ticks == renders > 0, f'{tag} skipped frames')
     shots = re.findall(r'^\d\d-\S+  (\d+x\d+)  (.*?)  \d+ tris / (\d+) RT tris', log, re.M)
@@ -68,6 +95,7 @@ def check_leg(root, leg):
            f'{tag} missing or repeated samples')
     for row in trajectory:
         expect(all(math.isfinite(float(v)) for v in row.values()), f'{tag} nonfinite input')
+    footprint, metal = check_samples(root, leg, preset, trajectory, log)
     jobs = {int(r['job']) for r in trajectory}
     expect(jobs == ({-1, 0, 1} if leg == 'save' else {-1, 7}), f'{tag} unexpected jobs')
     if leg == 'save':
@@ -89,7 +117,8 @@ def check_leg(root, leg):
            f'{tag} invalid timing keys')
     over = lambda column: sum(float(r[column]) > TARGET for r in warm)
     clear = sum(r['pending'] == '0' and r['uploads'] == '0' for r in warm)
-    print(f'{preset} {leg} • {ticks:,} renders • {len(trajectory)} samples • {hot:,} warm misses '
+    print(f'{preset} {leg} • {ticks:,} renders • {len(trajectory)} samples • '
+          f'peak process / Metal {footprint/1048576:.1f} / {metal/1048576:.1f} MiB • {hot:,} warm misses '
           f'({clear:,} with no pending tiles or uploads, {over("thread_ms")} over on thread, '
           f'{over("gpu_ms")} over on GPU among these frames)')
     return preset, trajectory, ticks

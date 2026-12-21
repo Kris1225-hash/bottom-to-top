@@ -87,7 +87,7 @@ class MainlandLogs(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.path = Path(temp.name)
         for name in ['drive-save.txt', 'drive-resume.txt', 'trace-save.csv',
-                     'trace-resume.csv', 'slow.csv']:
+                     'trace-resume.csv', 'memory-save.csv', 'memory-resume.csv', 'slow.csv']:
             shutil.copyfile(REPORTS/'rt'/name, self.path/name)
 
     def audit(self):
@@ -132,6 +132,37 @@ class MainlandLogs(unittest.TestCase):
             w.writeheader()
             w.writerows(rows)
         with self.assertRaisesRegex(ValueError, 'discontinuity'):
+            self.audit()
+
+    def test_memory_must_match_the_log(self):
+        log = self.path/'drive-save.txt'
+        reported = re.search(r'peak phys_footprint (\d+) bytes', log.read_text())[1]
+        self.change(log.name, reported, '1')
+        with self.assertRaisesRegex(ValueError, 'memory peaks disagree'):
+            self.audit()
+
+    def test_resource_capture_cannot_be_truncated(self):
+        file = self.path/'memory-resume.csv'
+        file.write_text('\n'.join(file.read_text().splitlines()[:-1])+'\n')
+        with self.assertRaisesRegex(ValueError, 'incomplete resource'):
+            self.audit()
+
+    def test_fold_in_a_frame_from_the_wrong_preset(self):
+        file = self.path/'memory-save.csv'
+        lines = file.read_text().splitlines()
+        lines[15] = (REPORTS/'touring'/file.name).read_text().splitlines()[15]
+        file.write_text('\n'.join(lines)+'\n')
+        with self.assertRaisesRegex(ValueError, 'unexpected ray geometry'):
+            self.audit()
+
+    def test_resource_samples_must_follow_the_driver(self):
+        file = self.path/'memory-resume.csv'
+        lines = file.read_text().splitlines()
+        row = lines[48].split(',')
+        row[1] = str(float(row[1]) + .25)
+        lines[48] = ','.join(row)
+        file.write_text('\n'.join(lines)+'\n')
+        with self.assertRaisesRegex(ValueError, 'off route'):
             self.audit()
 
     def test_dropped_interval(self):
