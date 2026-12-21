@@ -704,3 +704,46 @@ extension Assemblies {
         print("PASS • six close portrait rigs, blinks and LOD • 186 projected landings • 237 throw poses")
     }
 }
+
+extension Assemblies {
+    static func woodGround(_ c:Catalog)throws {
+        let world=c.world
+        var sites=0,counts=[0,0,0,0]
+        var worst:Float=0
+        for z:Float in [24500,25180,26360,26880,27340,28310,28940,29330,29990,30670,31230,31930,32440,33420] {
+            let key=Tile(V2(world.centerX(z),z))
+            for dx in -3...3 {
+                let tile=key.offset(dx,0)
+                let grove=c.fields(tile).trees
+                if grove.isEmpty {continue}
+                for level in 0...2 {
+                    let n=32 >> c.terrainLOD(tile,level)
+                    let pitch=Tile.side/Float(n)
+                    var nodes=[TerrainPoint]()
+                    for iz in 0...n {for ix in 0...n {
+                        let p=tile.lo+V2(Float(ix),Float(iz))*pitch
+                        let h=c.ground(p,world.edgeDistance(p))
+                        nodes.append(TerrainPoint(p:v3(p,h),color:V3.zero))
+                    }}
+                    let plane=ForestFloor(nodes,tile,n)
+                    for t in grove {
+                        let h=plane.height(t.p)
+                        let error=abs(h-c.groundMesh(t.p,pitch))
+                        worst=max(worst,error);sites+=1
+                        if t.detail>0.08 {continue}
+                        let mesh=Mesh()
+                        mesh.highlandTree(t.kind,Basis(v3(t.p,h),t.yaw),t.height,t.breadth,t.value,level)
+                        let low=mesh.v.map{$0.pos.y}.min() ?? h
+                        let top=mesh.v.map{$0.pos.y}.max() ?? h
+                        guard low<h-0.082*t.height,abs(top-h-t.height)<0.01,
+                              mesh.v.contains(where:{$0.mat==Paint.crown.rawValue}),
+                              mesh.v.contains(where:{$0.mat==Paint.bark.rawValue}) else {throw GameError.message("Forest root or palette \(t.kind) at \(t.p) L\(level)")}
+                        counts[t.kind.rawValue]+=1
+                    }
+                }
+            }
+        }
+        guard sites>3000,counts.min()!>25,worst<0.001 else {throw GameError.message("Root height probes \(sites) \(counts) • \(worst) m")}
+        print("PASS • \(sites) matches between terrain triangles and trunk locations • \(counts) rooted meshes • max \(worst) m")
+    }
+}

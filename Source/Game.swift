@@ -217,6 +217,10 @@ final class Game {
                 catalog.restoreFerryRoad(&run)
                 run.revision=11
             }
+            if run.revision==11 {
+                catalog.restoreWoods(&run)
+                run.revision=12
+            }
             return run
         }
         state=upgraded(a.run);checkpoint=a.checkpoint.map(upgraded);resetScene();showIntro=0

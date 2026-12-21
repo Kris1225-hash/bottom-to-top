@@ -1,0 +1,22 @@
+Caledonian woods • trees [32168, 45187, 16582, 7991] • 332 full tiles, 611 clear • minimum estimated crown gap 8.083324 m
+Trunks • 305784 terrain probes • 3.7298374–195.37155 m • 6619 collision recoveries • 46 parked cars • 0 errors
+PASS
+PASS • 4 Caledonian trees × 3 LODs • 181 joined sections • 1920 faces • budgets, tips and roots
+PASS • 10467 matches between terrain triangles and trunk locations • [240, 357, 174, 60] rooted meshes • max 0.0 m
+ok    Midge GT V11 in a pinewood, keep registration, damage, parked car, darts record and cash
+ok    Midge GT V11 independent re-entry on foot in a grove
+ok    Vesper S V11 in a pinewood, keep registration, damage, parked car, darts record and cash
+ok    Vesper S V11 independent re-entry on foot in a grove
+ok    Parcel 83 V11 in a pinewood, keep registration, damage, parked car, darts record and cash
+ok    Parcel 83 V11 independent re-entry on foot in a grove
+ok    Marten RX V11 in a pinewood, keep registration, damage, parked car, darts record and cash
+ok    Marten RX V11 independent re-entry on foot in a grove
+ok    Harbour Cab V11 in a pinewood, keep registration, damage, parked car, darts record and cash
+ok    Harbour Cab V11 independent re-entry on foot in a grove
+ok    Kestrel ’71 V11 in a pinewood, keep registration, damage, parked car, darts record and cash
+ok    Kestrel ’71 V11 independent re-entry on foot in a grove
+ok    Division 6 V11 in a pinewood, keep registration, damage, parked car, darts record and cash
+ok    Division 6 V11 independent re-entry on foot in a grove
+ok    Atlas Freight V11 in a pinewood, keep registration, damage, parked car, darts record and cash
+ok    Atlas Freight V11 independent re-entry on foot in a grove
+ok    V11 walk at the oche and every unrelated parking space stay fixed

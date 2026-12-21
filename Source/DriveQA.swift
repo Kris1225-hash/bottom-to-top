@@ -162,7 +162,15 @@ extension QA {
     // Stress fixtures start on a road, then use normal driving and traffic.
     // No discontinuities are timed. The continuous run is profiled separately.
     func tourBench(_ frames:Int)throws {
-        let spots:[(String,String,Float,Float,Float,Float)]=[
+        let woods=opt.has("--pinewood")
+        let spots:[(String,String,Float,Float,Float,Float)]=woods ? [
+            ("Birks of Dunkeld","dunkeld",-267,18.45,0.27,26),
+            ("Loch Road","loch",22,9.12,0,25),
+            ("Abernethy","forest",-80,12.72,0.45,29),
+            ("Slochd","slochd",-155,16.25,0,31),
+            ("Black Isle","black",55,14.2,0,26),
+            ("Cromarty rain","cromarty",-40,21.6,0.96,24)
+        ]:[
             ("Cornwall coast","lizard",15,16.5,0,21),
             ("Wet Truro","truron",12,14,1,18),
             ("MK at night","h8n",16,22.7,0,21),

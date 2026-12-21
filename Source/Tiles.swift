@@ -66,6 +66,9 @@ final class TileBuilder {
             nodes.append(TerrainPoint(p:v3(pos,h),color:color))
             if h<1.2 {wet=true}
         }}
+        if detail && HighlandWoods.region(tile.mid) {
+            duff(&nodes,steps)
+        }
         let n=steps+1
         for j in 0..<steps {for i in 0..<steps {
             let k=j*n+i
@@ -81,6 +84,7 @@ final class TileBuilder {
             skirt(j,j+1);skirt(n*steps+j,n*steps+j+1)
             skirt(j*n,j*n+n);skirt(j*n+steps,(j+1)*n+steps)
         }
+        if HighlandWoods.region(tile.mid) {pinewood(nodes,steps)}
         if wet {tidalSurface(nodes,steps,0)}
         if HillLoch.contains(tile.mid,Tile.side/2) {tidalSurface(nodes,steps,HillLoch.level)}
     }
@@ -456,7 +460,8 @@ final class TileBuilder {
         let dense=noise(mid*0.007)
         var t=RNG(tile.seed+555)
         mesh.t = .identity
-        for _ in 0..<(dense>0.56 ? count*2:count) {
+        let scatter=HighlandWoods.region(mid) ? 0 : (dense>0.56 ? count*2:count)
+        for _ in 0..<scatter {
             let pos=tile.lo+V2(t.f(),t.f())*Tile.side
             let height=t.range(5,14),style=t.f(),color=t.f()
             if w.edgeDistance(pos)<15 || atlas.driveway(pos) || atlas.busy(pos,4.2) || inlet(pos)<21 || LizardYard.contains(pos,3) {continue}

@@ -1,0 +1,9 @@
+Bottom to Top  /  offscreen Metal • Apple M5 Pro • actual GPU timestamps / fixed 60Hz input
+Moving road fixtures • 1450 frames per location • first 90 warm-up ticks excluded at each start
+
+Metal RT • 1920×1080
+  Birks of Dunkeld • GPU mean 3.495 ms, p99 5.626 ms • peak 435440 visible / 419890 RT tris
+1450 samples • CPU incl update + encode  mean 0.818  p50 0.785  p95 1.311  p99 1.578  max 2.889 ms
+GPU command buffers                mean 3.495  p50 3.469  p95 4.914  p99 5.626  max 6.401 ms
+Serial wall incl GPU wait          mean 4.646  p50 4.664  p95 6.385  p99 7.016  max 8.554 ms
+Frames over 16.667 ms 0 • peak footprint 1017332744 B • peak Metal 192757760 B

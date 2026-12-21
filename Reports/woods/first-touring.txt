@@ -1,0 +1,14 @@
+Bottom to Top  /  offscreen Metal • Apple M5 Pro • actual GPU timestamps / fixed 60Hz input
+Moving road fixtures • 720 frames per location • first 90 warm-up ticks excluded at each start
+
+Touring • 1920×1080
+  Birks of Dunkeld • GPU mean 1.288 ms, p99 2.327 ms • peak 388591 visible / 0 RT tris
+  Loch Road • GPU mean 0.975 ms, p99 1.219 ms • peak 322758 visible / 0 RT tris
+  Abernethy • GPU mean 1.076 ms, p99 2.045 ms • peak 361281 visible / 0 RT tris
+  Slochd • GPU mean 1.048 ms, p99 2.045 ms • peak 357650 visible / 0 RT tris
+  Black Isle • GPU mean 1.078 ms, p99 2.082 ms • peak 463393 visible / 0 RT tris
+  Cromarty rain • GPU mean 1.225 ms, p99 2.191 ms • peak 408527 visible / 0 RT tris
+4320 samples • CPU incl update + encode  mean 0.351  p50 0.284  p95 0.721  p99 1.023  max 2.406 ms
+GPU command buffers                mean 1.115  p50 1.045  p95 1.349  p99 2.151  max 4.012 ms
+Serial wall incl GPU wait          mean 1.640  p50 1.545  p95 2.364  p99 2.828  max 4.682 ms
+Frames over 16.667 ms 0 • peak footprint 470565872 B • peak Metal 147095552 B

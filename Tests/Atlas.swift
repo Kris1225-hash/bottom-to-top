@@ -442,6 +442,7 @@ import simd
             print(key,a.p,a.s)
         }
         hits+=PastureTests.check(catalog)
+        hits+=ForestTests.check(catalog)
         if hits>0 || !failed.isEmpty {exit(1)}
         print("PASS")
     }

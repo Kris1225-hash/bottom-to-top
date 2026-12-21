@@ -108,6 +108,7 @@ struct GrazingSpot {
     let paint:Int
 }
 struct FieldChunk {
+    var trees=[StandTree]()
     var pieces=[FieldPiece]()
     var flock=[GrazingSpot]()
     func covered(_ p:V2,_ r:Float)->Bool {
@@ -253,6 +254,7 @@ extension Catalog {
                 contents(plot,center)
             }
         }
+        patch.trees=makeWoods(key,patch)
         return patch
     }
 
@@ -261,7 +263,11 @@ extension Catalog {
         let band=V2(repeating:radius+5.5),low=Tile(p-band),high=Tile(p+band)
         var shift=SoundWatch.stonework(p,radius,jump)
         for j in low.z...high.z {for i in low.x...high.x {
-            for piece in fields(Tile(i,j)).pieces where jump<piece.climb &&
+            let patch=fields(Tile(i,j))
+            for tree in patch.trees {
+                shift+=tree.push(p+shift,radius)
+            }
+            for piece in patch.pieces where jump<piece.climb &&
                 distance_squared(piece.center,p)<sq(radius+5.5) {
                 shift+=piece.body.push(p+shift,radius:radius)
             }

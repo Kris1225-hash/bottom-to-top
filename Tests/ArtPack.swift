@@ -42,6 +42,7 @@ import simd
         try gridProps()
         let path=CommandLine.arguments.dropFirst().first ?? "art/Packs/verges.btm"
         try Canopies.check(URL(fileURLWithPath:path))
+        try Canopies.pinewood(URL(fileURLWithPath:CommandLine.arguments.dropFirst(4).first ?? "art/Packs/pinewood.btm"))
         try Canopies.meadow(URL(fileURLWithPath:"art/Packs/meadow.btm"))
         try Canopies.rotorJoints(URL(fileURLWithPath:CommandLine.arguments.dropFirst(2).first ?? "art/Packs/skyline.btm"))
         try Canopies.shepherd(URL(fileURLWithPath:CommandLine.arguments.dropFirst(3).first ?? "art/Packs/pasture.btm"))

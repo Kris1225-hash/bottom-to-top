@@ -768,6 +768,38 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
         c=mix(c,reflected,metal*(.08+rim*.54+band*.14));
         shine=metal;
         glow+=reflected*rim*.133;
+    } else if(m==42) {
+        // Vertical splits and short copper scales on the trunk. A
+        // slanted projection stops the pattern repeating round a limb.
+        float close=1.-smoothstep(13.,58.,dist);
+        if(close>0.) {
+            float2 bark=float2(p.x*.71+p.z*.89,p.y);
+            bark.x+=.06*smoothNoise(bark*2.5);
+            float crack=smoothNoise(bark*float2(14.,3.9));
+            float sub=smoothNoise(bark*float2(28.,8.1));
+            float lichen=smoothstep(.60,.85,crack*.66+sub*.34);
+            c*=1.+((crack-.58)*.34+(sub-.38)*.18+grain*.087)*close;
+            c=mix(c,float3(.545,.573,.417),lichen*.34*close);
+        }
+        c*=1.-.18*wet;
+        shine=.036*wet;
+    } else if(m==43) {
+        // A clump consists of smaller sprays turning together. Filter
+        // the needle pattern before the frequency exceeds a pixel.
+        float detail=1.-smoothstep(21.,99.,dist);
+        float3 base=c;
+        c*=.96+.16*saturate(n.y);
+        if(detail>0.) {
+            float2 uv=p.xz+p.y*float2(.45,-.79);
+            float sunfleck=smoothNoise(uv*1.95)-.47;
+            float tips=smoothNoise(uv*6.1+sunfleck)-.51;
+            c*=1.+detail*(.21*sunfleck+.18*tips+grain*.06);
+        }
+        light=.84*light+.13;
+        float back=saturate(dot(l,d))*(1.-.83*fr.storm.x);
+        float tint=(.078+.064*back+.081*saturate(-n.y))*daylight;
+        c+=base*float3(1.04,1.,.67)*tint;
+        shine=.064*wet;
     } else if(m==9){
         c*=.92+.12*saturate(n.y)+grain*.037;
         light=light*.81+.13;

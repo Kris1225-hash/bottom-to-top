@@ -319,6 +319,9 @@ extension Network {
             c=lerp(c,rock,ease(14,65,dy))
             if height>148 {c=lerp(c,rgb(0xe9e4d9),ease(154,197,height+n*25))}
         }
+        if HighlandWoods.region(p),e>9,inlet(p)>17,!isBridge(p),town(p,margin:8)==nil {
+            c=HighlandWoods.shade(p,height,e,c)
+        }
         if HillLoch.vicinity(p) {
             let strand=abs(height-HillLoch.level)
             if strand<3 && e>9 {c=lerp(c,rgb(0x84735e)*(0.73+n*0.39),1-ease(0.3,3,strand))}

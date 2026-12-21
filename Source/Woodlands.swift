@@ -23,6 +23,16 @@ extension Mesh {
         let conifer=[2,4].contains(lot.seed%5) ? "spruce":"pine"
         let name=lot.kind == .oak ? "oak":lot.kind == .pine ? conifer:"elm"
         let spread=dice.range(0.84,1.03)
+        if HighlandWoods.region(lot.p) {
+            let variety:ForestSpecies
+            switch lot.kind {
+            case .pine:variety=abs(lot.seed%7)<3 ? .larch:.scots
+            case .oak:variety = .silver
+            default:variety = .rowan
+            }
+            highlandTree(variety,root,lot.size.y,spread,dice.range(0.08,0.93),lod)
+            return
+        }
         let base=lot.p.x < -11000 ? 0.12:Float(0)
         woodland(name,root,lot.size.y,spread,dice.range(0.05,0.96)-base,lod)
     }
@@ -109,6 +119,139 @@ extension TileBuilder {
                 let size=radius*(1-Float(i)*0.15)
                 mesh.heath(main ? "outcrop":name,v3(u,h),turn+Float(i)*2.4,size,strength,
                            i==0 || i==1 ? lod:1)
+            }
+        }
+    }
+}
+
+// The terrain has already been evaluated at each corner. Read its two
+// emitted triangle planes directly instead of re-sampling the height field
+// three times per tree. The diagonal must match TileBuilder.landscape.
+struct ForestFloor {
+    let nodes:[TerrainPoint]
+    let origin:V2
+    let steps:Int
+    let pitch:Float
+    init(_ grid:[TerrainPoint],_ tile:Tile,_ count:Int) {
+        nodes=grid;origin=tile.lo;steps=count;pitch=Tile.side/Float(count)
+    }
+    func height(_ p:V2)->Float {
+        let q=(p-origin)/pitch
+        let x=min(Int(q.x),steps-1),z=min(Int(q.y),steps-1)
+        let t=q-V2(Float(x),Float(z)),n=steps+1,i=z*n+x
+        let a=nodes[i].p.y,c=nodes[i+n+1].p.y
+        if t.y>=t.x {
+            let b=nodes[i+n].p.y
+            return a+(b-a)*t.y+(c-b)*t.x
+        }
+        let d=nodes[i+1].p.y
+        return a+(d-a)*t.x+(c-d)*t.y
+    }
+}
+
+extension ForestSpecies {
+    func hues(_ light:Float)->ArtPaint {
+        let leaf,bark,skylight,accent:V3
+        switch self {
+        case .scots:
+            leaf=lerp(rgb(0x163d3b),rgb(0x4b7053),light)
+            bark=lerp(rgb(0x50342d),rgb(0x975337),light)
+            skylight=rgb(0xa2b46b);accent=rgb(0xc67c4e)
+        case .larch:
+            leaf=lerp(rgb(0x1c4945),rgb(0x66833e),light)
+            bark=lerp(rgb(0x462e26),rgb(0x795440),light)
+            skylight=rgb(0xa7b66a);accent=rgb(0xbb843e)
+        case .silver:
+            leaf=lerp(rgb(0x476939),rgb(0x94a849),light)
+            bark=lerp(rgb(0xaead95),rgb(0xe8dcc3),light)
+            skylight=rgb(0xe6c453);accent=rgb(0xe0ae37)
+        case .rowan:
+            leaf=lerp(rgb(0x274732),rgb(0x668135),light)
+            bark=lerp(rgb(0x473931),rgb(0x695746),light)
+            skylight=rgb(0xa8af48);accent=rgb(0xe4461e)
+        }
+        let top=lerp(leaf,skylight,conifer ? 0.27:0.36)
+        let shade=leaf*V3(0.57,0.65,0.71)+V3(0.018,0.034,0.057)
+        return ArtPaint(wall:leaf,stone:bark,door:shade,trim:top,accent:accent,highland:true)
+    }
+}
+
+extension Mesh {
+    func highlandTree(_ species:ForestSpecies,_ root:Basis,_ height:Float,_ spread:Float,_ light:Float,_ level:Int) {
+        guard let model=ArtLibrary.shared?[species.name,level] else {return}
+        let scale=height*0.10
+        let across=scale*spread
+        drawModel(model,root.scaled(V3(across,scale,across)),species.hues(light))
+    }
+
+    // Beyond the mid-distance tiles a full crown is often only a few
+    // pixels wide. Keep a closed, three-dimensional six-face volume
+    // tapering down to the same root to avoid a row of airborne tips.
+    func distantCrown(_ tree:StandTree,_ h:Float) {
+        let tint=tree.kind.hues(tree.value),t=Basis(v3(tree.p,h),tree.yaw)
+        let height=tree.height,lean=tree.kind == .scots ? Float(0.109):0.026
+        let centre=t.p+up*height*(tree.kind == .larch ? 0.39:0.73)+t.x*(height*lean*0.6)
+        let top=t.p+up*height+t.x*(height*lean)
+        let x=t.x*tree.crown*1.14,z=t.z*tree.crown
+        let a=centre+x,b=centre-x*0.53-z,c=centre-x*0.58+z
+        tri(a,b,top,tint.trim,.leaf);tri(b,c,top,tint.wall,.leaf);tri(c,a,top,tint.wall,.leaf)
+        tri(b,a,t.p,tint.door,.leaf);tri(c,b,t.p,tint.door,.leaf);tri(a,c,t.p,tint.door,.leaf)
+    }
+}
+
+extension TileBuilder {
+    // Blend fallen needles into the terrain mesh below a close tree.
+    // Never darken the boundary nodes shared with another terrain tile.
+    func duff(_ nodes:inout [TerrainPoint],_ steps:Int) {
+        let lo=tile.lo,pitch=Tile.side/Float(steps)
+        for tree in atlas.fields(tile).trees {
+            let fraction=(tree.p-lo)/pitch
+            let reach=sq(max(3.7,tree.crown*1.18))
+            let debris=tree.kind.conifer ? rgb(0x503f29):rgb(0x555024)
+            for z in Int(fraction.y)...Int(fraction.y)+1 where z>0 && z<steps {
+                for x in Int(fraction.x)...Int(fraction.x)+1 where x>0 && x<steps {
+                    let ix=z*(steps+1)+x
+                    let d=distance_squared(xz(nodes[ix].p),tree.p)
+                    if d<reach {
+                        let f=(1-d/reach)*0.48
+                        nodes[ix].color=lerp(nodes[ix].color,debris,f)
+                    }
+                }
+            }
+        }
+    }
+
+    func pinewood(_ nodes:[TerrainPoint],_ steps:Int) {
+        let trees=atlas.fields(tile).trees
+        if trees.isEmpty {return}
+        let floor=ForestFloor(nodes,tile,steps)
+        for tree in trees {
+            let h=floor.height(tree.p)
+            if !medium && tree.detail>0.13 {
+                mesh.distantCrown(tree,h)
+                continue
+            }
+            // Keep richer models at the edge of a wood. The other stems
+            // still have depth, a real trunk and their own collision.
+            let level:Int
+            if detail {
+                level=tree.detail<0.13 || (tree.detail<0.46 && w.edgeDistance(tree.p)<20) ? 0:1
+            } else {
+                level=medium && tree.detail<0.095 ? 1:2
+            }
+            let root=Basis(v3(tree.p,h),tree.yaw)
+            mesh.highlandTree(tree.kind,root,tree.height,tree.breadth,tree.value,level)
+            if detail && tree.detail<0.21 {
+                let offset=dir(tree.yaw+1.2)*(0.71+tree.value*0.62)
+                let p=tree.p+offset
+                let blade=tree.kind.conifer ? "sedge":"bentgrass"
+                let colour=lerp(rgb(0x495b33),rgb(0x8a983e),tree.value)
+                let base=v3(p,floor.height(p))
+                if tree.value>0.57 && tree.kind.conifer {
+                    mesh.heath("heather",base,tree.yaw,1.2+tree.detail,tree.value,1)
+                } else {
+                    mesh.meadow(blade,base,tree.yaw,1.83+tree.value,colour,rgb(0xc3b86b))
+                }
             }
         }
     }

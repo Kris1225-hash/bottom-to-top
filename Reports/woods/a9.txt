@@ -1,0 +1,42 @@
+Pitlochry to Newtonmore • Apple M5 Pro • Metal RT • A9 through Drumochter
+    0.02  northing 25 km • Pitlochry • 0 mph • hp 100 • 0 escapes
+started The quiet mile
+entered Marten RX #0
+    2.67  drive • Pitlochry to Blair
+    4.98  northing 26 km • Pitlochry • 50 mph • hp 100 • 0 escapes
+checkpoint deer
+09-gate  1920x1080  Metal RT  360360 tris / 353080 RT tris / 12 BLAS  0.498 ms CPU  3.270 ms GPU  163.1 MiB Metal
+   46.10  stop • Pitlochry to Blair • offset 3.2 m
+exited Marten RX
+00-verge  1920x1080  Metal RT  373233 tris / 340715 RT tris / 11 BLAS  0.462 ms CPU  2.055 ms GPU  160.3 MiB Metal
+01-wide  1920x1080  Metal RT  407684 tris / 339462 RT tris / 11 BLAS  0.573 ms CPU  3.179 ms GPU  160.5 MiB Metal
+02-focus  1920x1080  Metal RT  409886 tris / 340289 RT tris / 11 BLAS  0.663 ms CPU  2.124 ms GPU  160.5 MiB Metal
+Survey • Blair Atholl Stag • £175
+Shutter • [46752, 62616, 16522, 15682] surviving pixels • hooves [1127, 2385, 607, 538] • Stag saved   +£175   •   £250 on delivery
+04-stag  1920x1080  Metal RT  409886 tris / 340289 RT tris / 11 BLAS  0.631 ms CPU  2.078 ms GPU  160.6 MiB Metal
+Survey • Blair Atholl Hind • £110
+Shutter • [61379, 83765, 0, 0] surviving pixels • hooves [1545, 3174, 0, 0] • Hind saved   +£110
+05-hind  1920x1080  Metal RT  440250 tris / 347459 RT tris / 11 BLAS  0.710 ms CPU  2.084 ms GPU  160.8 MiB Metal
+manual save
+resumed
+    0.02  northing 26 km • Highland Line • 0 mph • hp 100 • 0 escapes
+entered Marten RX #0
+    1.00  drive • Drumochter
+   17.47  northing 27 km • Highland Line • 49 mph • hp 100 • 0 escapes
+10-pass  1920x1080  Metal RT  286089 tris / 250626 RT tris / 11 BLAS  0.241 ms CPU  3.064 ms GPU  143.0 MiB Metal
+   54.43  stop • Drumochter • offset 2.8 m
+exited Marten RX
+delivered The quiet mile +£2350
+12-delivery  1920x1080  Metal RT  342608 tris / 317911 RT tris / 12 BLAS  0.311 ms CPU  2.058 ms GPU  145.9 MiB Metal
+entered Marten RX #0
+   59.13  drive • A9 to Newtonmore
+   73.68  northing 28 km • Cairngorms • 63 mph • hp 100 • 0 escapes
+13-loch  1920x1080  Metal RT  327931 tris / 297035 RT tris / 11 BLAS  0.379 ms CPU  2.185 ms GPU  152.0 MiB Metal
+Herd scattered • 5
+  127.41  stop • A9 to Newtonmore • offset 3.0 m
+PASS • Newtonmore • £2985 • 0 contacts • 2 records
+Road sections • 10494 simulation ticks • 10494 draws • CPU encode + update ms mean 0.429  p50 0.376  p95 0.770  p99 0.980  max 21.815 ms • GPU ms mean 2.324  p50 2.178  p95 3.247  p99 3.399  max 101.418 ms
+Sampled footprint 923 MiB • Metal 172 MiB • 0 missing centre tiles
+First timed draw • CPU 21.815 ms • GPU 101.418 ms
+Later draws over 16.67 ms on either stage • 0 of 10493
+Forestry camera • 529 live ticks • Metal RT

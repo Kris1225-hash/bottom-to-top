@@ -4,6 +4,7 @@ import simd
 extension Jobs {
     static func highlandTests(_ c:Catalog,_ fixture:(Int)->Game,_ check:(Bool,String)->Void) {
         let w=c.world
+        woodSaves(c,check)
         func start(_ p:V2,_ yaw:Float)->Game {
             let g=fixture(6)
             g.state.parked.removeAll{$0.id==0}
@@ -161,5 +162,55 @@ extension Jobs {
         parked.toggleVehicle()
         check(!parked.state.driving && parked.state.pos.x<dry.x-1.2 && !parked.floorHazard(parked.state.pos),
               "Exit on the dry side when the driver's door opens into water")
+    }
+}
+
+extension Jobs {
+    static func woodSaves(_ c:Catalog,_ check:(Bool,String)->Void) {
+        let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/V11WoodProfile",isDirectory:true)))
+        let centre=Tile(V2(1437,29172))
+        let trees=(-1...1).flatMap{x in c.fields(centre.offset(x,0)).trees}
+        guard let a=trees.first(where:{c.world.edgeDistance($0.p)<22}),
+              let b=trees.last(where:{distance(a.p,$0.p)>14}) else {
+            check(false,"V11 wooded slope fixture");return
+        }
+        func clear(_ car:Parked)->Bool {
+            let lo=Tile(car.p-5),hi=Tile(car.p+5)
+            for z in lo.z...hi.z {for x in lo.x...hi.x {
+                if c.fields(Tile(x,z)).trees.contains(where:{car.box.distanceTo($0.p)<$0.radius+0.05}) {return false}
+            }}
+            return true
+        }
+        for (id,model) in Vehicle.allCases.enumerated() {
+            var r=Run(c)
+            r.revision=11;r.cash=1173;r.pubWins=2;r.playedLegs=3;r.bestLeg=8
+            let elsewhere=r.parked.last!
+            var driver=r.parked.removeFirst()
+            driver.model=model;driver.p=a.p;driver.hp=63;driver.yaw=Float(id)*1.13
+            r.car=driver;r.pos=a.p;r.yaw=driver.yaw;r.speed=17
+            r.parked[0].p=b.p;r.parked[0].hp=19
+            var cp=r
+            cp.car=nil;cp.speed=0;cp.parked.append(driver)
+            g.restore(Archive(run:r,checkpoint:cp,saved:Date()))
+            guard let car=g.state.car,let saved=g.checkpoint else {check(false,"lost V11 car or checkpoint");return}
+            let idle=g.state.parked[0]
+            check(g.state.pos==car.p && g.state.revision==Run.currentRevision && clear(car) && clear(idle) &&
+                  car.id==driver.id && car.hp==63 && car.model==model && idle.hp==19 && g.state.cash==1173 &&
+                  g.state.speed==0 && g.state.parked.last?.p==elsewhere.p && g.state.bestLeg==8 &&
+                  distance(a.p,car.p)<8 && distance(b.p,idle.p)<8,
+                  "\(model.name) V11 in a pinewood, keep registration, damage, parked car, darts record and cash")
+            check(saved.revision==Run.currentRevision && !saved.driving && distance(saved.pos,a.p)<1.2 &&
+                  saved.parked.last?.id==driver.id && saved.parked.last.map(clear)==true &&
+                  saved.parked.allSatisfy{$0.box.distanceTo(saved.pos)>0.44} &&
+                  length(c.countryCollision(saved.pos,0.42))<0.002,
+                  "\(model.name) V11 independent re-entry on foot in a grove")
+        }
+        var latest=Run(c)
+        latest.revision=11;latest.pos=OldFerry.stand;latest.cash=2525
+        let old=latest.parked
+        g.restore(Archive(run:latest,checkpoint:nil,saved:Date()))
+        check(g.state.pos==latest.pos && g.state.cash==2525 && old.count==g.state.parked.count &&
+              zip(old,g.state.parked).allSatisfy{$0.p==$1.p && $0.yaw==$1.yaw && $0.id==$1.id},
+              "V11 walk at the oche and every unrelated parking space stay fixed")
     }
 }

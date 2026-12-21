@@ -26,21 +26,31 @@ enum Canopies {
     struct Shell {
         var triangles:[Triangle]
         let low,high:V3
-        init(_ faces:[Triangle]){
+        init(_ faces:[Triangle],tiltedEnds:Bool=false){
             let pts=Set(faces.flatMap{$0.vertices})
             low=pts.reduce(V3(repeating:.infinity)){simd_min($0,$1)}
             high=pts.reduce(V3(repeating:-.infinity)){simd_max($0,$1)}
             triangles=faces
-            // Limb tubes have open ends. Fill just their free horizontal
-            // rings for volume tests. The rendered pack stays untouched.
+            // Seal a limb's planar open rings for volume tests only. Do
+            // each loop separately. A fork end can be oblique, so grouping
+            // vertices by height would leave a pinhole above a tilted limb.
             var uses=[Set<V3>:Int]()
             for face in faces {
-                for (a,b) in face.segments where a.y==b.y {uses[[a,b],default:0]+=1}
+                for (a,b) in face.segments where tiltedEnds || a.y==b.y {uses[[a,b],default:0]+=1}
             }
-            let open=uses.filter{$0.value==1}.map{$0.key}
-            for edges in Dictionary(grouping:open,by:{$0.first!.y}).values {
-                let ring=Set(edges.flatMap{$0})
+            var open=uses.filter{$0.value==1}.map{$0.key}
+            while let first=open.popLast() {
+                var edges=[first],ring=first
+                while let i=open.firstIndex(where:{!$0.isDisjoint(with:ring)}) {
+                    let segment=open.remove(at:i)
+                    edges.append(segment)
+                    ring.formUnion(segment)
+                }
+                guard ring.count>=3,edges.count==ring.count,
+                      ring.allSatisfy({p in edges.filter{$0.contains(p)}.count==2}) else {continue}
                 let centre=ring.reduce(V3.zero,+)/Float(ring.count)
+                let e=Array(first),axis=unit(cross(e[0]-centre,e[1]-centre))
+                if ring.contains(where:{abs(dot($0-centre,axis))>0.0001}) {continue}
                 for edge in edges {
                     let ends=Array(edge)
                     triangles.append(Triangle(ends[0],ends[1],centre))
@@ -62,7 +72,7 @@ enum Canopies {
             return encloses(other.triangles[0].a) || other.encloses(triangles[0].a)
         }
     }
-    static func shells(_ model:ArtModel)->[Shell] {
+    static func shells(_ model:ArtModel,tiltedEnds:Bool=false)->[Shell] {
         var nodes=[V3:Int](),groups=[Int:[Triangle]]()
         var id=0
         for part in model.parts {
@@ -82,7 +92,37 @@ enum Canopies {
                 }
             }
         }
-        return groups.values.map(Shell.init).sorted{$0.low.y<$1.low.y}
+        return groups.values.map{Shell($0,tiltedEnds:tiltedEnds)}.sorted{$0.low.y<$1.low.y}
+    }
+    static func pinewood(_ url:URL)throws {
+        let pack=try ArtPack(Data(contentsOf:url))
+        let limits=[("scots",[470,104,24]),("larch",[362,76,18]),
+                    ("silver",[362,86,20]),("rowan",[344,78,20])]
+        var errors=[String](),count=0,faces=0
+        for (id,budget) in limits {
+            for level in 0...2 {
+                let label="\(id) L\(level)"
+                guard let tree=pack.models[ArtKey(name:id,level:level)],tree.parts.count==1,tree.parts[0].pivot == .zero,
+                      tree.triangles<=budget[level] else {errors.append(label+" missing, shifted or over budget");continue}
+                let groups=shells(tree,tiltedEnds:true)
+                guard let root=groups.first,root.low.y < -0.90,root.high.y>1.72,
+                      let top=groups.map({$0.high.y}).max(),abs(top-10)<0.02 else {
+                    errors.append(label+" height or root");continue
+                }
+                var todo=Array(groups.dropFirst()),search=[root]
+                while let active=search.popLast() {
+                    todo.removeAll {child in
+                        guard active.touches(child) else {return false}
+                        search.append(child)
+                        return true
+                    }
+                }
+                for orphan in todo {errors.append("\(label) floating at \((orphan.low+orphan.high)*0.5)")}
+                count+=groups.count;faces+=tree.triangles
+            }
+        }
+        guard errors.isEmpty else {throw GameError.message("Pinewood\n"+errors.joined(separator:"\n"))}
+        print("PASS • 4 Caledonian trees × 3 LODs • \(count) joined sections • \(faces) faces • budgets, tips and roots")
     }
     static func meadow(_ url:URL)throws {
         let pack=try ArtPack(Data(contentsOf:url))

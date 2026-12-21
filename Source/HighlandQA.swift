@@ -10,6 +10,8 @@ final class HighlandDrive {
     var ticks=0,drawn=0
     var cut=true,frames=[Double](),work=[Double]()
     var peak:UInt64=0,metal=0
+    var overruns=0
+    var trace="tick,x,z,driving,update_ms,encode_ms,gpu_ms,uploads,scheduled,triangles,rt_triangles,metal_B\n"
     var shots=Set<String>()
     init(_ qa:QA,_ film:ReelWriter?) {
         self.qa=qa;movie=film;other=qa.opt.has("--old-a9");every=qa.opt.has("--every")
@@ -56,6 +58,13 @@ final class HighlandDrive {
         qa.log("PASS • Newtonmore • £\(run.cash) • \(run.contacts) contacts • \(run.sightings?.nonzeroBitCount ?? 0) records")
         qa.log("Road sections • \(ticks) simulation ticks • \(drawn) draws • CPU encode + update ms \(describe(work)) • GPU ms \(describe(frames))")
         qa.log("Sampled footprint \(peak/1048576) MiB • Metal \(metal/1048576) MiB • \(qa.r.stream.missingCentre) missing centre tiles")
+        if let cpu=work.first,let gpu=frames.first {
+            qa.log(String(format:"First timed draw • CPU %.3f ms • GPU %.3f ms",cpu,gpu))
+            qa.log("Later draws over 16.67 ms on either stage • \(overruns) of \(drawn-1)")
+        }
+        if qa.opt.has("--trace") {
+            try trace.write(to:qa.out.appendingPathComponent("drive.csv"),atomically:true,encoding:.utf8)
+        }
         g.event=nil
     }
     private func check(_ pass:Bool,_ reason:String)throws {
@@ -104,6 +113,16 @@ final class HighlandDrive {
                     try check(qa.r.stats.batches>8,"landscape missing")
                     frames.append(result.1);work.append(update+result.0)
                     drawn+=1
+                    let stats=qa.r.stats
+                    if drawn>1 && max(update+result.0,result.1)>1000/60 {
+                        overruns+=1
+                        if overruns<=10 {
+                            qa.log("Over budget • \(ticks) • update \(update), encode \(result.0), GPU \(result.1) ms • \(stats.uploaded) tiles")
+                        }
+                    }
+                    if qa.opt.has("--trace") {
+                        trace+="\(ticks),\(p.x),\(p.y),\(driving),\(update),\(result.0),\(result.1),\(stats.uploaded),\(qa.r.stream.inflight),\(stats.triangles),\(stats.rtTriangles),\(qa.r.device.currentAllocatedSize)\n"
+                    }
                     if drawn%30==1 {
                         peak=max(peak,footprint())
                         metal=max(metal,qa.r.device.currentAllocatedSize)

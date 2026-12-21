@@ -176,6 +176,7 @@ struct ArtLibrary {
             (["panel_road","panel_sport","panel_classic","panel_work"],1),
             (["seat_road","seat_sport","seat_classic","seat_work"],1),
             (["turbine","mast","receiver","dockcrane","stack","cooling","grain"],3),
+            (["scots","larch","silver","rowan"],3),
             (["elm","oak","pine","spruce"],3),(["outcrop","heather","gorse"],2),
             (["bentgrass","sedge","buttercup"],1),(["timingarch","pennant"],2),
             (["weighhouse","forklift","stillage","skip","pallet"],2),
@@ -277,6 +278,7 @@ struct ArtPaint {
     var clock:Float=0
     var naturalStone=false
     var portrait=false
+    var highland=false
     var beacon=false
     var rooms=false
     var surface:Paint?
@@ -309,6 +311,10 @@ struct ArtPaint {
             } else if b.channel==12 && material == .matte && surface == .limewash {
                 material = .limewash
             }
+        }
+        if highland {
+            if material == .leaf {material = .crown}
+            if material == .matte && (b.channel==9 || b.channel==13) {material = .bark}
         }
         if beacon && material == .lamp {material = .belisha}
         if car {

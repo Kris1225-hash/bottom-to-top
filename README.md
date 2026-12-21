@@ -147,6 +147,14 @@ The mainland atlas has a **Deer** tab with nine grazing grounds. Outside a job, 
 
 See [the A9 run](Reports/highlands/a9.txt) and [the old road run](Reports/highlands/old-a9.txt) for the two deliveries, both with a stop for photographs, a manual save and reload, and a drive beyond the summit to Newtonmore.
 
+### A9 woods
+
+[Scots pine](Reports/woods/scots.jpg), [larch](Reports/woods/larch.jpg), [silver birch](Reports/woods/birch.jpg) and [rowan](Reports/woods/rowan.jpg) grow in stands from Dunkeld past [North Kessock](Reports/woods/oldquay.jpg). The 101,928 additional trunks are distributed over the full survey area. Each streamed patch shares its tree positions with walking and driving collision. They stay outside the [deer runs](Reports/woods/ground.txt). When opening a journey from before the trees were planted, the game moves a vehicle or walker clear of an overlapping trunk. It does this separately for the current position and the retry point.
+
+* The A9 and the alternate route through [Loch Road](Reports/woods/loch-road.jpg) both pay the same. See the signed [A9 test](Reports/woods/a9.txt), [old road test](Reports/woods/loch-road.txt) and [33 matched camera checks](Reports/woods/matched.csv). Include `--trace` with `--wildlife --from-pitlochry --every` for per-frame update, encode, GPU, triangle, streaming and Metal allocation data. The road trace pauses for the wildlife camera.
+* `--bench --tour --pinewood --quality 3 --frames 720` drives six fixtures including dusk and rain. The [initial RT test](Reports/woods/first-rt.txt) had one serial time above 16.67 ms. The [Touring run](Reports/woods/first-touring.txt) had none. The [first longer Dunkeld drive](Reports/woods/DunkeldTiming.txt) caught another at a different location. The [second drive](Reports/woods/DunkeldSecond.txt) and [third drive](Reports/woods/DunkeldThird.txt) stayed in budget. There is a 90-frame warm-up per location. The separate road tests include the cold start, which peaked at 101.42 ms GPU for the RT run.
+* The same eight-stop test before and after adding trees, both 1920 × 1080 RT with 2,880 measured frames, gave [2.413 ms](Reports/woods/baseline.txt) then [2.547 ms](Reports/woods/tour.txt) mean GPU time. These are offscreen timings. They exclude the desktop compositor and display cadence.
+
 ## Record a radio track
 
 Open the atlas and choose **Services**. Southwave is beside the starting car park. Tide FM is on the Kynance route. Finish your active job and lose any patrols first. Walk through the open door, go behind the desk and press **E** or **Cross**. You hear your four tracks looping at 116 BPM as you make changes.
