@@ -10,6 +10,7 @@ struct Trail {
     var pace=[Float]()
     var passing=[Float]()
     var giveWay:(lane:V2,heading:V2)?
+    var forecourtCrossing=[(reverse:Bool,stations:ClosedRange<Float>,points:ClosedRange<Int>)]()
     var stand:BusStand?
     var approaches=[JunctionTurn]()
     init(_ name:String,_ cap:Float=35){title=name;vmax=cap}
@@ -55,6 +56,29 @@ struct Trail {
                 width=r.style.width*0.217*ease(14,44,dist)
             }
             append(sample.p,width)
+        }
+    }
+
+    mutating func planForecourtCrossing(_ world:Network,through end:Float) {
+        // The recorded drive begins in the Midge. Reserve the parts of
+        // each through lane crossed by its nose, sides and rear wheels.
+        let model=Vehicle.hatch
+        for reverse in [true,false] {
+            var first:Int?,last=0,low=Float.infinity,high = -Float.infinity
+            for j in path.indices.prefix(50) {
+                let hit=world.nearest(path[j],extended:true,onlyMain:true)
+                guard let routeStart=world.mainStarts[hit.id] else {break}
+                let s=routeStart+hit.along
+                if s>end {break}
+                let axis=unit(path[min(j+2,path.count-1)]-path[max(j-2,0)])
+                let across=right(hit.f)
+                let reach=(abs(dot(axis,across))*model.length+abs(dot(right(axis),across))*model.width)*0.5
+                let lane=world.roads[hit.id].style.lane*(reverse ? 1:-1)
+                if abs(hit.side-lane)>reach+1.65 {continue}
+                if first==nil {first=j}
+                last=j;low=min(low,s);high=max(high,s)
+            }
+            if let first {forecourtCrossing.append((reverse,(low-3)...(high+3),first...last))}
         }
     }
     static func glen(_ w:Network,byLoch:Bool)->Trail {
@@ -203,8 +227,7 @@ final class RoadTest {
                     let end=k==10
                     let name=end ? "The last traveller":Lift.line[k/2].name
                     var leg=Trail(name,33)
-                    // Let the cross traffic through at Bicester and Penrith.
-                    if k==3 {actions.append(.hold(5))}
+                    // Give the passenger room to clear the apron at Penrith.
                     if k==7 {actions.append(.hold(1.8))}
                     leg.append(p-f*2.4);leg.append(p+f*(k==3 ? 0.2:4))
                     let leave=exit[k-2]
@@ -223,6 +246,18 @@ final class RoadTest {
                     leg.plan()
                     for j in leg.pace.indices.prefix(50) {leg.pace[j]=min(leg.pace[j],outSpeed[k-2])}
                     for j in leg.pace.indices.suffix(49) {leg.pace[j]=min(leg.pace[j],inSpeed[k-2])}
+                    leg.planForecourtCrossing(w,through:d+leave+4)
+                    // Crawl where the workshop apron crosses a footway.
+                    // Brake on the carriageway, before reaching the verge.
+                    for j in leg.pace.indices.prefix(50) where w.edgeDistance(leg.path[j]) > -1.7 {
+                        leg.pace[j]=min(leg.pace[j],6.4)
+                    }
+                    if !end {
+                        for j in leg.pace.indices.dropLast().suffix(100).reversed() {
+                            if w.edgeDistance(leg.path[j]) > -1.7 {leg.pace[j]=min(leg.pace[j],6.4)}
+                            leg.pace[j]=min(leg.pace[j],sqrt(sq(leg.pace[j+1])+14))
+                        }
+                    }
                     actions.append(.drive(leg))
                     if end {
                         actions += [.hold(1.4),.signal,.hold(1.1),.car,.hold(0.95),
@@ -442,6 +477,36 @@ final class RoadTest {
             if stalled>27 || least>sq(18) {
                 let goal=path[min(path.count-1,point+7)]
                 stop("lost line \(sqrt(least)) m, aim \(goal)",g);return input
+            }
+
+            if !trail.forecourtCrossing.isEmpty,point<50,let car=g.state.car {
+                let verge=world.nearest(p,extended:true,onlyMain:true)
+                let clearance=verge.edge-car.model.length*0.55
+                // Only wait where the car can stop completely off the road.
+                if clearance>sq(max(0,v))/12 {
+                    let pace=clamp(trail.pace[point],3.6,7)
+                    let startDelay=0.55*(1-sat(v/pace))
+                    let occupied=trail.forecourtCrossing.contains { crossing in
+                        let enter=max(0,Float(crossing.points.lowerBound-point)/pace+startDelay-0.85)
+                        let clear=max(enter,Float(crossing.points.upperBound-point)/pace+startDelay+1.3)
+                        return g.traffic.contains { ai in
+                            guard ai.ref.reverse==crossing.reverse,let start=world.mainStarts[ai.ref.id] else {return false}
+                            let road=world.roads[ai.ref.id]
+                            let station=start+(ai.ref.reverse ? road.meters-ai.s:ai.s)
+                            let signed=ai.speed*(ai.ref.reverse ? -1:1)
+                            let a=station+signed*enter,b=station+signed*clear
+                            let half=ai.model.length*0.5
+                            return min(a,b)-half<crossing.stations.upperBound &&
+                                max(a,b)+half>crossing.stations.lowerBound
+                        }
+                    }
+                    if occupied {
+                        input.gas=v>1.3 ? -1:0
+                        input.brake=v<=1.3
+                        stalled=0
+                        return input
+                    }
+                }
             }
             let remain=distance(p,path.last!)
             if let stand=trail.stand,point+5>=path.count {
@@ -1008,16 +1073,29 @@ extension Trail {
         let n=Int(ceil(at-start.distance))
         var trail=Trail(end.title,19.6)
         trail.stand=end
+        var exits=[(span:Range<Float>,turn:JunctionTurn)]()
         for k in 1..<path.lanes.count {
             let bus=Traffic(ref:path.lanes[k-1],s:0,speed:0,wanted:1,p:.zero,yaw:0,model:.wren,color:0,lane:0)
             let turn=g.junction(bus,path.lanes[k])
             if turn.yields && !turn.roundabout {trail.approaches.append(turn)}
+            if w.roads[turn.from.id].ring && !w.roads[turn.to.id].ring {
+                let start=path.starts[k-1]+turn.start
+                let end=path.starts[k]+turn.finish
+                exits.append((start..<end,turn))
+            }
         }
         let a=w.sample(path,start.distance),b=w.sample(path,at)
         let leave=(first ? start.point(-4.575,0):start.dock)-a.p
         for i in 0...n {
             let s=mix(start.distance,at,Float(i)/Float(n))
-            let lane=w.sample(path,s)
+            var lane=w.sample(path,s)
+            // Begin the exit before the radial arm. The Wren's long nose
+            // needs room to straighten before it reaches opposing traffic.
+            if let exit=exits.first(where:{$0.span.contains(s)}) {
+                var turn=exit.turn
+                turn.progress=turn.length*(s-exit.span.lowerBound)/(exit.span.upperBound-exit.span.lowerBound)
+                lane=turn.sample()
+            }
             let outside=leave*(1-ease(1,first ? 27:19,s-start.distance))
             let inside=(end.dock-b.p)*(1-ease(4,33,at-s))
             trail.append(lane.p+outside+inside)
@@ -1083,8 +1161,12 @@ extension RoadTest {
             a += [.walk(c.site(Vane.winch).p,1.12),.inspect,.action,.hold(1.19),.save,.load,.releaseCable,
                   .walk(bay.at(2.14,-9.7),0.82),.car,.hold(0.65)]
         } else {
-            a += [.walk(bay.at(-2.65,-5.51),0.82),.walk(c.site(Vane.slip).p,1.25),.inspect,.action,
-                  .walk(bay.at(-2.65,-5.51),0.82),.walk(V2(repeating:.infinity),2.54),.car,.hold(0.45)]
+            // The dispatch copy is on the wall side of the lorry. Pass
+            // the end of the south fence before turning across the yard,
+            // even if Jo has parked a few metres short of the entrance.
+            let gate=bay.at(7.8,-13.4),rear=bay.at(-2.65,-5.51)
+            a += [.walk(gate,0.9),.walk(rear,0.82),.walk(c.site(Vane.slip).p,1.25),.inspect,.action,
+                  .walk(rear,0.82),.walk(gate,0.9),.walk(V2(repeating:.infinity),2.54),.car,.hold(0.45)]
         }
         var exit=Trail(takeCar ? "Duplicate • V6":"Dispatch copy • V6",takeCar ? pace:25)
         if takeCar {

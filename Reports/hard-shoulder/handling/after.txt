@@ -1,0 +1,28 @@
+ok    Jo can't drive through a car they've just hit (got 0.0 m into it)
+ok    a nudge at 60 mph doesn't take most of Jo's speed (54 mph left, behind a car doing 54)
+ok    a hit from behind doesn't slow Jo down (from 22 mph to 22)
+ok    a real crash into traffic costs speed and condition
+ok    angled reversing hit -0.27 resolves with 0.0014543533 m clearance
+ok    angled reversing hit 0.27 resolves with 0.0014381409 m clearance
+ok    parallel body contact preserves coasting for the Midge GT
+ok    parallel body contact preserves coasting for the Kestrel ’71
+ok    parallel body contact preserves coasting for the Atlas Freight
+ok    parallel body contact preserves coasting for the Wren 24
+ok    held throttle stays outside a dense queue with 0.004374504 m clearance
+ok    a turning hull stays solid without inventing a head-on impact
+ok    a car that meets a wall nose first is turned away from it
+ok    brushing a wall at 30 mph doesn't swing the car across the road (0 of 9 cars did, by up to 0°)
+ok    pulling out from beside a parked car doesn't whip Jo's car round (0 of 18 tries did, by up to 0° too far)
+ok    a damaged car loses speed no faster than it can brake (10 m/s² with the throttle down, brakes 22)
+ok    pressing the brake harder slows the car more (in half a second a 10% press takes off 6 mph, a full one 25)
+ok    a light press slows the car at least as much as lifting off, and a full one stops it hard
+ok    the handbrake turns the car in tighter and never adds speed
+ok    the gearbox settles at a steady speed
+ok    the gears go up one at a time, then back down to neutral
+ok    grass doesn't stop a car harder than its own brakes (12 m/s² with the throttle down, brakes 17)
+ok    grass still brings a fast car down (39 mph after 92 m)
+ok    rolling gently up to the water doesn't wreck the car (condition 100 after four seconds)
+ok    driving into the water at 34 mph costs condition
+ok    road gravity follows the measured grade in both directions
+ok    coasting downhill carries more speed than climbing
+ok    every car can pull away on the steepest road

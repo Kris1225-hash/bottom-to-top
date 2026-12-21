@@ -1,0 +1,10 @@
+kit empty PASS stopped 0 moved Optional(6) merged 484 55 gap inf side -2.1339328 contacts 0 drift 0.0 issue nil
+kit right PASS stopped 43 moved Optional(49) merged 537 55 gap 2.7738304 side -2.1341796 contacts 0 drift 0.0 issue nil
+kit left PASS stopped 31 moved Optional(37) merged 516 55 gap 5.81166 side -2.1346476 contacts 0 drift 0.0 issue nil
+kit two directions PASS stopped 99 moved Optional(105) merged 593 55 gap 4.9167895 side -2.1341796 contacts 0 drift 0.0 issue nil
+kit wet PASS stopped 120 moved Optional(127) merged 616 55 gap 5.2265596 side -2.130857 contacts 0 drift 0.0 issue nil
+kit empty PASS stopped 0 moved Optional(6) merged 320 55 gap inf side -6.1892586 contacts 0 drift 0.0 issue nil
+kit right PASS stopped 0 moved Optional(6) merged 320 55 gap 15.867622 side -6.1892586 contacts 0 drift 0.0 issue nil
+kit left PASS stopped 50 moved Optional(56) merged 382 55 gap 5.23446 side -6.183634 contacts 0 drift 0.0 issue nil
+kit two directions PASS stopped 98 moved Optional(104) merged 434 55 gap 5.053018 side -6.1861315 contacts 0 drift 0.0 issue nil
+kit wet PASS stopped 131 moved Optional(138) merged 470 55 gap 5.1112146 side -6.200407 contacts 0 drift 0.0 issue nil

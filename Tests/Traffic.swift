@@ -26,6 +26,7 @@ enum TrafficTest {
         func waitTicks(_ count:Int) {
             for _ in 0..<count {g.updateTraffic(dt)}
         }
+        exits(c,false,expect);exits(c,true,expect);busExit(c,expect)
         // Check signs, priority and trajectory selection independently of
         // the road-trip test driver. Kynance is a T on two local roads.
         do {
@@ -44,6 +45,14 @@ enum TrafficTest {
                 let turns=(0..<256).compactMap{_ in g.chooseNext(ai)}
                 expect(turns.count==256 && turns.contains(where:{!w.roads[$0.id].trunk})==exit,
                        "M1 exit selection near Nottingham · \(w.head(ref.flipped)) lane \(side)")
+            }
+            let a5=lane("mkExit","newport"),m1North=lane("newport","northampton")
+            for side in [0,1] {
+                let ai=car(a5,w.roads[a5.id].meters-48,21,.hatch,side)
+                let paths=(0..<256).compactMap{_ in g.chooseNext(ai)}
+                expect(paths.count==256 && paths.contains(m1North) &&
+                       paths.contains(where:{$0 != m1North})==(side==1),
+                       "A5 • only the offside lane takes the right turn at Newport Pagnell")
             }
         }
         // A late merger and the circulating car can disagree on order
@@ -139,6 +148,32 @@ enum TrafficTest {
             g.state.pos=w.nodes["mkExit"]!
             waitTicks(105)
             expect(g.traffic[0].speed>3.5 && !g.traffic[0].yielding,"entry opens again when ring is clear")
+        }
+        do {
+            let near=lane("newport","northampton")
+            let feeder=w.links["northampton"]!.first{w.roads[$0.id].code=="A5199"}!.flipped
+            let arm=w.roads[feeder.id]
+            for model in [Vehicle.hatch,.coupe,.truck] {
+                let hero=car(near,w.roads[near.id].meters-94,33)
+                setup(hero);g.state.speed=33
+                var other=car(feeder,arm.meters-26.01,27,model)
+                let line=g.junction(other,near.flipped)
+                other.speed=g.approachSpeed(other)
+                other.turn=line
+                g.traffic=[other]
+                waitTicks(204)
+                let held=g.traffic[0]
+                expect(held.yielding && held.speed<0.1 && arm.meters-held.s>=line.hold-0.12,
+                       "A5199 • hold short of the M1 from initial stream speed • "+model.name)
+                let p=g.carSample(near,w.roads[near.id].meters-1)
+                g.state.pos=p.p;g.state.yaw=yawOf(p.f)
+                waitTicks(12)
+                expect(g.traffic[0].yielding && g.traffic[0].speed<0.1,
+                       "Through car has priority across the feeder centreline")
+                g.state.pos=w.nodes["newport"]!
+                waitTicks(120)
+                expect(g.traffic[0].speed>3 && !g.traffic[0].yielding,"Side road clears after the through car")
+            }
         }
         let primary=lane("carland","bodmin")
         setup(car(primary,180,0))
@@ -256,6 +291,94 @@ enum TrafficTest {
         zebras(c,expect)
         print("\(checks) traffic checks • \(failed) failed")
         if failed != 0 {exit(1)}
+    }
+
+
+    // Cross both lanes at Kit's, but merge directly on the left at Glasgow.
+    static func exits(_ c:Catalog,_ left:Bool,_ expect:(Bool,String)->Void) {
+        let w=c.world
+        let p=c.site(left ? Lift.line[3].finish : Lift.line[1].start).p,station=w.progress(p),index=w.main.index(station)
+        let lane=w.main.lanes[index],road=w.roads[lane.id],local=station-w.main.starts[index]
+        func traffic(_ reverse:Bool,_ gap:Float,_ speed:Float,_ model:Vehicle,_ g:Game)->Traffic {
+            let ref=reverse ? lane.flipped:lane
+            let at=reverse ? road.meters-local-gap : local-gap
+            let pose=g.carSample(ref,at)
+            return Traffic(ref:ref,s:at,speed:speed,wanted:1,p:pose.p,yaw:yawOf(pose.f),model:model,color:0,lane:0)
+        }
+        let conditions:[(String,Bool,[(Bool,Float,Float,Vehicle)])]=[
+            ("empty",false,[]),
+            ("right",false,[(true,43,19,.rally)]),
+            ("left",false,[(false,44,22,.van)]),
+            ("two directions",false,[(true,43,19,.taxi),(false,80,24,.coupe)]),
+            ("wet",true,[(true,43,19,.van),(false,85,20,.classic)])
+        ]
+        for (name,wet,vehicles) in conditions {
+            let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/KitProbe")))
+            g.automatic=false;g.showIntro=0;g.weather = .fixed
+            if wet {g.state.wet=0.74;g.state.precipitation=0.56}
+            let pilot=RoadTest(g,part:"keepers")
+            let legs=pilot.actions.compactMap { action -> Trail? in
+                if case .drive(let trail)=action,trail.title==(left ? "Joss":"Kit") {return trail}
+                return nil
+            }
+            guard let kit=left ? legs.first:legs.last,kit.path.count>55 else {expect(false,"Missing departure from the garage");continue}
+            let start=kit.path[2]
+            g.enter(Parked(id:0,p:start,yaw:yawOf(road.sample(local).f),model:.hatch,color:0))
+            g.crowdClock=600
+            g.traffic=vehicles.map{traffic($0.0,$0.1,$0.2,$0.3,g)}
+            pilot.actions=[.drive(kit)]
+            var stopped=0,firstMotion:Int?,clearance=Float.infinity,drift:Float=0
+            while !pilot.finished && pilot.issue==nil && pilot.frames<1300 && pilot.point<55 {
+                let input=pilot.tick(g)
+                if input.brake && abs(g.state.speed)<0.05 && firstMotion==nil {
+                    stopped+=1
+                    drift=max(drift,distance(g.state.pos,start))
+                }
+                g.step(1/60,input)
+                if firstMotion==nil && g.state.speed>1 {firstMotion=pilot.frames}
+                if let shell=g.state.car?.box {
+                    for car in g.traffic {clearance=min(clearance,-shell.penetration(car.box))}
+                }
+            }
+            let hit=w.nearest(g.state.pos,extended:true)
+            let clear = pilot.point>=55 && hit.side < -1.0 && g.state.contacts==0 && pilot.issue==nil
+                && (vehicles.isEmpty ? stopped==0:((left || stopped>20) && drift<0.05 && clearance>0.35))
+            expect(clear,(left ? "Near":"Far")+" side merge from the garage • "+name)
+        }
+    }
+
+    // Place a fixed coupe at the roundabout exit to ensure that shifting
+    // traffic timing alone cannot hide a wide turn into the opposite lane.
+    static func busExit(_ c:Catalog,_ expect:(Bool,String)->Void) {
+        let w=c.world,start=c.steel.stops[1],end=c.steel.stops[4]
+        let ref=LaneRef(id:end.lane.id,reverse: !end.lane.reverse)
+        let arm=w.roads[ref.id]
+        for wet in [false,true] {
+            for delta:Float in [-2,0,2] {
+                let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/Probe")))
+                g.automatic=false;g.routeEnabled=false;g.showIntro=0;g.weather = .fixed
+                if wet {g.state.wet=0.74;g.state.precipitation=0.56}
+                let pilot=RoadTest(g,part:"intro")
+                let bus=Parked(id:474,p:start.dock,yaw:start.yaw,model:.wren,color:0)
+                g.enter(bus)
+                g.crowdClock=600
+                let s=arm.meters-9.34+delta
+                let pose=g.carSample(ref,s)
+                let coupe=Traffic(ref:ref,s:s,speed:0,wanted:0,p:pose.p,yaw:yawOf(pose.f),model:.coupe,color:0,lane:0,stun:600)
+                g.traffic=[coupe]
+                pilot.actions=[.drive(Trail.duty(g,start,end,false))]
+                var margin=Float.infinity
+                while !pilot.finished && pilot.issue==nil && pilot.frames<3200 {
+                    let input=pilot.tick(g)
+                    g.step(1/60,input)
+                    if let box=g.state.car?.box {margin=min(margin,-box.penetration(coupe.box))}
+                }
+                let fit=KerbFit(end,g.state)
+                let still=distance(coupe.p,g.traffic.first?.p ?? .zero)<0.01
+                expect(pilot.finished && pilot.issue==nil && g.state.contacts==0 && fit.neat && still && margin>0.5,
+                       "Crown Works • "+(wet ? "wet":"dry")+" • coupe clearance "+String(margin))
+            }
+        }
     }
 
     // No fixtures for full journeys. Only the traffic seed and save

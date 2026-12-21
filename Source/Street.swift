@@ -222,6 +222,18 @@ extension Game {
         let dist=r.style.dual && lane==1 ? r.style.width*0.127:r.style.lane
         return r.sample(along,reverse:ref.reverse,offset:-dist)
     }
+    // A newly streamed side road can put a car just 26 metres from a
+    // dual carriageway. Give it the speed it could actually have reached
+    // by braking for the give-way line from farther up that same road.
+    // Turning is still decided later, with an unchanged random stream.
+    func approachSpeed(_ car:Traffic)->Float {
+        let road=world.roads[car.ref.id],gap=road.meters-car.s
+        guard gap<38+sq(car.speed)/20,
+              let priority=world.priorityRoads[world.head(car.ref)],!priority.contains(road.id),
+              let major=world.links[world.head(car.ref)]?.first(where:{priority.contains($0.id)}) else {return car.speed}
+        let stop=junction(car,major).hold
+        return min(car.speed,sqrt(20*max(0,gap-stop-0.7)))
+    }
     func spawnCrowd(){
         let p=state.pos
         let town=world.town(p,margin:80)
@@ -259,7 +271,8 @@ extension Game {
             let model:Vehicle=random.pick(road.style.dual ? [.truck,.van,.coupe,.hatch,.hatch,.taxi,.classic,.rally]:[.hatch,.coupe,.van,.rally,.taxi,.classic,.hatch])
             let wanted=random.range(0.81,1.06)*(band==1 ? 1.17:1)
             let v=min(road.style.limit*wanted,model.maxSpeed*0.91)
-            let car=Traffic(ref:ref,s:s,speed:v,wanted:wanted,p:sample.p,yaw:yawOf(sample.f),model:model,color:random.pick(paints),lane:band)
+            var car=Traffic(ref:ref,s:s,speed:v,wanted:wanted,p:sample.p,yaw:yawOf(sample.f),model:model,color:random.pick(paints),lane:band)
+            car.speed=approachSpeed(car)
             traffic.append(car)
         }
         for _ in 0..<70 where people.count<maxPeople {
@@ -293,6 +306,18 @@ extension Game {
                 let r=world.roads[ref.id]
                 if r.trunk || r.style == .motorway {return true}
                 return car.lane==0 && dot(right(f),r.sample(0,reverse:ref.reverse).f)<0.04
+            }
+            if !exits.isEmpty {choices=exits}
+        }
+        if current.style == .avenue && !choices.contains(where:{world.roads[$0.id].ring}) {
+            // Kerb lane turns left, offside lane turns right. In particular
+            // the A5 approach has a side arm beside a through passing lane.
+            // Crossing that lane at the last minute sideswipes an overtake.
+            let exits=choices.filter { ref in
+                let r=world.roads[ref.id]
+                if r.trunk {return true}
+                let lateral=dot(right(f),r.sample(0,reverse:ref.reverse).f)
+                return abs(lateral)<0.12 || (lateral>0)==(car.lane==1)
             }
             if !exits.isEmpty {choices=exits}
         }
@@ -383,7 +408,13 @@ extension Game {
                     // point two roads can tie in the nearest-road query.
                     let inJunction=length_squared(incoming)<sq(5.25)
                     let crossing=priority && localRoad.id != r.id && approaching && (abs(state.speed)>0.5 || length_squared(incoming)<sq(7))
-                    let nearPlayer=state.driving && (inJunction || crossing)
+                    // The nearest centreline can switch to this approach
+                    // as a through car passes across the mouth. Hold for
+                    // its rear bumper, even in the outermost motorway lane.
+                    let overlap=divided && wasYielding && localRoad.id==r.id &&
+                        length_squared(incoming)<sq(12.25) && abs(state.speed)>0.5 &&
+                        abs(dot(f,state.direction))<0.86
+                    let nearPlayer=state.driving && (inJunction || crossing || overlap)
                     let leftMerge = !r.style.dual && !turn.roundabout && world.roads[turn.to.id].style == .motorway &&
                         dot(right(turn.line[0].f),turn.line.last!.f) < -0.35
                     let axis=right(turn.line.last!.f)
@@ -524,30 +555,44 @@ extension Game {
             car.wheelTurn=mix(car.wheelTurn,clamp(desiredSteer*2.3,-1,1),min(1,dt*9))
             car.travelled+=car.speed*dt
             car.p+=unit(target.p-car.p)*min(distance(target.p,car.p),dt*(car.speed+min(4,car.speed*0.6)))
-            if dist<64 && state.driving && car.stun<=0 {
-                let reach=max(0,(state.car!.model.length*0.5)-0.97)
-                let tip=playerP+state.direction*(dot(car.p-playerP,state.direction)>0 ? reach:-reach)
-                let push=car.box.push(tip,radius:0.98)
-                if length_squared(push)>0.0001 {
-                    let strength=length(state.direction*state.speed-dir(car.yaw)*car.speed)
-                    if strength>4 {
-                        emit("car conflict at \(playerP), ours \(state.direction) speed \(state.speed), theirs \(car.p) dir \(dir(car.yaw)) v \(car.speed) S \(car.s) on \(r.a) - \(r.b)")
+            if let model=state.car?.model,distance_squared(state.pos,car.p)<sq(9) {
+                let hero=OBB(state.pos,V2(model.width,model.length),state.yaw)
+                let push=hero.separate(car.box)
+                if push != .zero {
+                    let normal=unit(push),forward=state.direction,lateral=right(forward)
+                    let speed=state.speed,trafficSpeed=car.speed
+                    let motion=forward*speed+lateral*state.slide
+                    let roadAxis=target.f
+                    let alignment=dot(normal,roadAxis)
+                    let ratio=model.mass/car.model.mass
+                    let held=state.busLocked || displacementBlocksEntry || state.ride?.stopping==true
+                    // Keep the whole footprint solid, including while an
+                    // interrupted driver waits to rejoin their lane.
+                    let share=held ? 1:0.25+0.20*abs(alignment)
+                    state.pos+=push*(1-share)
+                    car.p-=push*share
+                    // Use speed along the lane, not movement from easing
+                    // back onto the spline or the mesh's lagging yaw.
+                    let closing=max(0,dot(roadAxis*trafficSpeed-motion,normal))
+                    if closing>0 {
+                        // Transfer only closing speed along the contact
+                        // normal. Traffic can accelerate along its lane,
+                        // while Jo can also slide across it.
+                        let impulse=held ? closing/max(0.2,sq(alignment)*ratio):closing/(1+sq(alignment)*ratio)
+                        car.speed=max(0,car.speed-impulse*ratio*alignment)
+                        if !held {
+                            let received=closing+(car.speed-trafficSpeed)*alignment
+                            state.speed+=dot(forward,normal)*received
+                            state.slide+=dot(lateral,normal)*received
+                        }
                     }
-                    if state.busLocked || displacementBlocksEntry || state.ride?.stopping==true {
-                        // The parking brake is interlocked with the plug doors.
-                        car.p-=push
-                    } else {
-                        state.pos+=push*0.67
-                        state.speed*=max(0.38,1-abs(dot(unit(push),state.direction))*0.59)
-                        state.slide+=dot(right(state.direction),unit(push))*min(5,strength*0.3)
-                        car.p-=push*0.34
+                    if closing>4 {
+                        emit("car conflict at \(hero.p), ours \(forward) speed \(speed), theirs \(car.p) dir \(dir(car.yaw)) v \(trafficSpeed) S \(car.s) on \(r.a) - \(r.b)")
+                        impact(min(17,closing*0.34),"Traffic contact",from:-normal)
+                        let atFault=dot(car.p-hero.p,forward)*sign(speed)>0.4
+                        if closing>23 && atFault && abs(speed)>6 &&
+                            (localRoad.side*dot(localRoad.f,forward)>0 || abs(speed)*2.23694>52) {offences=true}
                     }
-                    // A gentle bumper touch must not restart a driver's
-                    // recovery timer every time they try to set off.
-                    if strength>4 {car.stun=1.35;car.speed*=0.59}
-                    if strength>4 {impact(min(17,strength*0.34),"Traffic contact",from:-push)}
-                    let atFault = dot(car.p-playerP,state.direction)*sign(state.speed)>0.4
-                    if strength>23 && atFault && abs(state.speed)>6 && (localRoad.side*dot(localRoad.f,state.direction)>0 || state.mph>52) {offences=true}
                 }
             }
             traffic[idx]=car

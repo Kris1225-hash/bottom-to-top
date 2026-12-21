@@ -158,6 +158,12 @@ extension Jobs {
         }
         check(!driver.floorHazard(driver.state.pos) && driver.state.speed<0 && driver.state.integrity==96,
               "Car bounces back onto the strand")
+        let fast=start(dry-V2(2,0),pi/2)
+        fast.state.speed=42
+        for _ in 0..<12 where fast.state.contacts==0 {fast.step(1/60,Control())}
+        check(fast.state.contacts==1 && !fast.floorHazard(fast.state.pos) &&
+              fast.state.speed<0 && fast.state.integrity<driver.state.integrity && fast.state.integrity>=82,
+              "A high-speed run into the loch rebounds on dry ground and costs extra damage")
         let parked=start(dry-V2(0.6,0),0)
         parked.toggleVehicle()
         check(!parked.state.driving && parked.state.pos.x<dry.x-1.2 && !parked.floorHazard(parked.state.pos),

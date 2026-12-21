@@ -104,37 +104,12 @@ extension DrivingSeat {
         screenBase+V3(hub-cos(theta)*radius,0,0)+screenUp*(sin(theta)*radius)
     }
     static func ratio(_ s:Run)->Float {
-        guard let car=s.car else {return 0}
-        return sat(abs(s.speed)/(car.model.maxSpeed*(s.tuning>0 ? 1.14:1)))
+        MotorReading.ratio(s)
     }
     static func gear(_ s:Run)->String {MotorReading(s).indicator}
 }
 
-// The sound, shifter and both displays use the same virtual gearbox.
-// Ratios are fractions of the current car's top speed, including tuning.
-struct MotorReading {
-    let selection:Int
-    let rpm:Float
-    let limit:Float
-    let cylinders:Float
-    var indicator:String {selection<0 ? "R":selection==0 ? "N":String(selection)}
-    var firing:Float {rpm*cylinders/120}
-    static let upshifts:[Float]=[0.203,0.357,0.521,0.692,0.854,1.0]
-    init(_ s:Run) {
-        let model=s.car?.model ?? .hatch
-        let ceiling:[Float]=[6450,7580,4240,7210,5310,5630,6620,3330,2980]
-        let count:[Float]=[4,6,4,4,4,8,6,6,6]
-        cylinders=count[model.rawValue]
-        limit=ceiling[model.rawValue]
-        let idle:Float=model == .wren ? 655:model == .truck ? 685:model == .classic ? 740:865
-        let speed=DrivingSeat.ratio(s)
-        let index=Self.upshifts.firstIndex(where:{speed<$0}) ?? 5
-        let reversing=s.speed < -0.2225
-        selection=reversing ? -1:s.mph==0 ? 0:index+1
-        let fraction=reversing ? sat(abs(s.speed)/14.3):speed/Self.upshifts[index]
-        rpm=mix(idle,limit,fraction)
-    }
-}
+
 extension Mesh {
     func driverCabin(_ seat:DrivingSeat,_ s:Run,_ asset:ArtModel) {
         reset()

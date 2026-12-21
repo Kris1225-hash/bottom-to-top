@@ -58,6 +58,7 @@ extension Game {
         } else if state.cycling {ride(dt,input)}
         else if state.driving {drive(dt,input)}
         else {walk(dt,input)}
+        if !state.driving || brakeLights {throttle=0}
         let moved=distance(before,state.pos)
         if state.driving && moved<6 {state.miles+=Double(moved)*0.000621371}
         if !state.motoring && moved<1 {state.foot+=moved}
@@ -70,13 +71,23 @@ extension Game {
         heldBell=input.horn
         if !state.aboard && floorHazard(state.pos) {
             state.pos=before
-            if state.driving {state.speed *= -0.18;state.slide=0;impact(4,"Waterline")}
+            if state.driving {
+                let speed=length(V2(state.speed,state.slide))
+                state.slide=0
+                if speed>5.2 {
+                    state.speed *= -0.18
+                    // Keep the usual four-point strand impact up to
+                    // about 38 mph. A motorway-speed hit costs extra.
+                    impact(min(18,4+sq(max(0,speed-17))*0.006),"Waterline")
+                } else {state.speed=0}
+            }
             else {state.velocity = .zero}
             if noticeClock<0 {say(Headland.reach(before)>0.25 ? "Cliff edge • turn back":"Too deep • turn back")}
         }
         if mode != .street {return}
         if !state.aboard || world.edgeDistance(state.pos)<160 {updateTraffic(dt)}
         if !state.aboard {updateLaw(dt,footTravel:distance(state.pos,before))}
+        if state.driving {state.gearHeld=MotorReading(state).selection}
         updateWildlife(dt)
         if state.projecting || deliveringFilm {tickCinema(dt,input)}
         if mode != .street {return}
@@ -208,14 +219,18 @@ extension Game {
         state.steer=mix(state.steer,str,min(1,dt*response))
         let decel=(v>0.5 && i.gas<0)||(v < -0.5 && i.gas>0)
         brakeLights=decel || i.brake
-        let brake:Float=(decel ? 18.5:i.brake ? 12.2:0)
+        let footbrake:Float=decel ? 18.5*sat(abs(i.gas)):0
+        let brake=max(footbrake,i.brake ? 12.2:0)
         let gas:Float=i.brake ? 0:decel ? 0:i.gas
+        throttle=sat(abs(gas))
         var accel=gas*model.power*tune*traction
         if gas<0 {accel*=0.62}
         if gas>0 {accel*=max(0.12,1-sq(sat(abs(v)/cap))*0.84)}
         let resistance:Float=abs(gas)<0.01 ? 3.35:0.5
-        let loss=(brake*max(traction,0.72)+resistance+(dirt ? 1.25:0)+max(abs(v)-cap,0)*2.4)*dt
-        v+=accel*dt
+        let excess=min(8,max(abs(v)-cap,0)*2.4)
+        let loss=(brake*max(traction,0.72)+resistance+(dirt ? 1.25:0)+excess)*dt
+        let hill=gravityAlong(old,f,dirt)*ease(0.4,4,abs(v))
+        v+=(accel+hill)*dt
         v=sign(v)*max(0,abs(v)-loss)
         v=clamp(v,-12,max(abs(state.speed),cap))
         if v>cap {v=max(cap,v-dt*4.1)}
@@ -237,13 +252,15 @@ extension Game {
             jostle(dt,turnRate*v,braking,(dirt ? ease(6,18,av):0)+abs(slip)*0.035)
         }
         lean=mix(lean,clamp(-turnRate*v*0.0036,-0.115,0.115),dt*7)
-        pitch=mix(pitch,clamp((accel-(decel ? 18:0))*0.003,-0.06,0.044),dt*6)
+        pitch=mix(pitch,clamp((accel-footbrake*sign(v))*0.003,-0.06,0.044),dt*6)
         drift=sat(abs(slip)*0.24+(i.brake && av>6 ? 0.75:0))
         tireSpin+=v*dt/0.35
         var p=old+(yawForward*v+right(yawForward)*slip)*dt
         let radius=model.width*0.48
         let span=max(0,model.length*0.46-radius)
         var push=V2.zero
+        var moment:Float=0
+        let across=right(yawForward)
         let rack=state.cycleObstacle(old,7)
         for ray:Float in [sign(v),-sign(v),0] {
             let probe=p+yawForward*(span*ray)
@@ -252,18 +269,29 @@ extension Game {
             if let rack {contact+=rack.push(probe+contact,radius:radius)}
             if state.tow != nil {contact+=haulingObstacle(probe+contact,radius)}
             p+=contact;push+=contact
+            moment+=ray*dot(across,contact)
             for parked in state.parked where abs(parked.p.y-probe.y)<6 && abs(parked.p.x-probe.x)<6 {
                 let b=parked.box.push(probe+contact,radius:radius)
                 p+=b;push+=b
+                moment+=ray*dot(across,b)
             }
         }
         if length_squared(push)>0.000002 {
             let normal=unit(push)
-            let severity=abs(dot(f,normal))*av+abs(slip)*0.65
-            let ratio=abs(dot(f,normal))
-            if ratio>0.69 {state.speed *= -0.19}
-            else {state.speed *= (1-ratio*0.51); state.yaw+=clamp(dot(right(f),normal)*sign(v)*0.064,-0.07,0.07)}
-            state.slide=0
+            let velocity=yawForward*v+across*slip
+            let severity=max(0,-dot(velocity,normal))
+            let ratio=abs(dot(yawForward,normal))
+            // A scrape pushes the end that actually made contact. Reversing
+            // changes which axle leads. Two simultaneous taps can cancel.
+            if ratio<=0.69 {
+                let lever=max(0.88,span)
+                let correction=clamp(moment*1.48/lever,-0.065,0.065)
+                state.yaw=angle(state.yaw+correction)
+            }
+            let bounce=ratio>0.69 ? 0.19*ease(1.4,5.2,severity):0
+            let result=velocity+normal*severity*(1+bounce)
+            state.speed=dot(result,state.direction)
+            state.slide=dot(result,right(state.direction))
             if severity>3.0 {impact(severity*0.79/model.mass,"Impact",from:-normal)}
         }
         state.pos=p

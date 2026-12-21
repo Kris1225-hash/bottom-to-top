@@ -177,6 +177,7 @@ struct Run:Codable {
     var slide:Float=0
     var wheel:Float=0
     var steer:Float=0
+    var gearHeld:Int?
     var stepPhase:Float=0
     var velocity=V2.zero
     var airborne:Float=0
@@ -299,6 +300,7 @@ final class SaveBank {
                 }
             }
             guard (3...Run.currentRevision).contains(r.revision),abs(r.pos.x)<50000,abs(r.pos.y)<50000,r.law.level>=0,r.law.level<=3,
+                  r.gearHeld.map({(-1...6).contains($0)}) ?? true,
                   r.law.getaway?.pursuitPace.map({$0>=0 && $0<=Getaway.paceWindow && r.law.level==2}) ?? true,
                   r.law.getaway?.kite.map({$0.valid && r.law.level==3 && r.job==nil}) ?? true,
                   r.job.map({contracts.indices.contains($0.id)}) ?? true, r.availableStations.contains(r.station),r.policeLog?.valid != false,r.validPressing,r.validDarts,

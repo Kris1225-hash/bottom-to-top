@@ -134,6 +134,7 @@ final class Game {
     var lean:Float=0
     var pitch:Float=0
     var brakeLights=false
+    var throttle:Float=0
     var drift:Float=0
     var jam:Float=0
     var camShake:Float=0
@@ -190,7 +191,7 @@ final class Game {
         transfer=nil;mounting=nil
         herds=DeerGround.all.map(Herd.init);lens=nil;flightView=false
         gridResult=nil;displayed=nil;passage=nil;crane=nil;relay=nil;desk=nil;recorder=nil;mode = .street;traffic=[];people=[];dust=[]
-        goal=nil;nav=NavPath();crowdClock=0;damageClock=0;flash=0;lean=0;pitch=0;brakeLights=false;camShake=0
+        goal=nil;nav=NavPath();crowdClock=0;damageClock=0;flash=0;lean=0;pitch=0;brakeLights=false;throttle=0;camShake=0
         closest=nil;nearbyCar=nil;noticeClock=0;lastArea="";jobChoice=state.job?.film.map{$0.routeB ? 1:0} ?? state.job?.plan ?? 0;tireSpin=0
         refresh()
     }
@@ -481,6 +482,7 @@ final class Game {
             state.job?.flowers?.release()
             transfer=VehicleTransfer(car,dest,state.yaw,false)
             band.left(car.id,listeningIn)
+            state.gearHeld=nil;throttle=0
             state.parked.append(car);state.car=nil
             state.pos=dest;state.velocity = .zero;state.speed=0;state.slide=0;state.steer=0;state.lift=0;state.airborne=0
             emit("exited \(car.model.name)")
@@ -512,6 +514,7 @@ final class Game {
         refresh()
     }
     func enter(_ car:Parked) {
+        state.gearHeld=nil;throttle=0
         transfer=nil;mounting=nil
         state.car=car;state.pos=car.p;state.yaw=car.yaw;state.speed=0;state.slide=0;state.steer=0;state.velocity = .zero
         state.airborne=0;state.lift=0;state.firstCar=true

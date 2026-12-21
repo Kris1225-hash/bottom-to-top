@@ -1,0 +1,18 @@
+FAIL FINDING 1: Jo can't drive through a car they've just hit (got 1.8 m into it)
+FAIL FINDING 1: a nudge at 60 mph doesn't take most of Jo's speed (25 mph left, behind a car doing 54)
+FAIL FINDING 1: a hit from behind doesn't slow Jo down (from 22 mph to 9)
+PASS a real crash into traffic costs speed and condition
+PASS a car that meets a wall nose first is turned away from it
+FAIL FINDING 2: brushing a wall at 30 mph doesn't swing the car across the road (9 of 9 cars did, by up to 45°)
+FAIL FINDING 2: pulling out from beside a parked car doesn't whip Jo's car round (18 of 18 tries did, by up to 41° too far)
+FAIL FINDING 3: a damaged car loses speed no faster than it can brake (38 m/s² with the throttle down, brakes 21)
+FAIL FINDING 4: pressing the brake harder slows the car more (in half a second a 10% press takes off 24 mph, a full one 24)
+PASS a light press slows the car at least as much as lifting off, and a full one stops it hard
+PASS the handbrake turns the car in tighter and never adds speed
+FAIL FINDING 6: the gearbox settles at a steady speed (in 5 seconds: Vesper S 12 times at 30 mph, Midge GT 20 times at 50 mph, Kestrel ’71 19 times at 60 mph)
+PASS the gears go up one at a time, then back down to neutral
+FAIL FINDING 3: grass doesn't stop a car harder than its own brakes (55 m/s² with the throttle down, brakes 17)
+PASS grass still brings a fast car down (40 mph after 92 m)
+FAIL FINDING 5: rolling gently up to the water doesn't wreck the car (condition 60 after four seconds)
+PASS driving into the water at 34 mph costs condition
+PASS every car can pull away on the steepest road

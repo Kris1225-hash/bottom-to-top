@@ -1,0 +1,5 @@
+B3297 • all 8 bodies dry and wet • tightest clearance 1.5725527 m
+Stiles • 486 running jumps from both directions
+1921 junction paths • 40401 poses • greatest endpoint error 0.0 m
+240 real pedestrian crossings • two approaching vans each • minimum 4.14 m human-to-car clearance
+5687 traffic checks • 0 failed

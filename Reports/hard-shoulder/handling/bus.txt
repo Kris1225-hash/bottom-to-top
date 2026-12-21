@@ -1,0 +1,6 @@
+fixed coupe dry -2.0 near SIMD2<Float>(4893.107, 13257.039) finished true issue nil contacts 0 speed 0.0 gap 1.0308385 neat true car moved 0.0
+fixed coupe dry 0.0 near SIMD2<Float>(4891.146, 13257.202) finished true issue nil contacts 0 speed 0.0 gap 1.0152845 neat true car moved 0.0
+fixed coupe dry 2.0 near SIMD2<Float>(4889.1855, 13257.342) finished true issue nil contacts 0 speed 0.0 gap 1.0059221 neat true car moved 0.0
+fixed coupe wet -2.0 near SIMD2<Float>(4893.107, 13257.039) finished true issue nil contacts 0 speed 0.0 gap 0.9158025 neat true car moved 0.0
+fixed coupe wet 0.0 near SIMD2<Float>(4891.146, 13257.202) finished true issue nil contacts 0 speed 0.0 gap 0.90211177 neat true car moved 0.0
+fixed coupe wet 2.0 near SIMD2<Float>(4889.1855, 13257.342) finished true issue nil contacts 0 speed 0.0 gap 0.8937037 neat true car moved 0.0
