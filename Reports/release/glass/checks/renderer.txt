@@ -1,0 +1,104 @@
+PASS • presentation gaps, zero stamps, out-of-order and unavailable samples
+PASS • pitch and roll centred on suspension • steered pair • wheel turns with distance
+PASS • 840 solved ankle targets • constant leg lengths and forward knee bend
+PASS • 864 full-body poses • grounded soles and moving bounds
+  Midge GT • 4026 triangles • 2 plates
+    lenses • 0.44 0.53 1.95 • 0.49 0.66 -1.96
+  Vesper S • 4286 triangles • 2 plates
+    lenses • 0.48 0.43 2.28 • 0.50 0.59 -2.29
+  Parcel 83 • 3842 triangles • 2 plates
+    lenses • 0.52 0.70 2.65 • 0.90 1.50 -2.62
+  Marten RX • 4210 triangles • 2 plates
+    lenses • 0.37 0.73 2.05 • 0.62 0.72 -2.07
+  Harbour Cab • 4130 triangles • 2 plates
+    lenses • 0.50 0.60 2.30 • 0.64 0.68 -2.31
+  Kestrel ’71 • 4906 triangles • 2 plates
+    lenses • 0.46 0.54 2.43 • 0.50 0.58 -2.43
+  Division 6 • 3932 triangles • 2 plates
+    lenses • 0.46 0.55 2.34 • 0.71 0.72 -2.34
+  Atlas Freight • 3590 triangles • 2 plates
+    lenses • 0.80 0.84 3.59 • 0.80 0.98 -3.56
+  Wren 24 • 4612 triangles • 2 plates
+    lenses • 0.61 0.86 3.64 • 0.88 1.04 -3.68
+PASS • 27 vehicle models checked across 3 detail levels
+PASS • three Northline models and 93 ramp positions • vehicle clearance • radar pivot • keel and bow
+Wren seating 200 soles 5.9604645e-08 head 2.2443793 wall 0.010052562 wheel boxes 0 0.0 0.0
+PASS • local ray origins and translations at large positive and negative coordinates
+Wayfinding • 8 asset levels • 31 overhead fixtures • minimum vertical clearance 5.2225895 m
+Cabin signs • 45 approaches • 73125 samples • shortest 95% clear run at road speed 0.9230769 s • 0 short
+Sign sightlines • 235 panels • 302445 probes • 1 blocked • peak 1 of 429 • worst best view 0 • 0 outside tolerance
+PASS • 230400 cabin stereo samples • SIMD2<Float>(0.011968723, 0.00911398) RMS • wiper reversed pan and stopped on exit
+PASS • 81 right-hand driving poses • 5 wheel pivots • 242 grip and blade poses • matched local and road cameras
+Wren sightlines • 14904 poses • 7776 clear views • side clearance 2.560976 m • frame limit 0.14423072
+Staff • 744 rays into both recesses • slot margin 0.0024415394 m • fingers clear by 0.017519534 m • seam error 1.4901161e-07 m • grip radii [0.01246561, 0.010884594] → [0.052218173, 0.06172535]
+Rail • 16 treads • 100 door poses • 504 entrance probes • platform gap 0.046101563 m • approach step 0.091623306 m
+cutlers 48
+rolling 51
+grinders 48
+forge 25
+Valley • 12 levels • 1160 plaque probes • 170 yards • 57122 square metres • 27880 perimeter probes • margin 3.3600225
+stripcoil 87
+barrack 97
+toolstore 37
+Stock • 1989 contact points • 0.6404867 m minimum wall gap • 432 coil and clock rays • 720 minutes
+Passenger positions 52475 walks 20288 card taps 187 contacts 0
+Rider separation 0.5218146 Picture Palace riders 3 and 2 age 5.4 furthest tick 0.059123214 West Street rider 5 age 0.85
+Head height 2.377674 Melt Shop rider 0 age 4.4666667 local SIMD3<Float>(-0.003169492, 0.77924347, -2.0091462) closest to reader or bell pole 0.26369566 Wicker Arches rider 8 age 2.9666667 local SIMD3<Float>(-0.21058086, 0.32900047, 2.4133508)
+  Midge GT • skin 30.51173 m² • crown cut 1.8608 m² • partition error 0.000019 m² • left 0.92 right 0.92 side glass 0.43
+  Vesper S • skin 29.61782 m² • crown cut 2.2161 m² • partition error 0.000019 m² • left 0.85 right 0.85 side glass 0.29
+  Parcel 83 • skin 68.26728 m² • crown cut 1.2266 m² • partition error 0.000013 m² • left 0.96 right 0.96 side glass 0.72
+  Marten RX • skin 34.10673 m² • crown cut 1.9827 m² • partition error 0.000057 m² • left 1.41 right 1.41 side glass 0.35
+  Harbour Cab • skin 33.69621 m² • crown cut 1.8655 m² • partition error 0.000050 m² • left 0.98 right 0.98 side glass 0.40
+  Kestrel ’71 • skin 28.26947 m² • crown cut 1.6227 m² • partition error 0.000010 m² • left 0.76 right 0.76 side glass 0.30
+  Division 6 • skin 35.35615 m² • crown cut 2.0593 m² • partition error 0.000009 m² • left 1.22 right 1.22 side glass 0.39
+  Atlas Freight • skin 151.81516 m² • crown cut 0.0000 m² • partition error 0.000153 m² • left 0.67 right 0.67 side glass 0.73
+  Wren 24 • skin 139.84399 m² • crown cut 0.0000 m² • partition error 0.000031 m² • left 0.00 right 1.84 side glass 1.23
+PASS • 3276 points along bumper paths • 0.4099 m minimum clearance • 1098 complete courier poses
+PASS • 1098 door poses • skin area, closure, both sides, rigid swing and window apertures
+Deer • 16800 soles • max stance error 0.001121521 • minimum clearance -0.0004119873 • chin 0.05075836 • drop 0.16951358 • world error 0.0032378733
+PASS • 10461 matches between terrain triangles and trunk locations • [240, 357, 174, 60] rooted meshes • max 0.0 m
+PASS • 34 service doors and 124 rear windows • 139230 flagstone vertices on 224 terrain samples • max error 0.0008518677 m
+PASS • 5292 domestic props • 7870 service door approaches • clearance 0.10124993 m • max grade difference 0.032865524 m
+Plover step • 4848 poses • minimum rack 0.058649857 m • pannier 0.018443495 m • film tin 0.05447343 m • knee lift 0.12312096 m • knee step 0.060500566 m • ankle 6.664002e-08 m
+PASS • 21760 Freehub joint samples at two LODs • sole 4.2146848e-08 m • cuff 1.9314112e-07 m • axle/toe 3.7252903e-08 m
+PASS • V6 arcades • 2883 display and 1876 bracket and sign triangles • 3 panes, 6 labels • 1312 pavement samples
+PASS • 600 civic trees (361 in MK) • 220 ironwork surrounds in 14 towns • 10780 flagstone samples • 380 open roots
+PASS • 17 stocked shop windows and 50 canvas awnings with 2.2001572 m minimum headroom
+PASS • 86 flower tubs with clear passing space • 83 wall baskets with 2.2375355 m minimum clearance
+PASS • 3003 points on Coinage Market portals, 42291 vertices at four stalls, clear access and platter
+PASS • 8 regional masonry assignments, height coordinates and eaves
+PASS • 357606 window triangles have coherent U, V and light addresses
+PASS • 11 regional styles • 15609 buildings across three levels • 5498 fascia checks
+PASS • public bar, booth, lamp and dart cabinet, all levels • 2.37 m oche
+PASS • six close portrait rigs, blinks and LOD • 186 projected landings • 237 throw poses
+PASS • 90 clear doorway and window probes at The Old Ferry
+PASS • 149 rock groups • 35.1 m minimum road centre margin • 17.7 m ferry envelope clearance • 925 shore steps • arch 7 × 6 m, both levels
+PASS • 144 Firth cable fixings over three levels • 5 lanterns • 56 open doorway probes and studio glass
+PASS • 45204 quayside gear vertices • 21 solids clear
+PASS • 38232 working hull samples • 3.5783858 m to bed • 0.62002087 m to pier • six moving lines
+PASS • 27 helm poses • windscreen follows the hull and stays out of the opaque mesh
+PASS • stereo bearing reverses • 957 Hz peak 0.26063576 • matched carrier cancels beat
+PASS • 38 island asset levels • 2 solid counters • 576000 stereo samples • aircraft Doppler 80.50953 to 78.0337 Hz, peak 0.06961911
+PASS • 48 lintel contacts • 768 hand poses including both faces and midnight • kilometre markers
+Pennine • horn SIMD2<Float>(0.031897187, 0.0063614473) left SIMD2<Float>(0.040593714, 0.008817567) right SIMD2<Float>(0.010924295, 0.039886553) tunnel SIMD2<Float>(0.0, 0.0) return SIMD2<Float>(0.020772807, 0.0041876207)
+Kelham RMS • idle SIMD2<Float>(0.016341524, 0.017343665) • trolley left SIMD2<Float>(0.055183362, 0.021204468)
+PASS • all three record layers and one full 8-bar stereo loop, RMS SIMD2<Float>(0.055490125, 0.055754967)
+Microphone • iron • RMS off SIMD2<Float>(0.003519637, 0.0010575902) / on SIMD2<Float>(0.041552145, 0.042470496) • gain step ×1.1698105 • 3 strikes • 64 bytes
+Microphone • bronze • RMS off SIMD2<Float>(0.0018831016, 0.008245435) / on SIMD2<Float>(0.06461861, 0.060758434) • gain step ×1.1656054 • 2 strikes • 64 bytes
+PASS • 1066400 stereo location frames • aim, gain, pitch, mute and sample-exact restoration
+PASS • 1134800 stereo street frames • 156 → 131 Hz • peak 0.6368036
+RMS • left SIMD2<Float>(0.05519137, 0.008394212) • right SIMD2<Float>(0.004682143, 0.053844497) • wheel 0.020592568 • chime 0.02422804 • surf 0.005952502 • rain 0.009884661
+PASS • 43 industrial landmarks • 13 turbines • 936 poses • 29 m minimum tip clearance
+PASS • 108 microphone positions at both distances and sites
+PASS • 3 Truro spires at all distances • 144 winding wheel poses
+PASS • 648000 stereo audio frames • kick, snare, bass, keys, mix, silence RMS [0.040466115, 0.013416841, 0.030986654, 0.02183194, 0.05852444, 1.3353821e-16]
+GPU Apple M5 Pro ray true warning  startup 7.575246833381243
+foot DrawStats(triangles: 195689, rtTriangles: 0, rtBLAS: 0, batches: 50, loaded: 121, uploaded: 121, bytes: 44957696) cpu 36.063958308659494 gpu 5.332958360668272
+lizard DrawStats(triangles: 189654, rtTriangles: 0, rtBLAS: 0, batches: 49, loaded: 121, uploaded: 0, bytes: 44957696) cpu 0.7696250104345381 gpu 1.0107499547302723
+car DrawStats(triangles: 195941, rtTriangles: 0, rtBLAS: 0, batches: 50, loaded: 121, uploaded: 0, bytes: 44957696) cpu 1.2216250179335475 gpu 0.6137500167824328
+shadowOff DrawStats(triangles: 346280, rtTriangles: 281237, rtBLAS: 13, batches: 94, loaded: 253, uploaded: 166, bytes: 112803840) cpu 35.834791662637144 gpu 152.74012502050027
+ray DrawStats(triangles: 346280, rtTriangles: 281237, rtBLAS: 13, batches: 94, loaded: 253, uploaded: 0, bytes: 107036672) cpu 6.292958336416632 gpu 3.13241669209674
+h6s DrawStats(triangles: 359106, rtTriangles: 0, rtBLAS: 0, batches: 53, loaded: 124, uploaded: 124, bytes: 73302016) cpu 46.49566666921601 gpu 4.257249995134771
+don DrawStats(triangles: 229006, rtTriangles: 0, rtBLAS: 0, batches: 50, loaded: 120, uploaded: 120, bytes: 58834944) cpu 38.89445832464844 gpu 1.1451250175014138
+pass DrawStats(triangles: 201563, rtTriangles: 0, rtBLAS: 0, batches: 47, loaded: 126, uploaded: 126, bytes: 59260928) cpu 31.677416642196476 gpu 0.9985833312384784
+head DrawStats(triangles: 218384, rtTriangles: 0, rtBLAS: 0, batches: 51, loaded: 123, uploaded: 123, bytes: 58998784) cpu 31.61450003972277 gpu 1.484000007621944

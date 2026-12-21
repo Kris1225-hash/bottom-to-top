@@ -1,0 +1,1 @@
+PASS • 82 controller actions, monotone deadzone, trigger mixing, hot-plug interlock, button edges and menu repeat

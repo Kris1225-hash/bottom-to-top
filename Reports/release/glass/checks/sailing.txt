@@ -1,0 +1,169 @@
+PASS antrim boarding before closure, ramp secured at sea, stern-first docking
+    0.02  northing 20 km • Solway Pier • 0 mph • hp 100 • 0 escapes
+    0.02  entered Midge GT #0
+    0.03  drive • Down the boarding lane
+   11.23  stop • Down the boarding lane • offset 3.2 m
+   11.25  cast off for Belfast docks with vehicle
+   29.85  landed at Belfast docks
+   30.28  drive • Docks to the press
+   51.82  stop • Docks to the press • offset 2.7 m
+   51.83  exited Midge GT
+   55.15  started Press run
+   57.85  entered Midge GT #0
+   57.87  manual save
+   57.88  resumed
+   57.90  drive • Belfast to Larne
+  150.09  checkpoint antrim/A
+  206.59  stop • Belfast to Larne • offset 3.0 m
+  206.61  exited Midge GT
+  209.21  delivered Press run +£1800
+  211.03  entered Midge GT #0
+  211.04  drive • Return across Antrim
+  423.89  stop • Return across Antrim • offset 3.0 m
+  423.91  cast off for Solway freight with vehicle
+  442.50  landed at Solway freight
+PASS antrim false [8] ["belfastHome", "belfast"] 2150
+    0.02  northing 20 km • Solway Pier • 0 mph • hp 100 • 0 escapes
+    0.02  entered Midge GT #0
+    0.03  drive • Down the boarding lane
+   11.23  stop • Down the boarding lane • offset 3.2 m
+   11.25  cast off for Belfast docks with vehicle
+   29.85  landed at Belfast docks
+   30.28  drive • Docks to the press
+   51.82  stop • Docks to the press • offset 2.7 m
+   51.83  exited Midge GT
+   55.15  started Press run
+   57.85  entered Midge GT #0
+   57.87  manual save
+   57.88  resumed
+   57.90  drive • Belfast to Larne
+  139.51  checkpoint antrim/B
+  222.76  stop • Belfast to Larne • offset 3.2 m
+  222.77  exited Midge GT
+  224.11  delivered Press run +£1340
+  225.71  entered Midge GT #0
+  225.72  drive • Return across Antrim
+  405.18  stop • Return across Antrim • offset 2.7 m
+  405.20  cast off for Solway freight with vehicle
+  423.79  landed at Solway freight
+PASS antrim true [8] ["belfastHome", "belfast"] 1690
+PASS antrim foot passenger, skip, island save and return
+PASS orkney boarding before closure, ramp secured at sea, stern-first docking
+    0.02  northing 35 km • North Coast • 0 mph • hp 100 • 0 escapes
+    0.02  entered Midge GT #0
+    0.03  drive • Down the boarding lane
+   13.53  stop • Down the boarding lane • offset 3.2 m
+   13.55  cast off for St Margaret’s Hope with vehicle
+   29.15  landed at St Margaret’s Hope
+   29.58  drive • St Margaret’s Hope
+   37.57  stop • St Margaret’s Hope • offset 3.1 m
+   37.58  exited Midge GT
+   40.67  started Between tides
+   41.88  entered Midge GT #0
+   41.90  drive • Over the Churchill Barriers
+  118.44  checkpoint orkney/A
+  302.04  northing 36 km • Kirkwall • 23 mph • hp 100 • 0 escapes
+  303.14  stop • Over the Churchill Barriers • offset 2.7 m
+  303.15  manual save
+  303.17  resumed
+  303.19  exited Midge GT
+  305.82  delivered Between tides +£2125
+  308.22  entered Midge GT #0
+  308.24  drive • South Ronaldsay return
+  604.31  stop • South Ronaldsay return • offset 2.7 m
+  604.33  cast off for North coast pier with vehicle
+  619.93  landed at North coast pier
+PASS orkney false [9] ["orkneyHome", "orkney"] 2475
+    0.02  northing 35 km • North Coast • 0 mph • hp 100 • 0 escapes
+    0.02  entered Midge GT #0
+    0.03  drive • Down the boarding lane
+   13.53  stop • Down the boarding lane • offset 3.2 m
+   13.55  cast off for St Margaret’s Hope with vehicle
+   29.15  landed at St Margaret’s Hope
+   29.58  drive • St Margaret’s Hope
+   37.57  stop • St Margaret’s Hope • offset 3.1 m
+   37.58  exited Midge GT
+   40.67  started Between tides
+   41.88  entered Midge GT #0
+   41.90  drive • Over the Churchill Barriers
+  130.48  checkpoint orkney/B
+  303.25  northing 36 km • Kirkwall • 45 mph • hp 100 • 0 escapes
+  315.23  stop • Over the Churchill Barriers • offset 2.8 m
+  315.25  manual save
+  315.27  resumed
+  315.28  exited Midge GT
+  317.45  delivered Between tides +£2645
+  319.93  entered Midge GT #0
+  319.95  drive • South Ronaldsay return
+  584.52  stop • South Ronaldsay return • offset 3.1 m
+  584.53  cast off for North coast pier with vehicle
+  600.13  landed at North coast pier
+PASS orkney true [9] ["orkneyHome", "orkney"] 2995
+PASS orkney foot passenger, skip, island save and return
+PASS scilly boarding before closure, ramp secured at sea, stern-first docking
+    0.02  northing 1 km • Falmouth • 0 mph • hp 100 • 0 escapes
+    0.02  entered Midge GT #0
+    0.03  drive • Down the boarding lane
+   12.38  stop • Down the boarding lane • offset 3.2 m
+   12.40  cast off for Hugh Town with vehicle
+   28.80  landed at Hugh Town
+   29.23  drive • The Strand
+   36.73  stop • The Strand • offset 3.2 m
+   36.75  exited Midge GT
+   40.02  started Petal to the metal
+   41.10  entered Midge GT #0
+   41.12  drive • Telegraph fields
+   98.79  northing 2 km • Telegraph • 42 mph • hp 100 • 0 escapes
+  100.34  stop • Telegraph fields • offset 2.9 m
+  100.36  exited Midge GT
+  104.14  packed scilly/A
+  108.24  entered Midge GT #0
+  109.86  Strap 1/2 secured
+  109.89  manual save
+  109.91  resumed
+  110.36  Strap 2/2 secured
+  110.56  drive • Flowers to the airfield
+  232.95  stop • Flowers to the airfield • offset 2.8 m
+  232.97  exited Midge GT
+  235.62  Flower freight dispatched at St Mary’s
+  235.62  delivered Petal to the metal +£2270
+  236.55  entered Midge GT #0
+  236.57  drive • Old Town to the ferry
+  349.84  stop • Old Town to the ferry • offset 2.9 m
+  349.86  cast off for Penryn quay with vehicle
+  366.25  landed at Penryn quay
+PASS scilly false [12] ["scillyHome", "scilly"] 2620
+    0.02  northing 1 km • Falmouth • 0 mph • hp 100 • 0 escapes
+    0.02  entered Midge GT #0
+    0.03  drive • Down the boarding lane
+   12.38  stop • Down the boarding lane • offset 3.2 m
+   12.40  cast off for Hugh Town with vehicle
+   28.80  landed at Hugh Town
+   29.23  drive • The Strand
+   36.73  stop • The Strand • offset 3.2 m
+   36.75  exited Midge GT
+   40.02  started Petal to the metal
+   41.10  entered Midge GT #0
+   41.12  drive • Pelistry glasshouse
+  109.23  northing 2 km • Isles of Scilly • 23 mph • hp 100 • 0 escapes
+  145.16  stop • Pelistry glasshouse • offset 2.8 m
+  145.18  exited Midge GT
+  146.49  packed scilly/B
+  148.66  entered Midge GT #0
+  151.06  Strap 1/2 secured
+  151.09  manual save
+  151.11  resumed
+  151.56  Strap 2/2 secured
+  151.76  drive • Flowers to the airfield
+  231.92  stop • Flowers to the airfield • offset 2.9 m
+  231.94  exited Midge GT
+  234.60  Flower freight dispatched at St Mary’s
+  234.60  delivered Petal to the metal +£2755
+  235.55  entered Midge GT #0
+  235.57  drive • Old Town to the ferry
+  355.49  stop • Old Town to the ferry • offset 2.8 m
+  355.51  cast off for Penryn quay with vehicle
+  371.90  landed at Penryn quay
+PASS scilly true [12] ["scillyHome", "scilly"] 3105
+PASS scilly foot passenger, skip, island save and return
+PASS no service at a port without an installed district

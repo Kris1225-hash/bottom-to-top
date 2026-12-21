@@ -1,0 +1,83 @@
+Penryn / Lizard / Penryn • Apple M5 Pro • Touring • 60 Hz controls • no warps
+   0.00   01-gangway  +499.8, +974.4  0.0 kt
+00-pilot-waypoint  1920x1080  Touring  188780 tris / 0 RT tris / 0 BLAS  29.302 ms CPU  4.550 ms GPU  96.0 MiB Metal
+01-gangway  1920x1080  Touring  188389 tris / 0 RT tris / 0 BLAS  0.835 ms CPU  1.417 ms GPU  96.0 MiB Metal
+   2.53   02-launch  +514.6, +981.5  0.0 kt
+   2.53   cast off • Penryn
+02-launch  1920x1080  Touring  252562 tris / 0 RT tris / 0 BLAS  0.617 ms CPU  1.718 ms GPU  99.0 MiB Metal
+   2.55   03-channel  +518.2, +983.2  0.0 kt
+03-channel  1920x1080  Touring  272263 tris / 0 RT tris / 0 BLAS  0.456 ms CPU  1.559 ms GPU  99.1 MiB Metal
+   7.63   04-ferry  +532.7, +953.1  14.4 kt
+04-chart  1920x1080  Touring  175675 tris / 0 RT tris / 0 BLAS  1.306 ms CPU  2.530 ms GPU  100.0 MiB Metal
+04-ferry  1920x1080  Touring  184594 tris / 0 RT tris / 0 BLAS  0.589 ms CPU  1.301 ms GPU  100.0 MiB Metal
+  15.68   05-pendennis  +560.3, +870.4  21.3 kt
+05-pendennis  1920x1080  Touring  187434 tris / 0 RT tris / 0 BLAS  0.724 ms CPU  1.176 ms GPU  101.5 MiB Metal
+  20.20   06-carrick  +572.8, +809.6  27.1 kt
+06-carrick  1920x1080  Touring  143504 tris / 0 RT tris / 0 BLAS  0.616 ms CPU  1.537 ms GPU  93.3 MiB Metal
+  25.60   07-falmouth  +621.3, +729.7  34.8 kt
+07-falmouth  1920x1080  Touring  113915 tris / 0 RT tris / 0 BLAS  0.339 ms CPU  1.147 ms GPU  90.7 MiB Metal
+  32.07   08-sound  +676.7, +627.5  34.8 kt
+08-sound  1920x1080  Touring  142195 tris / 0 RT tris / 0 BLAS  0.346 ms CPU  1.192 ms GPU  90.2 MiB Metal
+  38.38   09-reload  +697.1, +501.5  40.6 kt
+  38.38   manual save
+  38.38   resumed
+09-reload  1920x1080  Touring  107921 tris / 0 RT tris / 0 BLAS  0.584 ms CPU  1.327 ms GPU  86.5 MiB Metal
+  38.40   10-bay  +697.1, +501.1  40.4 kt
+10-bay  1920x1080  Touring  127395 tris / 0 RT tris / 0 BLAS  0.390 ms CPU  1.216 ms GPU  86.5 MiB Metal
+  49.68   11-sheen  +643.5, +271.8  40.6 kt
+11-sheen  1920x1080  Touring  153267 tris / 0 RT tris / 0 BLAS  0.349 ms CPU  1.023 ms GPU  79.4 MiB Metal
+  64.40   12-headland  +439.2, +48.4  40.6 kt
+12-headland  1920x1080  Touring  79011 tris / 0 RT tris / 0 BLAS  3.326 ms CPU  1.468 ms GPU  82.2 MiB Metal
+  77.12   13-cliffs  +220.7, -104.7  40.6 kt
+13-cliffs  1920x1080  Touring  117477 tris / 0 RT tris / 0 BLAS  0.298 ms CPU  1.823 ms GPU  79.3 MiB Metal
+  86.68   14-approach  +37.2, -154.9  38.7 kt
+14-approach  1920x1080  Touring  171823 tris / 0 RT tris / 0 BLAS  0.316 ms CPU  2.043 ms GPU  79.7 MiB Metal
+  98.28   15-line  -89.3, -115.3  0.0 kt
+15-line  1920x1080  Touring  232880 tris / 0 RT tris / 0 BLAS  0.307 ms CPU  1.924 ms GPU  86.4 MiB Metal
+ 103.85   16-window  -89.3, -115.3  0.0 kt
+16-window  1920x1080  Touring  133993 tris / 0 RT tris / 0 BLAS  0.134 ms CPU  1.724 ms GPU  86.4 MiB Metal
+ 108.22   17-centre  -76.3, -94.3  12.4 kt
+17-centre  1920x1080  Touring  285326 tris / 0 RT tris / 0 BLAS  0.290 ms CPU  1.791 ms GPU  86.6 MiB Metal
+ 109.87   18-through  -71.0, -85.8  11.6 kt
+18-through  1920x1080  Touring  286790 tris / 0 RT tris / 0 BLAS  0.227 ms CPU  1.613 ms GPU  86.6 MiB Metal
+ 112.73   19-turn  -63.5, -73.9  0.0 kt
+19-chart  1920x1080  Touring  285936 tris / 0 RT tris / 0 BLAS  0.802 ms CPU  1.565 ms GPU  86.4 MiB Metal
+19-turn  1920x1080  Touring  284446 tris / 0 RT tris / 0 BLAS  0.332 ms CPU  1.445 ms GPU  86.4 MiB Metal
+ 121.82   20-duck  -63.5, -73.9  0.0 kt
+20-duck  1920x1080  Touring  278303 tris / 0 RT tris / 0 BLAS  0.169 ms CPU  1.373 ms GPU  86.4 MiB Metal
+ 126.65   21-clear  -77.5, -96.1  11.6 kt
+21-clear  1920x1080  Touring  279326 tris / 0 RT tris / 0 BLAS  0.201 ms CPU  1.729 ms GPU  85.7 MiB Metal
+ 129.77   22-east  -88.8, -114.3  0.0 kt
+22-east  1920x1080  Touring  89212 tris / 0 RT tris / 0 BLAS  0.192 ms CPU  1.471 ms GPU  85.7 MiB Metal
+ 135.27   23-away  -88.8, -114.3  0.0 kt
+23-away  1920x1080  Touring  154932 tris / 0 RT tris / 0 BLAS  0.301 ms CPU  1.629 ms GPU  85.7 MiB Metal
+ 142.93   24-lizard  +10.0, -148.0  32.9 kt
+24-lizard  1920x1080  Touring  142263 tris / 0 RT tris / 0 BLAS  0.211 ms CPU  1.561 ms GPU  84.7 MiB Metal
+ 151.50   25-reach  +176.7, -113.6  40.6 kt
+25-reach  1920x1080  Touring  131571 tris / 0 RT tris / 0 BLAS  0.704 ms CPU  1.914 ms GPU  84.0 MiB Metal
+ 164.40   26-tack  +411.8, +20.1  40.6 kt
+26-tack  1920x1080  Touring  130393 tris / 0 RT tris / 0 BLAS  0.264 ms CPU  1.762 ms GPU  84.6 MiB Metal
+ 178.68   27-north  +624.3, +231.1  40.6 kt
+27-north  1920x1080  Touring  109118 tris / 0 RT tris / 0 BLAS  0.251 ms CPU  1.719 ms GPU  79.2 MiB Metal
+ 191.52   28-channel  +695.8, +483.7  40.6 kt
+28-channel  1920x1080  Touring  147189 tris / 0 RT tris / 0 BLAS  1.356 ms CPU  2.350 ms GPU  81.9 MiB Metal
+ 198.62   29-harbour  +680.7, +609.7  34.8 kt
+29-harbour  1920x1080  Touring  153764 tris / 0 RT tris / 0 BLAS  0.489 ms CPU  1.421 ms GPU  84.7 MiB Metal
+ 205.03   30-light  +631.5, +713.6  34.8 kt
+30-light  1920x1080  Touring  191317 tris / 0 RT tris / 0 BLAS  0.615 ms CPU  1.315 ms GPU  94.2 MiB Metal
+ 210.85   31-basin  +578.1, +796.8  32.9 kt
+31-basin  1920x1080  Touring  201651 tris / 0 RT tris / 0 BLAS  0.869 ms CPU  1.706 ms GPU  93.9 MiB Metal
+ 215.83   32-pier  +562.8, +859.5  25.2 kt
+32-pier  1920x1080  Touring  214380 tris / 0 RT tris / 0 BLAS  0.685 ms CPU  1.520 ms GPU  91.8 MiB Metal
+ 226.05   33-align  +533.0, +952.5  0.0 kt
+33-align  1920x1080  Touring  291716 tris / 0 RT tris / 0 BLAS  1.013 ms CPU  1.678 ms GPU  100.8 MiB Metal
+ 227.37   34-moor  +533.0, +952.5  0.0 kt
+34-moor  1920x1080  Touring  286436 tris / 0 RT tris / 0 BLAS  0.806 ms CPU  1.740 ms GPU  100.8 MiB Metal
+ 235.43   35-deck  +518.3, +983.1  0.0 kt
+ 235.43   moored • Penryn
+35-deck  1920x1080  Touring  309284 tris / 0 RT tris / 0 BLAS  0.966 ms CPU  1.464 ms GPU  101.5 MiB Metal
+ 235.45   36-home  +515.7, +982.0  0.0 kt
+36-home  1920x1080  Touring  263903 tris / 0 RT tris / 0 BLAS  0.770 ms CPU  1.111 ms GPU  99.7 MiB Metal
+PASS • 14279 input ticks, 1190 drawn ticks, 0 film frames. Manual reload, arch twice, no impacts, walked off at Penryn.
+Travel 1.838 NM • top 40.82 kt • max step 0.351 m • min hull clearance 0.271 m • wall 6.24 s
+Synchronous frames outside capture cuts (1190) • CPU ms 0.450 mean, 1.186 p99 • GPU ms 1.738 mean, 4.635 p99

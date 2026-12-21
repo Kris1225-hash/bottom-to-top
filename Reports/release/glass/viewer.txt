@@ -1,0 +1,4 @@
+Rendered main • 2440 × 1732
+Rendered compact • 1920 × 1280
+PASS • search, group, empty state, four favourites, navigation and clamp
+PASS • 661 pairs indexed • 4 decoded and split

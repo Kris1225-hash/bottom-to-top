@@ -1,0 +1,811 @@
+ok    Append the Wren without changing any other fleet ID
+ok    No duplicate relay between the guard and the platform bell
+ok    Depot is clear of both lanes
+ok    Clock save anchor on the depot mat
+ok    Follow the service in the correct direction to Melt Shop
+ok    Follow the service in the correct direction to Picture Palace
+ok    Follow the service in the correct direction to West Street
+ok    Follow the service in the correct direction to Cutlers’ Row
+ok    Follow the service in the correct direction to Steel End
+ok    Both services share the works and terminus
+ok    Follow the service in the correct direction to Melt Shop
+ok    Follow the service in the correct direction to Picture Palace
+ok    Follow the service in the correct direction to Crown Works
+ok    Follow the service in the correct direction to Wicker Arches
+ok    Follow the service in the correct direction to Forge Road
+ok    Follow the service in the correct direction to Steel End
+ok    Both services share the works and terminus
+ok    Melt Shop door landing clear of furniture and crossings
+ok    Melt Shop continuous footway and room for passengers
+ok    Melt Shop accessible shelter, solid bench and post
+ok    Melt Shop apron under the canopy
+ok    Picture Palace door landing clear of furniture and crossings
+ok    Picture Palace continuous footway and room for passengers
+ok    Picture Palace accessible shelter, solid bench and post
+ok    Picture Palace apron under the canopy
+ok    West Street door landing clear of furniture and crossings
+ok    West Street continuous footway and room for passengers
+ok    West Street accessible shelter, solid bench and post
+ok    West Street apron under the canopy
+ok    Cutlers’ Row door landing clear of furniture and crossings
+ok    Cutlers’ Row continuous footway and room for passengers
+ok    Cutlers’ Row accessible shelter, solid bench and post
+ok    Cutlers’ Row apron under the canopy
+ok    Crown Works door landing clear of furniture and crossings
+ok    Crown Works continuous footway and room for passengers
+ok    Crown Works accessible shelter, solid bench and post
+ok    Crown Works apron under the canopy
+ok    Wicker Arches door landing clear of furniture and crossings
+ok    Wicker Arches continuous footway and room for passengers
+ok    Wicker Arches accessible shelter, solid bench and post
+ok    Wicker Arches apron under the canopy
+ok    Forge Road door landing clear of furniture and crossings
+ok    Forge Road continuous footway and room for passengers
+ok    Forge Road accessible shelter, solid bench and post
+ok    Forge Road apron under the canopy
+ok    Steel End door landing clear of furniture and crossings
+ok    Steel End continuous footway and room for passengers
+ok    Steel End accessible shelter, solid bench and post
+ok    Steel End apron under the canopy
+ok    Saved walker leaves the new tool store
+ok    Recover both parked vehicles from the steel yards
+ok    Retry rolls clear of the new bar rack with health intact
+ok    No second relocation when saving in the steel yards
+ok    Move a V17 saved walker out of a flagpole
+ok    Move a V17 driven car outside the time office
+ok    V17 parked bike clears the new bench
+ok    Depot paving above the terrain on cross section -10.45
+ok    Depot paving above the terrain on cross section -8.6
+ok    Depot paving above the terrain on cross section -7.0
+ok    Depot paving above the terrain on cross section -5.5
+ok    Depot paving above the terrain on cross section -3.71
+ok    Saved walker has room at the new depot
+ok    V16 checkpoint retains the player's parked-up car
+ok    Wren migration is idempotent in both save slots
+ok    Approach the Wren at the offside service door
+ok    Approach the Wren through the nearside plug doors
+ok    Wren stationary after boarding, clear of parked cars and pavement
+ok    Exit the Wren onto a clear slab
+ok    Driver lands beside the hinged door
+ok    Blocked driver door uses front passenger step with clear pavement
+ok    Road book restores a driven Wren by ID
+ok    Clock is a real contract
+ok    Sign on with the chosen destination
+ok    Board the sign-on Wren
+ok    Switch route before the fork
+ok    24 assigned Melt Shop
+ok    No door release while the speedometer still shows 1 mph
+ok    Reject opposite direction, motion and a large gap
+ok    Melt Shop holds the vehicle and door interlock
+ok    Resume the exact passenger sequence at Melt Shop
+ok    Melt Shop closes with the correct ticket total
+ok    24 assigned Picture Palace
+ok    No door release while the speedometer still shows 1 mph
+ok    Reject opposite direction, motion and a large gap
+ok    Picture Palace holds the vehicle and door interlock
+ok    Resume the exact passenger sequence at Picture Palace
+ok    Picture Palace closes with the correct ticket total
+ok    24 assigned West Street
+ok    Locked branch at West Street
+ok    No door release while the speedometer still shows 1 mph
+ok    Reject opposite direction, motion and a large gap
+ok    West Street holds the vehicle and door interlock
+ok    Resume the exact passenger sequence at West Street
+ok    West Street closes with the correct ticket total
+ok    24 assigned Cutlers’ Row
+ok    Locked branch at Cutlers’ Row
+ok    No door release while the speedometer still shows 1 mph
+ok    Reject opposite direction, motion and a large gap
+ok    Cutlers’ Row holds the vehicle and door interlock
+ok    Resume the exact passenger sequence at Cutlers’ Row
+ok    Cutlers’ Row closes with the correct ticket total
+ok    24 assigned Steel End
+ok    Locked branch at Steel End
+ok    No door release while the speedometer still shows 1 mph
+ok    Reject opposite direction, motion and a large gap
+ok    Steel End holds the vehicle and door interlock
+ok    Resume the exact passenger sequence at Steel End
+ok    Steel End closes with the correct ticket total
+ok    Everyone alights at Steel End
+ok    Leave the same bus at the terminus
+ok    No platform insert in the air
+ok    Reserve the slot before the bell
+ok    A steady hand placing the brass staff
+ok    No insert beyond the end of the animation
+ok    No fitting a staff from across town
+ok    No bell during the close-up even after everyone boarded
+ok    Resume the same hand position
+ok    Staff in, fingers still withdrawing
+ok    Wait for the walkers before the first bell
+ok    Guard has all ticket holders
+ok    No double trigger on a single frame
+ok    A missed second bell resets the pair
+ok    Second bell after a save pays once • 2000
+ok    Doors close before the train moves, including after a reload
+ok    Clock is a real contract
+ok    Sign on with the chosen destination
+ok    Board the sign-on Wren
+ok    Switch route before the fork
+ok    24A assigned Melt Shop
+ok    No door release while the speedometer still shows 1 mph
+ok    Reject opposite direction, motion and a large gap
+ok    Melt Shop holds the vehicle and door interlock
+ok    Resume the exact passenger sequence at Melt Shop
+ok    Melt Shop closes with the correct ticket total
+ok    24A assigned Picture Palace
+ok    No door release while the speedometer still shows 1 mph
+ok    Reject opposite direction, motion and a large gap
+ok    Picture Palace holds the vehicle and door interlock
+ok    Resume the exact passenger sequence at Picture Palace
+ok    Picture Palace closes with the correct ticket total
+ok    24A assigned Crown Works
+ok    Locked branch at Crown Works
+ok    No door release while the speedometer still shows 1 mph
+ok    Reject opposite direction, motion and a large gap
+ok    Crown Works holds the vehicle and door interlock
+ok    Resume the exact passenger sequence at Crown Works
+ok    Crown Works closes with the correct ticket total
+ok    24A assigned Wicker Arches
+ok    Locked branch at Wicker Arches
+ok    No door release while the speedometer still shows 1 mph
+ok    Reject opposite direction, motion and a large gap
+ok    Wicker Arches holds the vehicle and door interlock
+ok    Resume the exact passenger sequence at Wicker Arches
+ok    Wicker Arches closes with the correct ticket total
+ok    24A assigned Forge Road
+ok    Locked branch at Forge Road
+ok    No door release while the speedometer still shows 1 mph
+ok    Reject opposite direction, motion and a large gap
+ok    Forge Road holds the vehicle and door interlock
+ok    Resume the exact passenger sequence at Forge Road
+ok    Forge Road closes with the correct ticket total
+ok    24A assigned Steel End
+ok    Locked branch at Steel End
+ok    No door release while the speedometer still shows 1 mph
+ok    Reject opposite direction, motion and a large gap
+ok    Steel End holds the vehicle and door interlock
+ok    Resume the exact passenger sequence at Steel End
+ok    Steel End closes with the correct ticket total
+ok    Everyone alights at Steel End
+ok    Leave the same bus at the terminus
+ok    No platform insert in the air
+ok    Reserve the slot before the bell
+ok    A steady hand placing the brass staff
+ok    No insert beyond the end of the animation
+ok    No fitting a staff from across town
+ok    No bell during the close-up even after everyone boarded
+ok    Resume the same hand position
+ok    Staff in, fingers still withdrawing
+ok    Wait for the walkers before the first bell
+ok    Guard has all ticket holders
+ok    No double trigger on a single frame
+ok    A missed second bell resets the pair
+ok    Second bell after a save pays once • 2510
+ok    Doors close before the train moves, including after a reload
+ok    Clock is a real contract
+ok    Sign on with the chosen destination
+ok    Board the sign-on Wren
+ok    Large impact ends the shift
+ok    Retry restores the eastern branch, passengers and Wren
+ok    Abandon restores pre-shift time and position
+ok    Clock is a real contract
+ok    Sign on with the chosen destination
+ok    Board the sign-on Wren
+ok    A patrol ends a passenger shift
+ok    Reject a clean stop before the bus moves
+ok    Reject an insert before Steel End
+ok    Reject a bell outside the platform stage
+ok    Reject passengers on the platform before the final stop
+ok    Reject boarding before the driver has entered
+ok    Reject another vehicle on the duty roster
+ok    Reject an impossible stop index
+ok    24 from the clock to the bell with passengers and a mid-boarding reload
+ok    24 every stop within 77 cm, no contact
+ok    24A from the clock to the bell with passengers and a mid-boarding reload
+ok    24A every stop within 77 cm, no contact
+ok    Keep full rain through a reload on the 24 wet
+ok    24 wet from the clock to the bell with passengers and a mid-boarding reload
+ok    24 wet every stop within 77 cm, no contact
+ok    Keep full rain through a reload on the 24A wet
+ok    24A wet from the clock to the bell with passengers and a mid-boarding reload
+ok    24A wet every stop within 77 cm, no contact
+ok    Redway entry clear over 333 samples at 0.1 m, rise 0.0042495728, gap 2.1661265
+ok    Redway entry asphalt stays clear of V6 and motor traffic, edge 0.4925791
+ok    Redway cut clear over 1189 samples at 0.1 m, rise 0.0017814636, gap 2.559453
+ok    Redway cut asphalt stays clear of V6 and motor traffic, edge 17.350628
+ok    Redway avenue clear over 2914 samples at 0.1 m, rise 0.001824379, gap 2.5448046
+ok    Redway avenue asphalt stays clear of V6 and motor traffic, edge 17.350628
+ok    Redway low clear over 1648 samples at 0.1 m, rise 0.0017671585, gap 2.4201953
+ok    Redway low asphalt stays clear of V6 and motor traffic, edge 27.955
+ok    Redway returning clear over 2168 samples at 0.1 m, rise 0.0021333694, gap 2.4503868
+ok    Redway returning asphalt stays clear of V6 and motor traffic, edge 20.472187
+ok    79 doors on paving, 5 murals and pedestrian clearance at each rain hood
+ok    32 unobstructed garden links to the redway or a neighbouring square
+ok    One walker on each of 13 garden routes
+ok    12420 walker samples, minimum wall 0.8701153 m, centre 1.219901 m, yielding 1.6349993 m
+ok    A cyclist's bell shifts the walker to the verge and releases them
+ok    The projector, screens, racks, garden, trees and lights have separate footprints
+ok    Free access from the front of mk/freehub
+ok    Free access from the front of mk/whistle
+ok    Free access from the front of mk/starlight
+ok    Free access from the front of mk/courtyard
+ok    The film club starts on foot at Freehub
+ok    Recall the actual Plover, retain mileage
+ok    Outbound line uses the redway rather than the car network
+ok    The second choice redraws the longer red loop
+ok    Save and reload the route choice on the bike
+ok    Cancellation puts the original borrowed bike back
+ok    Late print fails the job
+ok    Retry at Freehub starts a full shift
+ok    The film run cannot board cars at an archive
+ok    The locker ignores an empty hand
+ok    Correct bell opens the shutter
+ok    Taking film requires stepping down
+ok    No reaching through the back of the archive
+ok    One film tin on the carrier with the right fee
+ok    Leaving the bike behind does not deliver the tin
+ok    Film arrives at its own projector
+ok    Step away with one repair on the print
+ok    Reject a spoiled print stored on the rack
+ok    Reload and rethread without resetting the print or its damage
+ok    Third torn splice ends the show
+ok    A failed projection can restart the whole delivery
+ok    Freeze delivery time at a saved film frame
+ok    Credit the right screening and fee
+ok    Replay an unlocked reel without a second delivery
+ok    A free screening ends normally without a second payout
+ok    Both films can be selected from a full archive
+ok    One held bell cannot release the two-ring print
+ok    Late second ring resets the Starlight bell
+ok    The first bell survives a mid-call save
+ok    Correct bell opens the shutter
+ok    Taking film requires stepping down
+ok    No reaching through the back of the archive
+ok    One film tin on the carrier with the right fee
+ok    Leaving the bike behind does not deliver the tin
+ok    Film arrives at its own projector
+ok    Step away with one repair on the print
+ok    Reject a spoiled print stored on the rack
+ok    Reload and rethread without resetting the print or its damage
+ok    Third torn splice ends the show
+ok    A failed projection can restart the whole delivery
+ok    Freeze delivery time at a saved film frame
+ok    Credit the right screening and fee
+ok    Replay an unlocked reel without a second delivery
+ok    A free screening ends normally without a second payout
+ok    Both films can be selected from a full archive
+ok    An old walker and bicycle clear new street furniture
+ok    Only intersecting vehicles move on upgrade
+ok    A version 15 parking spot survives unless it overlaps a signpost
+ok    Clear both gantry feet when restoring a driver in a retry checkpoint
+ok    A converted signpost checkpoint does not move on subsequent loads
+ok    Cannot open a projector away from the square
+ok    Locked copies are rejected
+ok    V9 driver and parked car move out of the inn without losing damage, inventory or positions elsewhere
+ok    V9 checkpoint places the pedestrian on the pavement and preserves their parked car
+ok    one working crew per beat, no duplicate spawns
+ok    crew stops short of the Parcel van and keeps clear of the gear for 46 s
+ok    two walkers work the night shift
+ok    walk in off the quay, respect the ceiling, stand on the planks
+ok    walk back out past the fascia
+ok    Midge GT stops outside the pub
+ok    Vesper S stops outside the pub
+ok    Parcel 83 stops outside the pub
+ok    Marten RX stops outside the pub
+ok    Harbour Cab stops outside the pub
+ok    Kestrel ’71 stops outside the pub
+ok    Division 6 stops outside the pub
+ok    Atlas Freight stops outside the pub
+ok    Wren 24 stops outside the pub
+ok    One Plover at Freehub in a pre-cycle road book
+ok    Walk up on the pavement side
+ok    Mount once without consuming a car
+ok    Sprinting draws energy and accelerates
+ok    Park request declined at speed
+ok    Moving bicycle round trip keeps crank, wheel and distance
+ok    Freewheel keeps shoes level while slowing and recharging
+ok    Bicycle brake stops without reversing
+ok    Step off the parked frame onto clear ground
+ok    Parked stand round trip
+ok    Road recovery keeps bicycle attached
+ok    High speed steering caps curvature and leans in -1.0
+ok    Lower available cornering force in rain -1.0
+ok    High speed steering caps curvature and leans in 1.0
+ok    Lower available cornering force in rain 1.0
+ok    Walk up to the stand without going through the frame
+ok    An old save at the rack gets a nearby bike without moving the player
+ok    A car cannot park through the bike
+ok    A vehicle in the old rack position is left alone
+ok    Approach starts at the player’s feet from SIMD2<Float>(-0.92, 0.0)
+ok    Step around the handlebars and rack SIMD2<Float>(-0.92, 0.0) • 0.3360487
+ok    Mid-swing save restores one mounted rider
+ok    Step back down from the restored ride
+ok    End the transition on foot
+ok    Approach starts at the player’s feet from SIMD2<Float>(0.79, 0.0)
+ok    Step around the handlebars and rack SIMD2<Float>(0.79, 0.0) • 0.33388397
+ok    Mid-swing save restores one mounted rider
+ok    Step back down from the restored ride
+ok    End the transition on foot
+ok    Approach starts at the player’s feet from SIMD2<Float>(-0.21, -1.92)
+ok    Step around the handlebars and rack SIMD2<Float>(-0.21, -1.92) • 0.3339018
+ok    Mid-swing save restores one mounted rider
+ok    Step back down from the restored ride
+ok    End the transition on foot
+ok    Approach starts at the player’s feet from SIMD2<Float>(0.11, 1.85)
+ok    Step around the handlebars and rack SIMD2<Float>(0.11, 1.85) • 0.33388314
+ok    Mid-swing save restores one mounted rider
+ok    Step back down from the restored ride
+ok    End the transition on foot
+ok    Impossible energy rejected
+ok    Driver cannot also pedal
+ok    Invalid cycle pose rejected
+ok    all 62 scoring beds match the drawn board
+ok    angles wrap at the 20, including exact ring edges
+ok    every possible one, two and three dart finish
+ok    a bust at 20 restores every point lost during this visit
+ok    Isla gets three darts after a bust
+ok    a bust at 19 restores every point lost during this visit
+ok    Isla gets three darts after a bust
+ok    a bust at 18 restores every point lost during this visit
+ok    Isla gets three darts after a bust
+ok    Isla beats a player who always misses across 128 seeds in at most 9 visits
+ok    the throw line cannot be reached from the street
+ok    no match during a pursuit
+ok    step up to the throwing line
+ok    practice gives three more darts and no cash
+ok    fine aim and release, step back in flight without drifting
+ok    resume the same flight and turn
+ok    cancelling a restart keeps the match
+ok    confirmed restart clears the board
+ok    manual save restores flight, aim and active side
+ok    perfect checkout 1 plays the opponent and pays the right amount once
+ok    settled result survives reload with no repeated reward
+ok    reject excess darts
+ok    reject invalid impact
+ok    reject an active match outside the pub
+ok    perfect checkout 2 plays the opponent and pays the right amount once
+ok    settled result survives reload with no repeated reward
+ok    reject excess darts
+ok    reject invalid impact
+ok    reject an active match outside the pub
+ok    the ledger stays after leaving
+ok    the market's thin wall blocks sight both ways, the arch stays clear
+ok    two different hidden movements give the same last sighting and search
+ok    reloading preserves the last radio report and search progress
+ok    patrol reacquires movement through the open arch
+ok    staying under cover until the search ends counts one escape
+ok    all six cue sequences playable at 24, 30, 60, 90, 120 and 144 Hz
+ok    Finn keeps the original departure available by default
+ok    the longer route begins before the alarm
+ok    no taking the acetate before the sleeve
+ok    the clock cannot be picked up through the counter
+ok    the marked sleeve unlocks the turntable
+ok    drop 1 debounced while the arm recovers
+ok    drop 2 debounced while the arm recovers
+ok    drop 3 debounced while the arm recovers
+ok    normal movement locked at the record deck
+ok    three scratches ruin the master
+ok    retry preserves the chosen route
+ok    cue 1 transfers one cut
+ok    save preserves arm, groove, phase, scratches and recovery
+ok    cue 2 transfers one cut
+ok    step back from the counter without losing the two cuts
+ok    cue 3 transfers one cut
+ok    three cues trigger a two-car pursuit and one premium
+ok    a patrol responds outside the market
+ok    lock-up refuses the hot record
+ok    market payout and station unlock, leaving the studio slot alone
+ok    radio unlock survives a save alongside a custom mix
+ok    practice deck available in free roam
+ok    leaving practice keeps earnings unchanged
+ok    reject a bad arm index or fall back to the earlier record
+ok    occupied and parked cars from the vacant lot return to separate legal bays
+ok    an old pedestrian in the hall footprint resumes on the apron
+ok    Midge GT atlas pin lands on Ferry Road
+ok    Midge GT satnav takes the exit and returns to the A9
+ok    Midge GT keeps clear of walkers at the Ferry Road turn
+ok    Midge GT A9 to net loft turn and back, save and reload at the inn
+ok    Vesper S atlas pin lands on Ferry Road
+ok    Vesper S satnav takes the exit and returns to the A9
+ok    Vesper S keeps clear of walkers at the Ferry Road turn
+ok    Vesper S A9 to net loft turn and back, save and reload at the inn
+ok    Parcel 83 atlas pin lands on Ferry Road
+ok    Parcel 83 satnav takes the exit and returns to the A9
+ok    Parcel 83 keeps clear of walkers at the Ferry Road turn
+ok    Parcel 83 A9 to net loft turn and back, save and reload at the inn
+ok    Marten RX atlas pin lands on Ferry Road
+ok    Marten RX satnav takes the exit and returns to the A9
+ok    Marten RX keeps clear of walkers at the Ferry Road turn
+ok    Marten RX A9 to net loft turn and back, save and reload at the inn
+ok    Harbour Cab atlas pin lands on Ferry Road
+ok    Harbour Cab satnav takes the exit and returns to the A9
+ok    Harbour Cab keeps clear of walkers at the Ferry Road turn
+ok    Harbour Cab A9 to net loft turn and back, save and reload at the inn
+ok    Kestrel ’71 atlas pin lands on Ferry Road
+ok    Kestrel ’71 satnav takes the exit and returns to the A9
+ok    Kestrel ’71 keeps clear of walkers at the Ferry Road turn
+ok    Kestrel ’71 A9 to net loft turn and back, save and reload at the inn
+ok    Division 6 atlas pin lands on Ferry Road
+ok    Division 6 satnav takes the exit and returns to the A9
+ok    Division 6 keeps clear of walkers at the Ferry Road turn
+ok    Division 6 A9 to net loft turn and back, save and reload at the inn
+ok    Atlas Freight atlas pin lands on Ferry Road
+ok    Atlas Freight satnav takes the exit and returns to the A9
+ok    Atlas Freight keeps clear of walkers at the Ferry Road turn
+ok    Atlas Freight A9 to net loft turn and back, save and reload at the inn
+ok    Wren 24 atlas pin lands on Ferry Road
+ok    Wren 24 satnav takes the exit and returns to the A9
+ok    Wren 24 keeps clear of walkers at the Ferry Road turn
+ok    Wren 24 A9 to net loft turn and back, save and reload at the inn
+ok    Lizard opens in the clear
+ok    First Cornish shower reaches the city
+ok    Rainfall remains bounded over the road graph, ferry districts and 40 minutes
+ok    Tarmac darkens after rain starts
+ok    Water reaches storm saturation
+ok    Wet road outlasts the shower
+ok    A mid-shower road book preserves weather independently of grip
+ok    Older saves begin from their recorded wetness
+ok    Sun dries the road sooner and resuming preserves timing
+ok    Complete dry-down after clear weather
+ok    Reference camera keeps the old weather for matched comparisons
+ok    forty harbour fixtures over deep water
+ok    Penryn dry walk, obstruction 0.0, step 0.020450473
+ok    Penryn railing opening stops cars
+ok    walk through the opening onto the Penryn pontoon
+ok    Penryn boards with 0.27197742 m clearance
+ok    accelerate cleanly at Penryn
+ok    no stepping out at sea
+ok    reload moving launch at Penryn without changing the fleet
+ok    launch slows to rest
+ok    sternway under reverse thrust
+ok    Penryn tow to home boat station
+ok    cannot moor across the pontoon
+ok    can moor parallel in reverse
+ok    Penryn stern cannot sweep through the pontoon under helm
+ok    Hugh Town dry walk, obstruction 0.0, step 0.020892859
+ok    Hugh Town railing opening stops cars
+ok    walk through the opening onto the Hugh Town pontoon
+ok    Hugh Town boards with 0.27231264 m clearance
+ok    accelerate cleanly at Hugh Town
+ok    no stepping out at sea
+ok    reload moving launch at Hugh Town without changing the fleet
+ok    launch slows to rest
+ok    sternway under reverse thrust
+ok    Hugh Town tow to home boat station
+ok    cannot moor across the pontoon
+ok    can moor parallel in reverse
+ok    Hugh Town stern cannot sweep through the pontoon under helm
+ok    Tresco dry walk, obstruction 0.0, step 0.03999901
+ok    walk through the opening onto the Tresco pontoon
+ok    Tresco boards with 0.2720685 m clearance
+ok    accelerate cleanly at Tresco
+ok    no stepping out at sea
+ok    reload moving launch at Tresco without changing the fleet
+ok    launch slows to rest
+ok    sternway under reverse thrust
+ok    Tresco tow to home boat station
+ok    cannot moor across the pontoon
+ok    can moor parallel in reverse
+ok    Tresco stern cannot sweep through the pontoon under helm
+ok    sea arch has an open channel with solid feet • minimum 2.665441
+ok    Tresco station footpath through open gates • obstruction 0.0
+ok    planing speed 41.23226 kt independent from all road stats
+ok    analogue starboard turn with lateral inertia
+ok    striking a fender under power damages hull and leaves it in the water
+ok    chart 0 clear in both directions, 5130 positions, minimum 0.271945 at SIMD2<Float>(519.50134, 980.57043)
+ok    chart 1 clear in both directions, 1397 positions, minimum 0.21371889 at SIMD2<Float>(-22178.23, 1181.0)
+ok    chart 2 clear in both directions, 2510 positions, minimum 0.2720685 at SIMD2<Float>(-22485.0, 2198.43)
+ok    chart 3 clear in both directions, 2818 positions, minimum 0.21371889 at SIMD2<Float>(-22178.23, 1181.0)
+ok    chart 4 clear in both directions, 1876 positions, minimum 0.2720685 at SIMD2<Float>(-22503.0, 2198.43)
+ok    Hugh Town opens a course from the berth
+ok    Hugh Town chart and road directions survive reload
+ok    Hugh Town chart selects return course
+ok    Hugh Town free sailing hides course
+ok    Hugh Town restores shore destination
+ok    Penryn opens a course from the berth
+ok    Penryn chart and road directions survive reload
+ok    Penryn chart selects return course
+ok    Penryn free sailing hides course
+ok    Penryn restores shore destination
+ok    Inner • can’t change a half-recorded log
+ok    Inner • 13503 input frames, two berths and no contacts
+ok    Inner • valid journey, manual reload mid-recording and between bands
+ok    Inner • exact fee +£2080 once, back on foot
+ok    Western • can’t change a half-recorded log
+ok    Western • 14521 input frames, two berths and no contacts
+ok    Western • valid journey, manual reload mid-recording and between bands
+ok    Western • exact fee +£2705 once, back on foot
+ok    reject recovered buoy samples with an unstarted tape
+ok    reject desk controls out at sea
+ok    reject a lost recorder
+ok    reject a log without receiver data
+ok    opening the throttle disconnects the receiver
+ok    a double tap during mute counts once
+ok    three off-beat readings fail the job
+ok    retry resets the boat, recorder, money and clock
+ok    tow cannot shortcut a survey
+ok    abandon returns launch and crew to the first pier
+ok    island guidance offers Soundings after the flower flight
+ok    0 interaction reaches brief
+ok    0 accept
+ok    0 timeout
+ok    0 retry restores vehicle, cash, timer and position
+ok    0 abandon returns clean state
+ok    1 interaction reaches brief
+ok    1 accept
+ok    1 timeout
+ok    1 retry restores vehicle, cash, timer and position
+ok    1 abandon returns clean state
+ok    2 interaction reaches brief
+ok    2 accept
+ok    2 timeout
+ok    2 retry restores vehicle, cash, timer and position
+ok    2 abandon returns clean state
+ok    3 interaction reaches brief
+ok    3 accept
+ok    3 timeout
+ok    3 retry restores vehicle, cash, timer and position
+ok    3 abandon returns clean state
+ok    4 interaction reaches brief
+ok    4 accept
+ok    4 timeout
+ok    4 retry restores vehicle, cash, timer and position
+ok    4 abandon returns clean state
+ok    5 interaction reaches brief
+ok    5 accept
+ok    5 timeout
+ok    5 retry restores vehicle, cash, timer and position
+ok    5 abandon returns clean state
+ok    6 interaction reaches brief
+ok    6 accept
+ok    6 timeout
+ok    6 retry restores vehicle, cash, timer and position
+ok    6 abandon returns clean state
+ok    7 interaction reaches brief
+ok    7 accept
+ok    7 timeout
+ok    7 retry restores vehicle, cash, timer and position
+ok    7 abandon returns clean state
+ok    8 interaction reaches brief
+ok    8 accept
+ok    8 timeout
+ok    8 retry restores vehicle, cash, timer and position
+ok    8 abandon returns clean state
+ok    9 interaction reaches brief
+ok    9 accept
+ok    9 timeout
+ok    9 retry restores vehicle, cash, timer and position
+ok    9 abandon returns clean state
+ok    10 interaction reaches brief
+ok    10 accept
+ok    10 timeout
+ok    10 retry restores vehicle, cash, timer and position
+ok    10 abandon returns clean state
+ok    11 interaction reaches brief
+ok    11 accept
+ok    11 timeout
+ok    11 retry restores vehicle, cash, timer and position
+ok    11 abandon returns clean state
+ok    12 interaction reaches brief
+ok    12 accept
+ok    12 timeout
+ok    12 retry restores vehicle, cash, timer and position
+ok    12 abandon returns clean state
+ok    13 interaction reaches brief
+ok    13 accept
+ok    13 timeout
+ok    13 retry restores vehicle, cash, timer and position
+ok    13 abandon returns clean state
+ok    14 interaction reaches brief
+ok    14 accept
+ok    14 timeout
+ok    14 retry restores vehicle, cash, timer and position
+ok    14 abandon returns clean state
+ok    15 interaction reaches brief
+ok    15 accept
+ok    15 timeout
+ok    15 retry restores vehicle, cash, timer and position
+ok    15 abandon returns clean state
+ok    Midge GT V11 in a pinewood, keep registration, damage, parked car, darts record and cash
+ok    Midge GT V11 independent re-entry on foot in a grove
+ok    Vesper S V11 in a pinewood, keep registration, damage, parked car, darts record and cash
+ok    Vesper S V11 independent re-entry on foot in a grove
+ok    Parcel 83 V11 in a pinewood, keep registration, damage, parked car, darts record and cash
+ok    Parcel 83 V11 independent re-entry on foot in a grove
+ok    Marten RX V11 in a pinewood, keep registration, damage, parked car, darts record and cash
+ok    Marten RX V11 independent re-entry on foot in a grove
+ok    Harbour Cab V11 in a pinewood, keep registration, damage, parked car, darts record and cash
+ok    Harbour Cab V11 independent re-entry on foot in a grove
+ok    Kestrel ’71 V11 in a pinewood, keep registration, damage, parked car, darts record and cash
+ok    Kestrel ’71 V11 independent re-entry on foot in a grove
+ok    Division 6 V11 in a pinewood, keep registration, damage, parked car, darts record and cash
+ok    Division 6 V11 independent re-entry on foot in a grove
+ok    Atlas Freight V11 in a pinewood, keep registration, damage, parked car, darts record and cash
+ok    Atlas Freight V11 independent re-entry on foot in a grove
+ok    Wren 24 V11 in a pinewood, keep registration, damage, parked car, darts record and cash
+ok    Wren 24 V11 independent re-entry on foot in a grove
+ok    V11 walk at the oche and every unrelated parking space stay fixed
+ok    4873 positions on deer tracks clear of hedges, solid trees, lanes and flocks
+ok    All herds watch a quiet car, scatter on a horn and settle after it passes
+ok    Speed through Blair alarms the same deer seen on foot
+ok    Fixed step retires the last interpolated view
+ok    Retry clears transient herd alarm and horn
+ok    A pre-survey journey decodes with an empty checklist
+ok    All nine atlas pins route to a road in reach of the herd
+ok    No shutter while standing in traffic
+ok    Lose the patrol first
+ok    Free roam can open the camera without a delivery
+ok    All fifteen marks pay once, even after repeat photographs
+ok    Camera keeps the delivery clock running
+ok    Five cumulative seconds above 52 mph fail the survey run
+ok    Retry restores the original marks, cash, gate and grace period
+ok    A9 • 3397 ticks to Newtonmore on tarmac without damage
+ok    A9 • loch visible against terrain on 180 / 183 samples
+ok    Loch Road • 4689 ticks to Newtonmore on tarmac without damage
+ok    Loch Road • loch visible against terrain on 146 / 146 samples
+ok    Feet stop at the visible loch shore
+ok    Car bounces back onto the strand
+ok    Exit on the dry side when the driver's door opens into water
+ok    Kestrel stays locked without the keys
+ok    crane cannot be used from outside
+ok    gallery walk and vehicle barrier
+ok    rail keeps visitors out from below the load
+ok    accessible ramp, max grass penetration 0.0, rise per quarter metre 0.04364586
+ok    patrol blocks crane controls
+ok    gallery starts the live hoist
+ok    empty hook counts once even on double tap
+ok    park, save and reload retain the miss and retry point
+ok    lift interlock rejects input during the missed-lift warning
+ok    third missed lift fails
+ok    new shift restores all three attempts
+ok    deadlines run at the crane
+ok    picking up the chest alone never grants keys
+ok    bad release keeps the chest on the magnet
+ok    slot grants the precise drop bonus and returns to street
+ok    unlock starts the two-car pursuit
+ok    buyer refuses a watched delivery
+ok    buyer inspects damage
+ok    replay finds a free bay and keeps the paint
+ok    cancel returns custom Kestrel to its original spot
+ok    3059 pairs of rotated car hulls • worst remaining overlap 0.0 m
+ok    V6 requires a car
+ok    old V6 bay moved, player changes preserved
+ok    arch clears all parked cars, post is solid
+ok    V6 stock, bench and fruit barrow leave the entrances and windows clear
+ok    V12 driver and parked vehicle clear the bench with unrelated bays intact
+ok    V12 checkpoint pedestrian steps out of the bench onto a valid flagstone
+ok    Current road books do not migrate twice
+ok    V12 driver and parked vehicle clear the barrow with unrelated bays intact
+ok    V12 checkpoint pedestrian steps out of the barrow onto a valid flagstone
+ok    Current road books do not migrate twice
+ok    V13 occupied and parked vehicles clear the wheelie
+ok    V13 retry moves off the wheelie, clear of walls and vehicles
+ok    V13 occupied and parked vehicles clear the logshed
+ok    V13 retry moves off the logshed, clear of walls and vehicles
+ok    V13 occupied and parked vehicles clear the herbpair
+ok    V13 retry moves off the herbpair, clear of walls and vehicles
+ok    V13 occupied and parked vehicles clear the airer
+ok    V13 retry moves off the airer, clear of walls and vehicles
+ok    V13 yard recovery for 5292 pedestrians, furthest step 0.9807838 m
+ok    V13 recovered 1059 cars across regions with a clear exit at each stop
+ok    pre-club road books open with empty bests
+ok    West first • forward, sideways, reverse and out-of-order sweeps
+ok    West first • count only signed arms, H6 free on return
+ok    West first • red lights hold car, closed course
+ok    West first • dismount ends a run
+ok    West first • retry keeps course
+ok    West first • no recovery shortcut
+ok    West first • off the line
+ok    West first • reopen traffic and restore car
+ok    West first • bundled Vesper recording
+ok    West first • reject truncated ghost
+ok    West first • reject duplicate beam
+ok    West first • reject invalid position
+ok    West first • short way around north/south rotation wrap
+ok    West first • mid-lap save, H6 return and closure, 0 recovery ticks
+ok    West first • all gates, bonus and personal ghost
+ok    West first • personal best persists
+ok    West first • slower van keeps the rally ghost
+ok    East first • forward, sideways, reverse and out-of-order sweeps
+ok    East first • count only signed arms, H6 free on return
+ok    East first • red lights hold car, closed course
+ok    East first • dismount ends a run
+ok    East first • retry keeps course
+ok    East first • no recovery shortcut
+ok    East first • off the line
+ok    East first • reopen traffic and restore car
+ok    East first • bundled Vesper recording
+ok    East first • reject truncated ghost
+ok    East first • reject duplicate beam
+ok    East first • reject invalid position
+ok    East first • short way around north/south rotation wrap
+ok    East first • mid-lap save, H6 return and closure, 0 recovery ticks
+ok    East first • all gates, bonus and personal ghost
+ok    East first • personal best persists
+ok    East first • slower van keeps the rally ghost
+ok    Scilly adds 16 cars once to active and retry saves, preserving old IDs and damage
+ok    second restore cannot duplicate island cars
+ok    Pelistry is a selectable alternate harvest
+ok    empty hands cannot cash in at the airport
+ok    harvest requires walking to the counter
+ok    Pelistry harvest pays its premium just once
+ok    vehicle entry mounts the crate
+ok    early tug locks the cleat against repeated taps
+ok    catch the first band
+ok    one strap, spring velocity, lean and retry point round-trip through the road book
+ok    cleats lock while moving
+ok    second band releases interaction back to the street
+ok    roadside recovery keeps straps and charges eight seconds
+ok    straps resist lateral roll and fore-aft slip independently
+ok    airfreight requires dismount
+ok    leaving the car puts the crate back in both hands
+ok    a large unrestrained impact destroys the load
+ok    flower retry rewinds the clock, payment, car and picking
+ok    flower counter pays £1670 plus £6 per remaining point on the short route
+ok    one shipment produces one payment
+ok    post twin continuous at 60 Hz, peak gap 0.9759929 m, speed error 0.1526413 m/s, rotor step 1.2368164 rad
+ok    airport manoeuvring clears perimeter by 8.450012 m and sock by 39.458244 m, obstruction 0.0
+ok    gear height over streamed grass 0.08600044 m, air 3.1718311 m and Peninnis light 37.49804 m
+ok    complete taxi, flight over the sound, flare, roll-out and shutdown
+ok    paid shipment makes the tower camera available
+ok    optional camera stays on foot
+ok    airborne schedule survives road book without forcing the camera
+ok    walking away interrupts tracking immediately
+ok    tower camera stands down when the flight leaves the field
+ok    all job IDs match the ledger and have a receipt
+ok    wanted player cannot start a take
+ok    winding house requires getting out of the car
+ok    pack up without taking a shot
+ok    gain has an upper stop
+ok    overloaded input spoils the first take
+ok    direction and gain stay on their rails
+ok    signal loss follows clipping across both sites
+ok    third spoiled take ends the contract
+ok    retry restores the old mix, cash and three chances
+ok    recording keeps the job clock running
+ok    repeat record cannot reset a rolling take
+ok    wheel stroke levels saved into job
+ok    no duplicate take bonus
+ok    manual save carries the first performance without replacing the radio
+ok    studio requires both location recordings
+ok    slightly imperfect second take earns the smaller bonus
+ok    Southwave cannot cut the Tide FM order
+ok    studio loads both saved performances
+ok    studio clock expires without publishing a draft
+ok    editing only the kick or switching kit cannot meet the brief
+ok    muting either location source blocks broadcast
+ok    discard keeps original broadcast and the takes
+ok    existing artist receives the job and two take bonuses without another first broadcast reward
+ok    switching to studio drums retains the location kit across saves and studios
+ok    studio can restore the location kit for free
+ok    2 river split 44s • £900
+ok    5 summit split 95s • £1675
+ok    2 forest split 79s • £1400
+ok    5 ridge split 80s • £2355
+ok    0 east studio detour 34s • £720
+ok    6 quiet mile 97s • £2100
+ok    6 quiet mile by the Old A9 113s • £2100
+ok    3 grid west first 150s • £1850
+ok    3 grid east first 231s • £1850
+ok    4 receiving and M1 escape 98s • £2607
+ok    4 dispatch and A629 escape 159s • £2902
+ok    east relay opens unsolved
+ok    a blown fuse persists across backing out
+ok    third bad test fails the job
+ok    retry resets switches and spares
+ok    clock runs while patching
+ok    standing still during a pursuit leads to arrest
+ok    arrest retry restores alarm and ledger
+ok    fragile cargo fails before total vehicle loss
+ok    race fails when abandoning the car
+ok    load with wanted level and checkpoint
+ok    retry after load
+ok    recover readable backup on invalid primary
+ok    all 14 garage approaches, paint, one tune charge and repairs
+ok    all 21 enamel boards available on foot with a single reward
+ok    preview read migrates parked vehicles and checkpoint
+ok    new version leaves preview save untouched
+ok    native save takes precedence over imported preview
+ok    Wendron relocates unchanged parking positions while retaining paint, condition and moved cars
+ok    Wendron migration updates the retry point independently
+810 passed • 0 failed

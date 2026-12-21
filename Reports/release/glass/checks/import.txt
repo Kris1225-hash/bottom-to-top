@@ -1,0 +1,15 @@
+PASS • 540 Northline stem probes • minimum separation 0.119999886 m
+PASS • 2508 paired bow sections, largest width difference 4.7683716e-07 m • Orkney gables in both detailed meshes
+PASS • 21 industrial LODs • open shop • bogies, magnet, both forks and all four tyres seated
+PASS • Split Club • 2 LODs • 8.92 × 4.95 m clear opening • pennant foundations
+Flower check • 205 petals intersect a shoot or leaf
+PASS • 4 tree species × 3 LODs • 102 connected wood and foliage sections • roots, heights and budgets
+PASS • 4 Caledonian trees × 3 LODs • 181 joined sections • 1920 faces • budgets, tips and roots
+PASS • 48 meadow faces • 14 rooted clumps • leaves, buds and flowers share the wind material
+Turbine rotor L0 • 162 triangles
+Turbine rotor L1 • 80 triangles
+Turbine rotor L2 • 33 triangles
+PASS • 9 blade contacts • 3 hub centres • 22 m rotor radius
+PASS • 491 matched triangles • 16203 grazing samples • stationary hooves
+PASS • 10 junction meshes • left arrows, amber beacons, reflector faces, give way and 28 cm post seating
+PASS • Blender → 101 triangles • 2 pivots • scale + yaw • paint • normals • 5 malformed packs rejected
