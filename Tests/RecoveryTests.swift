@@ -4,6 +4,8 @@ import simd
 extension Jobs {
     static func recoveryTests(_ c:Catalog,_ check:(Bool,String)->Void)throws {
         let w=c.world,bay=c.haul
+        check(!c.clear(bay.at(-8.86,-1.49),bay.at(-8.86,5.48)),"The day office blocks a sighting through its walls")
+        check(c.clear(bay.at(-6.54,-1.49),bay.at(-6.54,5.48)),"The path past the hatch is in view")
         let root=URL(fileURLWithPath:"Build/Double-"+UUID().uuidString,isDirectory:true)
         defer {try? FileManager.default.removeItem(at:root)}
         func setup()->Game {

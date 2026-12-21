@@ -225,10 +225,20 @@ extension TileBuilder {
                     mesh.label(yard.depot ? "VANE    /    RECOVERY":"BLACKBIRD   /   COLLECTIONS",V3(0,h-0.32,0.20),V2(width-0.29,0.33),0xffedc9,0)
                 }
             case .dayoffice,.yardstock,.skip,.pallet:
-                let tint=ArtPaint(paint:rgb(item.colour),wall:rgb(0xd8ceb0),door:rgb(item.colour),accent:rgb(item.colour))
-                let alt=item.kind == .dayoffice ? "toolstore":item.kind == .yardstock ? "barrack":item.kind.rawValue
-                if let model=ArtLibrary.shared?[item.kind.rawValue,detail ? 0:1] ?? ArtLibrary.shared?[alt,detail ? 0:1] {
+                let tint=ArtPaint(paint:rgb(item.colour),wall:rgb(0xd8ceb0),door:rgb(yard.depot ? 0x278287:0xa5412d),
+                                  trim:rgb(0xffcc59),accent:rgb(yard.depot ? 0x204866:0xdc8b27))
+                if let model=ArtLibrary.shared?[item.kind.rawValue,detail ? 0:1] {
                     mesh.drawModel(model,b,tint)
+                }
+                if item.kind == .dayoffice {
+                    mesh.label("VANE   RECOVERY",V3(-0.8,3.07,1.001),V2(2.88,0.275),0xffedc9,0)
+                    mesh.lamps.append(b.at(V3(1.47,2.42,1.04)))
+                    if detail {
+                        for (i,name) in ["OFFICE","08–17","CLOSED"].enumerated() {
+                            let y=1.697-Float(i)*0.121
+                            mesh.label(name,V3(0.7,y,0.925),V2(0.293,0.082),i==2 ? 0x852c28:0x112434,0)
+                        }
+                    }
                 }
             }
         }

@@ -129,7 +129,9 @@ struct RecoveryLot {
         for item in stock {
             let box=shape(item)
             c.reserve(box)
-            c.addWall(box,item.size.y,floor,13)
+            // The cabin is a solid building. Its opaque exterior must stop
+            // the chase camera and give Jo real cover from the patrol.
+            c.addWall(box,item.size.y,floor,item.kind == .dayoffice ? 0:13)
         }
     }
 }

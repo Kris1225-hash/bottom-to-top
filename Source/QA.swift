@@ -9,6 +9,7 @@ final class QA {
     var r:Renderer {s.composer.renderer}
     var captures=0
     var logText=""
+    private var studies="shot,hour,rain,clock,ex,ey,ez,tx,ty,tz,fov,bank,shiftX,shiftY,precipitation\n"
     init(_ session:Session,_ o:Options){
         s=session;opt=o;out=o.out;s.game.automatic=false
         // Controlled stills and short, independently posed scenes.
@@ -18,7 +19,12 @@ final class QA {
         }
     }
     func log(_ msg:String){logText+=msg+"\n";print(msg);fflush(stdout)}
-    func saveLog(_ path:String)throws{try logText.write(to:out.appendingPathComponent(path),atomically:true,encoding:.utf8)}
+    func saveLog(_ path:String)throws{
+        try logText.write(to:out.appendingPathComponent(path),atomically:true,encoding:.utf8)
+        if opt.has("--match-views") && captures>0 {
+            try studies.write(to:out.appendingPathComponent("cameras.csv"),atomically:true,encoding:.utf8)
+        }
+    }
     func frame(_ key:String="",sync:Bool=false,disableRT:Bool=false,save:Bool=true,skipBounce:Bool=false,omitLampShadows:Int=0,omitStreet:Bool=false)throws->(Double,Double){
         let cb=try require(r.queue.makeCommandBuffer(),"no command buffer")
         r.phases?.mark(.prepare)
@@ -39,7 +45,14 @@ final class QA {
         }
         return (cpu,gpu)
     }
-    func snap(_ name:String,_ rtOff:Bool=false)throws{_=try frame(name,sync:true,disableRT:rtOff)}
+    func snap(_ name:String,_ rtOff:Bool=false)throws {
+        if opt.has("--match-views") {
+            let view=s.view,time=g.visible
+            let eye=view.eye,t=view.target
+            studies+="\(name),\(time.hours),\(time.wet),\(time.clock),\(eye.x),\(eye.y),\(eye.z),\(t.x),\(t.y),\(t.z),\(view.fov),\(view.bank),\(view.filmShift.x),\(view.filmShift.y),\(time.rain)\n"
+        }
+        _=try frame(name,sync:true,disableRT:rtOff)
+    }
     func gallery()throws {
         s.ui.latest=nil;s.ui.hasSave=false;s.ui.quality=opt.int("--quality",1)
         log("Hard Shoulder FM • \(r.device.name) • RT from render \(r.device.supportsRaytracingFromRender) • ray pipeline \(r.ray != nil)")

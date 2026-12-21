@@ -201,7 +201,7 @@ struct ArtLibrary {
             (["pennine"],3),(["brassstaff","staffhand"],1),
             (["bookinghall","totem","penninebench","linekey"],2),
             (["stand24","flag24","riveroffice"],2),(["cutlers","rolling","grinders"],3),
-            (["forgeframes","stripcoil","barrack","toolstore"],2),
+            (["forgeframes","stripcoil","barrack","toolstore","yardstock"],2),(["dayoffice"],3),
             (["wrenchair","wrenbench","wrenfare","wrenstow"],1),
             (["panel_road","panel_sport","panel_classic","panel_work"],1),
             (["seat_road","seat_sport","seat_classic","seat_work"],1),
@@ -226,9 +226,10 @@ struct ArtLibrary {
         }
         return library
     }
-    static let millBudgets:[String:[Int]]=[
+    static let rigidBudgets:[String:[Int]]=[
         "cutlers":[2150,350,84],"rolling":[1780,324,76],
-        "grinders":[1960,336,84],"forge":[400,156,70]
+        "grinders":[1960,336,84],"forge":[400,156,70],
+        "dayoffice":[4400,830,140],"yardstock":[1300,210]
     ]
     static let streetBudgets:[String:(Int,Int)]=[
         "forgeframes":(1170,226),"stripcoil":(870,144),"barrack":(860,156),"toolstore":(1460,220),
@@ -260,7 +261,7 @@ struct ArtLibrary {
                    m.parts.first(where:{$0.name=="body"})?.pivot != .zero {
                     throw GameError.message("Incorrect driver model pivot for \(key.name)")
                 }
-                if let budget=Self.millBudgets[key.name] {
+                if let budget=Self.rigidBudgets[key.name] {
                     guard budget.indices.contains(key.level),m.triangles<=budget[key.level],
                           m.parts.count==1,m.parts[0].name=="body",m.parts[0].pivot == .zero else {
                         throw GameError.message("Unexpected triangle budget or part count in "+key.name)

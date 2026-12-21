@@ -64,7 +64,15 @@ extension QA {
                     case .paper:
                         if !driving {try shot("07-slip")}
                     case .lower:
-                        if t.latched && t.locks==0 {try shot("01-catch")}
+                        if t.latched && t.locks==0 {
+                            try shot("01-catch")
+                            try shot("10-office",g.world.groundPoint(bay.at(-3.44,-0.98),1.69),
+                                     g.world.groundPoint(bay.at(-8.12,2.23),1.65),0.801)
+                            try shot("11-counter",g.world.groundPoint(bay.at(-6.06,3.78),1.49),
+                                     g.world.groundPoint(bay.at(-8.17,2.64),1.37),0.692)
+                            try shot("12-stock",g.world.groundPoint(bay.at(-4.54,-5.18),1.58),
+                                     g.world.groundPoint(bay.at(-9.43,-3.15),1.23),0.687)
+                        }
                         if t.payout>=3.94 {try shot("02-lower")}
                         if t.payout>=4.19 {
                             try shot("03-skids",g.world.groundPoint(bay.at(10.1,-8.9),2.13),
