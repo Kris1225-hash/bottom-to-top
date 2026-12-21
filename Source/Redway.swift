@@ -196,6 +196,10 @@ enum Redway {
         add(.reelpost,V2(5463.95,8484.12),0,"C I N E M A")
         return set
     }()
+    static let audience:[Prop]={
+        let chairs=props.filter{$0.item == .clubseat}
+        return [2,8,9,13,22,23,1,5,6,16,20,21,25,28,15,27,30,10].map{chairs[$0]}
+    }()
     static func install(_ c:Catalog) {
         c.mark(start,.job,"The long cut",shop,-pi/2,job)
         c.mark(short,.vault,"Whistle archive",westBox-V2(0,1.44),pi,job)
@@ -210,8 +214,11 @@ enum Redway {
             c.reserve(site.shape)
         }
         func place(_ item:Prop) {
-            c.addWall(item.box,item.item.size.y,c.contactY(item.p),7)
-            c.reserve(item.box)
+            // Include the lower legs on seats the film society uses.
+            let occupied=item.item == .clubseat && audience.contains{$0.p==item.p}
+            let box=occupied ? OBB(item.p+dir(item.yaw)*0.156,V2(0.55,0.962),item.yaw):item.box
+            c.addWall(box,item.item.size.y,c.contactY(item.p),7)
+            c.reserve(box)
             c.redwayProps[Tile(item.p),default:[]].append(item)
         }
         props.forEach(place)

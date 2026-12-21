@@ -148,23 +148,23 @@ extension ArtModel {
     }
 }
 extension Mesh {
-    func pose(_ model:ArtModel,_ origin:Basis,_ phase:Float,_ speed:Float,_ jump:Float,_ paint:ArtPaint,_ time:Float,_ glance:Float=0,_ carry:FlowerBox?=nil,_ helm:Float?=nil,_ perched:Bool=false,_ throwing:DartLeg?=nil,_ portrait:Portrait = .courier,_ seed:Int=0) {
+    func pose(_ model:ArtModel,_ origin:Basis,_ phase:Float,_ speed:Float,_ jump:Float,_ paint:ArtPaint,_ time:Float,_ glance:Float=0,_ carry:FlowerBox?=nil,_ helm:Float?=nil,_ perched:Bool=false,_ throwing:DartLeg?=nil,_ portrait:Portrait = .courier,_ seed:Int=0,_ cinema:Bool=false) {
         let gait=Gait(speed),air=ease(0,0.47,jump)
         let run=gait.run,motion=gait.moving
         let left=LegTarget(model[joint:"thighL"].pivot,model[joint:"shinL"].pivot,model[joint:"shoeL"].pivot,gait,phase,air,-1)
         let right=LegTarget(model[joint:"thighR"].pivot,model[joint:"shinR"].pivot,model[joint:"shoeR"].pivot,gait,phase+pi,air,1)
         let weight=(0.019+0.028*run)*motion
-        let drop:Float=perched ? 0.044:max(0,left.minDrop,right.minDrop,weight*(1-air))
+        let drop:Float=cinema ? 0.35:perched ? 0.044:max(0,left.minDrop,right.minDrop,weight*(1-air))
         let root=origin.moved(V3(0.025*cos(phase)*motion*(1-air),-drop,0))
         let body=model[joint:"body"]
         drawPart(body,root.moved(body.pivot),paint)
         let spine=model[joint:"torso"],head=model[joint:"head"]
         let breathing=sin(time*1.91+origin.p.x)*(1-motion)
         let turn=sin(phase)*motion*(1-air)
-        let lean=(perched ? Float(0.189):helm == nil ? 0.034:0.101)+0.19*run+air*0.12+breathing*0.012
+        let lean=(cinema ? Float(seed%3==0 ? 0.103:-0.008):perched ? 0.189:helm == nil ? 0.034:0.101)+0.19*run+air*0.12+breathing*0.012
         let chest=root.moved(spine.pivot,turn*0.145,-lean,0.053*motion*cos(phase))
         drawPart(spine,chest,paint)
-        let neck=chest.moved(head.pivot-spine.pivot,-turn*0.118+breathing*0.059+glance,lean*0.78)
+        let neck=chest.moved(head.pivot-spine.pivot,-turn*0.118+breathing*0.059+glance,lean*0.78+(cinema ? 0.183:0))
         drawHead(head,neck,paint,portrait,seed,time)
         let tray=Basis(V3(0,0.944,0.447+0.016*sin(phase)*motion),0,0.028*cos(phase)*motion,0.024*turn)
         if let carry {flowerCrate(root.applied(to:tray),carry)}
@@ -172,7 +172,16 @@ extension Mesh {
             let l=s<0
             let limb=l ? left:right
             let a,b,c:Basis
-            if perched {
+            if cinema {
+                // A 443 mm seat. Plant both soles on the slab, varying
+                // ankle depth independently with a small natural splay.
+                let depth:Float=0.477+0.025*s*Float(seed%3-1)
+                let height=length(origin.y)
+                let ankle=V3(s*0.117,drop+0.130+(height-1)*0.44/height,depth)
+                let reach=Reach(limb.thigh,ankle,V3(s*0.096,0,1),length(limb.thigh-limb.knee),length(limb.knee-limb.foot),V3(0,0,1))
+                a=root.applied(to:reach.upper);b=root.applied(to:reach.lower)
+                c=root.moved(reach.end,s*0.069)
+            } else if perched {
                 let boot=V3(s*0.127,s<0 ? 0.428:0.176,s<0 ? 0.114:0.259)
                 let reach=Reach(limb.thigh,boot,V3(s*0.173,0,1),length(limb.thigh-limb.knee),length(limb.knee-limb.foot),V3(0,0,1))
                 a=root.applied(to:reach.upper);b=root.applied(to:reach.lower)
@@ -194,11 +203,13 @@ extension Mesh {
                 }
                 continue
             }
-            if carry != nil || helm != nil || perched {
+            if carry != nil || helm != nil || perched || cinema {
                 let origin=Basis.identity.moved(spine.pivot,turn*0.145,-lean,0.053*motion*cos(phase))
                 let shoulder=origin.at(arm.pivot-spine.pivot)
                 let palm:V3
-                if perched {
+                if cinema {
+                    palm=V3(s*0.089,0.984+breathing*0.009,0.314+s*0.035)
+                } else if perched {
                     palm=V3(s*0.177,1.231+breathing*0.01,0.559)
                 } else if let helm {
                     let a=0.24-s*helm*0.52

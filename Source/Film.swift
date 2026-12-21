@@ -7,6 +7,7 @@ struct FilmRun:Codable {
     var interval:Float=0
     var shutter:Float=0
     var routeB=false
+    var stopped:Projector?
     var open:Bool {shutter>=0.48}
     var released:Bool {far != nil && rings==(far==true ? 2:1)}
     var printTitle:String {Projector.title(far==true)}
@@ -96,6 +97,10 @@ extension Run {
               (0...4.1).contains(reel.interval),(0...0.51).contains(reel.shutter),
               (reel.rings>0)==(reel.far != nil),reel.rings<2 || reel.far==true,
               reel.shutter==0 || reel.released,(j.stage==2)==projecting else {return false}
+        if let stopped=reel.stopped {
+            guard j.stage==1,stopped.valid,stopped.started,!stopped.end,
+                  !stopped.replay,stopped.far==reel.far else {return false}
+        }
         if j.stage==0 {return j.bonus==0}
         if j.stage==2 && show?.far != reel.far {return false}
         return reel.open && j.bonus==(reel.far==true ? 550:0)
@@ -165,7 +170,8 @@ extension Game {
                     say("Park the bike and print beside the cinema");return
                 }
                 state.job?.stage=2
-                state.show=Projector(far:far,replay:false)
+                state.show=j.film?.stopped ?? Projector(far:far,replay:false)
+                state.job?.film?.stopped=nil
             } else if let library=state.prints {
                 state.show=Projector(far:library==2,replay:true)
             } else {return}
@@ -202,9 +208,13 @@ extension Game {
         sound?(.blip)
     }
     func leaveLamp() {
-        guard state.show != nil else {return}
+        guard let lamp=state.show else {return}
         state.show=nil
-        if deliveringFilm {state.job?.stage=1}
+        if deliveringFilm {
+            state.job?.stage=1
+            state.job?.film?.stopped=lamp.started ? lamp:nil
+            if lamp.started {say("Print stopped   /   Delivery clock running",2.9)}
+        }
         sound?(.latch);refresh()
     }
 }

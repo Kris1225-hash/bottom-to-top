@@ -40,20 +40,20 @@ extension Canvas {
             }
         }
         if !lamp.started {
-            panel(246,729,1108,119,13,navy,0.98)
+            panel(160,728,1280,126,13,navy,0.98)
             let line=lamp.replay ? "Automatic screening":speed+"     /     Let go to hold speed"
             text(line,800,750,19,ivory,.black,.center,1,0.43)
-            let tip=lamp.replay ? (s.prints==3 ? ui.hint("G","→")+"    Change film":""):"Match the gold band at each cut. A third tear spoils the print."
-            text(back+"    Step away",272,800,16,ivory,.bold)
-            text(tip,800,800,16,mint,.bold,.center)
-            text(hit+"    Start film",1329,797,19,gold,.black,.right)
+            let tip=lamp.replay ? (s.prints==3 ? ui.hint("G","→")+"    Change film":""):"Match the gold band. Three tears spoil the print."
+            text(back+"    Step away",193,800,16,ivory,.bold,.left,1,0,0,252)
+            text(tip,800,800,16,mint,.bold,.center,1,0,0,636)
+            text(hit+"    Start film",1407,797,19,gold,.black,.right,1,0,0,250)
             return
         }
         panel(157,737,1286,126,14,navy,0.967)
         let note=lamp.flash>0 ? "SPLICED":lamp.steady ? "ON SPEED":lamp.speed<lamp.target ? "FASTER":"SLOWER"
         text(note,190,755,14,colour,.black,.left,1,1.3)
-        text(String(format:"%04.1f",lamp.speed),186,781,37,ivory,.black)
-        text("FPS",283,804,13,colour,.bold)
+        text(String(format:"%04.1f",lamp.speed),186,781,37,ivory,.black,.left,1,0,0,112)
+        text("FPS",307,804,13,colour,.bold)
         let ox:Float=373,b:Float=790
         func x(_ fps:Float)->Float {ox+(fps-10)*44.7}
         box(ox,b-10,805,20,0x354751)
@@ -109,7 +109,7 @@ extension Canvas {
         } else if j.stage==0,reel.open,let m=g.closest,m.id==j.goals[reel.far==true ? 1:0] {
             return ("E","Take the tin  /  "+reel.printTitle)
         } else if j.stage==1,let m=g.closest,m.id==Redway.finish {
-            return ("E","Thread the projector  /  "+reel.printTitle)
+            return ("E",(reel.stopped == nil ? "Thread the projector  /  ":"Resume film  /  ")+reel.printTitle)
         } else if g.bikeInReach {return ("F",j.stage==0 ? "Ride the Plover":"Take the print to the cinema")}
         else if let b=s.bike?.stand,distance_squared(b,p)<sq(6.4) {return ("WASD","Walk back to the bike")}
         return nil

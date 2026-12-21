@@ -171,10 +171,10 @@ extension PicturePlane {
     func beacon(_ at:V2,_ k:Float,_ heading:Float,_ glow:Float=1) {
         place(at,k)
         let left=V2(-5,-216),right=V2(5,-216)
-        let end=V2(1360*heading,-245)
+        let end=V2(2780*heading,-245)
         if glow>0 {
-            quad(left,end-V2(0,162),end+V2(0,181),right,cream,0.30*glow)
-            tri(left,end-V2(0,52),end+V2(0,63),salt,0.25*glow)
+            quad(left,end-V2(0,311),end+V2(0,336),right,cream,0.30*glow)
+            tri(left,end-V2(0,102),end+V2(0,111),salt,0.25*glow)
         }
         quad(V2(-42,0),V2(42,0),V2(24,-188),V2(-24,-188),cream)
         quad(V2(8,0),V2(42,0),V2(24,-188),V2(3,-188),0xe6a464)
@@ -419,7 +419,7 @@ extension PicturePlane {
         let turn=at.x/(k*13.0)+time*1.96
         for i in 0...4 {
             let x:Float = -414-Float(i)*220
-            if x*k+at.x<5 || x*k+at.x>1300+220*k {continue}
+            if (x+220)*k+at.x < -4 || x*k+at.x>966 {continue}
             rect(x,-77,214,61,0xb33638)
             rect(x,-78,214,7,black)
             rect(x,-83,214,6,slate)

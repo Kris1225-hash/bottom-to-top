@@ -253,6 +253,18 @@ extension Mesh {
         }
         if eye.y>Redway.screen.y && distance_squared(eye,Redway.screen)<sq(133) {pictureLettering(s)}
         let d=distance_squared(eye,Redway.lantern)
+        if d<sq(82) {
+            let full=s.show != nil || s.job?.film != nil || s.hasReel
+            for (i,item) in Redway.audience.enumerated() where full || i<6 {
+                let k=[16,5,33,11,2,15,9,0,19,27,6,17,24,10,1,28,8,13][i]
+                let p=item.p-dir(item.yaw)*0.071
+                let height:Float=0.952+Float(k%5)*0.019
+                let head=clamp(angle(yawOf(Redway.screen-p)-item.yaw),-0.37,0.37)
+                let eyes=head+sin(s.clock*0.71+Float(k))*0.048
+                let y=Redway.hall+(1-height)*0.44
+                human(v3(p,y),item.yaw,0,0,k,height,detail:d<sq(18),time:s.clock,glance:eyes,seated:true)
+            }
+        }
         if d<sq(224),let lamp=book["lantern",d<sq(32) ? 0:1] {
             let at=Basis(v3(Redway.lantern,Redway.hall))
             let turns=(s.show?.frames ?? 0)*0.217

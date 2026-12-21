@@ -96,6 +96,19 @@ func cinemaTests(_ c:Catalog,_ check:(Bool,String)->Void)throws {
         check(g.state.projecting && g.state.validCinema && g.state.show?.far==far,"Film arrives at its own projector")
         g.action()
         var wrong=Control();wrong.gas=1
+        for _ in 0..<241 {
+            if (g.state.show?.tears ?? 0)>0 {break}
+            tick(1,wrong)
+        }
+        let damaged=g.state.show
+        g.leaveLamp()
+        check(damaged?.tears==1 && !g.state.projecting && g.state.validCinema,"Step away with one repair on the print")
+        try bank.save(g.state,g.checkpoint);g.restore(try bank.load())
+        var forged=g.state
+        forged.job?.film?.stopped?.tears=3
+        check(!forged.validCinema,"Reject a spoiled print stored on the rack")
+        g.action()
+        check(g.state.show?.frames==damaged?.frames && g.state.show?.tears==1 && g.state.show?.speed==damaged?.speed && g.state.validCinema,"Reload and rethread without resetting the print or its damage")
         tick(590,wrong)
         if case .failed=g.mode {check(true,"Third torn splice ends the show")} else {check(false,"Third torn splice ends the show")}
         g.retry()
