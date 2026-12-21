@@ -35,3 +35,11 @@ The motor unit and trailer face opposite directions. Their four pairs of platfor
 The first road test of the 24 rang before the last passenger reached the train. The 24A ran into a car approaching from the Don. The driver now waits for the signal, allows for the full bus length at give-way lines and yields to priority traffic. Both services use the same controls and fixed steps as play after spawning outside the depot. Each script saves and resumes partway through loading at the third stop. Loading the same state reconstructs the queue from the stop, door timer and service, keeping fares and stops in sync.
 
 Full-resolution pairs are in `Preview/Wren/MoorGate` and `Preview/Wren/Halt` locally. Groups 67 and 68 have editable Blender sources and checked-in mesh packs. The modelled section of railway ends at the tunnel. It serves the bus connection and is not a train-driving route.
+
+## The last connection
+
+[Passengers at the stop](passengers.jpg) · [The occupied saloon](saloon.jpg) · [Rail correction](rail-revision.jpg) · [Taking the train](vestibule.jpg) · [21 camera matches](riders.csv) · [Rail revision cameras](overhead-rails.csv)
+
+The bus carries the same people all the way from their stop to their assigned train entrance. The [movement test](walking.txt) sampled the two routes with the Wren in its marked docking pose. In the first attempt a head breached the ceiling by 7 cm at the step up. The new motion bends the knees on the last step. The near riders on the back bench had a clear view of a handrail at eye level, so the artist shortened the two overhead rails and added ceiling plates. The modified bus has 4,612 triangles at full detail. The current Blender object, the ten seating positions and the movement are each covered by a test.
+
+[Sound measurements](sound.txt) use the same stereo sample generator as live play. The powered car accelerates away, crosses the rail joints and sounds its horn before entering the tunnel. The return run comes back the other way. Reversing the listening direction swaps the dominant channel. During the off-map section the isolated railway mix falls to zero.

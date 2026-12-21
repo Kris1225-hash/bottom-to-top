@@ -16,6 +16,7 @@ extension Game {
         state.clock+=dt
         if let age=state.railAge {
             state.railAge=age+dt>=BranchTrain.finish ? nil:age+dt
+            if state.railAge==nil {state.railViaWicker=nil}
         }
         if flightView {trackFlight(input)}
         if mounting != nil {stepMount(dt)}

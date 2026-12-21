@@ -140,6 +140,7 @@ struct CarTrim {
     let skin:BodySkin
     let glass:Mesh
     let change:VehicleTransfer?
+    let serviceRun:BusShift?
     let owner,running:Bool
     let id:Int
     let person:V2
@@ -147,10 +148,15 @@ struct CarTrim {
     init(_ skin:BodySkin,_ panes:Mesh,_ state:Run,_ transfer:VehicleTransfer?,_ owner:Bool,_ active:Bool,_ number:Int) {
         self.skin=skin;glass=panes;change=transfer;self.owner=owner;running=active;id=number
         person=state.pos;heading=state.yaw;time=state.clock;steer=state.steer
+        serviceRun=state.job?.carID==number ? state.shift:nil
     }
     var shape:DoorShape {skin.shape}
-    var service:String {"24  STEEL END"}
-    var entry:Float {guard let change,change.sliding else {return 0};return sat(change.angle/1.128)}
+    var service:String {serviceRun?.label ?? "24  STEEL END"}
+    var entry:Float {
+        if let run=serviceRun,run.locked {return run.opening}
+        guard let change,change.sliding else {return 0}
+        return sat(change.angle/1.128)
+    }
     func door(_ root:Basis,_ side:Float)->Basis {
         guard let c=change,!c.sliding,c.side==side,c.angle>0 else {return root}
         return shape.leaf(root,side,c.angle)

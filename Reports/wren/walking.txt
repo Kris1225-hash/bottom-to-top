@@ -1,0 +1,5 @@
+Wren seating 200 soles 5.9604645e-08 head 2.2443793 wall 0.010052562 wheel boxes 0 0.0 0.0
+Rail • 16 treads • 100 door poses • 504 entrance probes • platform gap 0.046101563 m • approach step 0.091623306 m
+Passenger positions 52475 walks 20288 card taps 187 contacts 0
+Rider separation 0.5218146 Picture Palace riders 3 and 2 age 5.4 furthest tick 0.059123214 West Street rider 5 age 0.85
+Head height 2.377674 Melt Shop rider 0 age 4.4666667 local SIMD3<Float>(-0.003169492, 0.77924347, -2.0091462) closest to reader or bell pole 0.26369566 Wicker Arches rider 8 age 2.9666667 local SIMD3<Float>(-0.21058086, 0.32900047, 2.4133508)

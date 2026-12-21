@@ -78,6 +78,26 @@ extension Assemblies {
         mix.field.surf=0;mix.field.rain=1
         let rain=levels(mix,96000)
         guard water.min()>0.003 && rain.min()>0.004 else {throw GameError.message("Rain or shoreline absent")}
+        g.state.pos=SteelEnd.release
+        g.state.railAge=6.49
+        mix.field=SoundField(g,view)
+        let horn=mix.field.rail
+        let toWest=levels(mix)
+        mix.field=SoundField(g,reverse)
+        let toEast=levels(mix)
+        g.state.railAge=37
+        mix.field=SoundField(g,view)
+        _=levels(mix)
+        let pastTunnel=levels(mix)
+        g.state.railAge=71
+        mix.field=SoundField(g,view)
+        let returning=levels(mix)
+        g.state.railAge=nil
+        print("Pennine • horn",horn.horn,"left",toWest,"right",toEast,"tunnel",pastTunnel,"return",returning)
+        guard horn.horn.x>horn.horn.y*3,toWest.x>toWest.y*2,toEast.y>toEast.x*2,
+              pastTunnel.max()<0.00001,returning.max()>0.005 else {
+            throw GameError.message("Pennine horn pan, tunnel or return")
+        }
         g.state.pos=MeltShop.operate
         g.crane=YardCrane();g.mode = .crane
         var ui=Panels();ui.audio=true;ui.page = .play

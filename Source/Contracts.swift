@@ -201,6 +201,7 @@ struct Run:Codable {
     var ferries:[String]=[]
     var dispatched:Float?
     var railAge:Float?
+    var railViaWicker:Bool?
     var vehicleIDs=[Int]()
     var station:Int=0
     var cut:RadioCut?

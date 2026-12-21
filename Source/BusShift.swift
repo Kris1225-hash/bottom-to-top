@@ -6,7 +6,7 @@ import simd
 struct BusShift:Codable,Equatable {
     static let job=SteelValley.job,start=SteelValley.start,bus=SteelValley.bus
     static let seats=[6,9,7,8,4,5,2,3,0,1]
-    static let coats=[13,4,10,16,2,7,8,19,11,1]
+    static let coats=[13,0,10,15,2,7,8,19,11,1]
     static let boardPitch:Float=0.94
     static let leavePitch:Float=1.05
     static let unlock:Float=0.49
@@ -68,7 +68,7 @@ struct BusShift:Codable,Equatable {
     // A sequence of measured walking distances from the terminal gate,
     // in game seconds. The first people out use the far end of the train.
     func trainTime(_ i:Int)->Float {
-        exitTime(i)+8.27+(4780.6-trainDoor(i))/2.22
+        exitTime(i)+10.39+(4780.6-trainDoor(i))/2.22
     }
     func instruction(_ stage:Int)->String {
         if stage==0 {return "Take the Wren from the depot"}
@@ -168,7 +168,7 @@ extension Game {
         // Clocking in advances to that evening's late shift. The pre-duty
         // checkpoint is retained, including time of day and vehicle damage.
         state.hours=overrideHour ?? 18.94
-        state.railAge=nil
+        state.railAge=nil;state.railViaWicker=nil
         state.goal=nil;jobChoice=0;mode = .street;showIntro=0;nav=NavPath()
         say("Staff collected  /  Take the Wren beside the clock",3.8)
         emit("clocked in • "+(viaWicker ? "24A":"24")+" • Wren "+String(id))
@@ -223,7 +223,7 @@ extension Game {
                 guard t>0.135 else {return}
                 j.bonus=(trip.east ? 470:0)+trip.beats*40+Int(round(j.quality*2.4))
                 emit("guard cleared • "+String(trip.total)+" aboard • "+String(trip.beats)+" clean stops")
-                state.railAge=0;complete(j);sound?(.guardBell)
+                state.railAge=0;state.railViaWicker=trip.east;complete(j);sound?(.guardBell)
             } else {
                 trip.firstTap=0;j.shift=trip;state.job=j
                 sound?(.guardBell);noticeClock=0;emit("first bell")

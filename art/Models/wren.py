@@ -20,7 +20,7 @@ lining and underside are all cut round it, and the cabin wheel box (opaque top a
 Near level: a hollow body. Walls 54 mm thick with the glass 14 mm inside the outer skin; floor at y 0.329 from the
 nose back to z -1.55, a step at y 0.555 and the engine deck at y 0.78 to the rear wall (z -3.58); dark lined ceiling at y 2.50;
 wheel boxes inside; a dash cowl with a binnacle (no steering wheel or column); a yellow bell pole by the entrance and
-two bell rails under the ceiling. The entrance floor (x -1.09 to -0.50) is a non-slip panel with a yellow nosing at
+two bell rails under the ceiling (x +-0.62, y 2.14, z -1.48 to +1.85 only, clear of the rear deck). The entrance floor (x -1.09 to -0.50) is a non-slip panel with a yellow nosing at
 the kerb edge. Nothing stands between the entrance and the aisle.
   +X service door: part of the body. Wall to y 1.176, glass above to 2.322, a black seal round z 1.959 to 3.031,
   y 0.51 to 2.322, and a handle. Nothing is behind its glass but the open cab.
@@ -414,11 +414,14 @@ def inside(a):
     a.tube((-0.52, YFL, 1.95), (-0.52, YCE, 1.95), 0.018, YELLOW, 'paint', sides=6, cap=False)
     a.box((-0.52, 1.25, 1.95), (0.06, 0.09, 0.06), RED, 'paint')
     for s in (-1, 1):
-        a.tube((s*0.62, 2.14, -3.40), (s*0.62, 2.14, 1.85), 0.016, YELLOW, 'paint', sides=5, cap=False)
-        for z in (-3.0, -0.6, 1.6):
+        # the rail stops at z -1.48, ahead of the raised rear deck (which starts at z -1.55), with a fixing at each end
+        a.tube((s*0.62, 2.14, -1.48), (s*0.62, 2.14, 1.85), 0.016, YELLOW, 'paint', sides=5, cap=True)
+        for z in (-1.45, 0.2, 1.82):
             a.tube((s*0.62, 2.14, z), (s*0.62, YCE, z), 0.012, YELLOW, 'paint', sides=4, cap=False)
-        a.box((s*0.62, 2.11, -1.9), (0.05, 0.05, 0.08), RED, 'paint')
-        a.box((s*0.62, 2.11, 0.5), (0.05, 0.05, 0.08), RED, 'paint')
+        for z in (-1.45, 1.82):
+            a.box((s*0.62, YCE - 0.01, z), (0.06, 0.02, 0.06), YELLOW, 'paint')                   # ceiling plates of the end fixings
+        a.box((s*0.62, 2.11, -0.7), (0.05, 0.05, 0.08), RED, 'paint')
+        a.box((s*0.62, 2.11, 0.9), (0.05, 0.05, 0.08), RED, 'paint')
 
 
 # ----------------------------------------------------------------------------

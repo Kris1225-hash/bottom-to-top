@@ -6,6 +6,7 @@ import simd
         do {try run()} catch {print(error);exit(1)}
     }
     static func run()throws{
+        if CommandLine.arguments.contains("--riders") {try Assemblies.transfer(Catalog(Network()));return}
         if CommandLine.arguments.contains("--rail") {try Assemblies.railway(Catalog(Network()));return}
         if CommandLine.arguments.contains("--saloon") {try Assemblies.saloon();return}
         if CommandLine.arguments.contains("--signs") {
@@ -35,6 +36,7 @@ import simd
         try SignSight.audit(c,verbose:false)
         try Assemblies.cockpit(c)
         try Assemblies.railway(c)
+        try Assemblies.transfer(c)
         try Assemblies.hinges(c)
         try Assemblies.deer(c)
         try Assemblies.woodGround(c)

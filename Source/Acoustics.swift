@@ -40,6 +40,7 @@ struct SoundField {
     var sounds=LocalSounds()
     var works=ForgeSound()
     var plane=Propellers()
+    var rail=BranchAudio()
     init() {}
     init(_ g:Game,_ view:Viewpoint?) {
         let s=g.state
@@ -47,6 +48,7 @@ struct SoundField {
         if g.passage != nil {surf=0.87;return}
         guard g.desk==nil && g.recorder==nil else {return}
         works=ForgeSound(g,axis)
+        if SteelEnd.near(s.pos,164) {rail=BranchAudio(s,axis)}
         if Scilly.owns(s.pos),s.dispatched != nil {plane=Propellers(g,axis)}
         let inside=OldFerry.inside(s.pos) || Coinage.underRoof(s.pos) || SoundWatch.inside(s.pos) || MeltShop.inside(s.pos) || g.catalog.studio(s.pos)?.inside(s.pos)==true
         let shelter:Float=inside ? 0.08:s.driving ? 0.68:1
@@ -105,6 +107,7 @@ struct StreetSound {
     private var places=PlaceVoice()
     private var works=ForgeVoice()
     private var plane=TwinVoice()
+    private var rail=BranchVoice()
     mutating func set(_ field:SoundField) {
         let sameA=field.near.key != 0 && field.near.key==a.target.key
         let sameB=field.near.key != 0 && field.near.key==b.target.key
@@ -116,7 +119,7 @@ struct StreetSound {
     mutating func next(_ field:SoundField,_ dt:Float)->V2 {
         let traffic=a.next(dt)+b.next(dt)
         var out=traffic+places.next(dt)+works.next(field.works,dt)
-        out+=plane.next(field.plane,dt)
+        out+=plane.next(field.plane,dt)+rail.next(field.rail,dt)
         surf+=(field.surf-surf)*0.000126
         rain+=(field.rain-rain)*0.00018
         guard surf>0.0001 || rain>0.0001 else {return out}
@@ -335,5 +338,82 @@ private struct TwinVoice {
         }
         let left=blade(phase.x),right=blade(phase.y)
         return gain*(V2(left,right)*0.16+V2(repeating:(left+right)*0.34))
+    }
+}
+
+// Compute source positions per picture, leaving the audio thread with
+// three oscillators and one filtered noise stream. The two bogies on each
+// car cross the same joints, 2.22 m between the axles in a pair.
+struct BranchAudio {
+    var gain=V2.zero,horn=V2.zero
+    var pitch:Float=39,run:Float=0,joint:Float=0,air:Float=0
+    init(){}
+    init(_ s:Run,_ axis:V2) {
+        let train=BranchTrain(s.railAge)
+        guard train.here else {return}
+        let t=train.elapsed
+        let ramp=train.returning ? BranchTrain.returnAt+BranchTrain.travel-t:t-1.64
+        let speed=clamp(ramp*1.25,0,15)
+        let velocity=V2(train.returning ? speed:-speed,0)
+        let listener=s.driving ? s.direction*s.speed:s.velocity
+        func stereo(_ d:V2)->V2 {
+            let pan=dot(axis,unit(d))*0.67
+            let level=(1-ease(76,166,length(d)))*15/max(15,length(d)+8)
+            return V2(1-pan,1+pan)*level*(s.driving ? 0.62:1)
+        }
+        let dir=train.centre(!train.returning)-s.pos
+        let closing=dot(listener-velocity,unit(dir))
+        let doppler=343/(343-clamp(closing,-85,85))
+        run=ease(0,13,speed)
+        let pull=train.returning ? 0.37:1-ease(10,13,ramp)
+        pitch=(39+pull*ease(0.1,3.3,ramp)*25+17*run)*doppler
+        let tunnel=1-ease(77,125,train.offset)
+        for lead in [true,false] {
+            let car=train.centre(lead)
+            gain+=stereo(car-s.pos)*(0.014+0.032*run+0.013*sat(ramp)*pull)*tunnel
+            if speed<0.3 {continue}
+            for z:Float in [-6.95,-4.73,4.73,6.95] {
+                let u=abs((car.x+z)/16.1)
+                let far=abs(u-u.rounded())*16.1
+                joint+=exp(-far*2.97)*min(1,speed/4)*0.61
+            }
+        }
+        if train.running {
+            let q=train.returning ? t-BranchTrain.finish+1.12:t-0.28
+            air=ease(0,0.06,q)*(1-ease(0.48,0.94,q))
+            if !train.returning {
+                // Give a short two-tone before entering the portal.
+                let a=t-6.24
+                let envelope=ease(0,0.064,a)*(1-ease(0.48,0.571,a))
+                let b=ease(0.599,0.642,a)*(1-ease(0.893,1.006,a))
+                horn=stereo(dir)*(envelope+b)*0.062
+            }
+        }
+    }
+}
+private struct BranchVoice {
+    var phase:Float=0,whistle=V2.zero,hz:Float=39
+    var gain=V2.zero,horn=V2.zero,low:Float=0,hiss:Float=0,click:Float=0
+    var seed:UInt32=49263
+    mutating func next(_ field:BranchAudio,_ dt:Float)->V2 {
+        if field.gain == .zero && (gain.x+gain.y+horn.x+horn.y)<0.00001 {return .zero}
+        gain+=(field.gain-gain)*(dt*33)
+        horn+=(field.horn-horn)*(dt*87)
+        hz+=(field.pitch-hz)*(dt*52)
+        click+=(field.joint-click)*(dt*142)
+        phase+=dt*hz
+        if phase>=1 {phase-=1}
+        whistle+=V2(312,411)*dt
+        if whistle.x>=1 {whistle.x-=1}
+        if whistle.y>=1 {whistle.y-=1}
+        seed=seed &* 1664525 &+ 1013904223
+        let noise=Float(seed>>9)*(1/4194304)-1
+        low+=(noise-low)*0.041;hiss+=(noise-hiss)*0.272
+        let a=tau*phase
+        let rumble=sin(a)+0.44*sin(2*a+0.91)+0.17*sin(4*a)
+        let axle=click*(low*5.1+sin(6*a)*0.47)+field.run*(hiss-low)*0.61
+        let breath=field.air*((hiss-low)*2.06+0.71*(noise-hiss))
+        let signal=sin(tau*whistle.x)+0.78*sin(tau*whistle.y)+0.194*sin(2*tau*whistle.x)
+        return gain*(0.62*rumble+0.45*low+axle+breath)+horn*signal
     }
 }

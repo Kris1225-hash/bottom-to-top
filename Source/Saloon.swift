@@ -55,7 +55,7 @@ extension Mesh {
         if let body=ArtLibrary.shared?["wren",0] {
             for fore in [false,true] {
                 let part=body[joint:fore ? "entryFore":"entryAft"]
-                let offset=part.pivot+WrenDoor.offset(fore,0)
+                let offset=part.pivot+WrenDoor.offset(fore,s.shift?.opening ?? 0)
                 let solid=ArtPart(name:part.name,pivot:part.pivot,pieces:part.pieces.filter{$0.material != .window})
                 drawPart(solid,shift.moved(offset),palette)
             }
@@ -68,6 +68,6 @@ extension Mesh {
         self.box(V3(-1.121,1.33,2.001),V3(0.088,2.063,0.077),seal)
         beam(V3(-0.52,0.329,1.95),V3(-0.52,2.3,1.95),0.033,amber,.paint,0.033)
         t = .identity
-        label("24  STEEL END",V3(-0.392,-0.157,0.638),V2(0.243,0.039),0xffbb45,back:true)
+        label(s.shift?.label ?? "24  STEEL END",V3(-0.392,-0.157,0.638),V2(0.243,0.039),0xffbb45,back:true)
     }
 }

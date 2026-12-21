@@ -374,6 +374,7 @@ extension Canvas {
         if let crate=s.job?.flowers,let job=s.job {flowerGauge(g,ui,crate,job.quality)}
         let card=v.count
         if let lap=s.trial {gridHUD(g,lap,mounted)}
+        else if let job=s.job,let trip=job.shift {dutyCard(g,ui,job,trip)}
         else if let job=s.job {
             let tint=job.contract.tint
             panel(38,36,436,127,11,tar,0.9)
@@ -494,7 +495,8 @@ extension Canvas {
             text(ui.hint("SHIFT","RB") + "   "+pace+"      "+ui.hint("M","↑")+"   Map",1432,830,13,parchment,.bold,.center)
         }
         var prompt="",keyName="E"
-        if let (button,label)=redwayPrompt(g) {keyName=button;prompt=label}
+        if let job=s.job,let trip=job.shift {(keyName,prompt)=dutyHint(g,job,trip)}
+        else if let (button,label)=redwayPrompt(g) {keyName=button;prompt=label}
         else if g.deliveringFilm && !s.cycling {
             if s.job?.film?.open==true && s.job?.stage==0 {keyName="WASD";prompt="Walk to the open shutter"}
             else if let stand=s.plover.stand {keyName="WASD";prompt="Plover   /   "+metric(distance(stand,s.pos))}
@@ -550,7 +552,7 @@ extension Canvas {
             keyName="WASD";prompt="Move to the tape case or a car"
         } else if g.showIntro>0 {keyName="WASD";prompt="Drive   •   Space to handbrake"}
         var alternative:String?
-        if !s.motoring,keyName=="E" {
+        if !s.motoring,keyName=="E",s.shift==nil {
             if g.bikeInReach {alternative="Ride  /  Plover"}
             else if let i=g.nearbyCar,!g.deliveringFilm {alternative="Drive  /  "+s.parked[i].model.name}
         }

@@ -133,7 +133,8 @@ extension BusStand {
 
 enum WrenCab {
     static let threshold=V3(-1.154,0.329,2.597)
-    static let reader=V3(-0.129,0.329,2.009)
+    // Leave the aisle free between the driver's partition and the bell pole.
+    static let reader=V3(-0.071,0.329,2.76)
     static let shelf=V3(-0.874,0.92,1.341)
     static let back=V3(0,0.780,-3.318)
     static let floor:Float=0.329

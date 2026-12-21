@@ -157,23 +157,27 @@ extension ArtModel {
     }
 }
 extension Mesh {
-    func pose(_ model:ArtModel,_ origin:Basis,_ phase:Float,_ speed:Float,_ jump:Float,_ paint:ArtPaint,_ time:Float,_ glance:Float=0,_ carry:FlowerBox?=nil,_ helm:Float?=nil,_ perched:Bool=false,_ throwing:DartLeg?=nil,_ portrait:Portrait = .courier,_ seed:Int=0,_ cinema:Bool=false,_ busSeat:Int?=nil) {
+    func pose(_ model:ArtModel,_ origin:Basis,_ phase:Float,_ speed:Float,_ jump:Float,_ paint:ArtPaint,_ time:Float,_ glance:Float=0,_ carry:FlowerBox?=nil,_ helm:Float?=nil,_ perched:Bool=false,_ throwing:DartLeg?=nil,_ portrait:Portrait = .courier,_ seed:Int=0,_ cinema:Bool=false,_ busSeat:Int?=nil,_ sit:Float=1,_ tap:Float=0) {
         let gait=Gait(speed),air=ease(0,0.47,jump)
         let run=gait.run,motion=gait.moving
         let left=LegTarget(model[joint:"thighL"].pivot,model[joint:"shinL"].pivot,model[joint:"shoeL"].pivot,gait,phase,air,-1)
         let right=LegTarget(model[joint:"thighR"].pivot,model[joint:"shinR"].pivot,model[joint:"shoeR"].pivot,gait,phase+pi,air,1)
         let weight=(0.019+0.028*run)*motion
-        let drop:Float=cinema ? 0.35:perched ? 0.044:max(0,left.minDrop,right.minDrop,weight*(1-air))
+        let seated=cinema ? sat(sit):0
+        let standing:Float=perched ? 0.044:max(0,left.minDrop,right.minDrop,weight*(1-air))
+        let drop:Float=mix(standing,0.35,seated)
         let root=origin.moved(V3(0.025*cos(phase)*motion*(1-air),-drop,0))
         let body=model[joint:"body"]
         drawPart(body,root.moved(body.pivot),paint)
         let spine=model[joint:"torso"],head=model[joint:"head"]
         let breathing=sin(time*1.91+origin.p.x)*(1-motion)
         let turn=sin(phase)*motion*(1-air)
-        let lean=(cinema ? Float(seed%3==0 ? 0.103:-0.008):perched ? 0.189:helm == nil ? 0.034:0.101)+0.19*run+air*0.12+breathing*0.012
+        let bend:Float=perched ? 0.189:helm == nil ? 0.034:0.101
+        let settle=mix(bend,seed%3==0 ? 0.103:-0.008,seated)+0.12*sin(pi*seated)
+        let lean=settle+0.19*run+air*0.12+breathing*0.012+tap*0.084
         let chest=root.moved(spine.pivot,turn*0.145,-lean,0.053*motion*cos(phase))
         drawPart(spine,chest,paint)
-        let neck=chest.moved(head.pivot-spine.pivot,-turn*0.118+breathing*0.059+glance,lean*0.78+(cinema ? 0.183:0))
+        let neck=chest.moved(head.pivot-spine.pivot,-turn*0.118+breathing*0.059+glance,lean*0.78+seated*0.183-tap*0.28)
         drawHead(head,neck,paint,portrait,seed,time)
         let tray=Basis(V3(0,0.944,0.447+0.016*sin(phase)*motion),0,0.028*cos(phase)*motion,0.024*turn)
         if let carry {flowerCrate(root.applied(to:tray),carry)}
@@ -189,7 +193,7 @@ extension Mesh {
                 else {stretch=0.477}
                 let depth:Float=stretch+(busSeat == nil ? 0.025:0.012)*s*Float(seed%3-1)
                 let height=length(origin.y)
-                let ankle=V3(s*0.117,drop+0.130+(height-1)*0.44/height,depth)
+                let ankle=V3(s*0.117,drop+0.130+seated*(height-1)*0.44/height,mix(limb.foot.z,depth,seated))
                 let reach=Reach(limb.thigh,ankle,V3(s*0.096,0,1),length(limb.thigh-limb.knee),length(limb.knee-limb.foot),V3(0,0,1))
                 a=root.applied(to:reach.upper);b=root.applied(to:reach.lower)
                 c=root.moved(reach.end,s*0.069)
@@ -215,12 +219,28 @@ extension Mesh {
                 }
                 continue
             }
+            if l && tap>0 {
+                let upper=Basis.identity.moved(spine.pivot,turn*0.145,-lean,0.053*motion*cos(phase))
+                let shoulder=upper.at(arm.pivot-spine.pivot)
+                let height=length(origin.y)
+                // The contactless target is on the left side of the console.
+                let hand=lerp(shoulder+V3(-0.025,-0.57,0.116),V3(-0.198,1.221,0.416)/height,tap)
+                let reach=Reach(shoulder,hand,V3(-0.28,-1,-0.14),0.291,0.352,V3(0,0,1))
+                drawPart(arm,root.applied(to:reach.upper),paint)
+                drawPart(sleeve,root.applied(to:reach.lower),paint)
+                let saved=t
+                t=root.moved(reach.end+V3(0,-0.021,0.036),0,-tap*0.49)
+                box(.zero,V3(0.087,0.005,0.053),rgb(0x6fd8cb),.paint)
+                box(V3(0,0.003,0.014),V3(0.085,0.002,0.011),rgb(0xffecb6),.paint)
+                t=saved
+                continue
+            }
             if carry != nil || helm != nil || perched || cinema {
                 let origin=Basis.identity.moved(spine.pivot,turn*0.145,-lean,0.053*motion*cos(phase))
                 let shoulder=origin.at(arm.pivot-spine.pivot)
                 let palm:V3
                 if cinema {
-                    palm=V3(s*0.089,0.984+breathing*0.009,0.314+s*0.035)
+                    palm=lerp(shoulder+V3(s*0.04,-0.59,0.068),V3(s*0.089,0.984+breathing*0.009,0.314+s*0.035),seated)
                 } else if perched {
                     palm=V3(s*0.177,1.231+breathing*0.01,0.559)
                 } else if let helm {

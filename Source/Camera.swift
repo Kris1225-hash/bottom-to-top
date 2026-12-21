@@ -141,10 +141,20 @@ final class Camera {
             doorElapsed=t
         } else {atDoor=nil}
         let climbing=entering.map{$0.entering && $0.seated<0.79} ?? false
+        // The interlock gives the driver a few seconds to check the kerb.
+        // A manual orbit, reversing the view or changing the camera wins.
+        var checkDoors:Float=0
+        if !back,!climbing,recent<=0,abs(orbit)<0.11,let trip=s.shift,let t=trip.dwell {
+            checkDoors=ease(0.018,0.574,t)*(1-ease(trip.closing,trip.duration,t))
+            if cam==0 && t>0.15 && t<trip.duration-0.2 {
+                viewpoint=busStopView(g.catalog,s,trip)
+                return viewpoint
+            }
+        }
         if cam==3,let car=s.car,!back,!climbing {
             orbit=clamp(orbit,-1.236,1.236)
             lift=clamp(lift,-0.427,0.375)
-            let seat=DrivingSeat(g,car.model,orbit,lift)
+            let seat=DrivingSeat(g,car.model,mix(orbit,-1.215,checkDoors),mix(lift,0.103,checkDoors))
             viewpoint=seat.windshield
             return viewpoint
         }
@@ -399,6 +409,7 @@ extension Mesh {
         splitClub(g,eye)
         meltShop(g,eye)
         if SteelEnd.near(eye,246) {branchTrain(s,eye)}
+        if s.shift != nil || s.railAge != nil {lateShift(s,g.catalog,eye,V2(g.pitch,g.lean),cam.seat != nil)}
         if SteelValley.nearby(eye,64) {stationClock(g.catalog,s.hours,eye)}
         if distance_squared(eye,Coinage.centre)<sq(124) {marketLife(g,eye)}
         let power=fr.lampPower

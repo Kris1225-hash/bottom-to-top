@@ -21,6 +21,16 @@ extension Assemblies {
                 }
             }
         }
+        let bus=try require(lib["wren",0],"Wren")
+        var rails=[V3]()
+        for piece in bus[joint:"body"].pieces {
+            for face in piece.faces {
+                for q in [face.a,face.b,face.c] where abs(abs(q.x)-0.62)<0.025 && abs(q.y-2.14)<0.035 {rails.append(q)}
+            }
+        }
+        guard rails.count>=30,rails.allSatisfy({$0.z > -1.55}) else {
+            throw GameError.message("Grab rail intrudes over the raised rear seats")
+        }
         var maxHead:Float=0,minSide:Float=2,ankle:Float=0,count=0,hits=0
         var frontBite:Float=0,rearBite:Float=0
         for (i,p) in WrenCab.passengers.enumerated() {
