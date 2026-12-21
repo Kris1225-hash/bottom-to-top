@@ -1,0 +1,15 @@
+00-verge  1920x1080  Touring  271367 tris / 0 RT tris / 0 BLAS  0.145 ms CPU  1.178 ms GPU  88.6 MiB Metal
+01-wide  1920x1080  Touring  252676 tris / 0 RT tris / 0 BLAS  0.144 ms CPU  0.807 ms GPU  88.6 MiB Metal
+Shutter • [4899, 6760, 1764, 1595] surviving pixels • hooves [116, 255, 74, 58] • Zoom in a little
+02-focus  1920x1080  Touring  252498 tris / 0 RT tris / 0 BLAS  0.113 ms CPU  0.724 ms GPU  88.6 MiB Metal
+03-occluded  1920x1080  Touring  256340 tris / 0 RT tris / 0 BLAS  0.219 ms CPU  1.033 ms GPU  88.7 MiB Metal
+Shutter • [0, 0, 0, 0] surviving pixels • hooves [0, 0, 0, 0] • Aim at a deer
+Shutter • [48440, 66387, 17354, 16147] surviving pixels • hooves [1141, 2511, 717, 566] • Stag saved   +£175   •   £250 on delivery
+04-stag  1920x1080  Touring  252320 tris / 0 RT tris / 0 BLAS  0.138 ms CPU  1.223 ms GPU  88.7 MiB Metal
+Shutter • [48374, 66516, 17314, 16087] surviving pixels • hooves [1141, 2511, 717, 566] • Stag saved   /   Already logged
+Shutter • [61273, 85893, 0, 9184] surviving pixels • hooves [1498, 3232, 0, 381] • Hind saved   +£110
+05-hind  1920x1080  Touring  252858 tris / 0 RT tris / 0 BLAS  0.121 ms CPU  1.027 ms GPU  89.9 MiB Metal
+06-alert  1920x1080  Touring  253142 tris / 0 RT tris / 0 BLAS  0.190 ms CPU  0.834 ms GPU  89.9 MiB Metal
+07-run  1920x1080  Touring  282476 tris / 0 RT tris / 0 BLAS  0.203 ms CPU  0.865 ms GPU  89.9 MiB Metal
+Shutter • [11470, 5533, 9299, 0] surviving pixels • hooves [279, 295, 365, 0] • Herd moving   /   Step back and give them space
+PASS • 1222 ticks • live shutter, two subjects and £285 • Touring

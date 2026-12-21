@@ -54,7 +54,7 @@ struct Panels {
     var preset:Quality {Quality.all[quality]}
     var titleItems:[String] {hasSave ? ["Continue","New journey","Controls","Quality","Quit"]:["Start journey","Controls","Quality","Quit"]}
     func pauseItems(_ g:Game)->[String] {
-        if g.mode != .street {
+        if g.mode != .street || g.lens != nil {
             var items=["Resume","Controls","Quality","Audio"]
             if g.state.job != nil {items+=["Restart job","Abandon job"]}
             return items
@@ -64,6 +64,11 @@ struct Panels {
         return choices+["Return to road","Controls","Quality","Audio","Title screen"]
     }
     func rowHeight(_ g:Game)->Float {pauseItems(g).count>11 ? 45:48}
+    func atlasGroups(_ g:Game)->[String] {
+        let tabs=["Jobs","Services","Cards","Ports"]
+        return g.world.district(g.state.pos)==nil ? tabs+["Deer"]:tabs
+    }
+    func tabWidth(_ g:Game)->Float {480/Float(atlasGroups(g).count)}
     func atlasItems(_ g:Game)->[Site] {
         let c=g.catalog, w=g.world, p=g.state.pos
         let available:[Site]
@@ -71,6 +76,7 @@ struct Panels {
         case 1:available=c.markers.filter{$0.type == .studio}+c.markers.filter{$0.type == .garage}
         case 2:available=c.markers.filter{$0.type == .postcard}
         case 3:available=c.markers.filter{$0.type == .port}
+        case 4:available=SurveyLens.sites
         default:
             let active=(g.state.job?.goals ?? []).map{g.objective($0)}
             available=active+c.markers.filter{$0.type == .job || $0.type == .sprint || $0.type == .finish}
@@ -133,7 +139,8 @@ extension Canvas {
                 }
             }
         case .play:
-            if ui.showHUD && g.mode == .street {street(g,view,ui)}
+            if let lens=g.lens {surveyPanel(g,view,ui,lens)}
+            else if ui.showHUD && g.mode == .street {street(g,view,ui)}
             if let machine=g.crane,let j=g.state.job {craneBoard(g,view,ui,machine,j)}
             else if let board=g.relay,let j=g.state.job {circuit(board,j,ui)}
             else if let tape=g.recorder,let j=g.state.job {fieldPanel(tape,j,ui)}
@@ -154,6 +161,19 @@ extension Canvas {
         let f=V2(sin(a),-cos(a)),r = -right(f)
         tri(p+f*size,p-r*size*0.72-f*size*0.78,p-f*size*0.46,c)
         tri(p+f*size,p+r*size*0.72-f*size*0.78,p-f*size*0.46,c)
+    }
+    func antlers(_ p:V2,_ radius:Float,_ tint:Int) {
+        disc(p,radius+1.5,tar,0.93,18)
+        let k=radius*0.1
+        for side:Float in [-1,1] {
+            func at(_ x:Float,_ y:Float)->V2 {p+V2(side*x*k,y*k)}
+            let base=at(1,-0.5),branch=at(5.8,-3.3)
+            line(base,branch,1.8*k,tint)
+            line(branch,at(7,-7),1.9*k,tint)
+            line(at(3.7,-2),at(2.4,-6.8),1.7*k,tint)
+            tri(at(0,-1.1),at(4,0),at(0,7.8),tint)
+            tri(at(2,2.4),at(3,0.7),at(7.6,0.4),tint)
+        }
     }
     func mini(_ g:Game,_ view:Viewpoint){
         let s=g.state,w=g.world
@@ -202,6 +222,12 @@ extension Canvas {
                 prev=next
                 if distance_squared(next,base)>sq(328){break}
             }
+        }
+        for (i,h) in g.herds.enumerated() where abs(h.origin.y-s.pos.y)<span {
+            let location=map(h.origin)
+            if distance_squared(location,base)>sq(102) || distance_squared(location,base)<sq(21) {continue}
+            let need=SurveyLens.unrecorded(i,s.sightings ?? 0)
+            antlers(location,11.5,need.hind || need.stag ? lemon:mint)
         }
         if let lap=s.trial,let rival=s.rival(lap.east),let pose=rival.pose(lap.elapsed) {
             let p=map(V2(pose.x,pose.y))
@@ -345,6 +371,15 @@ extension Canvas {
             let fraction=police.arrest>0.05 ? police.arrest/3.9:police.cold/Float(6+police.level*2)
             box(1254,173,286*sat(fraction),5,col)
         }
+        if let i=g.approachingHerd,abs(s.speed)>2.97 {
+            let delta=g.herds[i].origin-s.pos
+            let mark=dot(delta,right(s.direction))<0 ? "LEFT":"RIGHT"
+            let caution=g.herds[i].alarm>0
+            panel(1250,97,312,70,9,tar,0.91)
+            antlers(V2(1284,132),20,caution ? coral:lemon)
+            text("RED DEER   /   "+mark+"   \(metric(length(delta)))",1316,110,13.6,caution ? coral:lemon,.black,.left,1,0.6)
+            text(caution ? "Give the herd time to settle":"Stop for photos on foot",1316,136,14,parchment,.bold)
+        }
         if s.driving {
             let car=s.car!,p=V2(1443,765)
             let ratio=sat(abs(s.speed)/(car.model.maxSpeed*(s.tuning>0 ? 1.14:1)))
@@ -388,6 +423,9 @@ extension Canvas {
             keyName="WASD";prompt="Walk behind the mixing desk"
         } else if !s.driving,let room=g.catalog.studio(s.pos),distance_squared(s.pos,room.outside)<sq(4),(s.job==nil || s.job?.goals.contains(room.id)==true) {
             keyName="WASD";prompt="Enter "+room.name+" to record your own radio track"
+        } else if let i=g.nearbyHerd,!s.driving || abs(s.speed)<3 {
+            if s.driving {keyName="F";prompt="Get out  /  Wildlife photography"}
+            else {prompt="Wildlife camera   /   "+SurveyLens.names[i]}
         } else if !s.driving,let i=g.nearbyCar {
             keyName="F";prompt="Drive  /  "+s.parked[i].model.name
         } else if g.showIntro>0 && !s.driving {

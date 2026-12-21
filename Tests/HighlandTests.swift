@@ -46,8 +46,60 @@ extension Jobs {
         noisy.state.speed=26
         noisy.updateWildlife(1/60)
         check(quiet && noisy.herds[0].alarm>0,"Speed through Blair alarms the same deer seen on foot")
+        noisy.displayed=noisy.state
+        noisy.step(1/60,Control())
+        check(noisy.displayed==nil && noisy.visible.pos==noisy.state.pos,"Fixed step retires the last interpolated view")
         noisy.resetScene()
         check(noisy.herds.allSatisfy{$0.alarm==0} && noisy.hornClock==0,"Retry clears transient herd alarm and horn")
+        let foot=fixture(6),blair=V2(1440.3375,26683.227)
+        let legacy=try? JSONDecoder().decode(Run.self,from:JSONEncoder().encode(foot.state))
+        check(legacy != nil && legacy?.sightings==nil,"A pre-survey journey decodes with an empty checklist")
+        var reachable=SurveyLens.sites.count==9 && SurveyLens.opportunities==15
+        for site in SurveyLens.sites {
+            reachable = reachable && foot.pin(site.p) && foot.state.pin.map{distance($0,site.p)<70}==true
+        }
+        check(reachable,"All nine atlas pins route to a road in reach of the herd")
+        foot.target(nil)
+        foot.state.pos=w.nearest(h.origin,extended:true).pos
+        foot.action()
+        check(foot.nearbyHerd==0 && foot.lens==nil && foot.notice.contains("verge"),"No shutter while standing in traffic")
+        foot.state.pos=blair
+        foot.state.law.level=1
+        foot.action()
+        check(foot.nearbyHerd==nil && foot.lens==nil,"Lose the patrol first")
+        foot.state.law=Law()
+        foot.action()
+        check(foot.lens?.ground==0 && foot.state.job==nil,"Free roam can open the camera without a delivery")
+        let starting=foot.state.cash
+        for i in DeerGround.all.indices {
+            let needed=SurveyLens.unrecorded(i,foot.state.sightings ?? 0)
+            if needed.stag {_=foot.fileRecord(i,true)}
+            _=foot.fileRecord(i,false);_=foot.fileRecord(i,false)
+        }
+        check(foot.state.sightings?.nonzeroBitCount==15 && foot.state.cash==starting+6*175+9*110,
+              "All fifteen marks pay once, even after repeat photographs")
+        let delivery=fixture(6)
+        delivery.action();delivery.action()
+        delivery.state.job?.stage=1;delivery.state.pos=blair
+        delivery.action()
+        let before=delivery.state.job?.time ?? 0
+        for _ in 0..<60 {delivery.step(1/60,Control())}
+        check(delivery.lens?.ground==0 && abs((delivery.state.job?.time ?? 0)-before+1)<0.005,"Camera keeps the delivery clock running")
+        _=delivery.fileRecord(0,false)
+        delivery.lens=nil
+        delivery.state.speed=23.1
+        delivery.updateJob(8)
+        let ignored=delivery.state.job?.over==0
+        delivery.state.speed=26
+        delivery.updateJob(2.1);delivery.state.speed=0;delivery.updateJob(4)
+        delivery.state.speed=27;delivery.updateJob(2.8)
+        let passed=delivery.mode == .street
+        delivery.updateJob(0.15)
+        check(ignored && passed && delivery.mode == .failed("You spooked the herd"),"Five cumulative seconds above 52 mph fail the survey run")
+        delivery.retry()
+        check(delivery.state.job?.stage==0 && delivery.state.job?.bits==0 && delivery.state.job?.over==0 &&
+              delivery.lens==nil && delivery.state.sightings==nil && delivery.state.cash==starting,
+              "Retry restores the original marks, cash, gate and grace period")
         let level=HillLoch.level
         // Test the terrain at driving height. Include three targets, so a
         // spit cutting off one of the bays doesn't invalidate the test.

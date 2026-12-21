@@ -11,7 +11,8 @@ extension Canvas {
         let color=small ? 0x164d62:0x143b51
         func sample(_ v:V2)->Float {
             let d=v-origin
-            return inlet(center+dr*d.x-df*d.y)
+            let p=center+dr*d.x-df*d.y
+            return HillLoch.contains(p,34) ? HillLoch.bank(p):inlet(p)
         }
         func wedge(_ a:V2,_ b:V2,_ c:V2,_ x:Float,_ y:Float,_ z:Float) {
             if x>=0 && y>=0 && z>=0 {return}

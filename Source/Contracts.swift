@@ -19,7 +19,7 @@ let contracts:[Contract]=[
     .init(id:3,name:"Grid failure",sender:"NEL / TIDE FM",brief:"Our Milton Keynes link is down. Rewire both street cabinets on foot in either order. You have three fuses. Bring the meter north of H4.",start:"wire",seconds:265,payment:1550,zone:"MILTON KEYNES",tint:0x68d3fa),
     .init(id:4,name:"Hot metal",sender:"ASH / FOUNDRY",brief:"Walk into Kelham Works on River Street. Use the crane to recover the keys. Drive the orange Kestrel to the Leeds breakers, lose the patrol and keep the car in one piece.",start:"metal",seconds:225,payment:2200,zone:"SHEFFIELD",tint:0xff754d),
     .init(id:5,name:"High water",sender:"SOL / MOUNTAIN RESCUE",brief:"Get a generator to Eden. Cross the A66 summit or the rough ridge for a bigger fee. A heavy hit ruins the coils.",start:"passJob",seconds:163,payment:1475,zone:"SCOTCH CORNER",tint:0xf3cd69),
-    .init(id:6,name:"The quiet mile",sender:"IONA / FORESTRY",brief:"Take the receiver through Blair. Past the gate, keep the needle below 52 mph to avoid spooking the herd. Stop at the summit and wire it in.",start:"listen",seconds:205,payment:1800,zone:"PITLOCHRY",tint:0x9ae28a),
+    .init(id:6,name:"The quiet mile",sender:"IONA / FORESTRY",brief:"Keep below 52 mph after Blair. Take the A9 or the old road. I’ll add £250 for a clear deer photo on foot. Wire in the receiver at the summit.",start:"listen",seconds:205,payment:1800,zone:"PITLOCHRY",tint:0x9ae28a),
     .init(id:7,name:"One last signal",sender:"NEL / TIDE FM",brief:"Fit a fuse at John o’ Groats, tune the dial at Brough, then broadcast from Dunnet Head on foot. One final signal across the firth.",start:"broadcast",seconds:205,payment:2800,zone:"WICK",tint:0xff9073),
     .init(id:8,name:"Press run",sender:"MAE / LARNE LATE",brief:"Our press has jammed. Take the last edition north by Whitehead or the inland A8. The coast shop pays extra if you pass their sign. Leave the bundle on foot in Larne.",start:"antrim/job",seconds:282,payment:1340,zone:"BELFAST",tint:0x82ebbe),
     .init(id:9,name:"Between tides",sender:"RONA / HARBOUR RADIO",brief:"This valve is older than the van. Bring it over the barriers to Kirkwall. Pass the works or swing west to the beach for an extra fee. Protect the glass.",start:"orkney/job",seconds:366,payment:1825,zone:"SOUTH RONALDSAY",tint:0xffbd70),
@@ -67,7 +67,7 @@ struct ActiveJob:Codable {
         case 3:return bits==3 ? "Return the meter north of H4":"Reset the two relays on foot  •  \(bits.nonzeroBitCount)/2"
         case 4:return stage==0 ? "Use the crane inside Kelham Works":stage==1 ? "Get into the Kestrel in the yard":hot ? "Lose the patrol in the Kestrel":"Park the Kestrel at the breakers"
         case 5:return stage==0 ? "Cross the A66 crest or take the ridge":"Unload the generator on foot"
-        case 6:return stage==0 ? "Pass through the forest gate":"Keep under 52 mph to the summit"
+        case 6:return stage==0 ? "Pass through the forest gate":bits==1 ? "Photo banked   •   52 mph to the summit":"Keep under 52 mph to the summit"
         case 8:return stage==0 ? "Cross Whitehead or the A8 uplands":"Take the bundle to Larne on foot"
         case 9:return stage==0 ? "Take the works or the west beach":"Hand over the valve in Kirkwall"
         case 10:
@@ -134,6 +134,7 @@ struct Run:Codable {
     var job:ActiveJob?
     var done=[Int]()
     var collected=[String]()
+    var sightings:Int?
     var pins=[String]()
     var goal:String?
     var pin:V2?

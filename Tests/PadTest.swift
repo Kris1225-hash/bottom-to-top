@@ -42,6 +42,7 @@ import simd
             (.workshop,.west,"u"),(.workshop,.north,"y"),(.help,.west,"tab"),
             (.crane,.south,"return"),(.crane,.east,"escape"),(.crane,.menu,"pause"),(.dialog,.left,"left"),(.dialog,.right,"right"),
             (.relay,.l1,"q"),(.relay,.r1,"e"),(.relay,.south,"return"),(.relay,.right,"right"),
+            (.survey,.menu,"pause"),(.survey,.south,"return"),(.survey,.east,"escape"),(.survey,.north,"0"),
             (.photo,.up,"t"),(.photo,.down,"r"),(.photo,.north,"0"),(.photo,.west,"h"),
             (.desk,.south,"space"),(.desk,.north,"return"),(.desk,.east,"escape"),(.desk,.west,"x"),
             (.field,.menu,"pause"),(.desk,.menu,"pause"),(.relay,.menu,"pause"),

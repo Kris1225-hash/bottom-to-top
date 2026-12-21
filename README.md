@@ -60,6 +60,18 @@ Meet Ash on foot in Sheffield. Drive down River Street, park outside the open re
 
 A replay brings the car back to Sheffield with fresh bodywork and your existing paint. Abandoning the replay restores its earlier location and condition. The [dispatch](Reports/forge/dispatch.txt) and [receiving](Reports/forge/receiving.txt) replays start with a parked Midge at the job, simulate a controller disconnect under load, save and reload after the lift, then run the chase and delivery.
 
+## The quiet mile and the deer survey
+
+In Pitlochry, take Iona's receiver north through the gate at Blair. The A9 and the old road meet at the summit. Get out to install the receiver within 3 minutes 25 seconds. Every second above 52 mph after the gate cuts the £300 driving bonus. More than five seconds over the limit in total ends the attempt. A good photo after the gate adds **£250 on delivery**. You can finish without it.
+
+The mainland atlas has a **Deer** tab with nine grazing grounds. Outside a job, select one to pin the nearest road. Slow down before you reach the yellow antlers on the minimap. A horn, siren, fast approach or sprint can scatter the herd. If they bolt, back off and give them time to return.
+
+1. Get out, walk clear of the road, and press **E** or **Cross** near the herd. This camera runs in real time. The delivery clock keeps ticking.
+2. Aim with the arrows, mouse drag or right stick. Zoom with **W/S**, scroll, or **R2/L2**. Use **0** or **Triangle** to reset. Keep one calm deer in the centre, with its head, body and feet visible. Leave a little air around it.
+3. Shoot with **E** or **Cross**. **Esc** or **Circle** puts the camera away. First records pay £175 per stag and £110 per hind at each clearing. The [fifteen marks](Reports/highlands/herds.txt) belong to your journey. Restarting a job restores its starting marks and cash. Your PNGs stay in the road book's `Photos` folder.
+
+See [the A9 run](Reports/highlands/a9.txt) and [the old road run](Reports/highlands/old-a9.txt) for the two deliveries, both with a stop for photographs, a manual save and reload, and a drive beyond the summit to Newtonmore.
+
 ## Record a radio track
 
 Open the atlas and choose **Services**. Southwave is beside the starting car park. Tide FM is on the Kynance route. Finish your active job and lose any patrols first. Walk through the open door, go behind the desk and press **E** or **Cross**. You hear your four tracks looping at 116 BPM as you make changes.
@@ -171,6 +183,10 @@ The game scales the internal image to the drawable. Metal RT checks device suppo
 ./run.sh --grid --east --quality 3 --out Build/GridEast
 ./run.sh --forge --quality 3 --every --movie --fps 60 --out Build/Dispatch
 ./run.sh --forge --wide --quality 3 --every --out Build/Receiving
+./run.sh --wildlife --quality 3 --out Build/Survey
+./run.sh --wildlife --all-herds --quality 3 --out Build/AllHerds
+./run.sh --wildlife --from-pitlochry --every --quality 3 --out Build/Drumochter
+./run.sh --wildlife --from-pitlochry --old-a9 --every --quality 3 --out Build/OldRoad
 ./run.sh --verify wheel --quality 3 --trace --out Build/WheelFirst
 ./run.sh --verify bells --quality 3 --trace --out Build/BellsFirst
 ./run.sh --bench --tour --frames 540 --out Build/Tour

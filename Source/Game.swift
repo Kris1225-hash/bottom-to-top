@@ -66,6 +66,7 @@ final class Game {
     var camShake:Float=0
     var hornClock:Float=0
     var herds=DeerGround.all.map(Herd.init)
+    var lens:SurveyLens?
     var tireSpin:Float=0
     var routeEnabled=true
     var automatic=true
@@ -99,7 +100,7 @@ final class Game {
     func resetScene(){
         sceneNumber &+= 1
         hornClock=0
-        herds=DeerGround.all.map(Herd.init)
+        herds=DeerGround.all.map(Herd.init);lens=nil
         gridResult=nil;displayed=nil;passage=nil;crane=nil;relay=nil;desk=nil;recorder=nil;mode = .street;traffic=[];people=[];dust=[]
         goal=nil;nav=NavPath();crowdClock=0;damageClock=0;flash=0;lean=0;pitch=0;brakeLights=false;camShake=0
         closest=nil;nearbyCar=nil;noticeClock=0;lastArea="";jobChoice=0;tireSpin=0
@@ -278,6 +279,7 @@ final class Game {
         }
         refresh()
         if state.trial != nil {return}
+        if closest==nil && !state.driving,let i=nearbyHerd {openLens(i);return}
         guard let site=closest else {say("Get closer to a contact");return}
         if abs(state.speed)>2.8 {say("Stop first");return}
         if site.type != .port && site.type != .garage && site.type != .sprint && site.type != .record && site.id != "buyer" && state.driving {
@@ -353,7 +355,7 @@ final class Game {
             if state.integrity<35 {fail("Kestrel too badly damaged");return}
             j.bonus+=Int(state.integrity*5)
         case "passDrop":j.bonus+=Int(j.quality*2)
-        case "ridgeLine":j.bonus=Int(300*sat(1-j.over/6))
+        case "ridgeLine":j.bonus=Int(300*sat(1-j.over/6))+(j.bits==1 ? 250:0)
         case "orkney/end":j.bonus+=Int(j.quality*3)
         case "gridFinish","air","antrim/end":break
         default:return

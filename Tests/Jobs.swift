@@ -101,6 +101,13 @@ enum JobTestError:Error {case fail(String)}
             t.follow(w,w.progress(c.site("listen").p),w.progress(c.site("ridgeLine").p))
             a+=[drive(t),.car,walk("ridgeLine"),.action]
         }
+        run(6,"quiet mile by the Old A9"){g,a in
+            var t=Trail("Old A9",21.7)
+            t.follow(w,w.progress(c.site("listen").p),w.place("glen").s)
+            t.roads(w,["glen","old0","old1","old2","old3","pass"])
+            t.follow(w,w.place("pass").s,w.progress(c.site("ridgeLine").p))
+            a+=[drive(t),.car,walk("ridgeLine"),.action]
+        }
         run(3,"grid west first"){g,a in
             var t=Trail("west",24)
             t.follow(w,main("h8n",55),main("h7s"))

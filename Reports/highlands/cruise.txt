@@ -1,0 +1,35 @@
+Roadside wildlife • Apple M5 Pro • Cruise
+deer-map  1280x720  Cruise  150035 tris / 0 RT tris / 0 BLAS  0.387 ms CPU  1.340 ms GPU  45.9 MiB Metal
+01-stag  1280x720  Cruise  184085 tris / 0 RT tris / 0 BLAS  0.113 ms CPU  0.397 ms GPU  56.2 MiB Metal
+Shutter • [23199, 0, 11116, 0] surviving pixels • hooves [485, 0, 329, 0] • Stag saved   +£175
+01-hind  1280x720  Cruise  193271 tris / 0 RT tris / 0 BLAS  0.157 ms CPU  0.396 ms GPU  56.2 MiB Metal
+Shutter • [0, 17838, 0, 0] surviving pixels • hooves [0, 890, 0, 0] • Hind saved   +£110
+02-hind  1280x720  Cruise  160096 tris / 0 RT tris / 0 BLAS  0.098 ms CPU  0.544 ms GPU  49.2 MiB Metal
+Shutter • [33933, 42175, 0] surviving pixels • hooves [903, 1335, 0] • Hind saved   +£110
+03-stag  1280x720  Cruise  160265 tris / 0 RT tris / 0 BLAS  0.120 ms CPU  0.611 ms GPU  56.3 MiB Metal
+Shutter • [12755, 7147, 11733, 0, 0] surviving pixels • hooves [259, 214, 387, 0, 0] • Stag saved   +£175
+03-hind  1280x720  Cruise  160517 tris / 0 RT tris / 0 BLAS  0.107 ms CPU  0.372 ms GPU  56.3 MiB Metal
+Shutter • [0, 36211, 61486, 0, 0] surviving pixels • hooves [0, 1052, 1967, 0, 0] • Hind saved   +£110
+04-stag  1280x720  Cruise  171434 tris / 0 RT tris / 0 BLAS  0.122 ms CPU  0.433 ms GPU  54.2 MiB Metal
+Shutter • [20292, 0, 4101, 8758, 0] surviving pixels • hooves [428, 0, 206, 363, 0] • Stag saved   +£175
+04-hind  1280x720  Cruise  192941 tris / 0 RT tris / 0 BLAS  0.117 ms CPU  0.686 ms GPU  54.2 MiB Metal
+Shutter • [0, 21230, 0, 0, 0] surviving pixels • hooves [0, 676, 0, 0, 0] • Hind saved   +£110
+05-hind  1280x720  Cruise  138565 tris / 0 RT tris / 0 BLAS  0.086 ms CPU  0.363 ms GPU  50.9 MiB Metal
+Shutter • [25749, 0, 0] surviving pixels • hooves [1108, 0, 0] • Hind saved   +£110
+loch-map  1280x720  Cruise  148792 tris / 0 RT tris / 0 BLAS  0.312 ms CPU  0.882 ms GPU  52.8 MiB Metal
+06-stag  1280x720  Cruise  130827 tris / 0 RT tris / 0 BLAS  0.108 ms CPU  0.357 ms GPU  52.3 MiB Metal
+Shutter • [24034, 0, 0, 0] surviving pixels • hooves [464, 0, 0, 0] • Stag saved   +£175
+06-hind  1280x720  Cruise  131943 tris / 0 RT tris / 0 BLAS  0.138 ms CPU  0.382 ms GPU  52.3 MiB Metal
+Shutter • [0, 26743, 0, 11657] surviving pixels • hooves [0, 1092, 0, 359] • Hind saved   +£110
+07-hind  1280x720  Cruise  154636 tris / 0 RT tris / 0 BLAS  0.102 ms CPU  0.630 ms GPU  54.1 MiB Metal
+Shutter • [33299, 38707, 0, 0] surviving pixels • hooves [970, 1465, 0, 0] • Hind saved   +£110
+08-stag  1280x720  Cruise  124399 tris / 0 RT tris / 0 BLAS  0.100 ms CPU  0.434 ms GPU  54.1 MiB Metal
+Shutter • [22528, 0, 8197, 0] surviving pixels • hooves [466, 0, 124, 0] • Stag saved   +£175
+08-hind  1280x720  Cruise  149422 tris / 0 RT tris / 0 BLAS  0.173 ms CPU  0.381 ms GPU  54.1 MiB Metal
+Shutter • [0, 33860, 0, 0] surviving pixels • hooves [0, 1239, 0, 0] • Hind saved   +£110
+09-stag  1280x720  Cruise  147252 tris / 0 RT tris / 0 BLAS  0.116 ms CPU  0.384 ms GPU  49.5 MiB Metal
+Shutter • [20607, 0, 0] surviving pixels • hooves [418, 0, 0] • Stag saved   +£175
+09-hind  1280x720  Cruise  148806 tris / 0 RT tris / 0 BLAS  0.113 ms CPU  0.367 ms GPU  49.5 MiB Metal
+Shutter • [0, 26445, 0] surviving pixels • hooves [0, 863, 0] • Hind saved   +£110
+complete  1280x720  Cruise  151454 tris / 0 RT tris / 0 BLAS  0.365 ms CPU  0.820 ms GPU  49.5 MiB Metal
+PASS • 1941 ticks • 15 paid subjects • 9 locations • £2040

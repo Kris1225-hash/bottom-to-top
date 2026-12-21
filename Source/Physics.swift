@@ -3,6 +3,9 @@ import simd
 
 extension Game {
     func step(_ d:Float,_ input:Control) {
+        // Interpolation is a view of the previous tick. Replay drivers can
+        // hand control straight from Session.update to this fixed step.
+        displayed=nil
         if mode == .sailing {advancePassage(d);return}
         if mode == .relay {tickRelay(d);return}
         if mode == .desk {tickDesk(d);return}

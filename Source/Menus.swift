@@ -132,7 +132,7 @@ extension Canvas {
             footer="E   Call recovery";color=coral
         case .summary(let id,let pay):
             title=contracts[id].name;kicker="DELIVERY COMPLETE";amount="+"+money(pay)
-            detail=["Two studios. One surviving tape. You’re on the air.","The books are safe. The auditor is less thrilled.","Fastest thing on the plain since the last bus.","Both relays are live. You can hear us from the M1.","The Kestrel is home. The foundry has other questions.","The flood pumps have power again.","The herd never saw you coming.","The northern tower is live. Sign the coast book beside the lighthouse.","The presses are rolling again. You made page three.","The harbour can hear all the way to Hoy.","Cornwall is on 95.7 FM. You can now use Iron and Bronze at either studio.","All fifteen beams passed."][id]
+            detail=["Two studios. One surviving tape. You’re on the air.","The books are safe. The auditor is less thrilled.","Fastest thing on the plain since the last bus.","Both relays are live. You can hear us from the M1.","The Kestrel is home. The foundry has other questions.","The flood pumps have power again.",pay>2100 ? "Iona has your photograph. The fee includes £250 for the survey.":"The receiver is live. The herd can graze in peace.","The northern tower is live. Sign the coast book beside the lighthouse.","The presses are rolling again. You made page three.","The harbour can hear all the way to Hoy.","Cornwall is on 95.7 FM. You can now use Iron and Bronze at either studio.","All fifteen beams passed."][id]
             if id==10 {kicker="ON AIR    /    TIDE FM"}
             footer="E   Continue";height=386
         case .arrived:
@@ -241,11 +241,18 @@ extension Canvas {
             disc(p,current ? 14:9,siteColor(m))
             text(siteCode(m),p.x,p.y-4.6,9.2,tar,.black,.center)
         }
+        if ui.atlasGroup==4 || scale>0.37 {
+            for (i,h) in g.herds.enumerated() where visible(h.origin) && w.sameLand(h.origin,s.pos) {
+                let need=SurveyLens.unrecorded(i,s.sightings ?? 0)
+                let p=screen(h.origin)
+                antlers(p,ui.atlasGroup==4 ? 17:12,need.stag || need.hind ? lemon:mint)
+            }
+        }
         if s.goal=="@pin",let at=s.pin,visible(at) {
             let p=screen(at)
             pin(p,orange,13);text("YOUR PIN",p.x,p.y-33,12,parchment,.black,.center)
         }
-        if s.job==nil {
+        if s.job==nil && (ui.atlasGroup != 4 || length(ui.pan)*scale>23) {
             let q=origin
             for d:Float in [-1,1] {
                 line(q+V2(9*d,0),q+V2(18*d,0),2,parchment)
@@ -270,24 +277,35 @@ extension Canvas {
         box(1040,0,560,900,tar)
         box(1040,0,4,900,lemon)
         text("DESTINATIONS",1084,53,31,parchment,.black,.left,1,-0.65,0.09)
-        let groups=["Jobs","Services","Cards","Ports"]
+        let groups=ui.atlasGroups(g),width=ui.tabWidth(g)
         for j in groups.indices {
-            let x=1086+Float(j)*119,sel=ui.atlasGroup==j
-            panel(x,117,106,38,5,sel ? mint:0x21323e)
-            text(groups[j].uppercased(),x+53,130,12,sel ? tar:parchment,.black,.center,1,0.64)
+            let x=1086+Float(j)*width,sel=ui.atlasGroup==j
+            panel(x,117,width-10,38,5,sel ? mint:0x21323e)
+            text(groups[j].uppercased(),x+width*0.5-5,130,12,sel ? tar:parchment,.black,.center,1,0.64,0,width-22)
         }
         let minRow=max(0,min(row-3,items.count-9)),limit=min(items.count,minRow+9)
         for j in minRow..<limit {
             let y=185+Float(j-minRow)*59.5,m=items[j],chosen=j==row
             let done=g.state.done.contains(m.story) || g.state.collected.contains(m.id)
             if chosen {panel(1075,y-6,488,55,7,0x25434b)}
-            text(siteCode(m),1091,y+12,15,siteColor(m),.mono)
+            if ui.atlasGroup==4 {
+                let need=SurveyLens.unrecorded(j,s.sightings ?? 0)
+                antlers(V2(1105,y+21),15,need.hind || need.stag ? lemon:mint)
+            } else {text(siteCode(m),1091,y+12,15,siteColor(m),.mono)}
             text(m.title,1135,y+2,16,chosen ? lemon:parchment,.bold,.left,1,0,0,280)
-            let hint=m.type == .studio ? "ON FOOT   /   RECORD A MIX":m.type == .port ? (w.crossing(m.id) == nil ? "SERVICE CLOSED":"CAR + FOOT   /   "+w.area(m.p).uppercased()):done ? "COMPLETE":w.area(m.p).uppercased()
+            var hint=m.type == .studio ? "ON FOOT   /   RECORD A MIX":m.type == .port ? (w.crossing(m.id) == nil ? "SERVICE CLOSED":"CAR + FOOT   /   "+w.area(m.p).uppercased()):done ? "COMPLETE":w.area(m.p).uppercased()
+            if ui.atlasGroup==4 {
+                let need=SurveyLens.unrecorded(j,s.sightings ?? 0)
+                let wanted=[need.hind ? "HIND   £110":nil,need.stag ? "STAG   £175":nil].compactMap{$0}
+                hint=wanted.isEmpty ? "SURVEY COMPLETE":wanted.joined(separator:"     /     ")
+            }
             text(hint,1135,y+28,10,grayText,.bold,.left,1,1.1)
             text(metric(distance(m.p,s.pos)),1545,y+13,12,grayText,.mono,.right)
         }
-        if selected.type == .postcard {
+        if ui.atlasGroup==4 {
+            text("FORESTRY SURVEY     \((s.sightings ?? 0).nonzeroBitCount) / \(SurveyLens.opportunities)",1084,738,13,mint,.black,.left,1,1.1)
+            text("On the verge, press "+ui.hint("E","A")+" to frame a calm deer.",1084,763,14,parchment,.bold,.left,1,0,0,466)
+        } else if selected.type == .postcard {
             panel(1084,729,471,52,7,0x25434b)
             text(ui.hint("O","L3")+"    OPEN POSTCARD ALBUM",1319,747,14,mint,.black,.center,1,0.71)
         } else {text("← →  Group       ↑ ↓  Destination",1084,756,14,grayText,.bold)}
@@ -295,7 +313,7 @@ extension Canvas {
         let closed=selected.type == .port && w.crossing(selected.id) == nil
         let accept=ui.hint("RETURN","A")
         let collected=selected.type == .postcard && s.collected.contains(selected.id)
-        let prompt=collected ? accept+"    VIEW POSTCARD":closed ? "FERRY ROUTE CLOSED":(s.job?.goals.contains(selected.id) ?? false) ? accept+"    FOLLOW OBJECTIVE":active ? ui.hint("G","R3")+"   CYCLE JOB ROUTES":accept+"    SET WAYPOINT"
+        let prompt=collected ? accept+"    VIEW POSTCARD":closed ? "FERRY ROUTE CLOSED":(s.job?.goals.contains(selected.id) ?? false) ? accept+"    FOLLOW OBJECTIVE":active ? ui.hint("G","R3")+"   CYCLE JOB ROUTES":accept+(ui.atlasGroup==4 ? "    PIN NEAREST ROAD":"    SET WAYPOINT")
         panel(1084,803,471,54,7,closed ? grayText:lemon)
         text(prompt,1319,821,16,tar,.black,.center,1,0.45)
     }

@@ -242,6 +242,10 @@ final class MacGame:NSObject,NSApplicationDelegate,NSWindowDelegate,MTKViewDeleg
                 let output=session.composer.frame
                 try? writePNG(pixels(output),output.width,output.height,directory.appendingPathComponent("controller.png"))
             }
+            if session.takingSurvey {
+                cb.waitUntilCompleted()
+                session.developSurvey()
+            }
             let take=session.photoRequested
             if take || (limit>0 && submitted==limit-15 && !savedSmoke) {
                 cb.waitUntilCompleted()

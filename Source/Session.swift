@@ -20,7 +20,7 @@ final class Session {
         case .album:return .album
         case .play:
             switch game.mode {
-            case .street:return .street
+            case .street:return game.lens==nil ? .street:.survey
             case .shop:return .workshop
             case .relay:return .relay
             case .desk:return .desk
@@ -96,6 +96,7 @@ final class Session {
         toast("\(q.name)   /   \(q.width) × \(q.height)")
     }
     func show(_ page:Page){
+        if page != .play {game.lens?.shutter=false}
         ui.page=page;ui.cursor=0;ui.modalTime=0;held.removeAll();jump=false
     }
     func start(_ archive:Archive?=nil){
@@ -173,7 +174,7 @@ final class Session {
             }
         } else if ui.page == .atlas && down {
             if p.x>=1075 && p.x<1568 && p.y>117 && p.y<164 {
-                ui.atlasGroup=clamp(Int((p.x-1086)/119),0,3)
+                ui.atlasGroup=clamp(Int((p.x-1086)/ui.tabWidth(game)),0,ui.atlasGroups(game).count-1)
                 ui.atlasRow=0;ui.pan = .zero
             } else if p.x>1070 && p.y>177 && p.y<709 {
                 let items=ui.atlasItems(game)
@@ -187,6 +188,7 @@ final class Session {
     func press(_ key:String) {
         if key=="f8" || padPanel.visible {
             if key=="f8" || key=="escape" || key=="return" {
+                game.lens?.shutter=false
                 padPanel.visible.toggle()
                 padPanel.hold=0;pad=PadInput();padRouter=PadRouter()
                 held.removeAll();jump=false
@@ -209,8 +211,8 @@ final class Session {
             } else if forward {action(choices[ui.cursor])}
             else if back && ui.page == .pause {show(.play)}
             else if key=="left" || key=="right" {ui.cycleQuality(key=="left" ? -1:1);quality(ui.quality)}
-            else if key=="m" && ui.page == .pause && g.mode == .street {openMap()}
-            else if key=="o" && ui.page == .pause && g.mode == .street {openAlbum()}
+            else if key=="m" && ui.page == .pause && g.mode == .street && g.lens==nil {openMap()}
+            else if key=="o" && ui.page == .pause && g.mode == .street && g.lens==nil {openAlbum()}
         case .album:albumPress(key)
         case .help:
             if key=="tab" {ui.padGuide.toggle()}
@@ -232,7 +234,11 @@ final class Session {
             let items=ui.atlasItems(g)
             if back || key=="m" || key=="tab" {show(.play)}
             else if key=="up" || key=="down" {ui.atlasRow=(ui.atlasRow+(key=="down" ? 1:-1)+items.count)%items.count;ui.pan = .zero}
-            else if key=="left" || key=="right" {ui.atlasGroup=(ui.atlasGroup+(key=="left" ? -1:1)+4)%4;ui.atlasRow=0;ui.pan = .zero}
+            else if key=="left" || key=="right" {
+                let n=ui.atlasGroups(g).count
+                ui.atlasGroup=(ui.atlasGroup+(key=="left" ? -1:1)+n)%n
+                ui.atlasRow=0;ui.pan = .zero
+            }
             else if key=="=" || key=="+" {ui.zoom=min(7,ui.zoom*1.35)}
             else if key=="-" {ui.zoom=max(0.035,ui.zoom/1.35)}
             else if key=="space" {ui.pan=g.state.pos-items[ui.atlasRow].p}
@@ -243,9 +249,13 @@ final class Session {
                 let id=items[ui.atlasRow].id
                 if ui.atlasGroup==2 && g.state.collected.contains(id) {openAlbum(id);return}
                 if let j=g.state.job,!j.goals.contains(id) {toast("Choose a current objective or press "+ui.hint("G","R3")+" to cycle");return}
-                g.target(id);show(.play)
+                if ui.atlasGroup==4 {
+                    guard g.pin(items[ui.atlasRow].p) else {toast("No road near this herd");return}
+                } else {g.target(id)}
+                show(.play)
             }
         case .play:
+            if g.lens != nil {photographer(key);return}
             if g.mode == .crane {
                 g.craneInput(key)
                 if g.mode != .crane {held.removeAll();pad=PadInput();lastPose=nil;time=0}
@@ -274,7 +284,7 @@ final class Session {
             case "escape":show(.pause)
             case "e","return":
                 g.action()
-                if g.mode != .street {held.removeAll();jump=false}
+                if g.mode != .street || g.lens != nil {held.removeAll();jump=false;lastPose=nil;time=0}
             case "f":g.toggleVehicle()
             case "c":camera.cam=(camera.cam+1)%3
             case "r":g.recover();camera.recenter(g)
@@ -302,14 +312,17 @@ final class Session {
         switch ui.page {
         case .photo:camera.photoYaw-=x*0.008;camera.photoLift=clamp(camera.photoLift+y*0.005,-0.15,1.42)
         case .atlas:ui.pan+=V2(-x,y)/(ui.zoom*0.54)
-        case .play:camera.spin(x*0.006,y*0.004,game.state.driving)
+        case .play:
+            if game.lens != nil {game.lens?.aim(V2(x,-y)*0.00178)}
+            else {camera.spin(x*0.006,y*0.004,game.state.driving)}
         default:break
         }
     }
     func scroll(_ amount:Float){
         guard !padPanel.visible else {return}
         ui.padActive=false
-        if ui.page == .atlas {ui.zoom=clamp(ui.zoom*exp(amount*0.048),0.035,7)}
+        if ui.page == .play && game.lens != nil {game.lens?.zoom(amount*0.062)}
+        else if ui.page == .atlas {ui.zoom=clamp(ui.zoom*exp(amount*0.048),0.035,7)}
         else if ui.page == .photo {camera.photoDist=clamp(camera.photoDist-amount*0.26,2,42)}
     }
     func titleView()->Viewpoint {
@@ -341,7 +354,11 @@ final class Session {
         case .title:
             view=titleView()
         case .play:
-            if g.mode == .desk {g.tickDesk(dt)}
+            if g.lens != nil {
+                let pan=V2(x+h*0.44,v*0.69)+pad.right+pad.left*0.23
+                liveLens(dt,pan,y+pad.gas+axis("=","-"))
+            }
+            else if g.mode == .desk {g.tickDesk(dt)}
             else if g.mode == .crane {
                 let axis=V2(x,y)+V2(h,v)*0.37+pad.left
                 g.tickCrane(dt,axis)
@@ -405,7 +422,7 @@ final class Session {
         try composer.fit(forceWidth ?? q.width,forceHeight ?? q.height)
         try composer.render(game,view,q,cb,slot,sync:sync,test:test) {canvas in
             if self.padPanel.visible {canvas.livePad(self.padPanel)}
-            else if !self.photoRequested {canvas.draw(self.game,self.view,self.ui)}
+            else if !self.exposing {canvas.draw(self.game,self.view,self.ui)}
         }
     }
 }
@@ -419,6 +436,10 @@ extension Session {
         guard items.indices.contains(ui.atlasRow) else {return}
         let center=items[ui.atlasRow].p+ui.pan
         let p=center+(screen-V2(519,455))*V2(1,-1)/(ui.zoom*0.54)
+        if ui.atlasGroup==4,let ground=SurveyLens.sites.min(by:{distance_squared($0.p,p)<distance_squared($1.p,p)}),
+           distance(ground.p,p)*ui.zoom*0.54<16, game.pin(ground.p) {
+            show(.play);return
+        }
         if let site=game.catalog.markers.filter({game.streetSite($0) && game.world.sameLand($0.p,game.state.pos)}).min(by:{distance_squared($0.p,p)<distance_squared($1.p,p)}),distance(site.p,p)*ui.zoom*0.54<17 {
             if site.type == .port && game.world.crossing(site.id)==nil {toast("That ferry route is closed");return}
             game.target(site.id)

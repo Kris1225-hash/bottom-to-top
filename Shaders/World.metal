@@ -42,7 +42,9 @@ vertex Vary world_vertex(const device Vtx *v [[buffer(0)]], constant Frame &fr [
     Vary out;
     float3 p=v[id].p;
     out.mat=v[id].mat;
-    out.pane=half3(paneAddress(v[id].normal.w,v[id].color.w));
+    // Reserve one normal marker for the wildlife shutter. It is disjoint
+    // from normal occlusion (0..32000) and window addresses (<0).
+    out.pane=v[id].normal.w==32767 ? half3(0.h,0.h,-half(v[id].color.w)):half3(paneAddress(v[id].normal.w,v[id].color.w));
     if(out.mat==22) p=meadowWind(p,float(v[id].color.w)/255.,fr.eyeTime.w);
     out.position=fr.vp*float4(p,1);
     out.world=p;
@@ -530,7 +532,11 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
     float fog=1.-exp(-thickness*(1.-upper*.58*(1.-.73*fr.storm.x)));
     shaded=mix(shaded,horizon(fr),saturate(fog));
     if(fr.lantern.w>0.) shaded+=coastalMist(d,dist,fr);
-    return half4(half3(finishColor(shaded)),1);
+    // The offscreen alpha channel is unused by the RGB grade. A subject
+    // behind a van, tree or hill fails the ordinary depth test. Reflections
+    // and shadows never expose the subject ID. The final PNG stays opaque.
+    half id=in.pane.z<0.h ? -in.pane.z*(1.h/255.h):1.h;
+    return half4(half3(finishColor(shaded)),id);
 }
 // A recorded competitor is drawn with a fine mint scan across the body.
 // It cannot cast shadows, occlude reflection rays or light the tarmac.

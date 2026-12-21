@@ -1,0 +1,39 @@
+Pitlochry to Newtonmore • Apple M5 Pro • Metal RT • Old A9 and Loch Road
+    0.02  northing 25 km • Pitlochry • 0 mph • hp 100 • 0 escapes
+started The quiet mile
+entered Marten RX #0
+    2.67  drive • Pitlochry to Blair
+    4.98  northing 26 km • Pitlochry • 50 mph • hp 100 • 0 escapes
+checkpoint deer
+09-gate  1920x1080  Metal RT  253724 tris / 274164 RT tris / 12 BLAS  0.310 ms CPU  2.164 ms GPU  142.9 MiB Metal
+   46.10  stop • Pitlochry to Blair • offset 3.2 m
+exited Marten RX
+00-verge  1920x1080  Metal RT  285920 tris / 266284 RT tris / 11 BLAS  0.359 ms CPU  1.818 ms GPU  136.2 MiB Metal
+01-wide  1920x1080  Metal RT  312296 tris / 265367 RT tris / 11 BLAS  0.313 ms CPU  1.957 ms GPU  136.3 MiB Metal
+02-focus  1920x1080  Metal RT  312766 tris / 265367 RT tris / 11 BLAS  0.365 ms CPU  1.962 ms GPU  136.3 MiB Metal
+Survey • Blair Atholl Stag • £175
+Shutter • [46752, 62616, 16522, 15682] surviving pixels • hooves [1127, 2385, 607, 538] • Stag saved   +£175   •   £250 on delivery
+04-stag  1920x1080  Metal RT  312766 tris / 265367 RT tris / 11 BLAS  0.299 ms CPU  1.914 ms GPU  136.5 MiB Metal
+Survey • Blair Atholl Hind • £110
+Shutter • [61379, 83765, 0, 0] surviving pixels • hooves [1545, 3174, 0, 0] • Hind saved   +£110
+05-hind  1920x1080  Metal RT  330814 tris / 267169 RT tris / 11 BLAS  0.381 ms CPU  1.724 ms GPU  136.7 MiB Metal
+manual save
+resumed
+    0.02  northing 26 km • Highland Line • 0 mph • hp 100 • 0 escapes
+entered Marten RX #0
+    1.00  drive • Old A9
+   32.75  northing 27 km • Highland Line • 49 mph • hp 100 • 0 escapes
+10-pass  1920x1080  Metal RT  298920 tris / 260264 RT tris / 13 BLAS  0.192 ms CPU  1.779 ms GPU  132.3 MiB Metal
+   69.88  stop • Old A9 • offset 2.7 m
+exited Marten RX
+delivered The quiet mile +£2350
+12-delivery  1920x1080  Metal RT  314443 tris / 272183 RT tris / 12 BLAS  0.284 ms CPU  1.906 ms GPU  133.1 MiB Metal
+entered Marten RX #0
+   74.58  drive • Loch Road
+   94.71  northing 28 km • Cairngorms • 63 mph • hp 100 • 0 escapes
+13-loch  1920x1080  Metal RT  329929 tris / 252128 RT tris / 13 BLAS  0.223 ms CPU  1.901 ms GPU  130.2 MiB Metal
+  172.80  stop • Loch Road • offset 2.7 m
+PASS • Newtonmore • £2985 • 0 contacts • 2 records
+Road sections • 13218 simulation ticks • 13218 draws • CPU encode + update ms mean 0.238  p50 0.221  p95 0.366  p99 0.469  max 16.248 ms • GPU ms mean 1.877  p50 1.824  p95 2.138  p99 2.827  max 13.636 ms
+Sampled footprint 868 MiB • Metal 148 MiB • 0 missing centre tiles
+Forestry camera • 529 live ticks • Metal RT

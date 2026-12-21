@@ -1,0 +1,35 @@
+Roadside wildlife • Apple M5 Pro • Metal RT
+deer-map  1920x1080  Metal RT  286340 tris / 197050 RT tris / 13 BLAS  0.493 ms CPU  1.874 ms GPU  109.2 MiB Metal
+01-stag  1920x1080  Metal RT  257416 tris / 252528 RT tris / 11 BLAS  0.160 ms CPU  1.483 ms GPU  126.1 MiB Metal
+Shutter • [52169, 0, 25008, 0] surviving pixels • hooves [1079, 0, 717, 0] • Stag saved   +£175
+01-hind  1920x1080  Metal RT  289935 tris / 256376 RT tris / 11 BLAS  0.196 ms CPU  1.574 ms GPU  126.1 MiB Metal
+Shutter • [0, 40117, 0, 0] surviving pixels • hooves [0, 2004, 0, 0] • Hind saved   +£110
+02-hind  1920x1080  Metal RT  284623 tris / 255766 RT tris / 13 BLAS  0.123 ms CPU  1.448 ms GPU  124.4 MiB Metal
+Shutter • [76332, 94938, 0] surviving pixels • hooves [2017, 3018, 0] • Hind saved   +£110
+03-stag  1920x1080  Metal RT  224712 tris / 221783 RT tris / 11 BLAS  0.140 ms CPU  1.492 ms GPU  132.7 MiB Metal
+Shutter • [28680, 16114, 26345, 0, 0] surviving pixels • hooves [581, 490, 856, 0, 0] • Stag saved   +£175
+03-hind  1920x1080  Metal RT  228957 tris / 221783 RT tris / 11 BLAS  0.181 ms CPU  1.446 ms GPU  132.8 MiB Metal
+Shutter • [0, 81553, 138329, 0, 0] surviving pixels • hooves [0, 2452, 4433, 0, 0] • Hind saved   +£110
+04-stag  1920x1080  Metal RT  343724 tris / 268847 RT tris / 13 BLAS  0.196 ms CPU  1.562 ms GPU  134.1 MiB Metal
+Shutter • [45648, 0, 9255, 19666, 0] surviving pixels • hooves [925, 0, 448, 779, 0] • Stag saved   +£175
+04-hind  1920x1080  Metal RT  355681 tris / 268645 RT tris / 13 BLAS  0.175 ms CPU  1.535 ms GPU  134.1 MiB Metal
+Shutter • [0, 47799, 0, 0, 0] surviving pixels • hooves [0, 1533, 0, 0, 0] • Hind saved   +£110
+05-hind  1920x1080  Metal RT  205000 tris / 199590 RT tris / 11 BLAS  0.152 ms CPU  1.458 ms GPU  116.6 MiB Metal
+Shutter • [57909, 0, 0] surviving pixels • hooves [2458, 0, 0] • Hind saved   +£110
+loch-map  1920x1080  Metal RT  192747 tris / 213424 RT tris / 11 BLAS  0.374 ms CPU  1.680 ms GPU  118.4 MiB Metal
+06-stag  1920x1080  Metal RT  198190 tris / 248663 RT tris / 13 BLAS  0.157 ms CPU  1.481 ms GPU  124.7 MiB Metal
+Shutter • [54058, 0, 0, 0] surviving pixels • hooves [1041, 0, 0, 0] • Stag saved   +£175
+06-hind  1920x1080  Metal RT  217110 tris / 248663 RT tris / 13 BLAS  0.154 ms CPU  1.470 ms GPU  124.8 MiB Metal
+Shutter • [0, 60121, 0, 26216] surviving pixels • hooves [0, 2433, 0, 799] • Hind saved   +£110
+07-hind  1920x1080  Metal RT  210435 tris / 196855 RT tris / 11 BLAS  0.144 ms CPU  1.271 ms GPU  118.1 MiB Metal
+Shutter • [74950, 87077, 0, 0] surviving pixels • hooves [2183, 3260, 0, 0] • Hind saved   +£110
+08-stag  1920x1080  Metal RT  210701 tris / 207764 RT tris / 12 BLAS  0.146 ms CPU  1.469 ms GPU  124.0 MiB Metal
+Shutter • [50655, 0, 18457, 0] surviving pixels • hooves [1049, 0, 275, 0] • Stag saved   +£175
+08-hind  1920x1080  Metal RT  230514 tris / 211860 RT tris / 12 BLAS  0.215 ms CPU  1.581 ms GPU  124.0 MiB Metal
+Shutter • [0, 76216, 0, 0] surviving pixels • hooves [0, 2777, 0, 0] • Hind saved   +£110
+09-stag  1920x1080  Metal RT  287892 tris / 198191 RT tris / 12 BLAS  0.183 ms CPU  1.374 ms GPU  115.5 MiB Metal
+Shutter • [46353, 0, 0] surviving pixels • hooves [945, 0, 0] • Stag saved   +£175
+09-hind  1920x1080  Metal RT  269562 tris / 198599 RT tris / 12 BLAS  0.212 ms CPU  1.521 ms GPU  115.6 MiB Metal
+Shutter • [0, 59503, 0] surviving pixels • hooves [0, 1961, 0] • Hind saved   +£110
+complete  1920x1080  Metal RT  292646 tris / 200219 RT tris / 12 BLAS  0.445 ms CPU  1.951 ms GPU  115.6 MiB Metal
+PASS • 1941 ticks • 15 paid subjects • 9 locations • £2040
