@@ -1,0 +1,5 @@
+# Steel Valley, the bus itself
+
+Build the Wren 24 in art/Submissions/wren.py. Use the new Steel Valley section of art/STYLE.md as the dimensional contract. Check the existing car recipes and the wheel treatment on the lorry for style. This time the vehicle must have a hollow near interior because the player will operate the passenger doors and carry a shift home. Pay attention to the dark window band, livery, chamfered end caps, wheel cutouts, destination displays and the rear three-quarter view. The body, glazing, inside floor, ceiling, road wheels, controls visible outside, exterior doors and headlamps belong here. I will supply the driver, route display type, passenger layout and moving parts in Swift, and ask you for the saloon furniture as its own group later.
+
+No real manufacturer or operator marks. Watch the near body for hidden overlapping surfaces. Keep the left entrance clear when both leaves are removed. Only write the one submission with Read Write Edit, no builds, shell, agents, remote lookups, commits or edits elsewhere. I will run your submission in Blender and give feedback from the game.
