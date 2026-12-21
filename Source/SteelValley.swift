@@ -58,3 +58,17 @@ struct SteelValley {
         c.reserve(OBB(d.point(-6.27,0),V2(9.2,21.4),d.yaw))
     }
 }
+
+enum WrenCab {
+    static let threshold=V3(-1.154,0.329,2.597)
+    static let reader=V3(-0.129,0.329,2.009)
+    static let shelf=V3(-0.874,0.92,1.341)
+    static let back=V3(0,0.780,-3.318)
+    static let floor:Float=0.329
+    // Front row toes stop behind the front wheel boxes. The rearmost
+    // seat backs finish ahead of the raised deck at Z -1.55.
+    static let chairs:[V3]=[Float(0.172),-0.558,-1.288].flatMap {z in
+        [V3(-0.788,floor,z),V3(0.788,floor,z)]
+    }
+    static let passengers:[V3]=chairs+[-0.789,-0.263,0.263,0.789].map{back+V3($0,0,0)}
+}

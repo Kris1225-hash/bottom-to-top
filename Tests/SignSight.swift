@@ -112,7 +112,8 @@ enum SignSight {
     }
     /// Measure the useful reading interval in a neutral forward view. Cast
     /// into the actual driver mesh in cabin space, with the wipers at rest.
-    /// A glance or a moving blade can of course change the visible area.
+    /// Require 95% clearance at every metre from 16 m through 40 m.
+    // A glance or a moving blade can of course change the visible area.
     static func cab(_ c:Catalog,_ art:ArtLibrary,_ verbose:Bool)throws {
         let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/SeatSigns")))
         g.automatic=false
@@ -159,7 +160,7 @@ enum SignSight {
                 let time=Float(max(0,best-1))/road.style.limit
                 shortest=min(shortest,time);views+=1
                 if verbose && bad>0 {print("cab",b.key,v.name,best,"of 25 •",time,"seconds")}
-                if best<13 {miss+=1}
+                if best<25 {miss+=1}
             }
         }
         print("Cabin signs •",views,"approaches •",checks,"samples • shortest 95% clear run at road speed",shortest,"s •",miss,"short")

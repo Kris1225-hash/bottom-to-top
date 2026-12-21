@@ -124,7 +124,7 @@ The door motion is visual. The seat change happens when the key press succeeds. 
 
 While driving, press **C** or **D-pad down** to cycle through chase, wide, bonnet and driver views. The original starting view is unchanged. In the seat, look down with the right stick or mouse to see the radio. Release the stick to look ahead again. Hold **X** on the keyboard or **Circle** on DualSense for a full rear check.
 
-The nine vehicles use four Blender interiors with different seating positions. The analogue needles, digital speed, virtual six-speed gearbox, engine sound, paint stripe and radio respond to play. The centre and wing mirrors use live raster cameras on every preset. Look sideways to check the lane alongside. The courier's hands follow the steering wheel through the turn. The road ahead uses your selected renderer. Rain builds up on the windscreen between passes of the wiper blades. Switch the camera back to chase to hear the difference between open street noise and the sound through the windows.
+The nine vehicles use five Blender interiors with different seating positions. The analogue needles, digital speed, virtual six-speed gearbox, engine sound, paint stripe and radio respond to play. The centre and wing mirrors use live raster cameras on every preset. Look sideways to check the lane alongside. The courier's hands follow the steering wheel through the turn. The road ahead uses your selected renderer. Rain builds up on the windscreen between passes of the wiper blades. Switch the camera back to chase to hear the difference between open street noise and the sound through the windows.
 
 The [Midge](Reports/cabin/0-seat.jpg), [Vesper](Reports/cabin/1-seat.jpg), [Kestrel](Reports/cabin/5-dash.jpg) and [Atlas](Reports/cabin/7-dash.jpg) show the first interior pass and the revised driver view. For measured runs, see [Touring](Reports/cabin/tour-1.txt) and [Metal RT](Reports/cabin/tour-3.txt). The earlier cabin test drove the [first leg](Reports/cabin/first-save.txt) and [second leg](Reports/cabin/first-resume.txt) before the wing mirrors and hands were added.
 
@@ -171,7 +171,7 @@ Select *Grid fifteen* in the road atlas under **Jobs**. In Milton Keynes, stop a
 
 ## Steel Valley
 
-Find the [Wren 24](Reports/wren/README.md) at the River Street depot in Sheffield, on the north side of the road just west of the melt shop. Approach the passenger side to watch both glass doors open. The driver's side has its own hinged door. Press **F** or **Triangle** to drive. Both doors work when you get out, depending on which side has space. If you park it somewhere else, the road book remembers.
+Find the [Wren 24](Reports/wren/README.md) at the River Street depot in Sheffield, on the north side of the road just west of the melt shop. Approach the passenger side to watch both glass doors open. The driver's side has its own hinged door. Switch to the driver’s seat to see the dedicated steering pod and look left across the ticket reader. Press **F** or **Triangle** to drive. Both doors work when you get out, depending on which side has space. If you park it somewhere else, the road book remembers.
 
 ## Hot metal
 

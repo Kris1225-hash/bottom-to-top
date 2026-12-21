@@ -25,7 +25,8 @@ extension Vehicle {
         switch self {
         case .coupe,.rally:return "cabin_sport"
         case .classic:return "cabin_classic"
-        case .truck,.van,.wren:return "cabin_work"
+        case .truck,.van:return "cabin_work"
+        case .wren:return "cabin_wren"
         default:return "cabin_road"
         }
     }
@@ -148,6 +149,31 @@ extension Mesh {
         let wheel=asset[joint:"wheel"]
         drawPart(wheel,DrivingSeat.wheelBasis(s.steer),palette)
         driver(s,palette)
+        if car.model == .wren {
+            driverPod(s,palette)
+        } else {
+            roadTrim(seat,s,trim,ink,color,classic)
+        }
+        for x in DrivingSeat.hubs {
+            let angle=seat.active ? seat.blade:0.012
+            let a=DrivingSeat.arm(x,angle,DrivingSeat.inner)
+            let b=DrivingSeat.arm(x,angle,DrivingSeat.outer)
+            let mid=lerp(a,b,0.54)
+            let tab=V3(0,0.009,0.011)
+            segment(a,b,0.0095,ink,.rubber,0.011)
+            segment(lerp(a,mid,0.22)+tab,mid+tab*2,0.006,trim,.matte)
+            segment(lerp(b,mid,0.19)+tab,mid+tab*2,0.006,trim,.matte)
+            segment(DrivingSeat.arm(x,angle,0),mid+tab*2,0.012,ink,.matte)
+            box(mid+tab,V3(0.018,0.023,0.023),trim)
+        }
+        mirrorAssembly()
+        for side:Float in [-1,1] {wingMirror(side,seat,color)}
+        instrument(s,false,glow)
+        instrument(s,true,glow)
+        label(stations[clamp(s.station,0,stations.count-1)].uppercased(),V3(-0.392,-0.26,0.587),V2(0.201,0.021),glow,back:true)
+        t = .identity
+    }
+    private func roadTrim(_ seat:DrivingSeat,_ s:Run,_ trim:V3,_ ink:V3,_ color:V3,_ classic:Bool) {
         // Join the scuttle to the hinges below the visible sweep.
         box(V3(-0.37,-0.432,0.839),V3(1.65,0.405,0.212),ink)
         footwell(s,trim,ink,classic)
@@ -182,24 +208,6 @@ extension Mesh {
             box(V3(x,0.269,0.32),V3(0.41,0.012,0.014),rgb(0x19232a))
         }
         bonnet(seat,color)
-        for x in DrivingSeat.hubs {
-            let angle=seat.active ? seat.blade:0.012
-            let a=DrivingSeat.arm(x,angle,DrivingSeat.inner)
-            let b=DrivingSeat.arm(x,angle,DrivingSeat.outer)
-            let mid=lerp(a,b,0.54)
-            let tab=V3(0,0.009,0.011)
-            segment(a,b,0.0095,ink,.rubber,0.011)
-            segment(lerp(a,mid,0.22)+tab,mid+tab*2,0.006,trim,.matte)
-            segment(lerp(b,mid,0.19)+tab,mid+tab*2,0.006,trim,.matte)
-            segment(DrivingSeat.arm(x,angle,0),mid+tab*2,0.012,ink,.matte)
-            box(mid+tab,V3(0.018,0.023,0.023),trim)
-        }
-        mirrorAssembly()
-        for side:Float in [-1,1] {wingMirror(side,seat,color)}
-        instrument(s,false,glow)
-        instrument(s,true,glow)
-        label(stations[clamp(s.station,0,stations.count-1)].uppercased(),V3(-0.392,-0.26,0.587),V2(0.201,0.021),glow,back:true)
-        t = .identity
     }
     private func bonnet(_ seat:DrivingSeat,_ color:V3) {
         let vehicle=seat.model
@@ -267,22 +275,25 @@ extension Mesh {
             return V3(sin(a),cos(a),0)
         }
         let motor=MotorReading(s)
-        let ticks=speed ? 40:32
+        let commercial=s.car?.model == .wren
+        let mphRange:Float=commercial ? 100:200
+        let revRange:Float=commercial ? 4000:8000
+        let ticks=speed ? 40:(commercial ? 16:32)
         for i in 0...ticks {
             let frac=Float(i)/Float(ticks)
             let f=sweep(frac),t=V3(f.y,-f.x,0)
             let big=i.isMultiple(of:4)
             let length:Float=big ? 0.05:0.054
-            let color=(!speed && frac*8000>motor.limit*0.91) ? 0xff552e:0xeee7ce
+            let color=(!speed && frac*revRange>motor.limit*0.91) ? 0xff552e:0xeee7ce
             let width:Float=big ? 0.0011:0.0006
             let a=mount+f*length,b=mount+f*0.058
             quad(a-t*width,b-t*width,b+t*width,a+t*width,rgb(color),.instrument)
             if big {
-                let text=String((speed ? 20:1)*i/4)
+                let text=String((speed ? (commercial ? 10:20):1)*i/4)
                 label(text,mount+f*0.041+V3(0,0,0.006),V2(0.0168,0.0097),color,back:true)
             }
         }
-        let frac=speed ? min(1,Float(s.mph)/200):motor.rpm/8000
+        let frac=speed ? min(1,Float(s.mph)/mphRange):motor.rpm/revRange
         let f=sweep(frac),t=V3(f.y,-f.x,0)
         let tip=mount+f*0.05-off*1.3
         let back=mount-f*0.009-off*1.3
@@ -417,14 +428,18 @@ extension DrivingSeat {
     static func wingPoint(_ side:Float)->V3 {
         V3(side>0 ? 0.666:-1.384,-0.12,0.74)
     }
+    func wingLocation(_ side:Float)->V3 {
+        if model == .wren {return V3(side>0 ? 0.777:-1.894,-0.044,1.094)}
+        return Self.wingPoint(side)
+    }
     func wingVisible(_ side:Float,_ aspect:Float)->Bool {
-        let cam=local,q=Self.wingPoint(side)-offset
+        let cam=local,q=wingLocation(side)-offset
         let f=dot(cam.forward,q)
         let height=f*tan(field/2)
         return f > -0.08 && abs(dot(cam.horizontal,q))<height*aspect+0.26 && abs(dot(cam.vertical,q))<height+0.2
     }
     func wing(_ side:Float)->Viewpoint {
-        let glass=Self.wingPoint(side)
+        let glass=wingLocation(side)
         let p=shell.at(V3(side*(model.width*0.5+0.191),model.eye.y+glass.y,model.eye.z+glass.z))
         let direction=shell.rotate(V3(side*0.244,-0.145,-1))
         return Viewpoint(eye:p,target:p+direction*28,fov:0.674)
@@ -433,15 +448,16 @@ extension DrivingSeat {
 
 extension Mesh {
     private func wingMirror(_ side:Float,_ seat:DrivingSeat,_ paint:V3) {
-        let centre=DrivingSeat.wingPoint(side)
+        let centre=seat.wingLocation(side)
         let root=Basis(centre,side*(side>0 ? 0.47:0.74),-0.075)
         let ink=rgb(0x141d26)
-        let hinge=V3(side>0 ? 0.481:-1.2,-0.207,0.762)
+        let bus=seat.model == .wren
+        let hinge=bus ? V3(side>0 ? 0.521:-1.575,0.243,0.931):V3(side>0 ? 0.481:-1.2,-0.207,0.762)
         let ball=root.at(V3(-side*0.045,-0.018,0.048))
         segment(hinge,ball,0.034,ink,.rubber,0.047)
         segment(hinge-up*0.014,ball,0.03,paint,.auto,0.044)
-        let height:Float=seat.model.cabin=="cabin_work" ? 0.069:0.047
-        let width:Float=seat.model.cabin=="cabin_work" ? 0.102:0.086
+        let height:Float=bus ? 0.135:seat.model.cabin=="cabin_work" ? 0.069:0.047
+        let width:Float=bus ? 0.077:seat.model.cabin=="cabin_work" ? 0.102:0.086
         // Build concentric, bevelled rings so the glass has real corners
         // and a painted rear shell. UVs include exactly one lateral flip.
         let rim:[V2]=[V2(-0.98,-0.68),V2(-0.83,-0.98),V2(0.68,-0.98),V2(0.94,-0.74),

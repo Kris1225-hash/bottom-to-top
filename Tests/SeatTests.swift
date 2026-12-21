@@ -11,7 +11,7 @@ extension Assemblies {
             if !ok {throw GameError.message("Right-hand drive • "+reason)}
         }
         let models=Set(Vehicle.allCases.map{$0.cabin})
-        try check(models.count==4,"missing interior variant")
+        try check(models.count==5,"missing interior variant")
         for name in models {
             let m=try require(book[name,0],"Missing "+name)
             try check(m.parts.count==2 && m.triangles<=5800,"budget or joint count for "+name)
@@ -78,13 +78,13 @@ extension Assemblies {
                 try check(dot(camera.horizontal,seat.shell.rotate(seat.local.horizontal))>0.9997,"camera roll mismatch")
                 try check(seat.model.eye.x>0 && seat.model.eye.y<vehicle.height,"seat outside vehicle")
                 mesh.driverCabin(seat,game.visible,model)
-                try check(mesh.labels.count==25 && mesh.v.filter{$0.mat==Paint.mirror.rawValue}.count==72,"missing dials or mirror")
+                try check(mesh.labels.count==(vehicle == .wren ? 22:25) && mesh.v.filter{$0.mat==Paint.mirror.rawValue}.count==72,"missing dials or mirror")
                 try check(mesh.v.allSatisfy{length_squared($0.pos)<16},"world offsets in local geometry")
                 poses+=1
             }
         }
         try cabinSound()
-        print("PASS • \(poses) right-hand driving poses • 4 wheel pivots • 242 grip and blade poses • matched local and road cameras")
+        print("PASS • \(poses) right-hand driving poses • 5 wheel pivots • 242 grip and blade poses • matched local and road cameras")
     }
 }
 

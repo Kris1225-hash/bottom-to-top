@@ -157,7 +157,7 @@ extension ArtModel {
     }
 }
 extension Mesh {
-    func pose(_ model:ArtModel,_ origin:Basis,_ phase:Float,_ speed:Float,_ jump:Float,_ paint:ArtPaint,_ time:Float,_ glance:Float=0,_ carry:FlowerBox?=nil,_ helm:Float?=nil,_ perched:Bool=false,_ throwing:DartLeg?=nil,_ portrait:Portrait = .courier,_ seed:Int=0,_ cinema:Bool=false) {
+    func pose(_ model:ArtModel,_ origin:Basis,_ phase:Float,_ speed:Float,_ jump:Float,_ paint:ArtPaint,_ time:Float,_ glance:Float=0,_ carry:FlowerBox?=nil,_ helm:Float?=nil,_ perched:Bool=false,_ throwing:DartLeg?=nil,_ portrait:Portrait = .courier,_ seed:Int=0,_ cinema:Bool=false,_ busSeat:Int?=nil) {
         let gait=Gait(speed),air=ease(0,0.47,jump)
         let run=gait.run,motion=gait.moving
         let left=LegTarget(model[joint:"thighL"].pivot,model[joint:"shinL"].pivot,model[joint:"shoeL"].pivot,gait,phase,air,-1)
@@ -184,7 +184,10 @@ extension Mesh {
             if cinema {
                 // A 443 mm seat. Plant both soles on the slab, varying
                 // ankle depth independently with a small natural splay.
-                let depth:Float=0.477+0.025*s*Float(seed%3-1)
+                let stretch:Float
+                if let n=busSeat {stretch=n<2 ? 0.369:n>=6 ? 0.329:0.418}
+                else {stretch=0.477}
+                let depth:Float=stretch+(busSeat == nil ? 0.025:0.012)*s*Float(seed%3-1)
                 let height=length(origin.y)
                 let ankle=V3(s*0.117,drop+0.130+(height-1)*0.44/height,depth)
                 let reach=Reach(limb.thigh,ankle,V3(s*0.096,0,1),length(limb.thigh-limb.knee),length(limb.knee-limb.foot),V3(0,0,1))
@@ -225,7 +228,8 @@ extension Mesh {
                     let lift=0.172*sin(a)
                     palm=V3(s*0.172*cos(a),1.073+lift,0.434-lift*0.12)
                 } else {palm=tray.at(V3(s*0.361,0.144,0))}
-                let reach=Reach(shoulder,palm,V3(s*0.68,-1,-0.28),0.291,0.352,V3(0,0,1))
+                let pole=busSeat == nil ? V3(s*0.68,-1,-0.28):V3(-s*0.087,-1,-0.22)
+                let reach=Reach(shoulder,palm,pole,0.291,0.352,V3(0,0,1))
                 drawPart(arm,root.applied(to:reach.upper),paint)
                 drawPart(sleeve,root.applied(to:reach.lower),paint)
                 continue

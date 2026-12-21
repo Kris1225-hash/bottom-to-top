@@ -169,7 +169,16 @@ final class Camera {
         let grade=gradeSlope(p.y)*f.y
         var eye=basePos-v3(f*(radius*cos(extra)))+up*(upT-grade*radius)+shoulder
         var target=basePos+v3(f*(drive ? 4.3:2.7))+up*(drive ? 0.12+grade*4.3:0.075)+shoulder
-        if close && !back {eye=basePos+up*(carHeight*0.28+0.14)+v3(f*0.63);target=eye+v3(f*10,grade*10-0.87)}
+        if close && (s.car?.model == .wren || s.car?.model == .truck),let model=s.car?.model {
+            // The roof of the commercial vehicles extends over the cab.
+            // Mount the camera just behind its lip, including in reverse.
+            let front=model.length*0.5-0.94
+            eye=basePos+up*(carHeight*0.28+0.14+grade*front)+v3(f*front)
+            target=eye+v3(f*10,grade*10-1.56)
+        } else if close && !back {
+            eye=basePos+up*(carHeight*0.28+0.14)+v3(f*0.63)
+            target=eye+v3(f*10,grade*10-0.87)
+        }
         if !close {
             let origin=basePos+up*0.39
             for j in 1...16 {

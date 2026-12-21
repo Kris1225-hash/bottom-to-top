@@ -79,6 +79,12 @@ extension QA {
             point(3);try photo(id+"-seat")
             guard s.view.seat?.model==v else {throw GameError.message("wrong driving position")}
             point(3,-0.48,0.29);try photo(id+"-dash")
+            if v == .wren {
+                point(3,-1.166,0.329);try photo(id+"-entry")
+                point(3,0.834,0.163);try photo(id+"-offside")
+                point(3,-0.364,0.18);try photo(id+"-radio")
+                point(3,0.0,0.08);try photo(id+"-readout")
+            }
             if v == .hatch {
                 g.state.clock=4.07;g.state.steer=0.42
                 point(3);try photo(id+"-return")

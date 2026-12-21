@@ -8,7 +8,7 @@ extension DoorShape {
         let above:Float=vehicle == .coupe ? 0.631:vehicle == .classic ? 0.662:0.694
         return V3(vehicle.eye.x,vehicle.eye.y-above,vehicle.eye.z+0.032)
     }
-    var trim:String {String(vehicle.cabin.dropFirst(6))}
+    var trim:String {vehicle == .wren ? "work":String(vehicle.cabin.dropFirst(6))}
     var deck:Float {min(sill+0.024,hip.y-0.194)}
     var kneeRoom:Float {hinge+0.022}
     func pivot(_ side:Float)->V3 {V3((x-0.049)*side,belt,hinge)}
@@ -120,7 +120,7 @@ struct BodySkin {
 // Plug doors move outside the skin before the two leaves slide apart.
 // The opening stays put in sprung-body space as the bus settles on its tyres.
 enum WrenDoor {
-    static let entrance=V3(-1.154,0.329,2.597)
+    static let entrance=WrenCab.threshold
     static let stroke:Float=0.485
     static func offset(_ fore:Bool,_ t:Float)->V3 {
         V3(-0.076*ease(0,0.27,t),0,(fore ? stroke:-stroke)*ease(0.206,1,t))
@@ -172,6 +172,7 @@ struct CarTrim {
         if d.vehicle == .wren {
             // Raised driver's plinth and modesty panel. The left half
             // stays at saloon level all the way up to the entrance.
+            saloon(mesh,root,tint)
             let width:Float=1.008
             mesh.box(V3(h.x,0.428,centre),V3(width,0.210,1.194),ink,.rubber)
             mesh.box(V3(h.x,0.714,h.z),V3(0.357,0.365,0.406),trim)
