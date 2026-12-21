@@ -4,7 +4,7 @@ A single-player road trip for Apple silicon Macs. Start on foot by the pub at Li
 
 ## Start the game
 
-Open **Play/Bottom to Top.app** in the original project folder. In a source checkout, run these commands from this directory.
+Open **Play/Bottom to Top.app** in the original project folder. **Play/Road book.pdf** has keyboard and DualSense controls, three northbound map strips, sixteen jobs and three ferry routes. Its tabs work offline in Preview. The app, guide and movies are local deliverables. To build the game from a source checkout, run these commands from this directory.
 
 ```sh
 ./build.sh
@@ -376,6 +376,7 @@ To regenerate the movies with the optional Homebrew FFmpeg executable, use `./ru
 
 ## Where to work
 
+* For the optional road book, first run `./sim.sh --guide-data`. This reads the game's network, contract list and locations and writes `Build/tmp/pdfs/roads.json`. Use Python with ReportLab and pypdf installed to run `python3 Tools/Guide.py` on macOS. The guide uses the 21-card album and the system DIN and Trebuchet families. A final check reads all job names, departure points and tabs back from the PDF.
 * [Art and Blender](art/STYLE.md) describes scale, silhouette, materials and pivots. Run `./models.sh` to rebuild all the Blender studios and the runtime packs, then `./build.sh`. This step needs Blender 5.1 with Metal available. Set `BLENDER` for a custom executable path. See [the workshop](art/WORKSHOP.md) to edit geometry in Blender and compare frames.
 * The album uses photos from this game's Metal renderer. To reprint, run `./run.sh --lookbook --only postcards --quality 3 --out Build/Prints`, then `swift Tools/PrintCards.swift Build/Prints Artwork/Postcards` and `./build.sh`. The camera positions live in [PostViews](Source/PostViews.swift).
 * [Mainland](Source/Mainland.swift) defines the spine, towns and branches. [District files](World/Districts) store origin-relative road graphs, lots, ports and vehicles. Register a corresponding mainland port to connect a new one. The bake verifies connectivity.
