@@ -19,6 +19,8 @@ The arm64 build targets macOS 14 or later. It uses the Swift compiler and SDK in
 
 For a short look at the game, open **Play/Bottom to Top.mp4** for the northbound drive or **Play/B-side.mp4** for a minute of driving, jobs and music. **Play/Two bells.mp4** follows the evening bus. The [film guide](Reports/release/films/README.md) lists the recordings and explains how to reproduce them.
 
+For the model changes, open **Play/Comparisons/Light table.app** and drag left or right on the image. The first four keys on the number row jump to wet Truro, the ferry, night Milton Keynes and Kessock Bridge. [Viewer controls and build steps](art/WORKSHOP.md#browse-the-pairs-on-a-mac) are in the workshop guide.
+
 The [Mac release report](Reports/release/README.md) brings together the complete drive logs, hardware readings, test results and matched artwork. The [Blender workshop](art/WORKSHOP.md) covers editable scenes and export checks.
 
 ## Your first ten minutes

@@ -53,6 +53,30 @@ For a fresh checkout the original camera baseline is revision 95c7d2c. Build it 
 
 Run `./compare-art.sh Build Build/Comparisons` after a build. A temporary folder inside Build contains an archived copy of the pre-upgrade game. The script inserts only the additional study camera list into its lookbook and compiles it independently. It runs both games with the Metal RT preset and an isolated profile, then verifies their camera logs before making pairs. The streets folder covers the original lookbook, including wet Truro, the ferry, night Milton Keynes and the A9. The studies folder contains the close views. For a packaged build substitute Play for the first argument.
 
+### Browse the pairs on a Mac
+
+Open **Play/Comparisons/Light table.app**. Keep the **streets** and **studies** folders next to the viewer. It reads each matched JPEG and its camera index directly. Drag the divider or click anywhere in the picture. The Before and After buttons show either version by itself. Split returns the handle to the centre. The folder button reveals the pair in Finder.
+
+![Wet Truro in the viewer](../Reports/release/viewer/main.jpg)
+
+| Key | Action |
+| --- | --- |
+| 1 through 4 | Show wet Truro, Northline, night Milton Keynes or Kessock Bridge |
+| Left or right arrow | Browse the current results |
+| Space | Switch between before and after |
+| Escape | Centre the split when browsing |
+| Command F | Search by vehicle, location, title or camera ID |
+| Return | Return from search to the picture |
+
+Use the **Streets** and **Studies** buttons to narrow a search. For example, try `truro`, `midge` or `hull`. The viewer has [a compact layout](../Reports/release/viewer/compact.jpg) and uses the existing pictures without changing the files.
+
+To make a viewer from a fresh checkout, first reproduce the matched photographs as described above. Then run these commands. The second one tests the filters, decodes each pair, checks the original 1920 × 1080 crops and saves two [layout samples](../Reports/release/viewer/tests.txt) without presenting a window.
+
+```sh
+./light-table.sh Build/Comparisons
+"Build/Comparisons/Light table.app/Contents/MacOS/LightTable" --check --all --proof Build/PreviewTable
+```
+
 ### Diagnose the GPU work
 
 Run `./ray-cost.sh Build Build/Breakdown bowes 540` to repeat one fixture with both ray types, neither, sunlight only and reflections only. Choose one of lizard, truron, h8n, sheffieldn, bowes, drum, inverness or cairn. The CSV retains the diagnostic label. All passes build the acceleration structures. These deltas are sensitive to caches, GPU clock rates and divergent rays. Use a paired eight-stop tour for reporting performance.
