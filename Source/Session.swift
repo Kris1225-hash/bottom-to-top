@@ -20,7 +20,7 @@ final class Session {
         case .album:return .album
         case .play:
             switch game.mode {
-            case .street:return game.lens==nil ? .street:.survey
+            case .street:return game.state.atDeck ? .turntable:game.lens==nil ? .street:.survey
             case .shop:return .workshop
             case .relay:return .relay
             case .desk:return .desk
@@ -273,6 +273,17 @@ final class Session {
             }
         case .play:
             if g.lens != nil {photographer(key);return}
+            if g.state.atDeck && g.mode == .street {
+                if key=="pause" {show(.pause)}
+                else if back || key=="f" {g.leaveDeck();camera.recenter(g)}
+                else if ["a","left","up","w"].contains(key) {g.selectGroove(-1)}
+                else if ["d","right","down","s"].contains(key) {g.selectGroove(1)}
+                else if forward {g.action()}
+                else if key=="k" || key=="f5" {g.store()}
+                else if key=="l" || key=="f9" {g.load();camera.recenter(g)}
+                held.removeAll();jump=false
+                return
+            }
             if g.state.atScope && g.mode == .street {
                 if key=="escape" {show(.pause)}
                 if key=="f" {g.toggleVehicle();camera.recenter(g);held.removeAll()}
@@ -299,6 +310,8 @@ final class Session {
                 } else if forward {
                     g.action()
                     if g.mode == .street {camera.recenter(g)}
+                } else if case .brief(Pressing.contract)=g.mode,["a","d","left","right","g"].contains(key) {
+                    g.marketRoute.toggle();g.sound?(.beep)
                 } else if case .brief(GridCourse.job)=g.mode,["a","d","left","right","g"].contains(key) {
                     g.startEast.toggle();g.sound?(.beep)
                 } else if key=="u" {g.tune()}
@@ -309,7 +322,7 @@ final class Session {
             case "escape":show(.pause)
             case "e","return":
                 g.action()
-                if g.mode != .street || g.lens != nil || g.state.atScope {held.removeAll();jump=false;lastPose=nil;time=0}
+                if g.mode != .street || g.lens != nil || g.state.atScope || g.state.atDeck {held.removeAll();jump=false;lastPose=nil;time=0}
             case "f":
                 let afloat=g.state.aboard
                 g.toggleVehicle()
@@ -331,7 +344,8 @@ final class Session {
                 if g.state.aboard || g.state.job != nil || g.state.goal != nil {g.target(nil)}
                 else {g.target(g.world.district(g.state.pos)?.localPier ?? "end")}
             case "t":
-                g.state.station=(g.state.station+1)%(g.state.cut==nil ? 4:stations.count)
+                let available=g.state.availableStations
+                g.state.station=available.first(where:{$0>g.state.station}) ?? 0
                 g.say(stations[g.state.station]);g.sound?(.blip)
             case "p":camera.startPhoto(g);ui.photoGuide=true;show(.photo)
             case "h":ui.showHUD.toggle()
@@ -416,8 +430,8 @@ final class Session {
                 if driving != lastDriving {
                     camera.recenter(g);lastDriving=driving
                 }
-                if !driving && !g.state.atScope && (h != 0 || v != 0) {camera.spin(h*dt*2.55,-v*dt*0.87,false)}
-                if !g.state.atScope && pad.right != .zero {camera.spin(pad.right.x*dt*2.85,-pad.right.y*dt*1.23,driving)}
+                if !driving && !g.state.atDeck && !g.state.atScope && (h != 0 || v != 0) {camera.spin(h*dt*2.55,-v*dt*0.87,false)}
+                if !g.state.atDeck && !g.state.atScope && pad.right != .zero {camera.spin(pad.right.x*dt*2.85,-pad.right.y*dt*1.23,driving)}
                 camera.back=held.contains("x") || pad.rear
                 var input=Control()
                 input.gas=clamp(y+(driving ? v+pad.gas:pad.left.y),-1,1)
@@ -430,6 +444,7 @@ final class Session {
                 input.horn=held.contains("b") || pad.horn
                 input.run=held.contains("shift") || pad.run
                 input.camera=camera.yaw
+                let usingDeck=g.state.atDeck
                 time+=Double(dt)
                 while time>=1.0/60 {
                     input.jump=jump;jump=false
@@ -438,6 +453,9 @@ final class Session {
                     // the lap buffer so append can keep its storage in place.
                     lastPose?.trial=nil
                     g.step(1/60,input);time-=1.0/60
+                }
+                if usingDeck && !g.state.atDeck {
+                    held.removeAll();pad=PadInput();lastPose=nil;camera.recenter(g)
                 }
                 interpolate(time)
                 view=camera.update(g,dt)

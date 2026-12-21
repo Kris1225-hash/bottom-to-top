@@ -485,7 +485,8 @@ extension Assemblies {
     }
     static func marketArt(_ c:Catalog,_ book:ArtLibrary)throws {
         let levels=["coinage":[7400,1780,380],"recordfair":[3000,550],"escapement":[3000,550],
-                    "posies":[2200,450],"pasties":[2200,450]]
+                    "posies":[2200,450],"pasties":[2200,450],"rackwax":[1900,350],"rackrose":[1900,350],
+                    "racktime":[1900,350],"rackbread":[1900,350]]
         // Probe inside each portal too. A single triangle covering the
         // opening could have all its vertices safely on either jamb.
         for i in 100...209 {
@@ -514,7 +515,7 @@ extension Assemblies {
                                 }
                                 openings+=1
                             } else {
-                                guard abs(v.x)<=1.921,abs(v.z)<=0.561,v.y>=(-0.025),v.y<2.67 else {
+                                guard abs(v.x)<=1.921,abs(v.z)<=(name.hasPrefix("rack") ? 0.231:0.561),v.y>=(-0.025),v.y<2.67 else {
                                     throw GameError.message("\(name) outside counter at \(v)")
                                 }
                                 if name=="recordfair" && length(xz(v)-V2(1.12,0))<0.235 && v.y>1.086 && v.y<1.89 {
@@ -530,7 +531,7 @@ extension Assemblies {
         let mesh=Mesh()
         for lod in 0...2 {
             mesh.lod=lod;mesh.reset();mesh.coinageHall()
-            guard mesh.labels.count==(lod==2 ? 0:6),mesh.v.allSatisfy({distance_squared(xz($0.pos),Coinage.centre)<sq(14)}) else {
+            guard mesh.labels.count==(lod==2 ? 0:8),mesh.v.allSatisfy({distance_squared(xz($0.pos),Coinage.centre)<sq(14)}) else {
                 throw GameError.message("displaced market mesh \(lod)")
             }
         }

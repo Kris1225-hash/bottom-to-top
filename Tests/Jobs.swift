@@ -11,6 +11,7 @@ enum JobTestError:Error {case fail(String)}
             if !condition {print("FAIL",name);failed+=1}
             else {print("ok    "+name);passes+=1}
         }
+        try marketTests(c,check)
         try weatherTests(c,check)
         try harbourTests(c,check)
         try soundingTests(c,check)

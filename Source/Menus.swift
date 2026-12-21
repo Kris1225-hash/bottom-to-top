@@ -111,6 +111,7 @@ extension Canvas {
     }
     func dialog(_ g:Game,_ ui:Panels){
         box(0,0,1600,900,0x06121d,0.44)
+        if case .brief(Pressing.contract)=g.mode {marketChoice(g,ui);return}
         if case .brief(GridCourse.job)=g.mode {gridBook(g,ui);return}
         if case .summary(GridCourse.job,let pay)=g.mode,let result=g.gridResult {gridBook(g,ui,result,pay);return}
         var title="",kicker="",detail="",footer="",amount="",color=mint

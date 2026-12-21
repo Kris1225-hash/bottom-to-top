@@ -17,7 +17,7 @@ The arm64 build targets macOS 14 or later. It uses the Swift compiler and SDK in
 
 1. Choose **Start journey**. Walk over to Nel's call at the pub and press **E** to read and accept *Dead air*. Walk up to the red Midge GT and press **F**.
 2. Stay on the left. Follow the highlighted roads to the slipway or press **G** for the cliff studio. Stop, get out and walk the tape to the recipient. Keep the case intact.
-3. Take the A3083 through Helston to Truro. Leave the car for Finn's ledgers. The alarm brings a patrol. Try the lanes west of the A30 if you can't break contact on the main road. Wait for the pursuit to clear before delivering.
+3. Take the A3083 through Helston to Truro. Leave the car for Finn's ledgers or choose the marked record. The alarm brings one or two patrols. Try the lanes west of the A30 if you can't break contact on the main road. Wait for the pursuit to clear before delivering.
 4. **K** saves a manual road book and **L** loads it. Carry on north or open the atlas and select a detour. **G** also lets you head straight for Dunnet Head while off a job. Sign the book on foot. You can keep exploring after the finish.
 
 ## What you can play
@@ -37,6 +37,14 @@ The continuous mainland spine runs for **44.52 game km**. Together the roads cov
 There are fourteen timed jobs with failure and restart conditions, eight vehicle types, traffic, walkers, patrols, workshops and postcard stops. The car models have separate handling, grip, speed and power. A quick getaway still needs a few seconds out of sight. Getting boxed in at low speed risks an arrest. Pull into a workshop when the chase is over. Vehicles you leave in a district stay in the road book.
 
 Mainland driving streams continuously. Use **E** at the mainland terminal or follow the marked ramp approach and stop at the yellow boarding line. Loading, ramp closure and unloading are animated once you board. Ferry passages change districts with a brief fade at sea and can be skipped with **E**. Finish or abandon a job and clear your wanted level before boarding. Each ferry serves a selected part of a coast or island. Most UK streets and islands are outside this map. Both radio studios have playable interiors. Most other buildings are exteriors. There is no multiplayer or weapons system.
+
+## Borrowed time
+
+Meet Finn on foot outside [Coinage Market](Reports/markets/coinage.jpg) in Truro. Choose with **A / D** or the D-pad and confirm with **E** or **Cross**. The ledgers pay £1,250 and give you 150 seconds. The record pays £2,200 and gives you 185 seconds including your time inside.
+
+For the acetate, find the clockmaker at the back of the hall. Take the sleeve to [Flip Side](Reports/markets/rackwax.jpg) by the entrance. Read the three bands in order. Choose the next band with **A / D**, the D-pad or the shoulder buttons. Wait for **DROP NOW** as the gold arc passes the needle, then press **E** or **Cross**. Each correct drop adds another part of the track. Three scratches ruin the only copy. Retry from Finn with the same sleeve. **F** or **Triangle** steps back without losing completed cues. **K** and **L** save and restore even while the stylus is descending.
+
+After the third cue get out through any arch, shake the patrols and walk the recording to the lock-up past Bodmin. Delivering the recording unlocks *Time on loan* on Flip Side, 91.8. Returning to the turntable without a job lets you practise for free.
 
 ## Petal to the metal
 
@@ -233,6 +241,7 @@ The game scales the internal image to the drawable. Metal RT checks device suppo
 ./run.sh --field --quality 3 --out Build/Location
 ./run.sh --grid --quality 3 --out Build/GridWest
 ./run.sh --grid --east --quality 3 --out Build/GridEast
+./run.sh --market --retry --quality 3 --every --out Build/Acetate
 ./run.sh --forge --quality 3 --every --movie --fps 60 --out Build/Dispatch
 ./run.sh --forge --wide --quality 3 --every --out Build/Receiving
 ./run.sh --wildlife --quality 3 --out Build/Survey

@@ -79,12 +79,17 @@ extension Mesh {
             let deck=Basis(v3(stall.point(1.12,0),Coinage.level+1.096),stall.yaw)
             t=deck
             cylinder(.zero,0.228,0.022,rgb(0xb8b5a5),24,.metal)
-            t=t.moved(V3(0,0.019,0),g.visible.clock*tau*0.55555)
+            let active=g.visible.atDeck ? g.visible.pressing:nil
+            let turns=active?.phase ?? g.visible.clock*(Pressing.rpm/60)
+            t=t.moved(V3(0,0.019,0),turns*tau)
             cylinder(.zero,0.212,0.011,rgb(0x171927),28,.matte)
             cylinder(up*0.009,0.069,0.007,rgb(0xe78c2a),20,.paint)
             box(V3(-0.013,0.016,0.034),V3(0.060,0.004,0.017),rgb(0xa4284f),.paint)
             cylinder(up*0.020,0.007,0.023,rgb(0xddd2aa),8,.metal)
-            if distance_squared(eye,stall.origin)<sq(11) {
+            if let d=active {
+                etchedBands(d,t)
+                cartridge(deck,d.arm,1-d.drop)
+            } else if distance_squared(eye,stall.origin)<sq(11) {
                 let r:Float=0.181-0.027*(g.visible.clock/18).truncatingRemainder(dividingBy:1)
                 cartridge(deck,PickupArm.angle(r),0)
             }
@@ -94,6 +99,14 @@ extension Mesh {
 }
 
 extension Trader {
+    var backdrop:String {
+        switch self {
+        case .recordfair:return "rackwax"
+        case .escapement:return "racktime"
+        case .pasties:return "rackbread"
+        case .posies:return "rackrose"
+        }
+    }
     var style:(person:Int,tint:Int) {
         switch self {
         case .recordfair:return (9,0x225265)
@@ -104,6 +117,36 @@ extension Trader {
     }
 }
 extension Mesh {
+    func etchedBands(_ d:Pressing,_ record:Basis) {
+        // The coloured arcs are part of the record. Use the exact same
+        // centre and half-angle as the pickup, including during a strike.
+        let active=d.cooldown>0 && d.strike ? max(0,d.hits-1):min(2,d.hits)
+        let priority=d.order[active]
+        func groove(_ r:Float,_ width:Float,_ a:Float,_ b:Float,_ y:Float,_ ink:Int,_ mat:Paint,_ count:Int) {
+            func p(_ f:V2,_ delta:Float)->V3 {record.at(v3(f*(r+delta),y))}
+            var start=dir(a)
+            for step in 1...count {
+                let end=dir(mix(a,b,Float(step)/Float(count)))
+                quad(p(start,-width),p(start,width),p(end,width),p(end,-width),rgb(ink),mat,normal:up)
+                start=end
+            }
+        }
+        for i in 0...2 {
+            let r=Pressing.groove[i]
+            let live=i==d.selection
+            let col=live ? 0x44445c:0x25293a
+            groove(r,0.015,0,tau,0.0065,col,.matte,80)
+            for line in -2...2 {
+                groove(r+Float(line)*0.0056,0.0008,0,tau,0.0072,live ? 0x121321:0x1a1f31,.matte,80)
+            }
+            let done=d.order.prefix(d.hits).contains(i)
+            let mid=Pressing.mark(i)
+            let span=tau*(priority==i ? d.halfWidth:0.068)
+            let ink=done ? 0x31a88c:priority==i ? 0xe89928:0x655965
+            groove(r,0.0126,mid-span,mid+span,0.0082,ink,priority==i ? .lit:.matte,24)
+            groove(r,0.013,mid-0.013,mid+0.013,0.0091,priority==i ? 0xfff3d7:0xd8c397,.matte,2)
+        }
+    }
     func cartridge(_ deck:Basis,_ angle:Float,_ lift:Float) {
         t=deck.moved(v3(PickupArm.pivot,0.054),angle,lift*0.146)
         let steel=rgb(0xc6c8bf)
@@ -118,6 +161,15 @@ extension Mesh {
     }
     func stallArt(_ stall:Trader) {
         guard let model=ArtLibrary.shared?[stall.rawValue,lod] else {return}
+        if let shelves=ArtLibrary.shared?[stall.backdrop,lod] {
+            t=Basis(v3(stall.shelves,Coinage.level+0.012),stall.yaw)
+            drawModel(shelves,t,ArtPaint(accent:rgb(stall.style.tint)))
+            if stall == .escapement {
+                box(V3(-1.09,1.70,0.21),V3(1.10,0.67,0.03),rgb(0x183a38),.matte)
+                label("REPAIRS",V3(-1.09,1.80,0.236),V2(0.92,0.154),0xffdd98,0)
+                label("WHILE YOU WAIT",V3(-1.09,1.59,0.236),V2(0.94,0.094),0xeadaba,0)
+            }
+        }
         t=Basis(v3(stall.origin,Coinage.level+0.011),stall.yaw)
         drawModel(model,t,ArtPaint(accent:rgb(stall.style.tint)))
         label(stall.name,V3(0,2.36,0.383),V2(2.31,0.225),0xffedd6,0)

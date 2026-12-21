@@ -46,6 +46,20 @@ import simd
         for wall in [V2(0,-7.73),V2(-5,7.71),V2(5,7.71),V2(-7.17,-2),V2(7.24,3)] {
             precondition(length(c.obstruction(Coinage.point(wall.x,wall.y),0.32))>0.28)
         }
+        for stall in Trader.allCases {
+            for side:Float in [-1,1] {
+                for x:Float in [-1.56,-1.19,-0.47,0.47,1.19,1.56] {
+                    var p=stall.point(x,side>0 ? -1.64:-3.78)
+                    for _ in 0..<18 {
+                        p-=dir(stall.yaw)*side*0.07
+                        p+=c.obstruction(p,0.32)
+                    }
+                    let z=stall.counter.local(p).y
+                    precondition(abs(z-(side>0 ? -1.77:-3.44))<0.003,"shelf collision at \(p) z=\(z)")
+                    precondition(length(c.obstruction(p,0.32))<0.002)
+                }
+            }
+        }
         for car in c.vehicles {precondition(Coinage.floor.penetration(car.box)<0)}
         print("PASS • \(points) walking probes around Coinage Market, max 5 cm step \(maxRise) m • \(sills) samples of the floor \(minFloor)...\(maxFloor) m")
     }

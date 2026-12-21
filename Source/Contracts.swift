@@ -13,6 +13,7 @@ struct Contract {
     let tint:Int
     let receipt:String
     func outcome(_ pay:Int)->String {
+        if id==1 && pay>1250 {return "The ledgers name them. The record puts them in the room. Flip Side is on your radio."}
         if id==6 && pay>2100 {return "Iona has your photograph. The fee includes £250 for the survey."}
         return receipt
     }
@@ -42,6 +43,7 @@ struct ActiveJob:Codable {
     var spoiled:Int?
     var flowers:FlowerBox?
     var survey:Sounding?
+    var pressing:Pressing?
     var iron,bronze:FieldTake?
     var quality:Float=100
     var bonus:Int=0
@@ -51,7 +53,9 @@ struct ActiveJob:Codable {
     var goals:[String] {
         switch id {
         case 0:return ["westTape","eastTape"]
-        case 1:return ["safe"]
+        case 1:
+            if pressing != nil && stage<2 {return [stage==0 ? Pressing.voss:Pressing.flip]}
+            return ["safe"]
         case 2:return stage==0 ? ["gateA","gateB"]:["timing"]
         case 3:
             if bits==3 {return ["gridFinish"]}
@@ -73,7 +77,12 @@ struct ActiveJob:Codable {
     func goalText(_ hot:Bool)->String {
         switch id {
         case 0:return "Hand off on foot at either studio"
-        case 1:return hot ? "Lose the patrol before the handoff":"Take the ledgers to the lock-up"
+        case 1:
+            if pressing != nil {
+                if stage<2 {return stage==0 ? "Find Voss & Son in Coinage Market":"Cue the record at Flip Side"}
+                return hot ? "Lose both patrols before the handoff":"Take the recording to the lock-up"
+            }
+            return hot ? "Lose the patrol before the handoff":"Take the ledgers to the lock-up"
         case 2:return stage==0 ? "Race through either timing gate":"Beat the clock to the Vale"
         case 3:return bits==3 ? "Return the meter north of H4":"Reset the two relays on foot  •  \(bits.nonzeroBitCount)/2"
         case 4:return stage==0 ? "Use the crane inside Kelham Works":stage==1 ? "Get into the Kestrel in the yard":hot ? "Lose the patrol in the Kestrel":"Park the Kestrel at the breakers"
@@ -119,7 +128,7 @@ struct Law:Codable {
     var rewardable:Bool=false
 }
 struct Run:Codable {
-    static let currentRevision=8
+    static let currentRevision=9
     var revision=Run.currentRevision
     var pos:V2
     var yaw:Float=0
@@ -166,6 +175,8 @@ struct Run:Codable {
     var vehicleIDs=[Int]()
     var station:Int=0
     var cut:RadioCut?
+    var practice:Pressing?
+    var flipUnlocked:Bool?
     var trial:GridLap?
     var westTime,eastTime:GridLap?
     var tuned=[Int]()
@@ -224,7 +235,7 @@ final class SaveBank {
                 }
             }
             guard (3...Run.currentRevision).contains(r.revision),abs(r.pos.x)<50000,abs(r.pos.y)<50000,r.law.level>=0,r.law.level<=3,
-                  r.job.map({contracts.indices.contains($0.id)}) ?? true, (0...3).contains(r.station) || (r.station==4 && r.cut != nil),
+                  r.job.map({contracts.indices.contains($0.id)}) ?? true, r.availableStations.contains(r.station),r.validPressing,
                   r.pin.map({abs($0.x)<50000 && abs($0.y)<50000}) ?? true,
                   r.validGridArchive,r.vesselOK,r.validSounding,
                   r.parked.count<4000,r.parked.allSatisfy({abs($0.p.x)<50000 && abs($0.p.y)<50000}) else {

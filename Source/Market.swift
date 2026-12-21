@@ -41,8 +41,16 @@ enum Coinage {
         }
         for post in posts {c.addWall(OBB(point(post.x,post.y),V2(repeating:0.20)),0.89,level,5)}
         pave(c)
+        // Installed after all seeded lots and parking have been catalogued.
+        c.mark("marketClock",.board,"Voss & Son  /  Ask for the sleeve",Trader.escapement.approach,pi,1)
+        c.mark("flipSide",.board,"Flip Side  /  Cue the record",Trader.recordfair.approach,0,1)
         for stall in Trader.allCases {
             c.addWall(stall.counter,1.26,level,5)
+            // A 17 cm service gap sits behind each shelf. Carry its
+            // collision all the way through the wall so a courier is
+            // always ejected into the aisle or the outside lane.
+            let back=stall.shelves-dir(stall.yaw)*0.285
+            c.addWall(OBB(back,V2(3.84,1.03),stall.yaw),2.63,level)
             c.addWall(OBB(stall.seller,V2(repeating:0.47)),1.72,level,5)
             for x:Float in [-1.26,1.26] {
                 c.addWall(OBB(stall.point(x,stall == .recordfair ? -0.495:0.31),V2(repeating:0.07)),2.51,level)
@@ -111,6 +119,7 @@ enum Trader:String,CaseIterable {
     var yaw:Float {position.x>0 ? 0:pi}
     var counter:OBB {OBB(origin,V2(3.84,1.12),yaw)}
     var seller:V2 {point(0,-1.057)}
+    var shelves:V2 {point(0,-2.32)}
     func point(_ x:Float,_ z:Float)->V2 {
         let f=dir(yaw)
         return origin+right(f)*x+f*z

@@ -6,7 +6,7 @@ import simd
 enum PadButton:CaseIterable {
     case south,east,west,north,up,down,left,right,l1,r1,l3,r3,menu,view,touch
 }
-enum PadContext {case street,menu,help,atlas,album,photo,survey,relay,desk,field,crane,workshop,dialog}
+enum PadContext {case street,menu,help,atlas,album,photo,survey,relay,desk,field,crane,workshop,dialog,turntable}
 struct PadSample {
     var kind="Gamepad"
     var sony:Bool {kind=="DualSense" || kind=="DualShock 4"}
@@ -93,7 +93,7 @@ struct PadRouter {
             else if !fresh.isDisjoint(with:[.view,.r3]) {output.press="p"}
             return output
         }
-        if fresh.contains(.menu) && (context == .desk || context == .relay || context == .field || context == .crane || context == .survey) {
+        if fresh.contains(.menu) && (context == .desk || context == .relay || context == .field || context == .crane || context == .turntable || context == .survey) {
             output.press="pause";return output
         }
         // Back wins if two buttons land in the same display interval.
@@ -146,6 +146,11 @@ struct PadRouter {
             return output
         case .help:
             if fresh.contains(.west) {output.press="tab"}
+            return output
+        case .turntable:
+            if !fresh.isDisjoint(with:[.left,.l1,.up]) {output.press="left"}
+            else if !fresh.isDisjoint(with:[.right,.r1,.down]) {output.press="right"}
+            else if fresh.contains(.north) {output.press="f"}
             return output
         case .dialog:
             if fresh.contains(.left) {output.press="left"}

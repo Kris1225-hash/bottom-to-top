@@ -34,7 +34,7 @@ extension Game {
         showIntro-=dt;noticeClock-=dt;regionClock-=dt;saveClock+=dt
         flash=max(0,flash-dt*2.8);damageClock-=dt;camShake=max(0,camShake-dt*2.4);hornClock-=dt
         let before=state.pos
-        if state.atScope {state.velocity = .zero}
+        if state.atDeck || state.atScope {state.velocity = .zero}
         else if state.aboard {pilot(dt,input)}
         else if state.trial?.waiting == true {
             state.speed=0;state.slide=0;brakeLights=true
@@ -56,6 +56,7 @@ extension Game {
         if !state.aboard || world.edgeDistance(state.pos)<160 {updateTraffic(dt)}
         if !state.aboard {updateLaw(dt)}
         updateWildlife(dt)
+        if state.atDeck {advanceDeck(dt)}
         if state.sounds != nil {stepSounding(dt,input)}
         if state.trial != nil {updateGrid(dt,before)}
         else {updateJob(dt)}

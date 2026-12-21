@@ -196,7 +196,15 @@ extension Network {
     }
     func area(_ p:V2)->String {
         if SoundWatch.onIsland(p) {return "Tresco"}
-        return town(p)?.name ?? district(p)?.name ?? regions[regionID(p.y)].district
+        if let place=town(p)?.name ?? district(p)?.name {return place}
+        if p.x > -3500 && p.y>=718 && p.y<2500 {
+            if p.y<1100 {return "Wendron"}
+            if p.y<1540 {return "Carrick"}
+            if p.y<1930 {return "Clay Country"}
+            return p.y<2320 ? "Bodmin Moor":"Tamar Valley"
+        }
+        if p.y>31430 && p.y<32115 {return "Black Isle"}
+        return regions[regionID(p.y)].district
     }
     @inline(__always) func centerX(_ z:Float)->Float {
         let k=clamp(z*0.125,0,Float(byZ.count-2))

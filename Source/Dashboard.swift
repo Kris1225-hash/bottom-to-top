@@ -142,6 +142,7 @@ extension Canvas {
             }
         case .play:
             if let lens=g.lens {surveyPanel(g,view,ui,lens)}
+            else if g.state.atDeck && g.mode == .street,let disc=g.state.pressing {sleeveBoard(g,ui,disc,view)}
             else if g.state.atScope && g.mode == .street,let r=g.state.sounds {receiver(g,ui,r)}
             else if ui.showHUD && g.flightView && g.mode == .street {flightCard(g,ui)}
             else if ui.showHUD && g.mode == .street {street(g,view,ui)}
@@ -359,7 +360,8 @@ extension Canvas {
             if job.id==6 && job.stage==1 {status="OVER LIMIT   "+String(format:"%.1f / 5.0s",job.over)}
             text(status.uppercased(),62,127,12,tint,.bold,.left,1,0.6,0,381)
             box(58,152,396,3,0x304047)
-            box(58,152,396*sat(job.time/job.contract.seconds),3,tint)
+            let budget=job.pressing==nil ? job.contract.seconds:Pressing.duration
+            box(58,152,396*sat(job.time/budget),3,tint)
         } else if let m=g.closest,m.type == .job,m.id != g.goal?.id,!s.driving,contracts.indices.contains(m.story) {
             panel(38,36,368,90,11,tar,0.90)
             box(39,50,5,62,mint)
@@ -440,7 +442,9 @@ extension Canvas {
             text(ui.hint("SHIFT","RB") + "   "+pace+"      "+ui.hint("M","↑")+"   Map",1432,830,13,parchment,.bold,.center)
         }
         var prompt="",keyName="E"
-        if let m=g.closest,m.id==Sounding.back {
+        if let m=g.closest,m.id==Pressing.flip {
+            prompt=s.job==nil ? "Practise at the record deck":"Play the marked sleeve"
+        } else if let m=g.closest,m.id==Sounding.back {
             prompt="Give Joss the log"
         } else if let pier=g.landing {
             keyName="F";prompt="Board pilot boat  /  "+pier.title

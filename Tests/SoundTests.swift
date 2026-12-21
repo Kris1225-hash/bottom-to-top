@@ -116,6 +116,19 @@ extension Assemblies {
             return V2(sqrt(power.x),sqrt(power.y))
         }
         func compare(_ first:[V2],_ second:[V2])->Float {level(zip(first,second).map{$0-$1}).max()}
+        var acetate=Mix()
+        acetate.station=5;acetate.cuts=0
+        var bed=stream(acetate,36000)
+        for k in 1...3 {
+            acetate.cuts=k
+            let next=stream(acetate,36000)
+            guard level(next).min()>0.01, compare(next,bed)>0.002 else {throw GameError.message("missing vinyl layer \(k)")}
+            bed=next
+        }
+        let broadcast=stream(acetate,710000)
+        guard broadcast.allSatisfy({$0.x.isFinite && $0.y.isFinite && abs($0).max()<=0.98}),
+              broadcast.contains(where:{abs($0.x-$0.y)>0.02}) else {throw GameError.message("Flip Side stereo clipping")}
+        print("PASS • all three record layers and one full 8-bar stereo loop, RMS \(level(broadcast))")
         for walk in c.walks {
             let iron = !walk.close
             var tape=FieldRecorder(c.site(walk.key),walk)

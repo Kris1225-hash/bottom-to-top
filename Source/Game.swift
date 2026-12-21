@@ -139,6 +139,7 @@ final class Game {
     var stuckAt:Float=0
     var raceCount=0
     var startEast=false
+    var marketRoute=false
     var gridResult:GridResult?
     init(_ c:Catalog,_ s:SaveBank) {
         catalog=c;world=c.world;saves=s
@@ -208,6 +209,10 @@ final class Game {
                 run.revision=7
             }
             if run.revision==7 {run.revision=8}
+            if run.revision==8 {
+                catalog.restoreHighStreet(&run)
+                run.revision=9
+            }
             return run
         }
         state=upgraded(a.run);checkpoint=a.checkpoint.map(upgraded);resetScene();showIntro=0
@@ -217,6 +222,7 @@ final class Game {
         do {restore(try saves.load())} catch {say("No readable manual save")}
     }
     func streetSite(_ m:Site)->Bool {
+        if m.id==Pressing.flip && state.job==nil {return true}
         switch m.type {
         case .job,.sprint:return state.job == nil
         case .finish:return true
@@ -245,6 +251,8 @@ final class Game {
         for marker in catalog.markers where abs(p.y-marker.p.y)<32 && streetSite(marker) {
             let site=marker.id=="getaway" ? objective(marker.id):marker
             if site.cargoOffice && dot(p-site.till,dir(site.yaw))<0.24 {continue}
+            if site.id==Pressing.voss && !Trader.escapement.atCounter(p) {continue}
+            if site.id==Pressing.flip && !Trader.recordfair.atCounter(p) {continue}
             if site.id=="yardKey" && !MeltShop.atPanel(p) {continue}
             if site.type == .studio && catalog.studio(p)?.atDesk(p) != true {continue}
             let d=distance_squared(p,site.p)
@@ -304,6 +312,7 @@ final class Game {
         guard mode == .street else {return}
         flightView=false
         if state.aboard {moor();return}
+        if state.atDeck {leaveDeck();return}
         if state.atScope {state.job?.survey?.console=false;refresh();return}
         if state.sounds != nil && landing == nil {say("Use the pilot boat on the pontoon");return}
         if let j=landing {boardLaunch(j);return}
@@ -367,13 +376,14 @@ final class Game {
         case .desk:deskInput("space");return
         case .field:fieldInput("return");return
         case .crane:craneInput("space");return
-        case .brief(let n):startJob(n);return
+        case .brief(let n):startJob(n,extra:n==Pressing.contract && marketRoute);return
         case .failed,.busted,.wrecked:retry();return
         case .summary,.arrived:mode = .street;store(true);return
         case .shop:repair();return
         case .street:break
         }
         refresh()
+        if state.atDeck {dropNeedle();return}
         if state.sounds != nil {soundAction();return}
         if state.aboard {moor();return}
         if state.trial != nil {return}
@@ -386,10 +396,12 @@ final class Game {
         if site.type != .port && site.type != .garage && site.type != .sprint && site.type != .record && site.id != "buyer" && state.driving {
             say("Get out on foot  /  F");return
         }
+        if site.id==Pressing.flip {useDeck();return}
         switch site.type {
         case .job,.sprint:
             if site.type == .sprint && !state.driving {say("Bring a car to the line");return}
             if state.law.level>0 {say("Lose the patrol first");return}
+            if site.story==Pressing.contract {marketRoute=false}
             if site.story==GridCourse.job {startEast=state.westTime != nil && state.eastTime==nil}
             mode = .brief(site.story);sound?(.beep)
         case .studio:openDesk(site)
@@ -414,7 +426,7 @@ final class Game {
         }
         refresh()
     }
-    func startJob(_ id:Int){
+    func startJob(_ id:Int,extra:Bool=false){
         guard state.job==nil,contracts.indices.contains(id) else {return}
         let c=contracts[id]
         if id==GridCourse.job {
@@ -431,7 +443,13 @@ final class Game {
         state.goal=nil;jobChoice=0;mode = .street;showIntro=0
         say(c.name+"  /  "+c.sender,3)
         if id==Sounding.job {state.job?.survey=Sounding()}
-        if id==1 {wanted(1,"Ledger alarm")}
+        if id==Pressing.contract {
+            if extra {
+                let cut=Pressing(Int(state.clock.truncatingRemainder(dividingBy:100)*3))
+                state.job?.pressing=cut;state.job?.time=Pressing.duration
+                say("Coinage Market   /   Ask the clockmaker for the sleeve",4)
+            } else {wanted(1,"Ledger alarm")}
+        }
         if id==2 {raceCount=1}
         if id==GridCourse.job {stageGrid()}
         emit("started "+c.name);sound?(.accept)
@@ -443,6 +461,13 @@ final class Game {
         jobChoice=0
         switch site.id {
         case "westTape","eastTape": if site.id=="eastTape" {j.bonus+=240}
+        case Pressing.voss:
+            guard j.id==Pressing.contract,j.stage==0,j.pressing != nil,
+                  Trader.escapement.atCounter(state.pos),!state.motoring else {return}
+            j.stage=1;state.job=j
+            say("Got the sleeve   /   Play its three cues at Flip Side",4)
+            sound?(.pickup);emit("Voss handed over the marked sleeve")
+            refresh();store(true);return
         case "safe":
             if state.law.level>0 {say("Lock-up watched • lose your tail");return}
         case "gridWest","gridEast":
@@ -480,6 +505,9 @@ final class Game {
             state.dispatched=state.clock
             emit("Flower freight dispatched at St Mary’s")
         }
+        if j.id==Pressing.contract && j.stage==2 && j.pressing?.hits==3 {
+            state.flipUnlocked=true;state.station=5
+        }
         let pay=j.contract.payment+j.bonus
         if !state.done.contains(j.id){state.done.append(j.id)}
         state.deliveries+=1;state.job=nil;state.goal=nil;checkpoint=nil;state.cash+=pay
@@ -494,7 +522,8 @@ final class Game {
     func retry(){
         if let start=checkpoint,let id=state.job?.id {
             if let lap=state.trial {startEast=lap.east}
-            state=start;checkpoint=nil;resetScene();startJob(id);say("Fresh attempt • "+contracts[id].name)
+            let market=id==Pressing.contract && state.job?.pressing != nil
+            state=start;checkpoint=nil;resetScene();startJob(id,extra:market);say("Fresh attempt • "+contracts[id].name)
         } else {
             let busted=(mode == .busted)
             state.law=Law();state.job=nil;checkpoint=nil
@@ -530,6 +559,7 @@ final class Game {
     }
     func recover(penalty:Bool=true){
         flightView=false
+        if state.atDeck {leaveDeck();return}
         if needsTow || state.sounds != nil {lifeboat(penalty);return}
         let h=world.nearest(state.pos,extended:true)
         guard h.id>=0 else {return}

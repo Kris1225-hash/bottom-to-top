@@ -2,7 +2,7 @@ import Foundation
 import AVFoundation
 import simd
 
-let stations=["Radio off","Tide FM  /  97.4","Moorland  /  103.2","Relay  /  88.6","Your mix  /  95.7"]
+let stations=["Radio off","Tide FM  /  97.4","Moorland  /  103.2","Relay  /  88.6","Your mix  /  95.7","Flip Side  /  91.8"]
 struct Mix {
     var running:Float=1
     var engine:Float=0
@@ -21,6 +21,9 @@ struct Mix {
     var horn:Float=0
     var station:Int=0
     var recording=RadioCut()
+    var vinyl:Float=1
+    var cuts=3
+    var cueBand:Int = -1
     var monitoring=false
     var listener=ListeningMix()
     var held=false
@@ -75,6 +78,18 @@ struct Mix {
             wind=0.71+power*0.34;step=0;slip=0
         }
         if SoundWatch.inside(s.pos) {wind*=0.12}
+        if Coinage.inside(s.pos) && !s.driving {
+            station=5;wind*=0.045
+            if let disc=s.pressing,disc.onDeck {
+                held=ui.page != .play
+                cuts=disc.hits
+                cueBand=disc.selection
+                vinyl=0.64+0.32*disc.drop
+            } else {
+                let metres=distance(Trader.recordfair.origin,s.pos)
+                vinyl=0.58*(1-ease(2,12,metres))
+            }
+        }
         if s.sounds != nil && moving {
             listener=ListeningMix(s,view.map{xz($0.horizontal)} ?? right(s.direction))
             if s.atScope || s.sounds?.reading==true {station=0}
@@ -100,6 +115,7 @@ final class Synth {
     private var street=StreetSound()
     private var monitor=Headphones()
     private var receiver=SeaTone()
+    private var single=MarketSingle()
     var cueTime:Float=99,cue=Sound.blip
     var cuePhase:Float=0,beepPhase:Float=0
     let scales:[[Float]]=[[110,87.307,130.813,98],[82.407,110,97.999,73.416],[73.416,92.499,82.407,110]]
@@ -190,7 +206,12 @@ final class Synth {
         // Mix the radio and interface sounds downstream of the closed
         // windows, preserving the recorded stereo field.
         var stereo:Float=0
-        if station==4 {
+        if station==5 {
+            radio+=(mix.vinyl-radio)*0.0007
+            let pair=single.sample(dt,noise,mid,mix.cuts,mix.cueBand)
+            a+=pair.x*radio
+            stereo=pair.y*radio
+        } else if station==4 {
             radio+=(1-radio)*0.00055
             let pair=groove.sample(mix.recording,sampleRate,noise,mid)
             a+=pair.x*radio
@@ -375,5 +396,52 @@ struct CabinSound {
         let patter=rain*(noise-mid)*0.0032
         let close=body+V2(1.1,0.9)*change+V2(1.08-sweep*0.23,0.81+sweep*0.23)*blade+V2(repeating:patter)
         return outside+(close-outside)*panel
+    }
+}
+
+// "Time on loan" at 100 bpm. One bar of three beats for every turn of the
+// record. The three recovered cuts add the bass, tines and off-beat chops.
+// Keep the phases and envelopes live as the needle moves between grooves.
+private struct MarketSingle {
+    private static let roots:[Float]=[110,110,130.813,130.813,87.307,87.307,97.999,82.407]
+    private static let tune:[Float]=[
+        329.63,0,392,440,0,293.66, 261.63,0,220,0,0,261.63,
+        392,0,329.63,493.88,0,523.25, 392,0,0,329.63,0,293.66,
+        261.63,0,220,293.66,0,329.63, 261.63,0,174.61,0,0,261.63,
+        246.94,293.66,0,392,369.99,293.66, 329.63,0,246.94,207.65,0,220]
+    private var time:Float=0
+    private var bass:Float=0,piano:Float=0,third:Float=0,fifth:Float=0
+    private var layers=V3.zero
+    private var glint:Float=0
+    mutating func sample(_ dt:Float,_ noise:Float,_ mid:Float,_ cuts:Int,_ select:Int)->V2 {
+        time+=dt*(5/Float(3))
+        if time>=24 {time-=24}
+        let index=Int(time),bar=index/3,beat=index%3
+        let i=Int(time*2),t=time-Float(index),s=time*2-Float(i)
+        let pitch=Self.roots[bar]
+        let hz=Self.tune[i]
+        let flutter=1+0.0028*sin(time*(tau/3))
+        bass+=dt*pitch*(beat==2 && t>0.48 ? 0.75:0.5)*flutter
+        piano+=dt*max(162,hz)*flutter
+        third+=dt*pitch*(bar<=1 ? 2.3784:2.51984)*flutter
+        fifth+=dt*pitch*2.99661*flutter
+        bass-=floor(bass);piano-=floor(piano);third-=floor(third);fifth-=floor(fifth)
+        for k in 0..<3 {
+            let weight:Float=k<cuts ? 1:select==k ? 0.51:0.05
+            layers[k]+=(weight-layers[k])*0.00058
+        }
+        let thump=sin(t*169+9*(1-exp(-27*t)))*exp(-t*9)*(beat==0 ? 0.14:0.051)
+        let brush=mid*(beat==1 ? 0.24:0.068)*exp(-t*13)
+        let tick=noise*exp(-26*s)*(i%2==0 ? 0.018:0.032)
+        let dub=layers.x*(sin(tau*bass)+0.20*sin(2*tau*bass))*0.114*min(1,t*32)*exp(-t*1.35)
+        let hammer=exp(-s*3.8)*min(1,s*48)
+        let tine=sin(tau*piano+0.76*hammer*sin(3*tau*piano))+sin(2*tau*piano)*0.23
+        let line=layers.y*hammer*tine*(hz==0 ? 0:0.100)
+        let stab=layers.z*hammer*(i%2==1 ? 0.052:0.013)
+        let l=sin(tau*third)*stab,r=sin(tau*fifth)*stab
+        glint+=(noise-glint)*0.085
+        let hiss=(noise-glint)*0.0021+(noise>0.99954 ? 0.047:0)
+        let width=(l-r)*0.68+line*0.21*sin(tau*time/12)+tick*0.29
+        return V2(thump+brush+tick+dub+line+l+r+hiss,width)
     }
 }
