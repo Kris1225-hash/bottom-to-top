@@ -136,3 +136,161 @@ extension Lot {
         return titles[(seed/7+seed%3)%titles.count]
     }
 }
+
+// The existing road book ends at the front of the close. These narrow
+// residential ways sit on the rising ground beyond it and carry no traffic.
+struct CornishArcadePlot {
+    let front:V2
+    let centre:V2
+    let yaw:Float
+    var pavement:V2 {centre+front*5.5}
+    var host:V2 {centre+front*4.1+right(front)*2.45}
+    var parcel:OBB {OBB(centre+front*1.25,V2(8,8.7),yaw)}
+
+    init(_ close:HeritageWalk) {
+        let along=unit(close.kerb-close.record)
+        front=right(along)
+        centre=close.kerb-along*12-front*(2.85*0.5+5.5)
+        yaw=yawOf(front)
+    }
+}
+
+private struct CornishLane {
+    let points:[V2]
+    let width:Float
+    let rows:[[Float]] // Which side of each straight run has front doors.
+
+    func edges() -> [(left:V2,right:V2)] {
+        let sides=zip(points,points.dropFirst()).map { right(unit($1-$0)) }
+        return points.indices.map { i in
+            let before=sides[max(0,i-1)],after=sides[min(i,sides.count-1)]
+            let offset=(before+after)*(width*0.5/(1+dot(before,after)))
+            return (points[i]-offset,points[i]+offset)
+        }
+    }
+}
+
+extension Catalog {
+    func installCornishBanks() {
+        guard let close=walks.first(where: \.close) else {return}
+        let plot=CornishArcadePlot(close)
+        let entrance=close.record+right(dir(close.building.yaw))*7.4
+        let fork=V2(299,1520),upperGreen=V2(212,1581)
+        reserve(plot.parcel)
+        let lanes=[
+            CornishLane(points:[entrance,fork,V2(273,1528),V2(252,1544),V2(229,1556),upperGreen],
+                        width:3.7,rows:[[],[-1,1],[-1,1],[-1],[-1,1]]),
+            CornishLane(points:[upperGreen,V2(237,1593),V2(266,1592),V2(287,1579),V2(299,1559),V2(294,1539),fork],
+                        width:3.15,rows:[[-1,1],[-1,1],[-1,1],[1],[-1],[1]]),
+            CornishLane(points:[lerp(close.record,close.kerb,0.46),V2(354,1522),V2(367,1525),
+                                V2(367,1542),V2(365,1555),V2(348,1568)],
+                        width:2.8,rows:[[],[],[1],[1],[1]])
+        ]
+        var spans=[(lane:Int,index:Int)]()
+        for (i,lane) in lanes.enumerated() {
+            let edges=lane.edges()
+            for j in 0..<(edges.count-1) {
+                let a=lane.points[j],b=lane.points[j+1],f=unit(b-a)
+                let reach=max(abs(dot(edges[j].left-a,f)),abs(dot(edges[j].right-a,f)),
+                              abs(dot(edges[j+1].left-b,f)),abs(dot(edges[j+1].right-b,f)))
+                let body=OBB((a+b)*0.5,V2(lane.width,distance(a,b)+reach*2),yawOf(f))
+                reserve(OBB(body.p,2*body.half+V2(1.2,1.2),yawOf(f)))
+                spans.append((i,j))
+            }
+        }
+
+        func clear(_ b:OBB,_ gap:Float)->Bool {
+            let radius=length(b.half)+gap
+            // edgeDistance is the bounded distance from the road edge. A
+            // circle enclosing the rectangle also keeps the pavement clear.
+            guard world.edgeDistance(b.p)>radius+2.62,
+                  !conflictsWithReservation(b,gap) else {return false}
+            let lo=Tile(b.p-radius,32),hi=Tile(b.p+radius,32)
+            for z in lo.z...hi.z {for x in lo.x...hi.x {
+                if walls[Tile(x,z)]?.contains(where:{$0.shape.penetration(b) >= -gap}) == true {return false}
+            }}
+            return true
+        }
+
+        var dice=RNG(734061)
+        var seed=520_000
+        var gardens=[(p:V2,yaw:Float,height:Float,seed:Int)]()
+        for span in spans {
+            let lane=lanes[span.lane],j=span.index
+            let a=lane.points[j],b=lane.points[j+1],f=unit(b-a),length=distance(a,b)
+            let count=Int(length/12.1)
+            guard count>0 else {continue}
+            for side in lane.rows[j] {
+                let facing = -right(f)*side
+                let yaw=yawOf(facing)
+                for slot in 0..<count {
+                    seed+=1
+                    let pitch=length/Float(count)
+                    let onLane=lerp(a,b,(Float(slot)+0.5)/Float(count))
+                    let dims=V3(min(pitch-2.0,dice.range(9.4,11.3)),dice.range(5.23,5.78),dice.range(6.6,8.2))
+                    let pos=onLane-facing*(lane.width*0.5+dims.z*0.5+dice.range(1.65,2.35))
+                    // Include the existing granite roof and doorstep overhang.
+                    let shape=OBB(pos,V2(dims.x+0.34,dims.z+0.84),yaw)
+                    guard clear(shape,0.42) else {continue}
+                    let front=pos+facing*(dims.z*0.5)
+                    let level=ground(front,world.edgeDistance(front))+0.018
+                    let rise=abs(ground(onLane,world.edgeDistance(onLane))-level)
+                    guard rise<0.6 else {continue}
+                    lot(.cottage,pos,yaw,dims,solid:false,ground:level,seed:seed,keepsSkyline:true)
+                    addWall(OBB(pos,V2(dims.x,dims.z),yaw),dims.y*(9.59/5.8),level)
+                    if seed%3==0 {
+                        let treePos=pos-facing*(dims.z*0.5+5.55)+f*dice.range(-2.8,2.8)
+                        var tree=RNG(seed)
+                        gardens.append((treePos,tree.range(0,tau),tree.range(5.7,7.7),seed+120))
+                    }
+                }
+            }
+        }
+
+        for tree in gardens where clear(OBB(tree.p,V2(3.9,3.9)),0.22) {
+            lot(.oak,tree.p,tree.yaw,V3(4.1,tree.height,4.1),seed:tree.seed,keepsSkyline:true)
+        }
+
+        struct Panel {
+            let a,b,c,d:V2
+            let f:V2
+            let width:Float
+        }
+        var panels=[Panel]()
+        for lane in lanes {
+            let edges=lane.edges()
+            for j in 0..<(edges.count-1) {
+                let f=unit(lane.points[j+1]-lane.points[j]),e=edges[j],o=edges[j+1]
+                let count=max(1,Int(ceil(distance(lane.points[j],lane.points[j+1])/3.0)))
+                for k in 0..<count {
+                    let u=Float(k)/Float(count),v=Float(k+1)/Float(count)
+                    panels.append(Panel(a:lerp(e.left,o.left,u),b:lerp(e.left,o.left,v),
+                                        c:lerp(e.right,o.right,v),d:lerp(e.right,o.right,u),
+                                        f:f,width:lane.width))
+                }
+            }
+        }
+        let apronStart=plot.centre+plot.front*3,apronEnd=plot.pavement+plot.front*0.20
+        let side=right(plot.front)*3.5
+        panels.append(Panel(a:apronStart-side,b:apronEnd-side,c:apronEnd+side,d:apronStart+side,f:plot.front,width:7))
+
+        // Join the landings with one grade surface. A fold in the field
+        // or a house foundation can lift the approach without making a step.
+        let samples=Set(panels.flatMap {[$0.a,$0.b,$0.c,$0.d,($0.a+$0.c)*0.5]}).map { p in
+            v3(p,max(ground(p,world.edgeDistance(p)),groundMesh(p))+0.065)
+        }
+        func point(_ p:V2)->V3 {
+            let y=samples.reduce(-Float.infinity) {max($0,$1.y-0.136*distance(p,xz($1)))}
+            return v3(p,y)
+        }
+        for panel in panels {
+            let a=point(panel.a),b=point(panel.b),c=point(panel.c),d=point(panel.d),f=panel.f
+            let slab=Forecourt(a:a,b:b,c:c,d:d,f:f,width:panel.width,
+                                left:dot(xz(b-a),f),rightDepth:dot(xz(c-d),f),
+                                stone:0xa7a096,capLeft:true,capRight:true)
+            let tile=Tile(xz((a+c)*0.5))
+            cornishFootways[tile,default:[]].append(slab)
+            walkSurface(slab)
+        }
+    }
+}

@@ -84,6 +84,7 @@ struct Lot {
     var height:Float=0
     var canopyScale:Float=0
     var basketLift:Float?
+    var keepsSkyline=false
     var onArcade:Bool {
         abs(p.y-8574.3)<0.5 && abs(p.x-5430)<20 && (kind == .office || kind == .city)
     }
@@ -106,6 +107,7 @@ final class Catalog {
     let world:Network
     var tiles=[Tile:[Lot]]()
     var aprons=[Tile:[Forecourt]]()
+    var cornishFootways=[Tile:[Forecourt]]()
     var zebras=[Int:Zebra]()
     var zebraTiles=[Tile:[Zebra]]()
     var stands=[Tile:[StreetStand]]()
@@ -267,6 +269,7 @@ final class Catalog {
         }
         keeper=HeadKeeper(self)
         keeper.install(self)
+        installCornishBanks()
     }
     func site(_ id:String)->Site { markers[lookup[id]!] }
     func reserve(_ shape:OBB) {
@@ -328,9 +331,11 @@ final class Catalog {
         }
         return size
     }
-    func lot(_ kind:Feature,_ p:V2,_ yaw:Float,_ dimensions:V3,_ sign:String="",solid:Bool=true,special:Bool=true,ground:Float?=nil,reservation:V2?=nil) {
-        sequence+=1
-        var size=Catalog.envelope(kind,p,dimensions,sequence,special)
+    func lot(_ kind:Feature,_ p:V2,_ yaw:Float,_ dimensions:V3,_ sign:String="",solid:Bool=true,special:Bool=true,ground:Float?=nil,reservation:V2?=nil,
+             seed fixedSeed:Int?=nil,keepsSkyline:Bool=false) {
+        if fixedSeed==nil {sequence+=1}
+        let seed=fixedSeed ?? sequence
+        var size=Catalog.envelope(kind,p,dimensions,seed,special)
         // Keep the original parcel for seeded scatter and parking even
         // when a landmark is offset or a return wall needs trimming.
         let centre=reservation ?? p
@@ -345,7 +350,7 @@ final class Catalog {
             size.x-=2*inset;size.z-=2*inset
         }
         let h=ground ?? siteDatum(kind,p,size,yaw)
-        let obj=Lot(kind:kind,p:p,yaw:yaw,size:size,seed:sequence,sign:sign,height:h)
+        let obj=Lot(kind:kind,p:p,yaw:yaw,size:size,seed:seed,sign:sign,height:h,keepsSkyline:keepsSkyline)
         let body=obj.body
         let key=Tile(p)
         for k in -1...1 {for j in -1...1 {occupied[parcelKey.offset(j,k),default:[]].append(parcel)}}

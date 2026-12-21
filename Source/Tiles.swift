@@ -22,7 +22,8 @@ final class TileBuilder {
     }
     func build()->Mesh {
         landscape()
-        if medium {pavement();stripes();links();lizardYards();shopPaving();bayLines()}
+        if medium {pavement();stripes();links();lizardYards();shopPaving(atlas.aprons[tile]);bayLines()}
+        shopPaving(atlas.cornishFootways[tile],seated:true)
         if tile==Tile(atlas.keeper.post) {northEnd(atlas.keeper)}
         if medium,let bays=atlas.recoveryLots[tile] {for bay in bays {compound(bay)}}
         if let lots=atlas.tiles[tile] {
@@ -35,7 +36,7 @@ final class TileBuilder {
                         continue
                     }
                 }
-                if !medium && lot.size.y<11 && lot.sign != "FORGE 06" && !lot.nursery && lot.kind != .chapel && lot.kind != .garage && lot.kind != .station {continue}
+                if !medium && !lot.keepsSkyline && lot.size.y<11 && lot.sign != "FORGE 06" && !lot.nursery && lot.kind != .chapel && lot.kind != .garage && lot.kind != .station {continue}
                 var placed=lot
                 seatLandmark(&placed)
                 if lot.kind == .phone {placed.height=atlas.contactY(lot.p)}
@@ -114,12 +115,18 @@ final class TileBuilder {
         if wet {tidalSurface(nodes,steps,0)}
         if HillLoch.contains(tile.mid,Tile.side/2) {tidalSurface(nodes,steps,HillLoch.level)}
     }
-    func shopPaving() {
-        guard let slabs=atlas.aprons[tile] else {return}
+    func shopPaving(_ slabs:[Forecourt]?,seated:Bool=false) {
+        guard let slabs else {return}
         let step=up*0.68
+        let pitch=Float(4 << atlas.terrainLOD(tile,lod))
+        func seat(_ p:V3)->V3 {
+            guard seated && pitch>4 else {return p}
+            return v3(xz(p),max(p.y,atlas.groundMesh(xz(p),pitch)+0.049))
+        }
         for s in slabs {
             let stone=rgb(s.stone)
-            mesh.quad(s.a,s.b,s.c,s.d,stone,s.service ? .gravel:.paving)
+            let a=seat(s.a),b=seat(s.b),c=seat(s.c),d=seat(s.d)
+            mesh.quad(a,b,c,d,stone,s.service ? .gravel:.paving)
             if s.service && detail {
                 let lift=up*0.014
                 let offset=v3(right(s.f))
@@ -131,10 +138,10 @@ final class TileBuilder {
                 }
                 if s.capEnd {mesh.quad(s.b+lift,s.c+lift,s.c+lift-v3(s.f*0.20),s.b+lift-v3(s.f*0.20),col,.mark,normal:up)}
             }
-            if s.capLeft {mesh.quad(s.a,s.a-step,s.b-step,s.b,stone*0.82,.stone)}
-            if s.capRight {mesh.quad(s.c,s.c-step,s.d-step,s.d,stone*0.82,.stone)}
+            if s.capLeft {mesh.quad(a,a-step,b-step,b,stone*0.82,.stone)}
+            if s.capRight {mesh.quad(c,c-step,d-step,d,stone*0.82,.stone)}
             if s.capEnd {
-                mesh.quad(s.b,s.b-step,s.c-step,s.c,stone*0.72,.stone)
+                mesh.quad(b,b-step,c-step,c,stone*0.72,.stone)
             }
         }
     }
