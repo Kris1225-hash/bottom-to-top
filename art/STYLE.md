@@ -319,3 +319,21 @@ Carry the grit, slate, granite and red brick palette into everyday objects. Use 
 | airer | 1.66 × 1.26 × 0.78 | 420 / 94 |
 
 Keep the bin and rack feet near the edges of the footprint, and keep the whole back and sides present. Avoid very flat open cloth planes. Stock materials on one or two broad elements will vary by house. No distant version. No slab, house, fence or ground.
+
+## Freehub • Plover utility bicycle
+
+An original working courier cycle for Milton Keynes. Use a slim enamelled diamond frame, dark rubber tyres, brushed rims, a few pale spokes reading clearly through the wheel, an angled seat tube, a small rear rack with one scuffed messenger pannier and a single white lamp and red tail reflector. Include a saddle with a rolled lip and chunky grips, bell and levers. No rider, stand, decals or branding on the mesh. The engine attaches the courier to the contact points. The rider wears their usual mustard waterproof. Use live paint for the main tubes, accent for pannier flaps and a high visibility patch, chrome #AABBC1, black #1B2631, poppy #BD402F, faded cream #F3E4BF. Allow 3 to 8 mm bevels. Flat handlebar, comfortable hybrid riding position. Same Blender and BTM workflow. +Z forward, +X rider's right. Root between the two wheel contacts. Maximum outer width 0.72 m and length 1.78 m, height 1.21 m. All points in metres.
+
+`plover` uses two levels with **4,200 / 1,240** triangles. Both have exactly seven named parts. Geometry is authored in the neutral pose in absolute asset coordinates, and the engine moves parts around the following pivots.
+
+| Part | Root-relative pivot | Contact |
+| --- | --- | --- |
+| body | (0, 0, 0) | Saddle top at (0, 0.88, −0.245), narrow nose towards +Z. Fixed rear rack and pannier. |
+| wheelB | (0, 0.345, −0.535) | Rear wheel turns about X. |
+| wheelF | (0, 0.345, 0.535) | Front wheel turns about X after steering. Radius of both tyres exactly 0.345. |
+| fork | (0, 0.345, 0.535) | Fork, handlebar, stem, grips, bell, levers and headlamp steer together about Y. Grip centres (±0.275, 1.115, 0.425), grip axis X. |
+| crank | (0, 0.310, −0.110) | Chainring, axle and both arms, radius 0.16. Right pedal starts forwards, left aft. |
+| pedalR | (0.125, 0.310, 0.050) | Horizontal pedal. Contact 0.012 m above axle. |
+| pedalL | (−0.125, 0.310, −0.270) | Horizontal pedal. Contact 0.012 m above axle. |
+
+Leave air between tyres and frame. The rotating fork goes up to 32 degrees in either direction. The frame has a short fixed sleeve meeting the handlebar stem on the steering axis. The pedals remain level while the arms turn. Keep rack and pannier aft of the heels with the leading edge behind Z −0.47 and top below Y 0.80. Leave space for a kickstand added by the engine. Prioritise actual circular holes, clean side views, and contact at saddle, axle, grips and pedals.
