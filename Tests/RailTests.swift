@@ -167,12 +167,17 @@ extension Assemblies {
             var previous=Int.max
             for level in 0...2 {
                 let item=try require(lib[house.rawValue,level],"South Yorkshire "+house.rawValue)
-                let faces=item[joint:"body"].pieces.flatMap{$0.faces}.map{Canopies.Triangle($0.a,$0.b,$0.c)}
+                var faces=item[joint:"body"].pieces.flatMap{$0.faces}.map{Canopies.Triangle($0.a,$0.b,$0.c)}
+                if house == .forge && level<2 {
+                    let frame=try require(lib["forgeframes",level],"Missing forge ironwork")
+                    faces+=frame[joint:"body"].pieces.flatMap{$0.faces}.map{Canopies.Triangle($0.a,$0.b,$0.c)}
+                }
                 let vertices=faces.flatMap{$0.vertices}
                 let lo=vertices.reduce(V3(repeating:.infinity)){simd_min($0,$1)}
                 let hi=vertices.reduce(V3(repeating:-Float.infinity)){simd_max($0,$1)}
                 let good=hi.y>=9 && hi.y<19 && lo.y < -1.19 && hi.z<=7.351 && lo.z >= -7.281
-                if !good || hi.x>10.121 || lo.x < -10.121 || item.triangles>=previous {
+                let limit:Float=house == .forge ? 10.161:10.121
+                if !good || hi.x>limit || lo.x < -limit || item.triangles>=previous {
                     throw GameError.message("Works bounds or level order "+house.rawValue+" "+String(level)+" "+String(describing:lo)+" "+String(describing:hi))
                 }
                 previous=item.triangles;tested+=1
@@ -213,5 +218,90 @@ extension Assemblies {
         for house in WorksHouse.allCases {print(house.rawValue,book[house] ?? 0)}
         print("Valley •",tested,"levels •",probes,"plaque probes •",plots.count,"yards •",Int(coverage),"square metres •",observations,"perimeter probes • margin",verge)
         guard book.count==4,plots.count>135,coverage>25000 else {throw GameError.message("Missing works courts")}
+        try checkMillStock(c,lib)
+    }
+}
+
+extension Assemblies {
+    static func checkMillStock(_ c:Catalog,_ lib:ArtLibrary)throws {
+        var count=[String:Int](),total=0,least=Float.infinity,rays=0
+        for (tile,items) in c.millStock {for item in items {
+            let body=item.body
+            let walls=(c.walls[Tile(body.p,32)] ?? [])
+            let other=walls.filter{$0.type != 11 || $0.shape.p != body.p}
+            let gap=other.map{$0.shape.penetration(body)}.max() ?? -100
+            guard Tile(body.p)==tile,gap < -0.532,walls.count==other.count+1,
+                  c.world.edgeDistance(body.p)>5.7,!c.clearForFoot(body.p,0.36),
+                  c.vehicles.allSatisfy({$0.box.penetration(body) < -1.79}) else {
+                throw GameError.message("No access or overlapping yard load "+item.name+" "+String(describing:body.p))
+            }
+            guard let court=c.millCourts[tile]?.first(where:{$0.shape.distanceTo(body.p)<0}) else {
+                throw GameError.message("No hardstand below "+item.name)
+            }
+            for x:Float in [-1,0,1] {for z:Float in [-1,0,1] {
+                let q=body.p+body.r*(x*body.half.x)-right(body.r)*(z*body.half.y)
+                let d=item.base.y-c.groundMesh(q)
+                guard d>=0.028,d<0.248,court.shape.distanceTo(q) < -0.112,
+                      c.paved(q),!c.steel.blocksFootway(q) else {throw GameError.message("Unseated load "+item.name)}
+                total+=1
+            }}
+            least=min(least,-gap)
+            count[item.name,default:0]+=1
+        }}
+        for type in MillLoad.allCases {
+            let size=type.size
+            guard let n=count[type.rawValue],n>24 else {throw GameError.message("No stock of "+type.rawValue)}
+            print(type.rawValue,n)
+            for level in 0...1 {
+                let model=try require(lib[type.rawValue,level],"Missing yard model")
+                let faces=model[joint:"body"].pieces.flatMap{$0.faces}.map{Canopies.Triangle($0.a,$0.b,$0.c)}
+                let points=faces.flatMap{$0.vertices}
+                let lo=points.reduce(V3(repeating:.infinity)){simd_min($0,$1)}
+                let hi=points.reduce(V3(repeating:-Float.infinity)){simd_max($0,$1)}
+                let width=max(abs(lo.x),abs(hi.x))*2,depth=max(abs(lo.z),abs(hi.z))*2
+                guard abs(lo.y)<0.001,hi.y<=size.y+0.001,hi.y>=size.y-0.1,width<=size.x,depth<=size.z,
+                      width>size.x-0.12,depth>size.z-0.12 else {throw GameError.message("Stock exceeds plinth or floats")}
+                if type == .stripcoil && level==0 {
+                    for side:Float in [-1,1] {for k in 0..<36 {
+                        let mid=V2(side*0.74,1.04)
+                        let spoke=dir((Float(k)+0.15)*tau/36)
+                        func solid(_ p:V2)->Bool {faces.contains{$0.intersects(V3(p.x,p.y,-1),V3(p.x,p.y,1))}}
+                        guard !solid(mid+spoke*0.205),solid(mid+spoke*0.46) else {throw GameError.message("Closed steel coil")}
+                        rays+=2
+                    }}
+                }
+                if type == .toolstore {
+                    for k in 0..<72 {
+                        let p=V2(-1.25,1.95)+dir((Float(k)+0.3)*tau/72)*0.184
+                        guard faces.contains(where:{$0.intersects(V3(p.x,p.y,1.08),V3(p.x,p.y,1.062))}),
+                              !faces.contains(where:{$0.intersects(V3(p.x,p.y,1.12),V3(p.x,p.y,1.074))}) else {
+                            throw GameError.message("Clock dial or bezel blocks the hands")
+                        }
+                        rays+=2
+                    }
+                }
+            }
+        }
+        let mesh=Mesh(120)
+        var worst:Float=0
+        for k in 0..<720 {
+            let h=Float(k)/60
+            mesh.reset()
+            mesh.dial(.identity,V3(-1.25,1.95,1.076),h,1.92)
+            guard mesh.count==108 else {throw GameError.message("Clock has no hub or hands")}
+            for i in 0..<mesh.count {
+                let v=mesh.v[i].pos
+                let a=h*(i<36 ? tau/12:tau)
+                let local=V2(v.x+1.25,v.y-1.95)
+                let radius=length(local)
+                if i<72 && radius>0.078 {
+                    let angular=distance(unit(local),V2(-sin(a),cos(a)))
+                    worst=max(worst,angular)
+                }
+                guard radius<0.193 && v.z>1.073 && v.z<1.089 else {throw GameError.message("Hand outside clock bezel")}
+            }
+        }
+        guard worst<0.10 else {throw GameError.message("Clock running backwards")}
+        print("Stock •",total,"contact points •",least,"m minimum wall gap •",rays,"coil and clock rays • 720 minutes")
     }
 }

@@ -44,6 +44,41 @@ func busTests(_ c:Catalog,_ check:(Bool,String)->Void)throws {
               !c.clearForFoot(s.flag,0.19),s.title+" accessible shelter, solid bench and post")
         check(c.paved(s.shelter) && c.paved(s.point(-3.34,1.17)),s.title+" apron under the canopy")
     }
+    // A saved journey and its retry can be on different sides of town.
+    // Relocate all three kinds of object independently without losing IDs.
+    let fittings=c.millStock.values.flatMap{$0}.sorted{$0.base.x<$1.base.x}
+    var stockSave=Run(c)
+    func fixture(_ kind:MillLoad)throws->V2 {
+        xz(try require(fittings.first{$0.name==kind.rawValue},"Missing "+kind.rawValue).base)
+    }
+    stockSave.pos=try fixture(.toolstore)
+    stockSave.cash=1146;stockSave.revision=19
+    stockSave.bike=Bicycle()
+    stockSave.bike?.stand=try fixture(.stripcoil)
+    stockSave.parked[0].p=try fixture(.barrack)
+    var retry=stockSave
+    retry.car=retry.parked.removeFirst();retry.pos=retry.car!.p
+    retry.car?.hp=56;retry.speed=3.4
+    try bank.save(stockSave,retry)
+    g.load()
+    let recovered=try require(g.checkpoint,"V19 retry")
+    let shifted=try require(recovered.car,"V19 driving")
+    let rackBike=try require(g.state.plover.box,"V19 bicycle")
+    func free(_ b:OBB)->Bool {
+        (c.walls[Tile(b.p,32)] ?? []).allSatisfy{$0.shape.penetration(b) < -0.02}
+    }
+    check(g.state.revision==Run.currentRevision && recovered.revision==Run.currentRevision &&
+          g.state.pos != stockSave.pos && c.clearForFoot(g.state.pos,0.38) && g.state.cash==1146,
+          "Saved walker leaves the new tool store")
+    check(free(rackBike) && g.state.bike?.stand != stockSave.bike?.stand && free(g.state.parked[0].box) &&
+          g.state.parked[0].id==stockSave.parked[0].id,"Recover both parked vehicles from the steel yards")
+    check(shifted.id==retry.car?.id && shifted.hp==56 && shifted.p==recovered.pos && recovered.speed==0 &&
+          shifted.p != retry.pos && free(shifted.box),"Retry rolls clear of the new bar rack with health intact")
+    let migrated=g.state
+    g.store();g.load()
+    check(g.state.pos==migrated.pos && g.state.parked[0].p==migrated.parked[0].p &&
+          g.state.bike?.stand==migrated.bike?.stand && g.checkpoint?.pos==shifted.p,
+          "No second relocation when saving in the steel yards")
     var walk=Run(c)
     walk.pos=service.stops[2].flag;walk.revision=17;walk.cash=332
     walk.bike=Bicycle()

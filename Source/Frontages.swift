@@ -92,6 +92,9 @@ extension Mesh {
                 let (offset,scale)=plan.shape(bay,tier)
                 let frame=root.moved(offset)
                 drawModel(model,frame.scaled(scale),palette)
+                if lod<2 && lot.localWorks == .forge,let iron=ArtLibrary.shared?["forgeframes",lod] {
+                    drawModel(iron,frame.scaled(scale),palette)
+                }
                 if lod<2 && kind == .grid && tier==0 && Redway.near(lot.p,31) {
                     gardenLobby(lot,plan,bay,palette)
                 }

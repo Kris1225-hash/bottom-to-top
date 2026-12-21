@@ -61,6 +61,7 @@ final class TileBuilder {
             }
         }
         if medium,let yard=atlas.yards[tile] {loadingBay(yard)}
+        if medium,let stock=atlas.millStock[tile] {loadingBay(stock)}
         furniture()
         firth()
         ferryRoad()

@@ -487,18 +487,31 @@ extension SteelValley {
     func officeBasis(_ c:Catalog)->Basis {Basis(v3(office,c.contactY(office)),depot.streetYaw)}
 }
 extension Mesh {
-    func stationClock(_ c:Catalog,_ hours:Float,_ eye:V2) {
-        guard distance_squared(eye,c.steel.office)<sq(32) else {return}
-        t=c.steel.officeBasis(c)
-        let hub=V3(-0.92,1.5,1.057)
+    // Rotate the two hands in the dial plane. The iron bezel only leaves
+    // 18 mm in front of the face, so rotation must not affect depth.
+    func dial(_ frame:Basis,_ hub:V3,_ hours:Float,_ scale:Float) {
         for hour in [true,false] {
             let a=hours*(hour ? tau/12:tau)
-            let centre=hub+V3(0,0,hour ? 0:0.008)
-            let hand=V3(-sin(a),cos(a),0)
-            beam(centre-hand*0.014,centre+hand*(hour ? 0.063:0.094),hour ? 0.011:0.008,
-                 rgb(hour ? 0x122d32:0xb83b27),.paint,0.01)
+            let length=(hour ? Float(0.063):0.094)*scale
+            let tail=0.014*scale
+            t=frame.moved(hub+V3(0,0,hour ? 0:0.005),0,0,a)
+            box(V3(0,(length-tail)*0.5,0),V3((hour ? 0.011:0.008)*scale,length+tail,0.0035),
+                rgb(hour ? 0x122d32:0xb83b27),.paint)
         }
-        box(hub+V3(0,0,0.014),V3(0.016,0.016,0.009),rgb(0x223237),.metal)
+        t=frame
+        box(hub+V3(0,0,0.009),V3(0.016*scale,0.016*scale,0.004),rgb(0x223237),.metal)
         t = .identity
+    }
+    func stationClock(_ c:Catalog,_ hours:Float,_ eye:V2) {
+        if distance_squared(eye,c.steel.office)<sq(32) {
+            dial(c.steel.officeBasis(c),V3(-0.92,1.5,1.057),hours,1)
+        }
+        let key=Tile(eye)
+        for x in -1...1 {for z in -1...1 {
+            guard let items=c.millStock[key.offset(x,z)] else {continue}
+            for item in items where item.name=="toolstore" && distance_squared(eye,xz(item.base))<sq(41) {
+                dial(Basis(item.base,item.yaw),V3(-1.25,1.95,1.076),hours,1.92)
+            }
+        }}
     }
 }

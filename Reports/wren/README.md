@@ -56,6 +56,14 @@ The initial wet-start test used a decaying shower. The `--bus --rain` fixture no
 
 [Arbour Road](arbour-road.jpg) · [Wicker Road](wicker-road.jpg) · [Grinders](works-stair-post.jpg) · [Cutlers](works-steady.jpg) · [41 pairs](streets.csv) · [Fit measurements](works.txt)
 
-The survey of the two routes turned up a row of industrial sheds trading as a bookshop and a laundry. Sheffield now has 48 cutlery works, 48 grinding shops and 51 rolling shops alongside 25 smithies. The three new Blender buildings have their own profiles, glazing, loading bays and chimneys. Wet yard slabs fill the space around 170 of these addresses. They follow the terrain and stop at least 3.36 m from the road in the 27,880 perimeter samples. Combined area including the foundations is 57,122 m².
+The survey of the two routes turned up a row of industrial sheds trading as a bookshop and a laundry. Sheffield now has 48 cutlery works, 48 grinding shops and 51 rolling shops alongside 25 smithies. The three new Blender buildings have their own profiles, glazing, loading bays and chimneys. Wet yard slabs fill the space around 170 of these addresses. They follow the terrain and stop at least 3.36 m from the road in the 27,880 perimeter samples. Combined area excluding the foundations is 57,122 m².
 
 Two revisions moved raised metalwork clear of the name boards. The geometry check casts 1,160 rays through the plaques at the two distances with lettering. All 41 pairs use the camera positions, lens, weather and time from the same list, including the views looking in from the railway. See `Preview/Wren/RiverStreet` locally.
+
+## Stocks and the timekeeper
+
+[Smithy window frames](river-door.jpg) · [Sheet rolls](coil-forge.jpg) · [Bar rack](rack-bars.jpg) · [Portable time office](time-end.jpg) · [32 camera matches](stock.csv) · [Measurements](stock.txt)
+
+The first in-engine close-ups showed a white dial without divisions, and the ends of the rolled steel looked like paper. The revised Blender pack draws twelve painted ticks, a separate iron bezel, lap cuts on the coil ends and steel tags. The game turns the hands against its own clock. The [geometry checks](../../Tests/RailTests.swift) exercise all 720 positions in half a day and trace the open bores at the near level. Full-size pairs live in `Preview/Wren/Stock`.
+
+The 87 saddles, 97 racks and 37 stores are solid. Nine points per plinth must fit the hardstand, stay clear of the footway and remain within 25 cm of the ground. Revision 20 moves an old walker, bicycle or vehicle clear of new equipment. The checks [save and reload](shift.txt) both the current journey and the retry point, then repeat the round trip to catch double moves. [All 13 checks](checked.txt) passed together.

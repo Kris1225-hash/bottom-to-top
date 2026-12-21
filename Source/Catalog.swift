@@ -91,7 +91,7 @@ struct Wall {
     var shape:OBB
     var maxHeight:Float
     var base:Float
-    var type:Int // 0 building, 1 island, 2 tree, 3 vehicle barrier, 4 equipment, 5 street furniture, 6 household items, 7 Redway, 8 highway sign, 9 Steel Valley, 10 rail boundary
+    var type:Int // 0 building, 1 island, 2 tree, 3 vehicle barrier, 4 equipment, 5 street furniture, 6 household items, 7 Redway, 8 highway sign, 9 Steel Valley, 10 rail boundary, 11 steel stock
 }
 struct Landmark {
     let name:String
@@ -123,6 +123,7 @@ final class Catalog {
     var kelham=MeltShop(level:0)
     var yards=[Tile:[YardItem]]()
     var millCourts=[Tile:[MillCourt]]()
+    var millStock=[Tile:[YardItem]]()
     var motorwayEntries=[Int:MotorwayEntry]()
     var lookup=[String:Int]()
     var vehicles=[Parked]()
@@ -256,6 +257,9 @@ final class Catalog {
         let t=Tile(shape.p)
         let pad=Int(ceil((max(shape.half.x,shape.half.y)+24)/Tile.side))
         for j in -pad...pad {for i in -pad...pad {reservedMap[t.offset(i,j),default:[]].append(shape)}}
+    }
+    func conflictsWithReservation(_ b:OBB,_ gap:Float)->Bool {
+        reservedMap[Tile(b.p)]?.contains{$0.penetration(b) >= -gap} == true
     }
     func busy(_ p:V2,_ radius:Float)->Bool {
         let t=Tile(p)

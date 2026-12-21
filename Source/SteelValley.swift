@@ -230,11 +230,87 @@ struct MillCourt {
 extension Catalog {
     func layCourts() {
         for yard in MillCourt.drawLots(self) {
+            stock(yard)
             let radius=length(yard.shape.half)+1
             let lo=Tile(yard.shape.p-radius),hi=Tile(yard.shape.p+radius)
             for z in lo.z...hi.z {for x in lo.x...hi.x {
                 millCourts[Tile(x,z),default:[]].append(yard)
             }}
+        }
+    }
+}
+
+enum MillLoad:String,CaseIterable {
+    case stripcoil,barrack,toolstore
+    var size:V3 {
+        switch self {
+        case .stripcoil:return V3(3.00,1.75,1.65)
+        case .barrack:return V3(3.62,1.95,1.46)
+        case .toolstore:return V3(4.12,3.55,2.26)
+        }
+    }
+    static let enamel=[0x1f585b,0x9f402c,0x3a4c60,0xc18935,0x316952,0x266e7c]
+}
+
+extension Catalog {
+    // All placement decisions precede tiling. A plot straddling a streamed
+    // boundary still has a single stock list and one set of solid shapes.
+    private func stock(_ yard:MillCourt) {
+        let lot=yard.lot,seed=lot.seed
+        let f=dir(lot.yaw),r=right(f)
+        let width=lot.size.x/2,depth=lot.size.z/2
+        let palette=MillLoad.enamel
+        let dye=palette[(seed/3)%palette.count]
+        func place(_ load:MillLoad,_ x:Float,_ z:Float,_ angle:Float)->Bool {
+            let size=load.size
+            let p=lot.p+r*x+f*z,yaw=lot.yaw+angle
+            let b=OBB(p,V2(size.x,size.z),yaw)
+            guard world.edgeDistance(p)>5.8,!steel.blocksFootway(p),
+                  (walls[Tile(p,32)] ?? []).allSatisfy({$0.shape.penetration(b) < -0.54}),
+                  !conflictsWithReservation(b,0.2),
+                  vehicles.allSatisfy({distance_squared($0.p,p)>100 || $0.box.penetration(b) < -1.8}) else {return false}
+            var hi = -Float.infinity,lo=Float.infinity
+            for a:Float in [-1,0,1] {for d:Float in [-1,0,1] {
+                let corner=p+b.r*(a*b.half.x)-right(b.r)*(d*b.half.y)
+                guard yard.shape.distanceTo(corner) < -0.12,!steel.blocksFootway(corner),
+                      !SteelEnd.near(corner,2),world.edgeDistance(corner)>3.51 else {return false}
+                let h=groundMesh(corner)
+                lo=min(lo,h);hi=max(hi,h)
+            }}
+            if hi-lo>0.213 {return false}
+            let item=YardItem(name:load.rawValue,base:v3(p,hi+0.031),yaw:yaw,size:size,paint:dye,title:"")
+            millStock[Tile(p),default:[]].append(item)
+            addWall(item.body,size.y,item.base.y,11)
+            reserve(item.body)
+            return true
+        }
+        // Keep a clear square just inside each painted loading bay.
+        // Tool stores without road frontage open into the back court.
+        let type:MillLoad=lot.localWorks == .rolling || seed%5==1 ? .stripcoil:.barrack
+        let first:MillLoad=seed%6==0 ? .toolstore:type
+        var side=false
+        for axis in seed%2==0 ? [1,0]:[0,1] {
+            let gap=yard.edges[axis],sign:Float=axis==0 ? -1:1
+            guard gap>first.size.z+1.18 else {continue}
+            let front=gap>=first.size.x+0.83
+            let angle:Float=front ? 0:sign*pi*0.5
+            let span=(front ? first.size.z:first.size.x)*0.5
+            let x=sign*(width+gap*0.5+0.14)
+            let z=depth-span-2.55-Float(seed%4)*0.47
+            if place(first,x,z,angle) {
+                side=true
+                if seed%5==3 && depth*2>13.6 {
+                    let other:MillLoad=type == .stripcoil ? .barrack:.stripcoil
+                    _=place(other,x,-depth+2.65,sign*pi*0.5)
+                }
+                break
+            }
+        }
+        if yard.edges.z>3.92 && (!side || seed%4==1) {
+            let rear:MillLoad=first != .toolstore && seed%3==0 ? .toolstore:type
+            let x=Float(seed%5-2)*(width*0.28)
+            let z = -depth-yard.edges.z*0.5
+            _=place(rear,x,z,pi)
         }
     }
 }
