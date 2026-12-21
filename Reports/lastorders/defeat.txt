@@ -1,0 +1,49 @@
+Apple M5 Pro • Metal RT • Last orders • simulated DualSense • quay
+02-entrance  1920x1080  Metal RT  295562 tris / 249554 RT tris / 11 BLAS  0.304 ms CPU  2.496 ms GPU  126.9 MiB Metal
+03-room  1920x1080  Metal RT  295562 tris / 249554 RT tris / 11 BLAS  0.301 ms CPU  2.253 ms GPU  126.9 MiB Metal
+04-oche  1920x1080  Metal RT  316225 tris / 250284 RT tris / 11 BLAS  0.272 ms CPU  1.999 ms GPU  126.9 MiB Metal
+05-invite  1920x1080  Metal RT  272908 tris / 248353 RT tris / 11 BLAS  0.260 ms CPU  1.479 ms GPU  126.9 MiB Metal
+free throws
+07-aim  1920x1080  Metal RT  272908 tris / 248353 RT tris / 11 BLAS  0.240 ms CPU  1.533 ms GPU  126.9 MiB Metal
+08-draw  1920x1080  Metal RT  272908 tris / 248353 RT tris / 11 BLAS  0.245 ms CPU  1.509 ms GPU  126.9 MiB Metal
+09-flight  1920x1080  Metal RT  273196 tris / 248641 RT tris / 11 BLAS  0.233 ms CPU  1.524 ms GPU  126.9 MiB Metal
+You • BULL • 50 this visit
+10-hit  1920x1080  Metal RT  273196 tris / 248641 RT tris / 11 BLAS  0.273 ms CPU  1.692 ms GPU  126.9 MiB Metal
+06-bull  1920x1080  Metal RT  273196 tris / 248641 RT tris / 11 BLAS  0.340 ms CPU  1.746 ms GPU  126.9 MiB Metal
+Isla • 301 double out
+07-restart  1920x1080  Metal RT  272908 tris / 248353 RT tris / 11 BLAS  0.249 ms CPU  1.569 ms GPU  126.9 MiB Metal
+You • MISS • 301 left
+manual save
+You • MISS • 301 left
+resumed
+Restored 0.11666667 s into flight 2 on 301 remaining
+You • MISS • 301 left
+You • MISS • 301 left
+Isla • 20 • 281 left
+Isla • 20 • 261 left
+Isla • T20 • 201 left
+You • MISS • 301 left
+You • MISS • 301 left
+You • MISS • 301 left
+Isla • T5 • 186 left
+Isla • 20 • 166 left
+Isla • T1 • 163 left
+You • MISS • 301 left
+You • MISS • 301 left
+You • MISS • 301 left
+Isla • T20 • 103 left
+Isla • 20 • 83 left
+Isla • T19 • 26 left
+You • MISS • 301 left
+You • MISS • 301 left
+You • MISS • 301 left
+Isla • D13 • 0 left
+Isla checks out
+15-end  1920x1080  Metal RT  271780 tris / 247225 RT tris / 11 BLAS  0.201 ms CPU  1.517 ms GPU  126.9 MiB Metal
+manual save
+resumed
+16-leaving  1920x1080  Metal RT  254942 tris / 251002 RT tris / 11 BLAS  0.256 ms CPU  1.681 ms GPU  126.9 MiB Metal
+PASS • 3145 ticks • 22 m • 12 throws • 0 wins • £0 • 0 contacts • 0 pedestrian hazards
+Rendered 267 timed steps • peak sampled footprint 920667096 B • final Metal allocation 133070848 B
+Encode CPU • mean 0.309  p50 0.232  p95 0.333  p99 0.438  max 16.453 ms
+GPU • mean 1.773  p50 1.558  p95 2.527  p99 3.272  max 16.591 ms

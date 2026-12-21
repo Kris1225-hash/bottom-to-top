@@ -141,7 +141,7 @@ struct Law:Codable {
     }
 }
 struct Run:Codable {
-    static let currentRevision=10
+    static let currentRevision=11
     var revision=Run.currentRevision
     var pos:V2
     var yaw:Float=0
@@ -190,6 +190,8 @@ struct Run:Codable {
     var cut:RadioCut?
     var practice:Pressing?
     var flipUnlocked:Bool?
+    var darts:DartLeg?
+    var pubWins,bestLeg,playedLegs:Int?
     var trial:GridLap?
     var westTime,eastTime:GridLap?
     var tuned=[Int]()
@@ -248,7 +250,7 @@ final class SaveBank {
                 }
             }
             guard (3...Run.currentRevision).contains(r.revision),abs(r.pos.x)<50000,abs(r.pos.y)<50000,r.law.level>=0,r.law.level<=3,
-                  r.job.map({contracts.indices.contains($0.id)}) ?? true, r.availableStations.contains(r.station),r.validPressing,
+                  r.job.map({contracts.indices.contains($0.id)}) ?? true, r.availableStations.contains(r.station),r.validPressing,r.validDarts,
                   r.pin.map({abs($0.x)<50000 && abs($0.y)<50000}) ?? true,
                   r.validGridArchive,r.vesselOK,r.validSounding,
                   r.parked.count<4000,r.parked.allSatisfy({abs($0.p.x)<50000 && abs($0.p.y)<50000}) else {

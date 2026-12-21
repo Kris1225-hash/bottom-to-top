@@ -141,6 +141,7 @@ struct ArtLibrary {
             (["turnboard","yieldpost","refuge","belisha","waypost"],2),
             (["pillar","bench","bin","shelter","barrow"],2),
             (["pots","fishboxes","drying","lifering"],2),
+            (["halfmodel","helmwheel","ferrybill","highseat","brassdart"],2),
             (["publicbar","snug","greenlamp","dartcase"],2),
             (["fruitwindow","sunblind","pearsign","sillblooms","wallbasket","townpot"],2),
             (["ewe","cropping","fivebar","stile","bale"],2),(["stag","hind"],2),

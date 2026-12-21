@@ -170,6 +170,12 @@ final class Synth {
             cueTime+=dt
             let t=cueTime
             switch cue {
+            case .dart:
+                let air=max(0,1-abs(t-0.051)*16)
+                a+=(0.127*mid+0.017*noise)*air*air
+            case .boardHit:
+                let cork=0.26*low+0.078*mid+0.151*sin(tau*t*154)
+                a+=cork*exp(-t*42)+(0.13*noise+0.047*sin(tau*t*953))*exp(-t*149)
             case .crash:a+=(low*0.78+noise*0.155)*exp(-t*9.7)
             case .couple,.uncouple:
                 let down=cue == .couple

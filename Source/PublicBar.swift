@@ -20,10 +20,29 @@ extension Mesh {
         t=bar
         label("OPEN",V3(2.24,0.56,1.158),V2(0.361,0.11),0xfff4cd,0)
         part("snug",Basis(v3(P.nook,P.level),P.yaw+pi))
+        part("snug",P.floor.moved(V3(4.96,0,2.874),pi))
+        for x in P.stools {part("highseat",P.floor.moved(V3(x,0.003,P.seatZ)))}
+        let rear:Float = -3.947
+        part("halfmodel",P.floor.moved(V3(3.36,1.80,rear)))
+        part("helmwheel",P.floor.moved(V3(1.01,1.80,rear)))
+        let bill=P.floor.moved(V3(5.56,1.80,rear))
+        part("ferrybill",bill)
+        t=bill
+        label("NORTHLINE",V3(0,0.127,0.033),V2(0.564,0.099),0x202d36,0)
+        label("KESSOCK FERRY",V3(0,0.010,0.033),V2(0.573,0.063),0xa3442c,0)
+        label("CARS   35p",V3(0,-0.135,0.033),V2(0.486,0.066),0x202d36,0)
+        label("FOOT    5p",V3(0,-0.236,0.033),V2(0.486,0.066),0x202d36,0)
+        label("LAST BOAT  9 PM",V3(0,-0.391,0.033),V2(0.558,0.062),0x8e3723,0)
         part("dartcase",P.cabinet)
         for p in P.lamps {part("greenlamp",P.floor.moved(V3(p.x,2.912,p.y)))}
         t=P.floor
         let brass=rgb(0xba8d53),walnut=rgb(0x492f28)
+        let bottle=rgb(0x154744),border=rgb(0xd89851)
+        box(V3(5.01,0.005,P.boardZ),V3(3.14,0.009,1.15),bottle,.matte)
+        for i:Float in [-1,1] {
+            box(V3(5.01,0.011,P.boardZ+0.512*i),V3(3.018,0.003,0.015),border,.matte)
+            box(V3(5.01+1.499*i,0.011,P.boardZ),V3(0.017,0.003,1.034),border,.matte)
+        }
         box(V3(P.line-0.023,0.016,P.boardZ),V3(0.046,0.032,0.89),brass,.metal)
         box(V3(P.line-0.054,0.014,P.boardZ),V3(0.028,0.028,0.87),walnut,.matte)
         // A shallow shaded strip above the scoring face.
@@ -85,11 +104,54 @@ extension Mesh {
         let glance=0.169*sin(s.clock*0.91)+turn*0.51
         human(v3(landlord,P.level),P.yaw+turn*0.37,0,0,3,1.041,detail:distance_squared(eye,landlord)<sq(31),
               time:s.clock,glance:glance)
+        let boardTurn=yawOf(P.stand-P.isla)
+        let look=clamp(angle(yawOf(s.pos-P.isla)-boardTurn),-1.0,1.0)
+        let playing=s.darts?.playing==true
+        human(v3(P.isla,P.level),boardTurn+0.21*look,0,0,5,0.992,detail:distance_squared(eye,P.isla)<sq(31),
+              time:s.clock,glance:0.611*look+0.07*sin(s.clock*1.7))
+        let seat=P.point(P.stools[1],P.seatZ)
+        human(v3(seat,P.level),P.yaw+pi+0.043,0,0,6,1,detail:distance_squared(eye,seat)<sq(29),time:s.clock,
+              glance:-0.54+0.337*sin(s.clock*0.83),perched:true)
         t=P.target
         for i:Float in [-1,1] {
             label(i<0 ? "YOU":"ISLA",V3(i*0.57,0.154,-0.051),V2(0.274,0.059),0xede0aa,0,back:true)
-            label("301",V3(i*0.57,0.024,-0.051),V2(0.31,0.136),0xf1f0e6,0,back:true)
+            let match=s.darts
+            let solo=match?.practice==true
+            let next=i<0 ? match?.player:match?.opponent
+            let digits=solo ? (i<0 ? String(match?.visit ?? 0):"–"):String(next ?? 301)
+            label(digits,V3(i*0.57,0.024,-0.051),V2(0.31,0.136),0xf1f0e6,0,back:true)
+            if let d=match,playing || !d.over {
+                let score=i<0 ? d.previous:d.rival
+                if score>0 && !(solo && i>0) {
+                    label("LAST  "+String(score),V3(i*0.57,-0.134,-0.051),V2(0.298,0.053),0xe5cf92,0,back:true)
+                }
+            }
+        }
+        if let d=s.darts,playing,let item=ArtLibrary.shared?["brassdart",0] {
+            let ink=ArtPaint(paint:rgb(d.away ? 0x20c5a9:0xf37028))
+            for (i,p) in d.marks.enumerated() {
+                drawModel(item,d.dartBasis(p,i,1),ink)
+            }
+            if d.phase == .flight {
+                drawModel(item,d.dartBasis(d.landing,d.marks.count,d.elapsed/DartLeg.airTime),ink)
+            }
         }
         t = .identity
+    }
+}
+
+extension DartLeg {
+    // Interpolate in the board's frame. The derivative sets the nose
+    // angle in flight, then the tip sinks 13 mm into the cork.
+    func dartBasis(_ point:V2,_ index:Int,_ u:Float)->Basis {
+        let start=V3(0.132,-0.083,-2.171),hit=V3(point.x,point.y,0.013)
+        let gravity=4.905*Self.airTime*Self.airTime
+        let tangent=hit-start+up*(gravity*(1-2*u))
+        let centre=lerp(start,hit,u)+up*(gravity*u*(1-u))
+        // Separate the flights when two darts land in the same bed.
+        let roll=Float(index)*1.359+u*1.943
+        let yaw=yawOf(xz(tangent))+Float(index-1)*0.177*u*u
+        let pitch=atan2(tangent.y,length(xz(tangent)))-0.113*u*u
+        return OldFerry.target.moved(centre,yaw,pitch,roll)
     }
 }

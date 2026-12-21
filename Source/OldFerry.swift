@@ -4,6 +4,7 @@ import simd
 // Room coordinates match the inn in shore.blend. The sign faces the
 // water. The floor is 15 mm above the pavement, level across the room.
 enum OldFerry {
+    static let id="oldFerry"
     static let centre=FirthBank.point(0,11.37)
     static let yaw=FirthBank.yaw+pi
     static let base=FirthBank.level+0.084
@@ -38,13 +39,18 @@ enum OldFerry {
     static let line:Float=boardX-2.37
     static let stand=point(line-0.17,boardZ)
     static let door=point(0,5.4)
+    static func inReach(_ p:V2)->Bool {inside(p) && distance_squared(stand,p)<sq(1.38)}
     static let counter=point(-3.55,-2.693)
     static let nook=point(-4.906,2.874)
+    static let stools:[Float]=[-5.12,-3.63,-2.08]
+    static let seatZ:Float = -0.972
+    static let isla=point(1.48,-2.69)
     static let lamps=[V2(-3.33,-0.16),V2(-5.441,2.46),V2(2.94,1.76)]
     static func install(_ c:Catalog) {
         func wall(_ x:Float,_ z:Float,_ width:Float,_ depth:Float) {
             c.addWall(OBB(point(x,z),V2(width,depth),yaw),10.28,base-0.04)
         }
+        c.mark(id,.board,"The Old Ferry  /  Darts",stand,yaw+pi/2)
         wall(0,-4.08,14,0.24)
         for s:Float in [-1,1] {
             wall(6.88*s,0,0.24,8.4)
@@ -54,6 +60,9 @@ enum OldFerry {
         // Close narrow cleaning gaps between the furniture and walls.
         c.addWall(OBB(point(-3.81,-2.75),V2(5.92,2.61),yaw),1.14,level,5)
         c.addWall(OBB(point(-5.00,3.11),V2(3.60,1.78),yaw),1.4,level,5)
+        c.addWall(OBB(point(4.97,3.11),V2(3.60,1.78),yaw),1.4,level,5)
+        for x in stools {c.addWall(OBB(point(x,seatZ-0.112),V2(0.51,0.80),yaw),0.76,level,5)}
+        c.addWall(OBB(isla,V2(0.448,0.431),yaw),1.81,level,5)
         c.addWall(OBB(point(6.66,boardZ),V2(0.21,1.70),yaw),2.39,level,5)
         c.addWall(OBB(point(0,4.07),V2(2.13,0.26),yaw),0.05,base,3)
     }

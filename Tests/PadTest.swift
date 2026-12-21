@@ -31,6 +31,10 @@ import simd
         precondition(stopped.gas == -0.63 && stopped.brake && stopped.rear && stopped.horn)
         let disconnected=map.decode(nil,.street,0.016)
         precondition(disconnected.gas==0 && !disconnected.brake && !disconnected.horn)
+        let heldAim=send([.right,.r1,.south],.darts)
+        precondition(heldAim.left==V2(1,0) && heldAim.run && heldAim.press=="return")
+        precondition(send([.right,.r1,.south],.darts).press==nil)
+        _=send([],.street)
         let routes:[(PadContext,PadButton,String)]=[
             (.street,.south,"e"),(.street,.north,"f"),(.street,.west,"space"),(.street,.up,"m"),
             (.street,.right,"g"),(.street,.down,"c"),(.street,.left,"t"),(.street,.menu,"escape"),
@@ -48,6 +52,8 @@ import simd
             (.field,.menu,"pause"),(.desk,.menu,"pause"),(.relay,.menu,"pause"),
             (.field,.south,"return"),(.field,.east,"escape"),(.field,.left,"left"),(.field,.up,"up"),
             (.desk,.r3,"z"),(.desk,.l1,"q"),(.desk,.r1,"e"),(.desk,.left,"left"),(.desk,.down,"down"),
+            (.darts,.left,"left"),(.darts,.right,"right"),(.darts,.west,"r"),(.darts,.north,"f"),
+            (.darts,.menu,"pause"),(.darts,.south,"return"),(.darts,.east,"escape"),
             (.turntable,.left,"left"),(.turntable,.right,"right"),(.turntable,.l1,"left"),(.turntable,.r1,"right"),
             (.turntable,.north,"f"),(.turntable,.south,"return"),(.turntable,.east,"escape"),(.turntable,.menu,"pause"),
             (.dialog,.east,"escape"),(.dialog,.south,"return")]

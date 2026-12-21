@@ -78,7 +78,7 @@ enum GameMode:Equatable {
     case street, relay, desk, field, crane, sailing, brief(Int), failed(String), shop, arrived, busted, wrecked, summary(Int,Int)
 }
 enum Sound:Int {
-    case accept,wrong,success,door,crash,scan,beep,pickup,shift,brake,blip,couple,uncouple,latch,vanDoor
+    case accept,wrong,success,door,crash,scan,beep,pickup,shift,brake,blip,couple,uncouple,latch,vanDoor,dart,boardHit
 }
 final class Game {
     let world:Network
@@ -213,9 +213,9 @@ final class Game {
                 catalog.restoreHighStreet(&run)
                 run.revision=9
             }
-            if run.revision==9 {
+            if run.revision<11 {
                 catalog.restoreFerryRoad(&run)
-                run.revision=10
+                run.revision=11
             }
             return run
         }
@@ -226,6 +226,7 @@ final class Game {
         do {restore(try saves.load())} catch {say("No readable manual save")}
     }
     func streetSite(_ m:Site)->Bool {
+        if m.id==OldFerry.id {return state.job==nil && state.trial==nil}
         if m.id==Pressing.flip && state.job==nil {return true}
         switch m.type {
         case .job,.sprint:return state.job == nil
@@ -256,6 +257,7 @@ final class Game {
             let site=marker.id=="getaway" ? objective(marker.id):marker
             if site.cargoOffice && dot(p-site.till,dir(site.yaw))<0.24 {continue}
             if site.id==Pressing.voss && !Trader.escapement.atCounter(p) {continue}
+            if site.id==OldFerry.id && !OldFerry.inReach(p) {continue}
             if site.id==Pressing.flip && !Trader.recordfair.atCounter(p) {continue}
             if site.id=="yardKey" && !MeltShop.atPanel(p) {continue}
             if site.type == .studio && catalog.studio(p)?.atDesk(p) != true {continue}
@@ -316,6 +318,7 @@ final class Game {
         guard mode == .street else {return}
         flightView=false
         if state.aboard {moor();return}
+        if state.atOche {leaveOche();return}
         if state.atDeck {leaveDeck();return}
         if state.atScope {state.job?.survey?.console=false;refresh();return}
         if state.sounds != nil && landing == nil {say("Use the pilot boat on the pontoon");return}
@@ -387,6 +390,7 @@ final class Game {
         case .street:break
         }
         refresh()
+        if state.atOche {dartButton();return}
         if state.atDeck {dropNeedle();return}
         if state.sounds != nil {soundAction();return}
         if state.aboard {moor();return}
@@ -400,6 +404,7 @@ final class Game {
         if site.type != .port && site.type != .garage && site.type != .sprint && site.type != .record && site.id != "buyer" && state.driving {
             say("Get out on foot  /  F");return
         }
+        if site.id==OldFerry.id {useOche();return}
         if site.id==Pressing.flip {useDeck();return}
         switch site.type {
         case .job,.sprint:
@@ -563,6 +568,7 @@ final class Game {
     }
     func recover(penalty:Bool=true){
         flightView=false
+        if state.atOche {leaveOche();return}
         if state.atDeck {leaveDeck();return}
         if needsTow || state.sounds != nil {lifeboat(penalty);return}
         let h=world.nearest(state.pos,extended:true)

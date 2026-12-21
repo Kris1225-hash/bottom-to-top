@@ -6,7 +6,7 @@ import simd
 enum PadButton:CaseIterable {
     case south,east,west,north,up,down,left,right,l1,r1,l3,r3,menu,view,touch
 }
-enum PadContext {case street,menu,help,atlas,album,photo,survey,relay,desk,field,crane,workshop,dialog,turntable}
+enum PadContext {case street,menu,help,atlas,album,photo,survey,relay,desk,field,crane,workshop,dialog,turntable,darts}
 struct PadSample {
     var kind="Gamepad"
     var sony:Bool {kind=="DualSense" || kind=="DualShock 4"}
@@ -93,7 +93,13 @@ struct PadRouter {
             else if !fresh.isDisjoint(with:[.view,.r3]) {output.press="p"}
             return output
         }
-        if fresh.contains(.menu) && (context == .desk || context == .relay || context == .field || context == .crane || context == .turntable || context == .survey) {
+        if context == .darts {
+            output.run=pad.held.contains(.r1)
+            let x:Float=(pad.held.contains(.right) ? 1:0)-(pad.held.contains(.left) ? 1:0)
+            let y:Float=(pad.held.contains(.up) ? 1:0)-(pad.held.contains(.down) ? 1:0)
+            if x != 0 || y != 0 {output.left=V2(x,y)}
+        }
+        if fresh.contains(.menu) && (context == .darts || context == .desk || context == .relay || context == .field || context == .crane || context == .turntable || context == .survey) {
             output.press="pause";return output
         }
         // Back wins if two buttons land in the same display interval.
@@ -146,6 +152,12 @@ struct PadRouter {
             return output
         case .help:
             if fresh.contains(.west) {output.press="tab"}
+            return output
+        case .darts:
+            if !fresh.isDisjoint(with:[.left,.up]) {output.press="left"}
+            else if !fresh.isDisjoint(with:[.right,.down]) {output.press="right"}
+            else if fresh.contains(.north) {output.press="f"}
+            else if fresh.contains(.west) {output.press="r"}
             return output
         case .turntable:
             if !fresh.isDisjoint(with:[.left,.l1,.up]) {output.press="left"}

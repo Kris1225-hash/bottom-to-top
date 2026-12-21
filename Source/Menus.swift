@@ -310,6 +310,7 @@ extension Canvas {
             } else {text(siteCode(m),1091,y+12,15,siteColor(m),.mono)}
             text(m.title,1135,y+2,16,chosen ? lemon:parchment,.bold,.left,1,0,0,280)
             var hint=m.type == .studio ? "ON FOOT   /   RECORD A MIX":m.type == .port ? (w.crossing(m.id) == nil ? "SERVICE CLOSED":"CAR + FOOT   /   "+w.area(m.p).uppercased()):done ? "COMPLETE":w.area(m.p).uppercased()
+            if m.id==OldFerry.id {hint=s.darts==nil ? "NORTH KESSOCK   /   301 DOUBLE OUT":"NORTH KESSOCK   /   RESUME 301"}
             if m.id.hasPrefix("jetty/") {hint=s.aboard ? "BERTH    /    ALONGSIDE UNDER 4 KT":"ON FOOT    /    USE SIDE PONTOON"}
             else if s.aboard {hint=m.id==Fairway.archID ? "TIGHT PASSAGE    /    SLOW TO 12 KT":"STOP    /    LISTEN BELOW 2.6 KT"}
             if ui.atlasGroup==4 {

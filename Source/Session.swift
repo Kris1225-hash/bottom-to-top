@@ -20,7 +20,7 @@ final class Session {
         case .album:return .album
         case .play:
             switch game.mode {
-            case .street:return game.state.atDeck ? .turntable:game.lens==nil ? .street:.survey
+            case .street:return game.state.atOche ? .darts:game.state.atDeck ? .turntable:game.lens==nil ? .street:.survey
             case .shop:return .workshop
             case .relay:return .relay
             case .desk:return .desk
@@ -273,6 +273,22 @@ final class Session {
             }
         case .play:
             if g.lens != nil {photographer(key);return}
+            if g.state.atOche && g.mode == .street {
+                let leg=g.state.darts
+                if key=="pause" {show(.pause)}
+                else if leg?.restarting==true && (back || key=="f") {g.resetLeg()}
+                else if back || key=="f" {g.leaveOche();camera.recenter(g)}
+                else if key=="r" {g.resetLeg()}
+                else if leg?.phase == .invite && ["left","right","up","down","w","a","s","d"].contains(key) {g.dartChoice()}
+                else if forward {g.action()}
+                else if key=="k" || key=="f5" {g.store()}
+                else if key=="l" || key=="f9" {g.load();camera.recenter(g)}
+                if !g.state.atOche || leg?.phase == .invite || leg?.over==true || leg?.restarting==true || key=="r" {
+                    held.removeAll();pad=PadInput();lastPose=nil;time=0
+                }
+                jump=false
+                return
+            }
             if g.state.atDeck && g.mode == .street {
                 if key=="pause" {show(.pause)}
                 else if back || key=="f" {g.leaveDeck();camera.recenter(g)}
@@ -322,7 +338,7 @@ final class Session {
             case "escape":show(.pause)
             case "e","return":
                 g.action()
-                if g.mode != .street || g.lens != nil || g.state.atScope || g.state.atDeck {held.removeAll();jump=false;lastPose=nil;time=0}
+                if g.mode != .street || g.lens != nil || g.state.atScope || g.state.atDeck || g.state.atOche {held.removeAll();jump=false;lastPose=nil;time=0}
             case "f":
                 let afloat=g.state.aboard
                 g.toggleVehicle()
@@ -430,13 +446,13 @@ final class Session {
                 if driving != lastDriving {
                     camera.recenter(g);lastDriving=driving
                 }
-                if !driving && !g.state.atDeck && !g.state.atScope && (h != 0 || v != 0) {camera.spin(h*dt*2.55,-v*dt*0.87,false)}
-                if !g.state.atDeck && !g.state.atScope && pad.right != .zero {camera.spin(pad.right.x*dt*2.85,-pad.right.y*dt*1.23,driving)}
+                if !driving && !g.state.atDeck && !g.state.atScope && !g.state.atOche && (h != 0 || v != 0) {camera.spin(h*dt*2.55,-v*dt*0.87,false)}
+                if !g.state.atDeck && !g.state.atScope && !g.state.atOche && pad.right != .zero {camera.spin(pad.right.x*dt*2.85,-pad.right.y*dt*1.23,driving)}
                 camera.back=held.contains("x") || pad.rear
                 var input=Control()
                 input.gas=clamp(y+(driving ? v+pad.gas:pad.left.y),-1,1)
                 input.steer=clamp(x+pad.left.x+(driving ? h:0),-1,1)
-                if g.state.atScope {
+                if g.state.atScope || g.state.atOche {
                     input.gas=clamp(y+v+pad.left.y,-1,1)
                     input.steer=clamp(x+h+pad.left.x,-1,1)
                 }

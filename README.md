@@ -44,6 +44,17 @@ Heading north out of Inverness, take the first left after the bridge. Follow **F
 
 The simulation [tests 96 departures](Reports/northkessock/traffic.txt) with different timings. The packaged app accepts `--kessock --every --vehicle 1 --drivers-eye --night --rain --quality 3 --out Build/Return` for the [cockpit run](Reports/northkessock/vesper.txt). Choose vehicle 0 through 7, or add `--delay 0.35` to change the merge timing. Each run parks, walks to the door, saves and reloads on foot, returns to the car, turns around and joins the northbound lane.
 
+## Last orders
+
+Pick **The Old Ferry** from **Map → Services** outside a job. Leave the car on Ferry Road, step inside the pub, turn left and stand at the brass line. Press **E** or **Cross**. Use **A / D** or the D-pad to choose a [301 match against Isla](Reports/lastorders/05-invite.jpg) or practice. Both are free.
+
+* Use **WASD**, the arrows, the left stick or the D-pad to aim. Hold **Shift** or **R1** for finer control.
+* Tap **E** or **Cross** to draw. Tap again to throw when the moving dot passes the crosshair. The dot shows where the point will land. Thin inner rings score triple, thin outer rings score double. The outer bull counts 25 and the centre bull counts double 25.
+* Take three darts per visit. Reach exactly zero on a double. [A bust](Reports/lastorders/13-bust.jpg) takes back the whole visit if you go below zero, leave one or finish on a single or treble. The lower right shows a possible [checkout](Reports/lastorders/14-double.jpg). The first win pays £301. Repeat wins pay £75.
+* **F** or **Circle** steps away and keeps a match open. **R** or **Square** asks before wiping a match. **K / L** save and reload the whole trip, [even in flight](Reports/lastorders/09-flight.jpg). **Options** pauses. Practice ends when you leave.
+
+Run `--darts --bust --rain --every --trace --quality 3 --out Build/Thistle` for a [return trip from the A9](Reports/lastorders/round-trip.txt). It uses simulated DualSense input at the board. Use `--keyboard` to play the [keyboard route](Reports/lastorders/keyboard.txt), `--lose` for [Isla’s checkout](Reports/lastorders/defeat.txt) or `--bar-only` to start outside the pub. Add `--movie` to record highlights with stereo sound.
+
 ## Borrowed time
 
 Meet Finn on foot outside [Coinage Market](Reports/markets/coinage.jpg) in Truro. Choose with **A / D** or the D-pad and confirm with **E** or **Cross**. The ledgers pay £1,250 and give you 150 seconds. The record pays £2,200 and gives you 185 seconds including your time inside.

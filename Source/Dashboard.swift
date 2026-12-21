@@ -75,7 +75,7 @@ struct Panels {
         if g.state.aboard {return g.chartSites}
         let available:[Site]
         switch atlasGroup {
-        case 1:available=g.berthSites+c.markers.filter{$0.type == .studio}+c.markers.filter{$0.type == .garage}
+        case 1:available=g.berthSites+c.markers.filter{$0.type == .studio || $0.id==OldFerry.id}+c.markers.filter{$0.type == .garage}
         case 2:available=c.markers.filter{$0.type == .postcard}
         case 3:available=c.markers.filter{$0.type == .port}
         case 4:available=SurveyLens.sites
@@ -112,7 +112,7 @@ func siteCode(_ m:Site)->String {
     case .garage:return "+"
     case .postcard:return "*"
     case .port:return "F"
-    case .board:return "P"
+    case .board:return m.id==OldFerry.id ? "D":"P"
     default:return "!"
     }
 }
@@ -142,6 +142,7 @@ extension Canvas {
             }
         case .play:
             if let lens=g.lens {surveyPanel(g,view,ui,lens)}
+            else if g.state.atOche && g.mode == .street,let d=g.state.darts {dartPanel(g,ui,d,view)}
             else if g.state.atDeck && g.mode == .street,let disc=g.state.pressing {sleeveBoard(g,ui,disc,view)}
             else if g.state.atScope && g.mode == .street,let r=g.state.sounds {receiver(g,ui,r)}
             else if ui.showHUD && g.flightView && g.mode == .street {flightCard(g,ui)}
@@ -315,8 +316,9 @@ extension Canvas {
             if d>400 || d<3.5 {continue}
             let door=m.id=="yardKey" && !MeltShop.inside(s.pos)
             let exit=m.id=="getaway" && MeltShop.inside(s.pos)
-            let sitePosition=door || exit ? MeltShop.door:m.type == .studio && !inside ? (g.catalog.studio(m.p)?.outside ?? m.p):m.p
-            let pos=v3(sitePosition,g.catalog.contactY(sitePosition)+(m.type == .studio ? 2.14:2.65)+sin(s.clock*2.5)*0.11)
+            let quay=m.id==OldFerry.id && !OldFerry.inside(s.pos)
+            let sitePosition=quay ? OldFerry.door:door || exit ? MeltShop.door:m.type == .studio && !inside ? (g.catalog.studio(m.p)?.outside ?? m.p):m.p
+            let pos=v3(sitePosition,g.catalog.contactY(sitePosition)+(m.id==OldFerry.id ? 1.79:m.type == .studio ? 2.14:2.65)+sin(s.clock*2.5)*0.11)
             guard let q=view.project(pos),abs(q.x)<0.96,q.y<0.73,q.y>(-0.58) else {continue}
             let x=800+q.x*800,y=450-q.y*450
             let color=m.id==g.goal?.id ? lemon:mint
@@ -454,7 +456,9 @@ extension Canvas {
             text(ui.hint("SHIFT","RB") + "   "+pace+"      "+ui.hint("M","↑")+"   Map",1432,830,13,parchment,.bold,.center)
         }
         var prompt="",keyName="E"
-        if let m=g.closest,m.id==Pressing.flip {
+        if let m=g.closest,m.id==OldFerry.id {
+            prompt=s.darts==nil ? "Play darts with Isla":"Resume 301 with Isla"
+        } else if let m=g.closest,m.id==Pressing.flip {
             prompt=s.job==nil ? "Practise at the record deck":"Play the marked sleeve"
         } else if let m=g.closest,m.id==Sounding.back {
             prompt="Give Joss the log"
@@ -480,6 +484,10 @@ extension Canvas {
                 default:prompt=m.title
                 }
             }
+        } else if !s.driving,s.job==nil,OldFerry.inside(s.pos) {
+            keyName="WASD";prompt="Step up to the brass line for darts"
+        } else if !s.driving,s.job==nil,distance_squared(s.pos,OldFerry.door)<sq(3.7) {
+            keyName="WASD";prompt="The Old Ferry  /  Come in for darts"
         } else if !s.driving,let room=g.catalog.studio(s.pos),room.inside(s.pos) {
             keyName="WASD";prompt="Walk behind the mixing desk"
         } else if !s.driving,let room=g.catalog.studio(s.pos),distance_squared(s.pos,room.outside)<sq(4),(s.job==nil || s.job?.goals.contains(room.id)==true) {
