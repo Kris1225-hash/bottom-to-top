@@ -2,6 +2,22 @@
 
 The editable scenes in **art/Studio** use one Blender collection per model and distance level. In the Outliner, hide the other collections to isolate one. Select the empty for an axle, limb or ramp to rotate its whole assembly. Every model in the studio shares the same metre scale. The collection racks only position the models for editing. The exporter drops the rack transforms.
 
+## Offline source copy
+
+**Play/Bottom to Top - Source.zip** includes the committed game source, models, reports and editable studios. Open an existing file such as **art/Studio/motors.blend** directly in Blender. Use a copy for edits. No add-on or sign-in is required. The normal game build can use the baked geometry without opening Blender.
+
+The archive includes the source revision in **Reference/Revision.txt** and an earlier game snapshot in **Reference/Original.tar**. The comparison tool extracts that snapshot into a new build folder. These commands work from the unzipped source folder on an Apple silicon Mac with developer tools, Python 3 and Metal ray tracing.
+
+```sh
+shasum -a 256 -c SHA256SUMS
+./build.sh
+./compare-art.sh Build Build/Review --four
+```
+
+Open **Build/Review/highlights** for wet Truro, the ferry, night Milton Keynes and the A9. The four-image run has its own folder so it can sit alongside the full collection. For all 661 views, omit `--four`.
+
+To make another source snapshot from a Git checkout, commit your changes and run `./package-source.sh`. It includes the local scene matching each committed recipe. Regenerate any missing scene with the command below. The packer checks file contents after unzipping and leaves the new archive under **Build**. To select a different name, pass a fresh output path as its first argument. Your saves, raw test captures, Git history and movies stay out of the archive.
+
 ## Regenerate an editable scene
 
 From the project directory, using the installed Blender 5.1 executable and a Metal-capable Mac session, run
@@ -51,7 +67,7 @@ For a fresh checkout the original camera baseline is revision 95c7d2c. Build it 
 
 ### Reproduce the matched photographs
 
-Run `./compare-art.sh Build Build/Comparisons` after a build. A temporary folder inside Build contains an archived copy of the pre-upgrade game. The script inserts only the additional study camera list into its lookbook and compiles it independently. It runs both games with the Metal RT preset and an isolated profile, then verifies their camera logs before making pairs. The streets folder covers the original lookbook, including wet Truro, the ferry, night Milton Keynes and the A9. The studies folder contains the close views. For a packaged build substitute Play for the first argument.
+Run `./compare-art.sh Build Build/Comparisons` after a build. A temporary folder inside Build contains a copy of the pre-upgrade game from **Reference/Original.tar** or the Git checkout. The script inserts only the additional study camera list into its lookbook and compiles it independently. It runs both games with the Metal RT preset and an isolated profile, then verifies their camera logs before making pairs. The streets folder covers the original lookbook, including wet Truro, the ferry, night Milton Keynes and the A9. The studies folder contains the close views. For a packaged build substitute Play for the first argument.
 
 ### Browse the pairs on a Mac
 

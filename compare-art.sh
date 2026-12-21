@@ -7,11 +7,28 @@ cd "${0:A:h}"
 mkdir -p Build/Modules
 export CLANG_MODULE_CACHE_PATH="$PWD/Build/Modules"
 base=95c7d2c65ef6594c565a81c498b0e647d32d930a
+if [[ "${1:-}" == "--save-reference" ]]; then
+    git archive --format=tar "$base" Source Shaders Tools Artwork Info.plist build.sh World
+    exit 0
+fi
 source_dir="${1:-Build}"
 result="${2:-Build/Comparisons}"
+case "${3:-}" in
+    '') groups=(streets studies) ;;
+    --four) groups=(highlights) ;;
+    *) echo "Usage: ./compare-art.sh [app folder] [output folder] [--four]" >&2; exit 2 ;;
+esac
 mkdir -p "$result"
 root=$(mktemp -d "$PWD/Build/CameraCheck-XXXXXX")
-git archive "$base" Source Shaders Tools Artwork Info.plist build.sh World | tar -x -C "$root"
+if [[ -f Reference/Original.tar ]]; then
+    if [[ "$(git get-tar-commit-id < Reference/Original.tar)" != "$base" ]]; then
+        echo "The reference copy belongs to a different revision." >&2
+        exit 1
+    fi
+    tar -xf Reference/Original.tar -C "$root"
+else
+    ./compare-art.sh --save-reference | tar -x -C "$root"
+fi
 python3 - "$root" <<'PY'
 from pathlib import Path
 import sys
@@ -35,12 +52,21 @@ swiftc -swift-version 5 Tools/Compare.swift -o "$root/Compare"
 wait "$old_build"
 old="$root/Build/Bottom to Top.app/Contents/MacOS/BottomToTop"
 new="$source_dir/Bottom to Top.app/Contents/MacOS/BottomToTop"
-for group in streets studies; do
+for group in "${groups[@]}"; do
     select_group=()
     if [[ "$group" == studies ]]; then select_group=(--only studies); fi
+    if [[ "$group" == highlights ]]; then
+        select_group=(--only wet-truro,ferry,night-milton-keynes,a9-bridge)
+    fi
     "$old" --lookbook --quality 3 --out "$root/$group-original" "${select_group[@]}"
     "$new" --lookbook --quality 3 --out "$root/$group-current" "${select_group[@]}"
     "$root/Compare" "$root/$group-original" "$root/$group-current" "$result/$group"
-    "$root/Compare" "$root/$group-original" "$root/$group-current" "$result/contact" --sheets "$group"
+    if [[ "$group" == highlights ]]; then
+        for view in wet-truro ferry night-milton-keynes a9-bridge; do
+            grep -Fxq "$view,true,1920,1080" "$result/$group/matched.csv"
+        done
+    else
+        "$root/Compare" "$root/$group-original" "$root/$group-current" "$result/contact" --sheets "$group"
+    fi
 done
 printf "Native comparison pairs in %s, raw camera logs and PNGs in %s\n" "$result" "$root"

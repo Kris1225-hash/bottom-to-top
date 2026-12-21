@@ -13,6 +13,8 @@ Open **Play/Bottom to Top.app** in the original project folder. **Play/Road book
 
 **Play/Bottom to Top - Mac.zip** is the portable local copy. Unzip it and open the app. The archive contains the road book, [first drive notes](FirstDrive.txt) and [credits](ATTRIBUTION.md). Each road book save stays in your home folder.
 
+**Play/Bottom to Top - Source.zip** contains a separate offline copy for editing. Unzip it in a fresh folder and open Terminal there. Use the same build commands above. The [workshop guide](art/WORKSHOP.md#offline-source-copy) explains the editable Blender files and the original artwork reference. To check the unpacked files before editing, run `shasum -a 256 -c SHA256SUMS`.
+
 To package a build yourself, run `./package.sh`. It creates a new zip under Build, unpacks it, verifies the file hashes and signature and runs the extracted executable's asset check. Supply the parent of an app bundle, a new zip path and an optional path to the guide as arguments to change the defaults. For example, run `./package.sh Build Build/Second.zip "Play/Road book.pdf"`. A source-only checkout can build the game without the PDF.
 
 The arm64 build targets macOS 14 or later. It uses the Swift compiler and SDK in Apple's developer tools. Development and testing took place on an M5 Pro. The build imports district data and compiles the game concurrently, then signs the app locally. The Metal shaders compile on the Mac when the game opens. No installer, administrator privileges, sign-in or internet connection is needed to play. The source checkout includes the baked meshes. Blender is optional for editing them.
