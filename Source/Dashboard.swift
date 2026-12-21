@@ -121,7 +121,7 @@ extension Canvas {
             if ui.photoGuide {
                 fade(0,752,1600,148,tar,0,0.93)
                 let at=g.visible
-                let sky=at.wet>0.76 ? "RAIN":at.wet>0.24 ? "DRIZZLE":"CLEAR"
+                let sky=at.rain>0.76 ? "RAIN":at.rain>0.12 ? "DRIZZLE":at.wet>0.18 ? "CLEARING":"CLEAR"
                 text("PHOTO MODE",45,816,16,mint,.black,.left,1,1.5)
                 text(clockString(at.hours)+"   /   "+sky+"   /   "+String(Int(view.fov*180/pi))+"°",45,844,15,parchment,.mono)
                 if ui.padActive {

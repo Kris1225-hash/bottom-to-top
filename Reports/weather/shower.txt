@@ -1,0 +1,25 @@
+Bottom to Top • Apple M5 Pro • Metal RT • rolling from Helston through Truro
+01-sun  1920x1080  Metal RT  265183 tris / 212519 RT tris / 11 BLAS  14.511 ms CPU  14.318 ms GPU  122.9 MiB Metal
+tick 1 • rain 0.001 • water 0.000 • 26.0 mph • 0 particles
+02-edge  1920x1080  Metal RT  226731 tris / 198338 RT tris / 11 BLAS  0.175 ms CPU  2.199 ms GPU  132.8 MiB Metal
+tick 335 • rain 0.381 • water 0.190 • 60.9 mph • 112 particles
+03-downpour  1920x1080  Metal RT  246167 tris / 238808 RT tris / 13 BLAS  0.287 ms CPU  2.703 ms GPU  130.1 MiB Metal
+tick 2693 • rain 0.960 • water 0.959 • 38.1 mph • 151 particles
+control  1920x1080  Metal RT  243484 tris / 238775 RT tris / 13 BLAS  0.529 ms CPU  2.635 ms GPU  130.1 MiB Metal
+spray  1920x1080  Metal RT  243786 tris / 238775 RT tris / 13 BLAS  0.565 ms CPU  2.707 ms GPU  130.1 MiB Metal
+151 airborne particles • 259326 world pixels differ by at least 3/255 under the same shutter
+Paused spray toggle • ABBA • 240 per condition after 80 warm-ups
+Draw spray off • CPU encode mean 0.236  p50 0.236  p95 0.257  p99 0.271  max 0.320 ms
+Draw spray off • GPU mean 2.648  p50 2.617  p95 2.654  p99 3.555  max 3.570 ms
+Draw spray on • CPU encode mean 0.240  p50 0.238  p95 0.268  p99 0.296  max 0.319 ms
+Draw spray on • GPU mean 2.737  p50 2.688  p95 2.780  p99 3.666  max 3.671 ms
+04-clearing  1920x1080  Metal RT  292244 tris / 237545 RT tris / 11 BLAS  0.153 ms CPU  2.049 ms GPU  144.8 MiB Metal
+tick 4351 • rain 0.150 • water 0.661 • 61.2 mph • 220 particles
+05-dry  1920x1080  Metal RT  334201 tris / 322262 RT tris / 13 BLAS  0.286 ms CPU  2.295 ms GPU  148.8 MiB Metal
+tick 6039 • rain 0.000 • water 0.100 • 50.2 mph • 0 particles
+6831 ticks • 5079 spray ticks • 449/1536 peak • 0 ticks at cap • 0 contacts
+CPU update + encode  mean 0.247  p50 0.235  p95 0.347  p99 0.413  max 1.311 ms
+GPU full drive       mean 2.423  p50 2.382  p95 3.220  p99 3.608  max 7.613 ms
+GPU water > 0.68     mean 2.576  p50 2.549  p95 3.354  p99 3.622  max 3.843 ms
+Peak sampled process footprint 897.8 MiB
+PASS • dry, storm, spray, residual water, dry again

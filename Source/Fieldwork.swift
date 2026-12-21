@@ -143,6 +143,7 @@ extension Game {
         let dt=clamp(raw,0,0.1)
         j.time-=dt;state.job=j
         state.clock+=dt
+        weather.advance(&state,dt)
         if j.time<=0 {
             recorder=nil;mode = .street;fail("Out of time on location");return
         }

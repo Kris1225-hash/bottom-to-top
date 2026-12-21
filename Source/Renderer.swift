@@ -74,6 +74,9 @@ final class Renderer {
     let stream:WorldStream
     let current=Mesh(150000)
     let dynamic=UploadRing()
+    let spray=RoadSpray(),mistUpload=UploadRing()
+    let sprayPipeline:MTLRenderPipelineState
+    var showSpray=true
     var shadowMap:MTLTexture
     var depth:MTLTexture
     var stats=DrawStats()
@@ -96,6 +99,7 @@ final class Renderer {
         shadow=try pipeline(d,lib,"depth_vertex",nil)
         glass=try pipeline(d,lib,"world_vertex","glass_fragment",blend:true)
         glassDepth=depthState(d,.greater,false)
+        sprayPipeline=try pipeline(d,lib,"spray_vertex","spray_fragment",blend:true)
         windows=try atlas.studios.map { room in
             let mesh=Mesh(6)
             mesh.t=Basis(v3(room.origin,room.level),room.yaw).scaled(V3(room.scale.x,1,room.scale.y))
@@ -198,6 +202,17 @@ final class Renderer {
             enc.setRenderPipelineState(scene != nil ? (glassRay ?? glass):glass)
             issue(enc,b)
             stats.triangles+=b.count/3;stats.batches+=1
+        }
+        // Scene depth clips the droplets. Translucency never writes to
+        // a shadow map and these tiny effects do not enter the TLAS.
+        spray.prepare(game,view)
+        if showSpray,let buffer=mistUpload.upload(device,slot,spray.particles) {
+            enc.setDepthStencilState(glassDepth)
+            enc.setRenderPipelineState(sprayPipeline)
+            enc.setVertexBuffer(buffer,offset:0,index:0)
+            enc.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:6,instanceCount:spray.particles.count)
+            stats.batches+=1
+            stats.triangles+=2*spray.particles.count
         }
         enc.endEncoding()
         stats.bytes=device.currentAllocatedSize

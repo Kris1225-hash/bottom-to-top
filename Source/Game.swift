@@ -67,6 +67,7 @@ final class Game {
     var tireSpin:Float=0
     var routeEnabled=true
     var automatic=true
+    var weather=Weather.fronts
     var overrideHour:Float?
     var photoMode=false
     var sound:((Sound)->Void)?
@@ -89,7 +90,10 @@ final class Game {
         walkers=RNG(73061);effects=RNG(458701)
         resetScene()
     }
+    // Camera-side transient effects must never survive a load or retry.
+    private(set) var sceneNumber:UInt=0
     func resetScene(){
+        sceneNumber &+= 1
         displayed=nil;passage=nil;relay=nil;desk=nil;recorder=nil;mode = .street;traffic=[];people=[];dust=[]
         goal=nil;nav=NavPath();crowdClock=0;damageClock=0;flash=0;lean=0;pitch=0;brakeLights=false;camShake=0
         closest=nil;nearbyCar=nil;noticeClock=0;lastArea="";jobChoice=0;tireSpin=0

@@ -13,8 +13,7 @@ extension Game {
         // A short night keeps a continuous run from spending most of Scotland in darkness.
         let dayFactor=ease(5.7,7.1,state.hours)*(1-ease(17.9,19.6,state.hours))
         state.hours=(state.hours+dt/mix(37,205,dayFactor)).truncatingRemainder(dividingBy:24)
-        let rainTarget:Float=(state.pos.y>17200 && state.pos.y<18620) || (state.pos.y>21400 && state.pos.y<22900) ? 0.8:0
-        state.wet=mix(state.wet,rainTarget,dt*0.22)
+        weather.advance(&state,dt)
         if let t=overrideHour {state.hours=t}
         showIntro-=dt;noticeClock-=dt;regionClock-=dt;saveClock+=dt
         flash=max(0,flash-dt*2.8);damageClock-=dt;camShake=max(0,camShake-dt*2.4);hornClock-=dt

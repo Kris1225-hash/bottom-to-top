@@ -46,7 +46,7 @@ struct SoundField {
         guard g.desk==nil && g.recorder==nil else {return}
         let inside=g.catalog.studio(s.pos)?.inside(s.pos)==true
         let shelter:Float=inside ? 0.08:s.driving ? 0.68:1
-        rain=s.wet*shelter
+        rain=s.rain*shelter
         surf=(1-ease(13,125,inlet(s.pos)))*shelter
         sounds=LocalSounds(g,axis,shelter)
         guard !inside else {return}

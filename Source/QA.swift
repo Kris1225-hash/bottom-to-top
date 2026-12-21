@@ -11,6 +11,11 @@ final class QA {
     var logText=""
     init(_ session:Session,_ o:Options){
         s=session;opt=o;out=o.out;s.game.automatic=false
+        // Controlled stills and short, independently posed scenes.
+        // Continuous drives and the window benchmark use moving fronts.
+        if ["--lookbook","--gallery","--tour","--studio","--walking","--headlamps","--field","--album"].contains(where:o.has) {
+            s.game.weather = .staged
+        }
     }
     func log(_ msg:String){logText+=msg+"\n";print(msg);fflush(stdout)}
     func saveLog(_ path:String)throws{try logText.write(to:out.appendingPathComponent(path),atomically:true,encoding:.utf8)}

@@ -15,6 +15,7 @@ struct Frame {
     float4 lamps[12];
     float4 beamL,beamR,across,rear;
     float4 trafficLamps[12];
+    float4 storm; // x is precipitation, independent of water held by the road
 };
 struct Vary {
     float4 position [[position]];
@@ -55,11 +56,11 @@ float smoothNoise(float2 p){
 }
 float3 horizon(constant Frame &fr) {
     float3 day=mix(float3(.805,.864,.876),float3(1,.723,.53),fr.weather.x);
-    return mix(float3(.121,.181,.264),mix(day,float3(.602,.666,.697),fr.weather.y*.76),fr.sun.w);
+    return mix(float3(.121,.181,.264),mix(day,float3(.602,.666,.697),fr.storm.x*.76),fr.sun.w);
 }
 float3 atmosphere(float3 v,constant Frame &fr) {
     float3 top=mix(float3(.098,.451,.772),float3(.226,.435,.699),fr.weather.x);
-    top=mix(top,float3(.365,.449,.539),fr.weather.y*.79);
+    top=mix(top,float3(.365,.449,.539),fr.storm.x*.79);
     top=mix(float3(.027,.046,.097),top,fr.sun.w);
     return mix(horizon(fr),top,pow(saturate(v.y*1.55),.5));
 }
@@ -88,7 +89,7 @@ float3 coastalMist(float3 view,float limit,constant Frame &fr) {
     float3 miss=delta-view*toLens;
     float glare=exp(-length(miss)*.85)*smoothstep(-.05,1.,toLens)*smoothstep(-1.9,.5,limit-toLens);
     float focus=pow(abs(parallel),28.);
-    float strength=body*(.205+.142*fr.weather.y+.15*focus)+glare*(.5+1.6*focus);
+    float strength=body*(.205+.142*fr.storm.x+.15*focus)+glare*(.5+1.6*focus);
     return float3(1.,.789,.423)*strength*fr.lantern.w;
 }
 fragment half4 sky_fragment(SkyVary in [[stage_in]],constant Frame &fr [[buffer(1)]]) {
@@ -99,14 +100,14 @@ fragment half4 sky_fragment(SkyVary in [[stage_in]],constant Frame &fr [[buffer(
         float2 p=d.xz/(.075+max(0.,d.y));
         p=p*1.3+fr.eyeTime.xz*.00052+float2(fr.eyeTime.w*.006,0.);
         float mask=.52*smoothNoise(p)+.27*smoothNoise(p*2.21)+.14*smoothNoise(p*4.65)+.07*smoothNoise(p*9.2);
-        float clouds=smoothstep(.492-.11*fr.weather.y,.699,mask)*smoothstep(-.01,.085,d.y);
-        float3 vapor=mix(float3(.165,.211,.302),mix(float3(1.,.977,.898),float3(.718,.76,.791),fr.weather.y),fr.sun.w);
+        float clouds=smoothstep(.492-.175*fr.storm.x,.699-.1*fr.storm.x,mask)*smoothstep(-.01,.085,d.y);
+        float3 vapor=mix(float3(.165,.211,.302),mix(float3(1.,.977,.898),float3(.628,.695,.756),fr.storm.x),fr.sun.w);
         c=mix(c,vapor*(1.08-.24*clouds),clouds*.86);
         float glint=step(.9988,hash2(floor(d.xz/(d.y+.15)*280.)));
         c+=glint*(1.-fr.sun.w)*smoothstep(.0,.3,d.y)* .62;
     }
     float3 solar=mix(float3(.65,.78,1),float3(1.,.774,.48),fr.sun.w);
-    c+=solar*(pow(sun,22.)*.24+pow(sun,275.)*.55+smoothstep(.99956,.99973,sun)*.88)*(1.-fr.weather.y*.72);
+    c+=solar*(pow(sun,22.)*.24+pow(sun,275.)*.55+smoothstep(.99956,.99973,sun)*.88)*(1.-fr.storm.x*.72);
     if(fr.lantern.w>0.) c+=coastalMist(d,fr.viewY.w,fr);
     return half4(half3(finishColor(c)),1);
 }
@@ -254,6 +255,22 @@ float3 trafficLight(float3 p,float3 n,float3 r,float shine,float3 c,constant Fra
     }
     return float3(1.,.879,.61)*white*(.63+.53*c)+float3(.91,.052,.014)*red;
 }
+// Expanding concentric ripples on wet paving. The same world-space
+// slope perturbs the sky lookup and the actual Metal reflection ray.
+float3 wetNormal(float3 p,float3 n,float dist,constant Frame &fr) {
+    if(dist>21. || fr.storm.x*fr.weather.y<.02 || n.y<.73) return n;
+    float2 grid=p.xz*1.8, tile=floor(grid);
+    float seed=hash2(tile);
+    float t=fr.eyeTime.w*(1.14+.7*seed)+seed*29.;
+    float cycle=floor(t),life=fract(t);
+    float2 q=fract(grid)-.5-(float2(hash2(tile+cycle),hash2(tile-cycle+5.))-.5)*.35;
+    float d=length(q);
+    float wave=(d-life*.315)*24.;
+    float ring=wave*exp(-wave*wave*.91)*smoothstep(.02,.19,life)*(1.-smoothstep(.38,1.,life));
+    float coverage=smoothstep(.05,.77,fr.storm.x*fr.weather.y)*(1.-smoothstep(5.,21.,dist));
+    return normalize(n+float3(q.x,0.,q.y)*(ring*coverage*.108/max(d,.01)));
+}
+
 half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,float2 beams) {
     const uint m=in.mat;
     float3 p=in.world,c=float3(in.tint),n=float3(in.normal);
@@ -264,7 +281,8 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
     float3 l=fr.sun.xyz;
     float daylight=fr.sun.w,dusk=fr.weather.x,wet=fr.weather.y;
     float light=max(0.,dot(n,l));
-    float3 r=reflect(d,n);
+    float3 reflectionNormal=(m==1 || m==28) ? wetNormal(p,n,dist,fr) : n;
+    float3 r=reflect(d,reflectionNormal);
     float rim=pow(saturate(1.+dot(d,n)),3.);
     float3 glow=0.;
     float shine=0.;
@@ -349,11 +367,12 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
     }
     float3 ambient=mix(float3(.285,.347,.483),float3(.699,.755,.814),daylight);
     ambient*=.75+.25*max(n.y,0.);
+    ambient*=1.-fr.storm.x*float3(.102,.074,.031);
     ambient+=float3(.071,.048,.028)*(1.-n.y);
     float3 sunlight=mix(float3(1.11,1.026,.882),float3(1.42,.901,.54),dusk);
-    float3 shaded=c*(ambient+sunlight*(.16+.46*daylight)*light*visibility*(1.-.52*wet));
+    float3 shaded=c*(ambient+sunlight*(.16+.46*daylight)*light*visibility*(1.-.58*fr.storm.x));
     float spec=pow(saturate(dot(l,r)),m==1 ? 42.:74.);
-    shaded+=sunlight*shine*spec*visibility*.7;
+    shaded+=sunlight*shine*spec*visibility*(.7-.51*fr.storm.x);
     shaded=boothLighting(p,n,c,shaded,fr);
     shaded+=glow;
     if(m==3) shaded=water(p,d,dist,fr,bounce);
@@ -406,7 +425,7 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
         }
     }
     float x=dist/fr.viewY.w;
-    float fog=1.-exp(-x*x*(3.8+wet*4.6)-x*(.43+wet*.84));
+    float fog=1.-exp(-x*x*(3.8+fr.storm.x*4.6)-x*(.43+fr.storm.x*.84));
     shaded=mix(shaded,horizon(fr),saturate(fog));
     if(fr.lantern.w>0.) shaded+=coastalMist(d,dist,fr);
     return half4(half3(finishColor(shaded)),1);
@@ -515,7 +534,7 @@ fragment half4 ray_fragment(Vary in [[stage_in]], constant Frame &fr [[buffer(1)
         }
         if(m==1 || m==28) {
             float2 waves=in.world.xz*2.1;
-            mirror=normalize(n+(float3(smoothNoise(waves),.5,smoothNoise(waves.yx+9.))-.5)*.033);
+            mirror=normalize(wetNormal(in.world,n,dist,fr)+(float3(smoothNoise(waves),.5,smoothNoise(waves.yx+9.))-.5)*.033);
         }
         float3 reflected=reflect(incident,mirror);
         if(dot(n,reflected)>.001) {
@@ -542,3 +561,56 @@ fragment half4 ray_fragment(Vary in [[stage_in]], constant Frame &fr [[buffer(1)
     return shadeSurface(in,fr,visibility,bounce,beams);
 }
 #endif
+
+struct SprayParticle {
+    float4 start,velocity,detail;
+};
+struct SprayVary {
+    float4 position [[position]];
+    float2 uv;
+    float4 tint;
+    float2 noise;
+};
+vertex SprayVary spray_vertex(const device SprayParticle *drops [[buffer(0)]],
+                              constant Frame &fr [[buffer(1)]],
+                              uint vertexIndex [[vertex_id]], uint instance [[instance_id]]) {
+    const float2 quad[6]={float2(-1,-1),float2(1,-1),float2(1,1),
+                          float2(-1,-1),float2(1,1),float2(-1,1)};
+    SprayParticle drop=drops[instance];
+    float t=max(0.,fr.eyeTime.w-drop.start.w);
+    float life=saturate(t/drop.velocity.w);
+    bool mist=drop.detail.x>0.;
+    float3 speed=drop.velocity.xyz;
+    float3 centre=drop.start.xyz+speed*t;
+    // Airborne mist loses upward momentum and disperses. Heavier drops
+    // fall ballistically and clip against the actual surface of the road.
+    centre.y-=t*t*(mist ? 1.2:4.905);
+    float3 right=fr.viewX.xyz,up=fr.viewY.xyz;
+    float2 uv=quad[vertexIndex];
+    float3 offset;
+    if(mist) {
+        float radius=drop.detail.x*(.21+1.17*sqrt(life));
+        offset=(right*uv.x+up*uv.y*.86)*radius;
+    } else {
+        speed.y-=9.81*t;
+        float2 drift=float2(dot(speed,right),dot(speed,up));
+        float2 along=drift/max(length(drift),.1);
+        float2 q=along*uv.y*(length(drift)*.005-drop.detail.x)-float2(-along.y,along.x)*uv.x*drop.detail.x;
+        offset=right*q.x+up*q.y;
+    }
+    float alpha=drop.detail.y*(1.-smoothstep(.10,1.,life))*smoothstep(.43,1.68,distance(centre,fr.eyeTime.xyz));
+    float3 colour=mix(float3(.325,.403,.53),float3(.858,.91,.963),fr.sun.w);
+    if(!mist) colour+=.12;
+    colour+=float3(.41,.052,.021)*drop.detail.w*(1.-smoothstep(.0,.48,life));
+    SprayVary out;
+    out.position=fr.vp*float4(centre+offset,1);
+    out.uv=uv;
+    out.tint=float4(colour,alpha);
+    out.noise=float2(drop.detail.z*43.+life,mist ? 1.:0.);
+    return out;
+}
+fragment half4 spray_fragment(SprayVary in [[stage_in]]) {
+    float m=saturate(1.-dot(in.uv,in.uv));
+    if(in.noise.y>.5) m*=m*(.42+1.03*smoothNoise(in.uv*2.37+in.noise.x));
+    return half4(half3(in.tint.rgb),half(in.tint.a*m));
+}

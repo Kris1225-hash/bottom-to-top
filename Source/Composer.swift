@@ -95,7 +95,7 @@ final class Composer {
         let p=xz(cam.eye)
         let room=game.catalog.studio(p)
         let sheltered=room.map{$0.inside(p) && cam.eye.y < $0.level+4.10} ?? false
-        var cfg=V4(game.visible.clock,sheltered ? 0:game.visible.wet,game.flash,0)
+        var cfg=V4(game.visible.clock,sheltered ? 0:game.visible.rain,game.flash,0)
         final.setFragmentBytes(&cfg,length:MemoryLayout<V4>.stride,index:0)
         final.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3)
         if let text=hudRing.upload(d,slot,hud.v) {

@@ -51,6 +51,7 @@ extension Game {
         guard var trip=passage else {mode = .street;return}
         trip.elapsed=min(trip.total,trip.elapsed+dt)
         state.clock+=dt;passage=trip
+        weather.advance(&state,dt)
         if trip.elapsed>=trip.total {disembark()}
     }
     func disembark() {

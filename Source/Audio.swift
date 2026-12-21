@@ -34,7 +34,7 @@ struct Mix {
         pitch=(38+rpm*5.9)*(s.car?.model.tone ?? 1)
         strain=sat(abs(g.pitch)*17+speed*0.24)
         siren=s.law.cops.map{1-ease(6,118,distance($0.p,s.pos))}.max() ?? 0
-        wind=(s.pos.y<500 || s.pos.y>34500 ? 0.67:0.28)+s.wet*0.31
+        wind=(s.pos.y<500 || s.pos.y>34500 ? 0.67:0.28)+s.rain*0.31
         slip=g.drift
         step=s.driving ? 0:length(s.velocity)
         station=ui.page == .title ? 1:s.station

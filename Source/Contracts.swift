@@ -120,6 +120,8 @@ struct Run:Codable {
     var clock:Float=0
     var hours:Float=16.5
     var wet:Float=0
+    var precipitation:Float?
+    var rain:Float {precipitation ?? wet}
     var cash:Int=350
     var miles:Double=0
     var foot:Float=0

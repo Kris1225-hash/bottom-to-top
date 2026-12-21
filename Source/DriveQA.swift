@@ -28,7 +28,7 @@ extension QA {
         var hitches="tick,northing,cpu_ms,gpu_ms,frame,triangles,rt_triangles,chunk_count\n"
         let budget=1000.0/60.0
         var misses=0,hotMisses=0
-        var path="tick,seconds,x,z,speed_mps,car_id,police_level,escapes,job,hp\n"
+        var path="tick,seconds,x,z,speed_mps,car_id,police_level,escapes,job,hp,rain,road_water\n"
         let list:[(Float,String)]=[(0,"lizard"),(52,"tape"),(380,"kynance"),(1424,"wanted"),(1590,"chase"),(2410,"moor"),(4620,"stones"),(8140,"mk"),(8585,"grid"),(13385,"sheffield"),(15272,"leeds"),(17730,"pennines"),(20250,"border"),(23400,"central"),(27530,"highlands"),(31335,"bridge"),(34640,"wick"),(35900,"approach"),(36254,"lighthouse")]
         var resuming=part=="resume"
         var rendered=0
@@ -70,7 +70,7 @@ extension QA {
                     if g.cuttingIdent && recordings.insert("desk").inserted {key=part+"-desk"}
                 }
                 if tester.frames%60==1 {
-                    path+=String(format:"%d,%.3f,%.3f,%.3f,%.3f,%d,%d,%d,%d,%.1f\n",tester.frames,tester.elapsed,run.pos.x,run.pos.y,run.speed,run.car?.id ?? -1,run.law.level,run.escapes,run.job?.id ?? -1,run.integrity)
+                    path+=String(format:"%d,%.3f,%.3f,%.3f,%.3f,%d,%d,%d,%d,%.1f,%.4f,%.4f\n",tester.frames,tester.elapsed,run.pos.x,run.pos.y,run.speed,run.car?.id ?? -1,run.law.level,run.escapes,run.job?.id ?? -1,run.integrity,run.rain,run.wet)
                 }
                 if tester.frames%step==0 || rendered==0 || !key.isEmpty || tester.finished || tester.issue != nil {
                     let sample=try frame(key,sync:rendered==0)

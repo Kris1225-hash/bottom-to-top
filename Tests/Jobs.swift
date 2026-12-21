@@ -11,6 +11,7 @@ enum JobTestError:Error {case fail(String)}
             if !condition {print("FAIL",name);failed+=1}
             else {print("ok    "+name);passes+=1}
         }
+        try weatherTests(c,check)
         func fixture(_ id:Int)->Game {
             let g=Game(c,bank)
             g.automatic=false

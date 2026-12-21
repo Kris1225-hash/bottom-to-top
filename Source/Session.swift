@@ -221,7 +221,7 @@ final class Session {
             if back {g.displayed=nil;show(.play)}
             else if key=="t" {camera.photoHour=((camera.photoHour ?? g.state.hours)+1).truncatingRemainder(dividingBy:24)}
             else if key=="r" {
-                let current=camera.photoRain ?? g.state.wet
+                let current=camera.photoRain ?? g.state.rain
                 camera.photoRain=current<0.24 ? 0.53:current<0.76 ? 1:0
             }
             else if key=="0" {camera.startPhoto(g)}

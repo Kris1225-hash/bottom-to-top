@@ -51,7 +51,7 @@ final class Camera {
     func previewLight(_ game:Game) {
         var pose=game.state
         if let photoHour {pose.hours=photoHour}
-        if let photoRain {pose.wet=photoRain}
+        if let photoRain {pose.wet=photoRain;pose.precipitation=photoRain}
         game.displayed=pose
     }
     func spin(_ dx:Float,_ dy:Float,_ driving:Bool){
@@ -162,7 +162,8 @@ struct FrameUniforms {
     var beamL=V4.zero,beamR=V4.zero,across=V4.zero,rear=V4.zero
     var trafficLamps=(V4.zero,V4.zero,V4.zero,V4.zero,V4.zero,V4.zero,
                       V4.zero,V4.zero,V4.zero,V4.zero,V4.zero,V4.zero)
-    var lampPower:Float {max(1-sun.w,0.25*ease(0.35,0.76,weather.y))}
+    var storm=V4.zero
+    var lampPower:Float {max(1-sun.w,0.25*ease(0.35,0.76,storm.x))}
     mutating func lightTraffic(_ nearby:[TrafficPool]) {
         if nearby.isEmpty {return}
         let cars=nearby.sorted{$0.distance<$1.distance}
@@ -225,6 +226,7 @@ struct FrameUniforms {
         viewY=V4(view.vertical,quality.far)
         sun=V4(sunDir,daylight)
         weather=V4(amber,s.wet,hour,testMode)
+        storm.x=s.rain
         car=V4(g.world.groundPoint(s.pos,s.driving ? 0.79:0.16),s.driving ? 1:0)
         forward=V4(v3(s.direction),s.car?.model.length ?? 0)
         if let trip=g.passage {
