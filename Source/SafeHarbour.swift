@@ -735,6 +735,9 @@ struct HarbourSave: Codable, Equatable, Sendable {
     }
 
     var valid: Bool { (try? validatedDrive()) != nil }
+    var byHand: Bool { state.handDrive }
+    var paidOut: Bool { state.won }
+    var inserted: Int { state.coinsIn }
 
     fileprivate func validatedDrive() throws -> HarbourDrive {
         guard state.version == Self.version else { throw HarbourSaveError.unsupportedVersion }

@@ -52,6 +52,7 @@ vertex Vary world_vertex(const device Vtx *v [[buffer(0)]], constant Frame &fr [
     if(out.mat>=33 && out.mat<=38) {
         out.pane=half3(half(v[id].normal.w)/512.h-2.h,half(v[id].color.w)/12.h,0.h);
     }
+    if(out.mat==49u) out.pane=half3(half(v[id].normal.w)/32000.h,half(v[id].color.w)/127.5h-1.h,0.h);
     if(out.mat==48u) out.pane.x=half(v[id].color.w)*(1.h/255.h);
     if(out.mat==22) p=meadowWind(p,float(v[id].color.w)/255.,fr.eyeTime.w);
     out.position=fr.vp*float4(p,1);
@@ -376,6 +377,31 @@ float3 arcadeWash(float3 p,float3 n,float3 c,float3 r,float shine,constant Frame
 float3 boothLighting(float3 p,float3 n,float3 c,float3 shaded,constant Frame &fr) {
     if(fr.studio.w==0.) return shaded;
     float3 r=p-fr.studio.xyz;
+    if(fr.studio.w < -3.5) {
+        // Little Ope. The change booth has its own emergency bulb.
+        // With the shutter down the cold shop windows light the crank.
+        const float2 east=float2(-.9733788,.2292025);
+        const float2 front=float2(-.2292025,-.9733788);
+        float3 q=float3(dot(r.xz,east),r.y,dot(r.xz,front));
+        if(abs(q.x)>3.31 || abs(q.z)>3.04 || q.y<-.04 || q.y>3.15) return shaded;
+        float3 nn=float3(dot(n.xz,east),n.y,dot(n.xz,front));
+        float on=step(-4.5,fr.studio.w);
+        float3 tint=mix(float3(.30,.53,.68),float3(1.40,.89,.40),on);
+        float window=mixerLamp(float3(copysign(2.18,q.x),1.68,2.79)-q,nn);
+        float shaft=(.12+.70*fr.sun.w)*(.68+.32*nn.z);
+        float3 ambient=float3(.46,.72,.90)*(shaft*(.43+.38*smoothstep(-2.7,2.8,q.z))+.71*window);
+        float shade=mixerLamp(float3(-1.76,2.41,.73)-q,nn)+mixerLamp(float3(1.72,2.41,.73)-q,nn);
+        float booth=mixerLamp(float3(-2.52,2.01,.40)-q,nn);
+        float bar=mixerLamp(float3(clamp(q.x,-1.42,1.42),2.35,-1.69)-q,nn);
+        float3 lamps=shade*tint*(.23+.67*on)+float3(1.10,.52,.23)*booth+tint*bar*.63;
+        if(abs(q.x)<1.61 && q.z < -1.77 && q.y<1.63 && q.y>.65) {
+            float strip=mixerLamp(float3(q.x,1.54,-2.06)-q,nn);
+            lamps+=float3(1.22,.96,.66)*strip*(.62+.52*on);
+        }
+        float edges=min(3.27-abs(q.x),2.77-abs(q.z));
+        float contact=.72+.28*smoothstep(0.,.35,edges+q.y*.44);
+        return (shaded*.49+c*(.132+ambient+lamps))*contact;
+    }
     if(fr.studio.w < -2.5) {
         // Local coordinates of the Old Ferry windows, billiard shades
         // and chalk surround. The three pendants stay on during the day.
@@ -966,6 +992,26 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
         shaded+=c*(warm+sky+rim*.163)*(.27+.73*daylight);
     }
     shaded=boothLighting(p,n,c,shaded,fr);
+    if(m==49u) {
+        // Independently oriented coin faces. The little stamped numeral,
+        // raised rim and milling stay attached through the waterfall.
+        float2 st=float2(in.pane.xy);
+        float rad=length(st),pixel=clamp(fwidth(rad),.012,.21);
+        float ring=smoothstep(.837-pixel,.86+pixel,rad);
+        float reeds=smoothstep(.83,.93,rad)*sin(24.*atan2(st.y,st.x+.00001));
+        float2 loc=st*float2(-1.,1.);
+        float upper=length(loc-float2(.0,-.197))-.226;
+        float desc=abs(loc.x+loc.y*.964-.065)*.720;
+        float base=length(float2(max(abs(loc.x)-.304,0.),loc.y-.394));
+        float ds=min(base,min(max(abs(upper),loc.y+.132),max(desc,abs(loc.y-.114)-.265)));
+        float stamp=1.-smoothstep(.043-pixel*.35,.079+pixel*.37,ds);
+        float line=smoothstep(.013,.17,abs(st.x+.28*st.y+.32));
+        float glint=pow(saturate(.46+.32*st.y-.42*st.x),4.);
+        float sheen=(.29+.46*glint+.085*reeds+.165*line);
+        shaded=shaded*(.32+.105*line+.19*stamp+.065*reeds);
+        shaded+=float3(.94,.68,.37)*((ring*.54+stamp*.22)*sheen+glint*.16);
+        shaded+=reflected*(.048+.05*ring);
+    }
     if(fr.arcade[0].w!=0.)shaded+=arcadeWash(p,n,c,r,shine,fr);
     shaded+=glow;
     if(m==3) {shaded=water(p,d,dist,c,visibility,fr,bounce);c=float3(.099,.22,.28);}
@@ -1196,7 +1242,7 @@ fragment half4 ray_fragment(Vary in [[stage_in]], constant Frame &fr [[buffer(1)
     // and no screen-space sampling. A miss falls back to the procedural sky.
     float4 bounce=0.;
     const uint m=in.mat;
-    bool glossy=m==3 || m==4 || m==27 || m==5 || m==10 || m==13 || m==15 || ((m==1 || m==28 || m==47) && fr.weather.y>.06);
+    bool glossy=m==3 || m==4 || m==27 || m==5 || m==10 || m==13 || m==15 || m==49 || ((m==1 || m==28 || m==47) && fr.weather.y>.06);
     if(glossy && dist<126. && (uint(fr.weather.w)&2u)==0u) {
         float3 incident=v/max(dist,.001);
         float3 mirror=n;

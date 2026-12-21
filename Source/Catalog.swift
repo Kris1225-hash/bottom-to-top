@@ -108,6 +108,8 @@ final class Catalog {
     var tiles=[Tile:[Lot]]()
     var aprons=[Tile:[Forecourt]]()
     var cornishFootways=[Tile:[Forecourt]]()
+    private(set) var shillingYard:ShillingYard?
+    private(set) var keastLane:KeastLane?
     var zebras=[Int:Zebra]()
     var zebraTiles=[Tile:[Zebra]]()
     var stands=[Tile:[StreetStand]]()
@@ -270,6 +272,12 @@ final class Catalog {
         keeper=HeadKeeper(self)
         keeper.install(self)
         installCornishBanks()
+        PennyBank.install(self)
+        shillingYard=ShillingYard(self)
+        shillingYard?.install(self)
+        keastLane=KeastLane(self)
+        keastLane?.install(self)
+        PennyBank.sites(self)
     }
     func site(_ id:String)->Site { markers[lookup[id]!] }
     func reserve(_ shape:OBB) {
@@ -766,6 +774,7 @@ struct Forecourt {
     let capLeft,capRight:Bool
     var capEnd=false
     var service=false
+    var terrainLift:Float=0
     func height(at p:V2)->Float? {
         let local=p-xz(a)
         let u=dot(local,right(f))/width
@@ -811,7 +820,12 @@ extension Catalog {
             }
         }
         if let slabs=walkSurfaces[Tile(p,32)] {
-            for slab in slabs {if let top=slab.height(at:p) {y=max(top,y)}}
+            for slab in slabs {
+                if let top=slab.height(at:p) {
+                    let floor=slab.terrainLift>0 ? max(top,groundMesh(p)+slab.terrainLift):top
+                    y=max(floor,y)
+                }
+            }
         }
         return y
     }
@@ -984,6 +998,7 @@ extension Feature {
 private struct SiteLevel {
     let footprint:OBB
     let level:Float
+    let verge:Float
 }
 extension Catalog {
     // The atlas chooses plots using natural terrain. Only after placement
@@ -998,9 +1013,12 @@ extension Catalog {
         return clamp(mix(natural,world.terrain(doorstep),0.68),datum-rise,datum+rise)
     }
     private func gradeSite(_ lot:Lot) {
-        let span=length(lot.body.half)+16
-        let lo=Tile(lot.p-span,32),hi=Tile(lot.p+span,32)
-        let entry=SiteLevel(footprint:lot.body,level:lot.height)
+        gradeFootprint(lot.body,lot.height)
+    }
+    func gradeFootprint(_ footprint:OBB,_ level:Float,verge:Float=15) {
+        let span=length(footprint.half)+verge+1
+        let lo=Tile(footprint.p-span,32),hi=Tile(footprint.p+span,32)
+        let entry=SiteLevel(footprint:footprint,level:level,verge:verge)
         for z in lo.z...hi.z {for x in lo.x...hi.x {terraces[Tile(x,z),default:[]].append(entry)}}
     }
     func ground(_ p:V2,_ edge:Float)->Float {
@@ -1014,17 +1032,17 @@ extension Catalog {
         let terrain=world.terrain(p,edge:edge)
         guard edge>2.65,let candidates=terraces[Tile(p,32)],
               !LizardYard.contains(p),world.span(p,margin:1.5)==nil,(!isBridge(p) || edge>6) else {return terrain}
-        var range:Float=15,target:Float=0,strength:Float=0
+        var blend:Float=0,target:Float=0,strength:Float=0
         for site in candidates {
             let d=site.footprint.distanceTo(p)
-            if d>15 {continue}
-            range=min(range,d)
-            let weight=sq(max(0,1-d/15))/max(0.1,sq(max(0,d)))
+            if d>site.verge {continue}
+            blend=max(blend,1-ease(min(3.1,site.verge*0.5),site.verge,d))
+            let weight=sq(max(0,1-d/site.verge))/max(0.1,sq(max(0,d)))
             target+=site.level*weight
             strength+=weight
         }
         if strength==0 {return terrain}
-        let mixAmount=(1-ease(3.1,15,range))*ease(2.65,4.9,edge)
+        let mixAmount=blend*ease(2.65,4.9,edge)
         return mix(terrain,target/strength-0.028,mixAmount)
     }
     // Reserve fine terrain only on cells where a coarser approximation

@@ -6,7 +6,7 @@ import simd
 enum PadButton:CaseIterable {
     case south,east,west,north,up,down,left,right,l1,r1,l3,r3,menu,view,touch
 }
-enum PadContext {case street,menu,tapes,help,atlas,album,photo,survey,relay,desk,field,crane,workshop,dialog,turntable,darts}
+enum PadContext {case street,menu,tapes,help,atlas,album,photo,survey,relay,desk,field,crane,workshop,dialog,turntable,darts,harbour}
 struct PadSample {
     var kind="Gamepad"
     var sony:Bool {kind=="DualSense" || kind=="DualShock 4"}
@@ -135,13 +135,13 @@ struct PadRouter {
             else if !fresh.isDisjoint(with:[.view,.r3]) {output.press="p"}
             return output
         }
-        if context == .darts {
+        if context == .darts || context == .harbour {
             output.run=pad.held.contains(.r1)
             let x:Float=(pad.held.contains(.right) ? 1:0)-(pad.held.contains(.left) ? 1:0)
             let y:Float=(pad.held.contains(.up) ? 1:0)-(pad.held.contains(.down) ? 1:0)
             if x != 0 || y != 0 {output.left=V2(x,y)}
         }
-        if fresh.contains(.menu) && (context == .darts || context == .desk || context == .relay || context == .field || context == .crane || context == .turntable || context == .survey) {
+        if fresh.contains(.menu) && (context == .darts || context == .harbour || context == .desk || context == .relay || context == .field || context == .crane || context == .turntable || context == .survey) {
             output.press="pause";return output
         }
         // Back wins if two buttons land in the same display interval.
@@ -196,6 +196,11 @@ struct PadRouter {
         case .help:
             if fresh.contains(.west) {output.press="tab"}
             else if fresh.contains(.north) {output.press="f8"}
+            return output
+        case .harbour:
+            if fresh.contains(.north) {output.press="f"}
+            else if fresh.contains(.west) {output.press="b"}
+            else if fresh.contains(.l1) {output.press="g"}
             return output
         case .darts:
             if !fresh.isDisjoint(with:[.left,.up]) {output.press="left"}

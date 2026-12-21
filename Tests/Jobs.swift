@@ -143,6 +143,11 @@ enum JobTestError:Error {case fail(String)}
             let p=g.state.pos, cash=g.state.cash
             g.state.job?.time=0.01
             if id==GridCourse.job {g.state.trial?.elapsed=449.99}
+            if id==PennyBank.job {
+                g.step(1/60,Control())
+                check(g.state.job?.time==0.01 && g.mode == .street,"Small change waits for the alarm")
+                g.liftBankKeys()
+            }
             g.step(1/60,Control())
             if case .failed=g.mode {check(true,"\(id) timeout")} else {check(false,"\(id) missing fail")}
             g.retry()

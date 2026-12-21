@@ -141,6 +141,7 @@ final class Game {
     var hornClock:Float=0
     var heldBell=false
     var herds=DeerGround.all.map(Herd.init)
+    var change=BankRoom()
     let gulls:Seabirds
     var lens:SurveyLens?
     var flightView=false
@@ -183,7 +184,7 @@ final class Game {
     // Camera-side transient effects must never survive a load or retry.
     private(set) var sceneNumber:UInt=0
     func resetScene(){
-        outbound=nil;band=PoliceBand()
+        outbound=nil;band=PoliceBand();resetBank()
         liftFarewell=nil;workshop=Workshop()
         displacedDrivers.removeAll(keepingCapacity:true)
         sceneNumber &+= 1
@@ -296,6 +297,7 @@ final class Game {
                 catalog.restoreStreetFurniture(&run,type:14)
                 run.revision=23
             }
+            if run.revision==23 {run.revision=24}
             catalog.fitPlover(&run)
             return run
         }
@@ -308,6 +310,8 @@ final class Game {
     }
     func streetSite(_ m:Site)->Bool {
         if m.liftStop {return false}
+        if let b=state.penny {return b.goals.contains(m.id)}
+        if m.story==PennyBank.job && m.id != PennyBank.start {return false}
         if state.tow != nil {return state.job?.goals.contains(m.id)==true}
         if m.story==Vane.job && m.id != Vane.start {return false}
         if state.ride != nil {return m.type == .garage}
@@ -344,7 +348,7 @@ final class Game {
             return
         }
         for marker in catalog.markers where abs(p.y-marker.p.y)<32 && streetSite(marker) {
-            if !tailApproach(marker) {continue}
+            if !tailApproach(marker) || !bankNear(marker,p) {continue}
             let site=marker.id=="getaway" ? objective(marker.id):marker
             if site.cargoOffice && dot(p-site.till,dir(site.yaw))<0.24 {continue}
             if site.id==Pressing.voss && !Trader.escapement.atCounter(p) {continue}
@@ -359,7 +363,7 @@ final class Game {
         if let (link,q)=world.span(p),q.y<29 {
             closest=catalog.site(link.site)
         }
-        if !state.motoring && !OldFerry.inside(p) && catalog.studio(p)?.inside(p) != true {
+        if !state.motoring && !OldFerry.inside(p) && !PennyBank.inside(p) && catalog.studio(p)?.inside(p) != true {
             for i in state.parked.indices where abs(state.parked[i].p.y-p.y)<6 {
                 let d=distance_squared(state.parked[i].p,p)
                 if d<carBest && state.parked[i].box.distanceTo(p)<2.4 {carBest=d;nearbyCar=i}
@@ -390,7 +394,7 @@ final class Game {
             let ahead=contracts.filter {c in
                 // Nel's field session loops back to Kynance. It is listed
                 // in the atlas but never redirects the northbound guide.
-                guard c.id != 10,c.id != Vane.job,c.id != GridCourse.job,c.id != BusShift.job,!c.start.contains("/"),catalog.lookup[c.start] != nil else {return false}
+                guard c.id != 10,c.id != PennyBank.job,c.id != Vane.job,c.id != GridCourse.job,c.id != BusShift.job,!c.start.contains("/"),catalog.lookup[c.start] != nil else {return false}
                 let m=catalog.site(c.start)
                 return !state.done.contains(c.id) && m.p.y>p.y-60 && m.p.y>=state.maxZ-300
             }
@@ -418,6 +422,7 @@ final class Game {
     }
     func toggleVehicle(){
         guard mode == .street,!displacementBlocksEntry,state.tow?.step != .lower else {return}
+        if state.penny != nil && bankWheel() {return}
         if state.tow?.page != nil {finishInspection();return}
         if let ride=state.ride {
             if ride.stopping {say("Wait for "+ride.lift.name);return}
@@ -457,7 +462,7 @@ final class Game {
             let exits=state.shift==nil ? [r,-r,-f,f]:[-r,r,-f,f]
             func clear(_ pos:V2)->Bool {
                 (state.tow==nil || length_squared(haulingObstacle(pos,0.43))<0.00001) &&
-                !OldFerry.inside(pos) && catalog.studio(pos)?.inside(pos) != true &&
+                !OldFerry.inside(pos) && !PennyBank.inside(pos) && catalog.studio(pos)?.inside(pos) != true &&
                 catalog.clearForFoot(pos,0.39) && length(catalog.countryCollision(pos,0.4))<0.05 &&
                 world.floorY(pos)>0 && !floorHazard(pos) && (state.cycleObstacle(pos)?.distanceTo(pos) ?? 2)>0.48 &&
                 !state.parked.contains(where:{$0.box.distanceTo(pos)<0.48})
@@ -521,6 +526,7 @@ final class Game {
         state.airborne=0;state.lift=0;state.firstCar=true
         if !state.vehicleIDs.contains(car.model.rawValue) {state.vehicleIDs.append(car.model.rawValue)}
         say(car.model.name+"   /   "+car.model.detail,3.6)
+        if state.penny != nil {bankDepart(car)}
         if let j=state.job,let route=j.shift,j.stage==0,car.id==j.carID {
             state.job?.stage=1;nav=NavPath()
             say(route.code+" to Steel End  /  First stop, Melt Shop",3.2)
@@ -565,6 +571,7 @@ final class Game {
             if atLiftEnd && state.law.level==0 {dropLift(true);return}
             if closest?.type != .garage {say("Drop your passenger off first");return}
         }
+        if useBank() {return}
         if state.tow != nil && tailAction() {return}
         if state.shift != nil {dutyAction();return}
         if state.projecting {lampAction();return}
@@ -626,6 +633,9 @@ final class Game {
     func startJob(_ id:Int,extra:Bool=false){
         guard state.job==nil,state.blackbird?.order==nil,state.ride==nil,!state.cycling,!state.projecting,contracts.indices.contains(id) else {return}
         let c=contracts[id]
+        if id==PennyBank.job && (state.motoring || state.law.level>0 || !bankNear(catalog.site(PennyBank.start),state.pos)) {
+            mode = .street;say("Meet Win on foot outside the Penny Bank");return
+        }
         if id==Vane.job && state.motoring {mode = .street;say("Meet Bev on foot");return}
         if id==GridCourse.job {
             guard state.driving,abs(state.speed)<2.81,distance(state.pos,catalog.grid[0].start.p)<6.05 else {
@@ -653,6 +663,10 @@ final class Game {
                 return
             }
         }
+        if id==PennyBank.job {
+            change=BankRoom()
+            state.job?.change=ChangeRun(prior:state.pennyBook ?? PennyDiary())
+        }
         if id==Sounding.job {state.job?.survey=Sounding()}
         if id==Redway.job {
             state.job?.film=FilmRun()
@@ -669,6 +683,7 @@ final class Game {
         if id==2 {raceCount=1}
         if id==GridCourse.job {stageGrid()}
         startScene(id)
+        if id==PennyBank.job {bankSpeech("door/two")}
         emit("started "+c.name);sound?(.accept)
         refresh()
         store(true)
@@ -761,6 +776,7 @@ final class Game {
         } else {mode = .street}
     }
     func recover(penalty:Bool=true){
+        if state.penny != nil {fail("Left the keys behind");return}
         if state.tow?.page != nil {finishInspection();return}
         if state.tow?.step == .lower || state.tow?.step == .follow {fail("You lost the transporter");return}
         if let ride=state.ride,ride.stopping,ride.ending {

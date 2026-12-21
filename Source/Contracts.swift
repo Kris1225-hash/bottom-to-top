@@ -36,7 +36,8 @@ let contracts:[Contract]=[
     .init(id:13,name:"Soundings",sender:"JOSS / SOUND WATCH",brief:"Borrow the launch. Take three readings at a yellow buoy in the Inner Channel or go west for an extra £625. Land on Tresco, tune both bands at the watch house and get the log back to this pier. Three misses lose the signal.",start:"scilly/sound",seconds:325,payment:1840,zone:"HUGH TOWN PIER",tint:0x6fe4be,receipt:"Clear as a bell. That low rumble under the tide is the whole island singing."),
     .init(id:14,name:"The long cut",sender:"RAY / COURTYARD CINEMA",brief:"Ride the Plover to Whistle. Ring once for the coast film, or twice at Starlight for Night post and £550 extra. Get off, take the tin and pedal back. You’re running the projector tonight.",start:Redway.start,seconds:149,payment:1150,zone:"MILTON KEYNES",tint:0xffb754,receipt:"The last light is back on the circuit. Replay it any time at the courtyard projector."),
     .init(id:BusShift.job,name:"Clocking off",sender:"SAL / STEEL VALLEY",brief:"The furnace crew need the last train. Give them a smooth ride to Steel End, then take the brass staff up to the platform. The Wicker run pays extra.",start:BusShift.start,seconds:255,payment:1560,zone:"SHEFFIELD",tint:0xf7b640,receipt:"Two bells and a green light. Everyone made the last train."),
-    Vane.contract
+    Vane.contract,
+    .init(id:PennyBank.job,name:PennyBank.title,sender:"WIN / PENNY BANK",brief:"Win’s got a bank wants robbing. Take the switch or the side door, work the penny falls and look in the strongroom. The clock starts when you lift the keys.",start:PennyBank.start,seconds:202,payment:1420,zone:"TRURO",tint:0xffb06b,receipt:"Book balanced. The money and the apology are separate trips.")
 ]
 struct ActiveJob:Codable {
     var id:Int
@@ -50,6 +51,7 @@ struct ActiveJob:Codable {
     var shift:BusShift?
     var film:FilmRun?
     var pressing:Pressing?
+    var change:ChangeRun?
     var tail:Tail?
     var reply,plan:Int?
     var iron,bronze:FieldTake?
@@ -59,6 +61,7 @@ struct ActiveJob:Codable {
     var carID:Int = -1
     var contract:Contract {contracts[id]}
     var goals:[String] {
+        if id==PennyBank.job {return change?.goals ?? [PennyBank.main,PennyBank.crank]}
         if let tail {return tail.goals}
         switch id {
         case Vane.job:return [Vane.lane]
@@ -87,6 +90,7 @@ struct ActiveJob:Codable {
         }
     }
     func goalText(_ hot:Bool)->String {
+        if let change {return change.task(hot)}
         if let tail {return tail.task(hot)}
         switch id {
         case BusShift.job:return shift?.instruction(stage) ?? "Clock in at River Street"
@@ -163,7 +167,8 @@ struct Law:Codable {
     }
 }
 struct Run:Codable {
-    static let currentRevision=23
+    static let currentRevision=24
+    var pennyBook:PennyDiary?
     var revision=Run.currentRevision
     var pos:V2
     var yaw:Float=0
@@ -263,6 +268,12 @@ final class SaveBank {
     }
     private func decode(_ data:Data)throws->Archive {
         let a=try JSONDecoder().decode(Archive.self,from:data)
+        if a.run.job?.id==PennyBank.job {
+            guard let start=a.checkpoint,start.job==nil,!start.motoring,start.law.level==0,
+                  distance_squared(start.pos,PennyBank.meet)<sq(3.36) else {
+                throw GameError.message("Missing meeting at the Penny Bank")
+            }
+        }
         if a.run.job?.id==Vane.job {
             guard let original=a.checkpoint,original.job==nil,!original.motoring,original.doubleCar==nil else {
                 throw GameError.message("Missing meeting with Bev")
@@ -306,7 +317,7 @@ final class SaveBank {
                   r.job.map({contracts.indices.contains($0.id)}) ?? true, r.availableStations.contains(r.station),r.policeLog?.valid != false,r.validPressing,r.validDarts,
                   r.pin.map({abs($0.x)<50000 && abs($0.y)<50000}) ?? true,
                   r.railAge.map({(0...BranchTrain.finish).contains($0)}) ?? true,
-                  r.validStory,r.goodTow,r.validRide,r.validBlackbird,r.validGridArchive,r.vesselOK,r.validSounding,r.validBike,r.validCinema,r.validShift,
+                  r.validStory,r.goodTow,r.validChange,r.validRide,r.validBlackbird,r.validGridArchive,r.vesselOK,r.validSounding,r.validBike,r.validCinema,r.validShift,
                   r.parked.count<4000,r.parked.allSatisfy({abs($0.p.x)<50000 && abs($0.p.y)<50000}) else {
                 throw GameError.message("Incompatible road book")
             }

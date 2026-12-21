@@ -44,7 +44,9 @@ final class Session {
         case .album:return .album
         case .play:
             switch game.mode {
-            case .street:return game.state.atOche ? .darts:game.state.atDeck ? .turntable:game.lens==nil ? .street:.survey
+            case .street:
+                if game.state.atBank {return .harbour}
+                return game.state.atOche ? .darts:game.state.atDeck ? .turntable:game.lens==nil ? .street:.survey
             case .shop:return .workshop
             case .relay:return .relay
             case .desk:return .desk
@@ -348,6 +350,19 @@ final class Session {
                 jump=false
                 return
             }
+            if g.state.atBank && g.mode == .street {
+                if key=="pause" {show(.pause)}
+                else if back || key=="f" {
+                    if g.state.penny?.stage == .ending {show(.pause)}
+                    else {g.stepBackFromBank();camera.recenter(g)}
+                } else if key=="b" {g.rapGlass()}
+                else if key=="g" {g.turnHandle()}
+                else if key=="k" || key=="f5" {g.store()}
+                else if key=="l" || key=="f9" {g.load();camera.recenter(g)}
+                else if forward {g.action()}
+                if !g.state.atBank {held.removeAll();pad=PadInput();lastPose=nil;time=0;camera.recenter(g)}
+                jump=false;return
+            }
             if g.state.atOche && g.mode == .street {
                 let leg=g.state.darts
                 if key=="pause" {show(.pause)}
@@ -429,7 +444,7 @@ final class Session {
             case "escape":show(.pause)
             case "e","return":
                 g.action()
-                if g.mode != .street || g.lens != nil || g.state.atScope || g.state.atDeck || g.state.atOche || g.state.projecting {held.removeAll();jump=false;lastPose=nil;time=0}
+                if g.mode != .street || g.lens != nil || g.state.atScope || g.state.atDeck || g.state.atOche || g.state.atBank || g.state.projecting {held.removeAll();jump=false;lastPose=nil;time=0}
             case "f":
                 let afloat=g.state.aboard,biking=g.state.cycling
                 g.toggleVehicle()
@@ -560,19 +575,19 @@ final class Session {
                 if driving != lastDriving {
                     camera.recenter(g);lastDriving=driving
                 }
-                if !driving && !g.state.atDeck && !g.state.atScope && !g.state.atOche && !g.state.projecting && (h != 0 || v != 0) {camera.spin(h*dt*2.55,-v*dt*0.87,false)}
-                if !g.state.atDeck && !g.state.atScope && !g.state.atOche && !g.state.projecting && pad.right != .zero {camera.spin(pad.right.x*dt*2.85,-pad.right.y*dt*1.23,driving)}
+                if !driving && !g.state.atDeck && !g.state.atScope && !g.state.atOche && !g.state.atBank && !g.state.projecting && (h != 0 || v != 0) {camera.spin(h*dt*2.55,-v*dt*0.87,false)}
+                if !g.state.atDeck && !g.state.atScope && !g.state.atOche && !g.state.atBank && !g.state.projecting && pad.right != .zero {camera.spin(pad.right.x*dt*2.85,-pad.right.y*dt*1.23,driving)}
                 camera.back=held.contains("x") || pad.rear
                 var input=Control()
                 input.gas=clamp(y+(driving ? v+pad.gas:pad.left.y),-1,1)
                 input.steer=clamp(x+pad.left.x+(driving ? h:0),-1,1)
-                if g.state.atScope || g.state.atOche {
+                if g.state.atScope || g.state.atOche || g.state.atBank {
                     input.gas=clamp(y+v+pad.left.y,-1,1)
                     input.steer=clamp(x+h+pad.left.x,-1,1)
                 }
                 if g.state.projecting {input.gas=clamp(y+v+pad.gas+pad.left.y,-1,1)}
                 input.brake=held.contains("space") || pad.brake
-                input.horn=held.contains("b") || pad.horn
+                input.horn = !g.state.atBank && (held.contains("b") || pad.horn)
                 input.run=held.contains("shift") || pad.run
                 input.boost=held.contains("shift") || pad.sprint
                 input.camera=camera.yaw

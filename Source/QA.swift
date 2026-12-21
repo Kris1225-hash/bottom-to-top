@@ -15,7 +15,7 @@ final class QA {
         // Controlled stills and short, independently posed scenes.
         // Continuous drives and the window benchmark use moving fronts.
         if !o.has("--clip") && !o.has("--verify") &&
-            ["--gulls","--kite","--kite-proof","--home","--headland","--blues","--panels","--workshop","--lifts","--story","--doors","--cockpit","--wildlife","--lookbook","--gallery","--tour","--studio","--walking","--streetlights","--headlamps","--field","--album"].contains(where:o.has) {
+            ["--penny","--gulls","--kite","--kite-proof","--home","--headland","--blues","--panels","--workshop","--lifts","--story","--doors","--cockpit","--wildlife","--lookbook","--gallery","--tour","--studio","--walking","--streetlights","--headlamps","--field","--album"].contains(where:o.has) {
             s.game.weather = .staged
         }
     }

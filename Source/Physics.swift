@@ -48,7 +48,7 @@ extension Game {
         showIntro-=dt;noticeClock-=dt;regionClock-=dt;saveClock+=dt
         flash=max(0,flash-dt*2.8);damageClock-=dt;camShake=max(0,camShake-dt*2.4);hornClock-=dt
         let before=state.pos
-        if state.atDeck || state.atScope || state.atOche || state.projecting || state.shift?.insert != nil || state.tow?.step == .lower {state.velocity = .zero}
+        if state.atBank || state.atDeck || state.atScope || state.atOche || state.projecting || state.shift?.insert != nil || state.tow?.step == .lower {state.velocity = .zero}
         else if state.aboard {pilot(dt,input)}
         else if littleLight != nil || handingOver || state.ride?.stopping==true || state.busLocked || state.driving && state.shift?.finished==true {
             state.speed=0;state.velocity = .zero;state.slide=0;brakeLights=true
@@ -98,6 +98,7 @@ extension Game {
         if mode != .street {return}
         if state.atDeck {advanceDeck(dt)}
         if state.atOche {advanceDarts(dt,input)}
+        if state.penny != nil {advanceBankRoom(dt,input)}
         if state.sounds != nil {stepSounding(dt,input)}
         if state.trial != nil {updateGrid(dt,before)}
         else {updateJob(dt)}
@@ -185,6 +186,12 @@ extension Game {
         }
         if state.tow != nil {p+=haulingObstacle(p,0.39)}
         p+=catalog.obstruction(p,0.37)
+        if distance_squared(PennyBank.centre,p)<sq(5.8) {
+            p+=change.obstacle(p,0.37)
+            let q=abs(PennyBank.local(p))
+            let ceiling:Float=(q.y>2.36 || q.x>2.86) ? 0.30:0.54
+            if q.x<3.96 && q.y<3.6 && state.lift>ceiling {state.lift=ceiling;state.airborne=min(0,state.airborne)}
+        }
         p+=catalog.countryCollision(p,0.37,state.lift)
         if let bike=state.cycleObstacle(p),state.lift<1.1 {p+=bike.push(p,radius:0.37)}
         for e in state.parked where abs(e.p.y-p.y)<5 && distance_squared(e.p,p)<25 {
@@ -224,11 +231,13 @@ extension Game {
         state.steer=mix(state.steer,str,min(1,dt*response))
         let decel=(v>0.5 && i.gas<0)||(v < -0.5 && i.gas>0)
         brakeLights=decel || i.brake
-        let footbrake:Float=decel ? 18.5*sat(abs(i.gas)):0
+        let bags=car.id==PennyBank.van && state.penny?.money==true
+        let footbrake:Float=decel ? (bags ? 15.5:18.5)*sat(abs(i.gas)):0
         let brake=max(footbrake,i.brake ? 12.2:0)
         let gas:Float=i.brake ? 0:decel ? 0:i.gas
         throttle=sat(abs(gas))
         var accel=gas*model.power*tune*traction
+        if bags {accel*=0.79}
         if gas<0 {accel*=0.62}
         if gas>0 {accel*=max(0.12,1-sq(sat(abs(v)/cap))*0.84)}
         let resistance:Float=abs(gas)<0.01 ? 3.35:0.5
@@ -252,6 +261,7 @@ extension Game {
         state.slide=slip
         let braking=(v-state.speed)/dt
         state.speed=v
+        if state.penny != nil {change.foley=max(change.foley,ease(3.75,13.5,max(abs(turnRate*v),abs(braking))))}
         if state.shift != nil {dutyRide(dt,turnRate*v,braking,dirt)}
         if state.job?.flowers != nil {
             jostle(dt,turnRate*v,braking,(dirt ? ease(6,18,av):0)+abs(slip)*0.035)
@@ -337,6 +347,7 @@ extension Game {
     }
     func updateJob(_ dt:Float) {
         guard var j=state.job,mode == .street else {return}
+        if j.change != nil {advanceSmallChange(dt);return}
         if j.shift != nil {updateDuty(dt);return}
         if j.film != nil && j.stage==2 {return}
         j.time-=dt

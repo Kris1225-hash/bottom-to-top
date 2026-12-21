@@ -24,6 +24,8 @@ final class TileBuilder {
         landscape()
         if medium {pavement();stripes();links();lizardYards();shopPaving(atlas.aprons[tile]);bayLines()}
         shopPaving(atlas.cornishFootways[tile],seated:true)
+        shillingPlots()
+        if tile==Tile(PennyBank.centre) {mesh.pennyBank(lod)}
         if tile==Tile(atlas.keeper.post) {northEnd(atlas.keeper)}
         if medium,let bays=atlas.recoveryLots[tile] {for bay in bays {compound(bay)}}
         if let lots=atlas.tiles[tile] {
