@@ -22,7 +22,8 @@ import CheckStops
 
 class MissionLogs(unittest.TestCase):
     def log(self, key):
-        return (REPORTS/'missions'/(key + '.txt')).read_text()
+        root=REPORTS/'missions' if key in CheckStops.ORIGINAL else ROOT/'Reports'/'hard-shoulder'/'missions'
+        return (root/(key + '.txt')).read_text()
 
     def test_every_activity(self):
         for key in CheckStops.CASES:
@@ -74,6 +75,19 @@ class MissionLogs(unittest.TestCase):
         with self.assertRaises(ValueError):
             CheckStops.validate('gallery', re.sub(r'\d+ pixels changed >8', '0 pixels changed >8', text))
         self.assertEqual(CheckStops.validate('gallery', text), 25)
+
+    def test_coverage_of_new_stops(self):
+        for key, frame, check in [
+            ('calls', '02-nel', 'a pursuit keeps the same plate on reload'),
+            ('lifts', 'theft-215', 'latched and seated'),
+            ('workshop', 'hatch-rim3', 'cancel keeps paid work'),
+            ('workshop-touring', 'classic-rear', 'manual save and reload')
+        ]:
+            text = self.log(key)
+            incomplete = re.sub(r'^' + frame + r'  .*?$', '', text, flags=re.M)
+            for broken in [incomplete, text.replace(check, 'omitted', 1)]:
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    CheckStops.validate(key, broken)
 
     def test_other_route_is_not_a_substitute(self):
         for a, b in [('wicker', 'bus-cabin'), ('grid-west', 'grid-east'),

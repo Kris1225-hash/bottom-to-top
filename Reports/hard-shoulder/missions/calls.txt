@@ -1,0 +1,89 @@
+Hard Shoulder FM • staged contacts and save fixtures • Apple M5 Pro • simulated DualSense
+00-title  1920x1080  Metal RT  228622 tris / 282947 RT tris / 13 BLAS  20.589 ms CPU  21.726 ms GPU  135.2 MiB Metal
+PASS • incoming call reaches the Lizard
+01-the-lizard  1920x1080  Metal RT  348421 tris / 283283 RT tris / 13 BLAS  1.569 ms CPU  2.009 ms GPU  135.5 MiB Metal
+PASS • opening contact
+02-nel  1920x1080  Metal RT  348421 tris / 283283 RT tris / 13 BLAS  1.308 ms CPU  2.013 ms GPU  135.5 MiB Metal
+PASS • DualSense reply selection
+03-cliff-line  1920x1080  Metal RT  348421 tris / 283283 RT tris / 13 BLAS  0.568 ms CPU  2.038 ms GPU  135.5 MiB Metal
+PASS • chosen reply routes to the cliff
+04-pause  1920x1080  Metal RT  348599 tris / 283461 RT tris / 13 BLAS  0.698 ms CPU  2.081 ms GPU  135.5 MiB Metal
+PASS • open case file from Pause
+05-leads  1920x1080  Metal RT  348599 tris / 283461 RT tris / 13 BLAS  0.552 ms CPU  2.721 ms GPU  135.5 MiB Metal
+PASS • a transcript freezes the delivery timer
+06-archive  1920x1080  Metal RT  348599 tris / 283461 RT tris / 13 BLAS  0.610 ms CPU  3.607 ms GPU  135.5 MiB Metal
+PASS • caption switch
+PASS • replay a selected call from the beginning
+PASS • cliff reply survives manual save and load
+07-retry  1920x1080  Metal RT  344797 tris / 279659 RT tris / 13 BLAS  0.439 ms CPU  5.566 ms GPU  135.5 MiB Metal
+PASS • retry restores the chosen answer
+08-rolling  1920x1080  Metal RT  347897 tris / 282759 RT tris / 13 BLAS  0.660 ms CPU  5.544 ms GPU  135.9 MiB Metal
+PASS • bonus handover on foot
+09-home-safe  1920x1080  Metal RT  543145 tris / 77913 RT tris / 13 BLAS  16.041 ms CPU  9.132 ms GPU  133.2 MiB Metal
+PASS • receipt opens latest dialogue
+10-tape  1920x1080  Metal RT  543145 tris / 77913 RT tris / 13 BLAS  0.679 ms CPU  3.980 ms GPU  133.2 MiB Metal
+PASS • return from the call log
+PASS • the original phone is interactive
+11-mags  1920x1080  Metal RT  414775 tris / 282951 RT tris / 13 BLAS  9.575 ms CPU  10.468 ms GPU  142.0 MiB Metal
+PASS • mouse chooses the second line
+PASS • declined live line stays private
+PASS • calling back opens the option but the evidence is still missing
+PASS • tone and acetate route are independent
+12-finn  1920x1080  Metal RT  59693 tris / 15261 RT tris / 1 BLAS  13.835 ms CPU  1.223 ms GPU  137.0 MiB Metal
+13-sleeve  1920x1080  Metal RT  59693 tris / 15261 RT tris / 1 BLAS  0.905 ms CPU  1.219 ms GPU  137.0 MiB Metal
+PASS • details return to the same reply and route
+PASS • ledgers confirm Mags’s call
+PASS • a third line becomes available in Wick
+14-wick  1920x1080  Metal RT  141268 tris / 71083 RT tris / 11 BLAS  14.121 ms CPU  3.930 ms GPU  100.7 MiB Metal
+PASS • Mags signs on and After Hours unlocks
+15-reverse-charges  1920x1080  Metal RT  214310 tris / 247769 RT tris / 11 BLAS  13.349 ms CPU  7.649 ms GPU  138.4 MiB Metal
+16-last-word  1920x1080  Metal RT  214310 tris / 247769 RT tris / 11 BLAS  0.328 ms CPU  1.551 ms GPU  138.4 MiB Metal
+17-dunnet  1920x1080  Metal RT  181958 tris / 258265 RT tris / 12 BLAS  0.469 ms CPU  1.942 ms GPU  139.4 MiB Metal
+PASS • Dunnet Head postscript
+18-case-file  1920x1080  Metal RT  181958 tris / 258265 RT tris / 12 BLAS  0.290 ms CPU  1.551 ms GPU  139.4 MiB Metal
+PASS • After Hours on the dial
+19-blackbird  1920x1080  Metal RT  358134 tris / 364422 RT tris / 13 BLAS  17.699 ms CPU  16.612 ms GPU  167.6 MiB Metal
+20-bev  1920x1080  Metal RT  423095 tris / 349850 RT tris / 13 BLAS  0.563 ms CPU  3.167 ms GPU  169.3 MiB Metal
+PASS • lifting a marked car gives a reported identity
+21-hot  1920x1080  Metal RT  445069 tris / 285205 RT tris / 11 BLAS  5.430 ms CPU  6.962 ms GPU  169.0 MiB Metal
+PASS • a pursuit keeps the same plate on reload
+22-saved-pursuit  1920x1080  Metal RT  444985 tris / 285121 RT tris / 11 BLAS  0.622 ms CPU  5.366 ms GPU  169.0 MiB Metal
+contact-00  1920x1080  Metal RT  350023 tris / 281237 RT tris / 13 BLAS  10.724 ms CPU  7.030 ms GPU  137.3 MiB Metal
+contact-01  1920x1080  Metal RT  417252 tris / 477162 RT tris / 13 BLAS  12.674 ms CPU  11.511 ms GPU  179.5 MiB Metal
+contact-02  1920x1080  Metal RT  221261 tris / 233268 RT tris / 11 BLAS  15.811 ms CPU  6.694 ms GPU  131.6 MiB Metal
+contact-03  1920x1080  Metal RT  370351 tris / 267519 RT tris / 12 BLAS  10.456 ms CPU  7.090 ms GPU  148.3 MiB Metal
+contact-04  1920x1080  Metal RT  337399 tris / 272621 RT tris / 13 BLAS  14.527 ms CPU  7.306 ms GPU  147.9 MiB Metal
+contact-05  1920x1080  Metal RT  334484 tris / 343792 RT tris / 11 BLAS  18.717 ms CPU  9.340 ms GPU  162.0 MiB Metal
+contact-06  1920x1080  Metal RT  233771 tris / 169260 RT tris / 11 BLAS  18.777 ms CPU  5.837 ms GPU  135.7 MiB Metal
+contact-07  1920x1080  Metal RT  141268 tris / 71083 RT tris / 11 BLAS  11.531 ms CPU  10.610 ms GPU  101.7 MiB Metal
+contact-08  1920x1080  Metal RT  368765 tris / 394199 RT tris / 13 BLAS  15.227 ms CPU  9.204 ms GPU  171.0 MiB Metal
+contact-09  1920x1080  Metal RT  239085 tris / 167273 RT tris / 10 BLAS  11.497 ms CPU  5.130 ms GPU  116.7 MiB Metal
+contact-10  1920x1080  Metal RT  302645 tris / 293970 RT tris / 13 BLAS  14.000 ms CPU  7.548 ms GPU  147.1 MiB Metal
+contact-11  1920x1080  Metal RT  413183 tris / 355248 RT tris / 10 BLAS  11.598 ms CPU  8.697 ms GPU  164.4 MiB Metal
+contact-12  1920x1080  Metal RT  296785 tris / 244361 RT tris / 11 BLAS  14.182 ms CPU  6.294 ms GPU  134.3 MiB Metal
+contact-13  1920x1080  Metal RT  142861 tris / 174332 RT tris / 11 BLAS  3.153 ms CPU  2.623 ms GPU  133.2 MiB Metal
+contact-14  1920x1080  Metal RT  351315 tris / 385413 RT tris / 12 BLAS  10.518 ms CPU  10.354 ms GPU  169.8 MiB Metal
+contact-15  1920x1080  Metal RT  250192 tris / 254554 RT tris / 13 BLAS  14.568 ms CPU  7.114 ms GPU  142.5 MiB Metal
+Crew • toll • finn • clear true
+cast-00  1920x1080  Metal RT  491680 tris / 476759 RT tris / 13 BLAS  17.731 ms CPU  12.128 ms GPU  179.5 MiB Metal
+Crew • metal • ash • clear true
+cast-01  1920x1080  Metal RT  310177 tris / 240258 RT tris / 12 BLAS  14.827 ms CPU  6.491 ms GPU  145.1 MiB Metal
+Crew • passJob • sol • clear true
+cast-02  1920x1080  Metal RT  375483 tris / 343602 RT tris / 11 BLAS  17.223 ms CPU  9.426 ms GPU  162.0 MiB Metal
+Crew • listen • iona • clear true
+cast-03  1920x1080  Metal RT  257691 tris / 195697 RT tris / 12 BLAS  14.082 ms CPU  7.252 ms GPU  138.1 MiB Metal
+Crew • antrim/job • mae • clear true
+cast-04  1920x1080  Metal RT  454846 tris / 393969 RT tris / 13 BLAS  16.263 ms CPU  9.151 ms GPU  171.0 MiB Metal
+Crew • orkney/job • rona • clear true
+cast-05  1920x1080  Metal RT  267242 tris / 174585 RT tris / 11 BLAS  11.024 ms CPU  6.195 ms GPU  120.1 MiB Metal
+Crew • shop0 • bev • clear true
+cast-06  1920x1080  Metal RT  393636 tris / 330313 RT tris / 12 BLAS  17.412 ms CPU  8.696 ms GPU  164.7 MiB Metal
+Crew • shop1 • bev • clear true
+cast-07  1920x1080  Metal RT  361143 tris / 341124 RT tris / 11 BLAS  15.478 ms CPU  10.558 ms GPU  160.5 MiB Metal
+Crew • shop4 • bev • clear true
+cast-08  1920x1080  Metal RT  143395 tris / 156513 RT tris / 11 BLAS  15.070 ms CPU  5.467 ms GPU  118.5 MiB Metal
+Crew • shop8 • bev • clear true
+cast-09  1920x1080  Metal RT  204477 tris / 183479 RT tris / 11 BLAS  20.565 ms CPU  6.855 ms GPU  136.9 MiB Metal
+Crew • shop10 • bev • clear true
+cast-10  1920x1080  Metal RT  371038 tris / 308805 RT tris / 11 BLAS  22.981 ms CPU  9.418 ms GPU  150.8 MiB Metal
+PASS • 50 stills • staged scene positions and cut tests only

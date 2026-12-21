@@ -2,7 +2,7 @@
 
 Examples from the project root
     python3 Tools/CheckStops.py --app "Build/Hard Shoulder FM.app" studios studios-touring
-    python3 Tools/CheckStops.py --audit Reports/release/missions
+    python3 Tools/CheckStops.py --audit Reports/release/missions --original
 """
 import argparse
 import re
@@ -75,6 +75,25 @@ CASES = {
         ['Southwave', 'Tide FM', 'station order and wrap checked', 'one £250 payment']),
 }
 
+# Keep the old 28-record audit reproducible. The current packaged run
+# additionally exercises choices, the passenger rig and live customisation.
+ORIGINAL = tuple(CASES)
+CASES.update({
+    'calls': ('story', '--story --all-contacts --quality 3',
+        ['retry restores the chosen answer', 'declined live line stays private',
+         'Mags signs on and After Hours unlocks', 'a pursuit keeps the same plate on reload',
+         '50 stills • staged scene positions and cut tests only']),
+    'lifts': ('lifts', '--lifts --quality 3',
+        ['exterior interlock', 'previous driver remains on foot',
+         '60 stills • staged passenger and traffic fixtures']),
+    'workshop': ('workshop', '--workshop --quality 3',
+        ['bumper, roof and wheel clearance over 36 views', 'no duplicate charge',
+         '56 frames • workshop previews and street reloads']),
+    'workshop-touring': ('workshop', '--workshop --quality 1',
+        ['bumper, roof and wheel clearance over 36 views', 'no duplicate charge',
+         '56 frames • workshop previews and street reloads']),
+})
+
 
 def check_png(path):
     """Check framing and actual size independently of the app's text record."""
@@ -114,6 +133,22 @@ def validate(key, text, directory=None):
         expect_rt = rt and (key, label) != ('headlamps', 'touring')
         require(preset == ('Metal RT' if expect_rt else 'Touring') and (int(rays) > 0) == expect_rt,
                 'unexpected ray geometry or preset')
+    if key in ('calls', 'lifts'):
+        require(len(labels) == (50 if key == 'calls' else 60), 'incorrect number of staged images')
+        if key == 'lifts':
+            for event in ('latched and seated', 'home and one repair', 'reversed door motion'):
+                require(text.count(event) == 6, 'missing rider or handoff')
+        else:
+            for frame in ('02-nel', '11-mags', '15-reverse-charges', '22-saved-pursuit'):
+                require(frame in labels, 'missing call or pursuit image')
+    if key in ('workshop', 'workshop-touring'):
+        fleet = ('hatch', 'coupe', 'van', 'rally', 'taxi', 'classic', 'patrol', 'truck', 'wren')
+        views = ('stock', 'paint', 'wheels', 'rear', 'tune', 'street')
+        expected = {f'{car}-{view}' for car in fleet for view in views} | {'hatch-rim2', 'hatch-rim3'}
+        require(labels == expected, 'missing workshop or reloaded street view')
+        for event in ('clearance over 36 views', 'no duplicate charge',
+                      'cancel keeps paid work', 'manual save and reload'):
+            require(text.count(event) == len(fleet), f'fleet coverage of {event}')
     if key == 'headlamps':
         require(sum(row[0] == 'touring' for row in captures) == 1, 'missing Touring control')
     if key in ('drumochter', 'old-a9'):
@@ -163,9 +198,10 @@ def main():
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument('--app', type=Path, help='run the signed app with separate save folders')
     source.add_argument('--audit', type=Path, help='check an existing folder of reports')
+    parser.add_argument('--original', action='store_true', help='check the 28 activities in older releases')
     parser.add_argument('keys', nargs='*', help='optional selection from ' + ', '.join(CASES))
     args = parser.parse_args()
-    keys = args.keys or list(CASES)
+    keys = args.keys or list(ORIGINAL if args.original else CASES)
     if len(set(keys)) != len(keys) or any(k not in CASES for k in keys):
         parser.error('supply distinct case names from --help')
     if args.app:

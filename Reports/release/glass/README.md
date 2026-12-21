@@ -70,7 +70,7 @@ Run these from the project root. The chart command uses `rsvg-convert`. To repea
 
 ```sh
 python3 -B Tools/CheckDrive.py Reports/release/touring Reports/release/rt Reports/release/archive/touring Reports/release/archive/rt Reports/release/glass/touring Reports/release/glass/rt
-python3 -B Tools/CheckStops.py --audit Reports/release/glass/activities
+python3 -B Tools/CheckStops.py --audit Reports/release/glass/activities --original
 python3 -B Tools/RoadChart.py --folder Reports/release/glass
 ```
 

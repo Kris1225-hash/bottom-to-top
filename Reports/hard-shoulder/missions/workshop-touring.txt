@@ -1,0 +1,121 @@
+Hard Shoulder FM • workshop • Apple M5 Pro • Touring
+PASS • enter TIN CAN in Midge GT
+PASS • bumper, roof and wheel clearance over 36 views
+hatch-stock  1920x1080  Touring  16418 tris / 0 RT tris / 0 BLAS  15.133 ms CPU  2.485 ms GPU  112.1 MiB Metal
+PASS • paint preview is free
+hatch-paint  1920x1080  Touring  16418 tris / 0 RT tris / 0 BLAS  0.226 ms CPU  2.423 ms GPU  112.1 MiB Metal
+PASS • payment commits colour alone
+hatch-wheels  1920x1080  Touring  17586 tris / 0 RT tris / 0 BLAS  0.429 ms CPU  2.483 ms GPU  112.1 MiB Metal
+hatch-rim2  1920x1080  Touring  17346 tris / 0 RT tris / 0 BLAS  0.397 ms CPU  3.629 ms GPU  112.1 MiB Metal
+hatch-rim3  1920x1080  Touring  17626 tris / 0 RT tris / 0 BLAS  0.252 ms CPU  2.368 ms GPU  112.1 MiB Metal
+PASS • no duplicate charge
+hatch-rear  1920x1080  Touring  17586 tris / 0 RT tris / 0 BLAS  0.198 ms CPU  2.402 ms GPU  112.1 MiB Metal
+hatch-tune  1920x1080  Touring  17586 tris / 0 RT tris / 0 BLAS  0.214 ms CPU  2.473 ms GPU  112.1 MiB Metal
+PASS • cancel keeps paid work
+PASS • manual save and reload
+hatch-street  1920x1080  Touring  319524 tris / 0 RT tris / 0 BLAS  0.732 ms CPU  4.728 ms GPU  113.5 MiB Metal
+PASS • enter RED SOIL in Vesper S
+PASS • bumper, roof and wheel clearance over 36 views
+coupe-stock  1920x1080  Touring  16830 tris / 0 RT tris / 0 BLAS  14.170 ms CPU  2.559 ms GPU  113.8 MiB Metal
+PASS • paint preview is free
+coupe-paint  1920x1080  Touring  16830 tris / 0 RT tris / 0 BLAS  0.207 ms CPU  3.521 ms GPU  113.8 MiB Metal
+PASS • payment commits colour alone
+coupe-wheels  1920x1080  Touring  17518 tris / 0 RT tris / 0 BLAS  0.226 ms CPU  3.344 ms GPU  113.8 MiB Metal
+PASS • no duplicate charge
+coupe-rear  1920x1080  Touring  17518 tris / 0 RT tris / 0 BLAS  0.202 ms CPU  2.531 ms GPU  113.8 MiB Metal
+coupe-tune  1920x1080  Touring  17518 tris / 0 RT tris / 0 BLAS  0.213 ms CPU  2.433 ms GPU  113.8 MiB Metal
+PASS • cancel keeps paid work
+PASS • manual save and reload
+coupe-street  1920x1080  Touring  254109 tris / 0 RT tris / 0 BLAS  0.271 ms CPU  3.726 ms GPU  113.8 MiB Metal
+PASS • enter BICESTER MOTORS in Parcel 83
+PASS • bumper, roof and wheel clearance over 36 views
+van-stock  1920x1080  Touring  16066 tris / 0 RT tris / 0 BLAS  13.050 ms CPU  2.575 ms GPU  103.1 MiB Metal
+PASS • paint preview is free
+van-paint  1920x1080  Touring  16066 tris / 0 RT tris / 0 BLAS  0.196 ms CPU  3.414 ms GPU  103.1 MiB Metal
+PASS • payment commits colour alone
+van-wheels  1920x1080  Touring  17322 tris / 0 RT tris / 0 BLAS  0.197 ms CPU  2.375 ms GPU  103.1 MiB Metal
+PASS • no duplicate charge
+van-rear  1920x1080  Touring  17322 tris / 0 RT tris / 0 BLAS  0.200 ms CPU  2.415 ms GPU  103.1 MiB Metal
+van-tune  1920x1080  Touring  17322 tris / 0 RT tris / 0 BLAS  0.195 ms CPU  2.418 ms GPU  103.1 MiB Metal
+PASS • cancel keeps paid work
+PASS • manual save and reload
+van-street  1920x1080  Touring  283716 tris / 0 RT tris / 0 BLAS  0.443 ms CPU  4.840 ms GPU  103.1 MiB Metal
+PASS • enter V6 AUTO in Marten RX
+PASS • bumper, roof and wheel clearance over 36 views
+rally-stock  1920x1080  Touring  16744 tris / 0 RT tris / 0 BLAS  8.565 ms CPU  2.420 ms GPU  103.8 MiB Metal
+PASS • paint preview is free
+rally-paint  1920x1080  Touring  16744 tris / 0 RT tris / 0 BLAS  0.198 ms CPU  2.455 ms GPU  103.8 MiB Metal
+PASS • payment commits colour alone
+rally-wheels  1920x1080  Touring  17864 tris / 0 RT tris / 0 BLAS  0.214 ms CPU  3.489 ms GPU  103.8 MiB Metal
+PASS • no duplicate charge
+rally-rear  1920x1080  Touring  17864 tris / 0 RT tris / 0 BLAS  0.205 ms CPU  3.362 ms GPU  103.8 MiB Metal
+rally-tune  1920x1080  Touring  17864 tris / 0 RT tris / 0 BLAS  0.235 ms CPU  2.548 ms GPU  103.8 MiB Metal
+PASS • cancel keeps paid work
+PASS • manual save and reload
+rally-street  1920x1080  Touring  205500 tris / 0 RT tris / 0 BLAS  0.279 ms CPU  4.578 ms GPU  103.8 MiB Metal
+PASS • enter PIT LANE in Harbour Cab
+PASS • bumper, roof and wheel clearance over 36 views
+taxi-stock  1920x1080  Touring  16506 tris / 0 RT tris / 0 BLAS  12.130 ms CPU  1.375 ms GPU  90.3 MiB Metal
+PASS • paint preview is free
+taxi-paint  1920x1080  Touring  16506 tris / 0 RT tris / 0 BLAS  0.203 ms CPU  1.667 ms GPU  90.3 MiB Metal
+PASS • payment commits colour alone
+taxi-wheels  1920x1080  Touring  17290 tris / 0 RT tris / 0 BLAS  0.190 ms CPU  2.573 ms GPU  90.3 MiB Metal
+PASS • no duplicate charge
+taxi-rear  1920x1080  Touring  17290 tris / 0 RT tris / 0 BLAS  0.217 ms CPU  2.407 ms GPU  90.3 MiB Metal
+taxi-tune  1920x1080  Touring  17290 tris / 0 RT tris / 0 BLAS  0.210 ms CPU  2.440 ms GPU  90.3 MiB Metal
+PASS • cancel keeps paid work
+PASS • manual save and reload
+taxi-street  1920x1080  Touring  192707 tris / 0 RT tris / 0 BLAS  0.361 ms CPU  4.479 ms GPU  90.3 MiB Metal
+PASS • enter NORTHBOUND in Kestrel ’71
+PASS • bumper, roof and wheel clearance over 36 views
+classic-stock  1920x1080  Touring  17286 tris / 0 RT tris / 0 BLAS  14.358 ms CPU  2.413 ms GPU  111.5 MiB Metal
+PASS • paint preview is free
+classic-paint  1920x1080  Touring  17286 tris / 0 RT tris / 0 BLAS  0.205 ms CPU  2.417 ms GPU  111.5 MiB Metal
+PASS • payment commits colour alone
+classic-wheels  1920x1080  Touring  18014 tris / 0 RT tris / 0 BLAS  0.229 ms CPU  2.363 ms GPU  111.5 MiB Metal
+PASS • no duplicate charge
+classic-rear  1920x1080  Touring  18014 tris / 0 RT tris / 0 BLAS  0.207 ms CPU  2.710 ms GPU  111.5 MiB Metal
+classic-tune  1920x1080  Touring  18014 tris / 0 RT tris / 0 BLAS  0.210 ms CPU  3.469 ms GPU  111.5 MiB Metal
+PASS • cancel keeps paid work
+PASS • manual save and reload
+classic-street  1920x1080  Touring  391783 tris / 0 RT tris / 0 BLAS  0.323 ms CPU  4.985 ms GPU  111.5 MiB Metal
+PASS • enter M6 REPAIRS in Division 6
+PASS • bumper, roof and wheel clearance over 36 views
+patrol-stock  1920x1080  Touring  16366 tris / 0 RT tris / 0 BLAS  16.530 ms CPU  2.430 ms GPU  117.9 MiB Metal
+PASS • paint preview is free
+patrol-paint  1920x1080  Touring  16366 tris / 0 RT tris / 0 BLAS  0.185 ms CPU  2.425 ms GPU  117.9 MiB Metal
+PASS • payment commits colour alone
+patrol-wheels  1920x1080  Touring  17534 tris / 0 RT tris / 0 BLAS  0.215 ms CPU  3.499 ms GPU  117.9 MiB Metal
+PASS • no duplicate charge
+patrol-rear  1920x1080  Touring  17534 tris / 0 RT tris / 0 BLAS  0.206 ms CPU  2.458 ms GPU  117.9 MiB Metal
+patrol-tune  1920x1080  Touring  17534 tris / 0 RT tris / 0 BLAS  0.198 ms CPU  3.344 ms GPU  117.9 MiB Metal
+PASS • cancel keeps paid work
+PASS • manual save and reload
+patrol-street  1920x1080  Touring  389611 tris / 0 RT tris / 0 BLAS  0.315 ms CPU  4.383 ms GPU  117.9 MiB Metal
+PASS • enter CLYDE SIDE in Atlas Freight
+PASS • bumper, roof and wheel clearance over 36 views
+truck-stock  1920x1080  Touring  15692 tris / 0 RT tris / 0 BLAS  10.089 ms CPU  1.860 ms GPU  99.1 MiB Metal
+PASS • paint preview is free
+truck-paint  1920x1080  Touring  15692 tris / 0 RT tris / 0 BLAS  0.189 ms CPU  3.358 ms GPU  99.1 MiB Metal
+PASS • payment commits colour alone
+truck-wheels  1920x1080  Touring  16476 tris / 0 RT tris / 0 BLAS  0.220 ms CPU  2.430 ms GPU  99.1 MiB Metal
+PASS • no duplicate charge
+truck-rear  1920x1080  Touring  16476 tris / 0 RT tris / 0 BLAS  0.188 ms CPU  4.653 ms GPU  99.1 MiB Metal
+truck-tune  1920x1080  Touring  16476 tris / 0 RT tris / 0 BLAS  0.193 ms CPU  2.312 ms GPU  99.1 MiB Metal
+PASS • cancel keeps paid work
+PASS • manual save and reload
+truck-street  1920x1080  Touring  267380 tris / 0 RT tris / 0 BLAS  0.234 ms CPU  4.003 ms GPU  99.1 MiB Metal
+PASS • enter THE BOTHY in Wren 24
+PASS • bumper, roof and wheel clearance over 36 views
+wren-stock  1920x1080  Touring  18368 tris / 0 RT tris / 0 BLAS  20.846 ms CPU  1.400 ms GPU  104.5 MiB Metal
+PASS • paint preview is free
+wren-paint  1920x1080  Touring  18368 tris / 0 RT tris / 0 BLAS  0.221 ms CPU  3.528 ms GPU  104.5 MiB Metal
+PASS • payment commits colour alone
+wren-wheels  1920x1080  Touring  18800 tris / 0 RT tris / 0 BLAS  0.220 ms CPU  2.378 ms GPU  104.5 MiB Metal
+PASS • no duplicate charge
+wren-rear  1920x1080  Touring  18800 tris / 0 RT tris / 0 BLAS  0.232 ms CPU  2.458 ms GPU  104.5 MiB Metal
+wren-tune  1920x1080  Touring  18800 tris / 0 RT tris / 0 BLAS  0.255 ms CPU  2.437 ms GPU  104.5 MiB Metal
+PASS • cancel keeps paid work
+PASS • manual save and reload
+wren-street  1920x1080  Touring  262644 tris / 0 RT tris / 0 BLAS  0.354 ms CPU  3.934 ms GPU  104.5 MiB Metal
+PASS • 56 frames • workshop previews and street reloads

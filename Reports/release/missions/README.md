@@ -47,7 +47,7 @@ The first batch used the signed game at `12c8844`. The studio fixture in that ba
 Run the following from the project root. The first command reads the text reports without starting the game. The second uses temporary copies to check that the verifier rejects missing stops, corrupted drives, lost station unlocks and substituted routes.
 
 ```sh
-python3 -B Tools/CheckStops.py --audit Reports/release/missions
+python3 -B Tools/CheckStops.py --audit Reports/release/missions --original
 python3 -B Tests/ReleaseChecks.py
 ```
 

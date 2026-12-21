@@ -15,4 +15,4 @@ The activity runner checked all 683 labelled 1920 × 1080 frames. The [decoded c
 
 Two pilot boat views, *17-centre* and *18-through*, account for 2,577 of the 2,584 larger differences. The affected strip at the base of the windscreen is up to 14 pixels high. A diagnostic reflection pass showed the secondary rays entering the console at the foot of the pane. The effect disappeared when the ray offset was reduced. This observation motivated the subsequent change to the launch glass.
 
-[One frame](geometry.csv) differed in triangle count. In the Orkney walk-on check, the draw list fell from 155,332 to 130,784 triangles. All pixels and the result of the landing matched. To repeat the offline checks from the project directory run `python3 -B Tools/CheckStops.py --audit Reports/release/archive/activities`.
+[One frame](geometry.csv) differed in triangle count. In the Orkney walk-on check, the draw list fell from 155,332 to 130,784 triangles. All pixels and the result of the landing matched. To repeat the offline checks from the project directory run `python3 -B Tools/CheckStops.py --audit Reports/release/archive/activities --original`.

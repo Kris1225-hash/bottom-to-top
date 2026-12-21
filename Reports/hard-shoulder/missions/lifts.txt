@@ -1,0 +1,100 @@
+Hard Shoulder FM • staged passengers • Apple M5 Pro • Metal RT
+00-maz-stop  1920x1080  Metal RT  376923 tris / 328683 RT tris / 12 BLAS  22.527 ms CPU  19.295 ms GPU  162.4 MiB Metal
+PASS • Midge GT accepts Maz
+00-maz-walk  1920x1080  Metal RT  436629 tris / 354910 RT tris / 13 BLAS  0.815 ms CPU  4.230 ms GPU  164.7 MiB Metal
+PASS • exterior interlock
+00-maz-door  1920x1080  Metal RT  439787 tris / 354910 RT tris / 13 BLAS  0.671 ms CPU  3.368 ms GPU  164.7 MiB Metal
+00-maz-loaded  1920x1080  Metal RT  440357 tris / 355480 RT tris / 13 BLAS  0.598 ms CPU  2.403 ms GPU  164.7 MiB Metal
+00-maz-hips  1920x1080  Metal RT  440357 tris / 355480 RT tris / 13 BLAS  0.605 ms CPU  3.421 ms GPU  164.7 MiB Metal
+PASS • latched and seated
+PASS • passenger inside Midge GT
+00-maz-cabin  1920x1080  Metal RT  950865 tris / 348420 RT tris / 13 BLAS  1.220 ms CPU  1.721 ms GPU  166.0 MiB Metal
+00-maz-belt  1920x1080  Metal RT  376322 tris / 355702 RT tris / 13 BLAS  0.640 ms CPU  3.531 ms GPU  166.0 MiB Metal
+PASS • reversed door motion
+00-maz-exit  1920x1080  Metal RT  402012 tris / 351333 RT tris / 11 BLAS  15.007 ms CPU  18.418 ms GPU  162.2 MiB Metal
+PASS • home and one repair
+00-maz-home  1920x1080  Metal RT  452262 tris / 358277 RT tris / 11 BLAS  0.733 ms CPU  2.275 ms GPU  162.2 MiB Metal
+01-kit-stop  1920x1080  Metal RT  276688 tris / 303052 RT tris / 13 BLAS  15.060 ms CPU  8.924 ms GPU  142.4 MiB Metal
+PASS • Vesper S accepts Kit
+01-kit-walk  1920x1080  Metal RT  275079 tris / 302600 RT tris / 13 BLAS  0.599 ms CPU  3.581 ms GPU  142.4 MiB Metal
+PASS • exterior interlock
+01-kit-door  1920x1080  Metal RT  272863 tris / 302790 RT tris / 13 BLAS  0.580 ms CPU  4.629 ms GPU  142.4 MiB Metal
+01-kit-hips  1920x1080  Metal RT  272863 tris / 302790 RT tris / 13 BLAS  0.588 ms CPU  3.691 ms GPU  142.4 MiB Metal
+PASS • latched and seated
+PASS • passenger inside Vesper S
+01-kit-cabin  1920x1080  Metal RT  771425 tris / 291916 RT tris / 13 BLAS  0.613 ms CPU  1.632 ms GPU  142.4 MiB Metal
+01-kit-belt  1920x1080  Metal RT  282795 tris / 303024 RT tris / 13 BLAS  0.630 ms CPU  3.601 ms GPU  142.4 MiB Metal
+PASS • reversed door motion
+01-kit-exit  1920x1080  Metal RT  300323 tris / 196850 RT tris / 12 BLAS  9.107 ms CPU  7.303 ms GPU  137.4 MiB Metal
+PASS • home and one repair
+01-kit-home  1920x1080  Metal RT  274542 tris / 197040 RT tris / 12 BLAS  0.633 ms CPU  3.178 ms GPU  137.4 MiB Metal
+02-sal-stop  1920x1080  Metal RT  167259 tris / 162096 RT tris / 11 BLAS  13.817 ms CPU  15.362 ms GPU  119.3 MiB Metal
+PASS • Marten RX accepts Sal
+02-sal-walk  1920x1080  Metal RT  170975 tris / 162877 RT tris / 11 BLAS  0.505 ms CPU  3.339 ms GPU  119.3 MiB Metal
+PASS • exterior interlock
+02-sal-door  1920x1080  Metal RT  166377 tris / 162877 RT tris / 11 BLAS  0.500 ms CPU  2.363 ms GPU  119.3 MiB Metal
+02-sal-hips  1920x1080  Metal RT  166377 tris / 162877 RT tris / 11 BLAS  0.515 ms CPU  2.409 ms GPU  119.3 MiB Metal
+PASS • latched and seated
+PASS • passenger inside Marten RX
+02-sal-cabin  1920x1080  Metal RT  478785 tris / 152371 RT tris / 11 BLAS  0.529 ms CPU  1.309 ms GPU  119.3 MiB Metal
+02-sal-belt  1920x1080  Metal RT  169753 tris / 162921 RT tris / 11 BLAS  0.542 ms CPU  3.532 ms GPU  119.3 MiB Metal
+PASS • reversed door motion
+02-sal-exit  1920x1080  Metal RT  323444 tris / 338744 RT tris / 11 BLAS  14.816 ms CPU  15.051 ms GPU  158.7 MiB Metal
+PASS • home and one repair
+02-sal-home  1920x1080  Metal RT  321453 tris / 302487 RT tris / 10 BLAS  0.637 ms CPU  2.218 ms GPU  158.7 MiB Metal
+03-ray-stop  1920x1080  Metal RT  359721 tris / 385308 RT tris / 13 BLAS  19.382 ms CPU  14.352 ms GPU  165.4 MiB Metal
+PASS • Harbour Cab accepts Ray
+03-ray-walk  1920x1080  Metal RT  376323 tris / 386884 RT tris / 13 BLAS  0.535 ms CPU  5.336 ms GPU  165.4 MiB Metal
+PASS • exterior interlock
+03-ray-door  1920x1080  Metal RT  376513 tris / 387074 RT tris / 13 BLAS  0.491 ms CPU  5.481 ms GPU  165.4 MiB Metal
+03-ray-hips  1920x1080  Metal RT  376513 tris / 387074 RT tris / 13 BLAS  0.565 ms CPU  4.583 ms GPU  165.4 MiB Metal
+PASS • latched and seated
+PASS • passenger inside Harbour Cab
+03-ray-cabin  1920x1080  Metal RT  1054586 tris / 377495 RT tris / 13 BLAS  0.557 ms CPU  2.055 ms GPU  165.4 MiB Metal
+03-ray-belt  1920x1080  Metal RT  359031 tris / 385280 RT tris / 13 BLAS  0.509 ms CPU  5.064 ms GPU  165.4 MiB Metal
+PASS • reversed door motion
+03-ray-exit  1920x1080  Metal RT  243086 tris / 213352 RT tris / 13 BLAS  11.745 ms CPU  7.294 ms GPU  131.9 MiB Metal
+PASS • home and one repair
+03-ray-home  1920x1080  Metal RT  221577 tris / 213320 RT tris / 13 BLAS  0.480 ms CPU  2.700 ms GPU  131.9 MiB Metal
+04-joss-stop  1920x1080  Metal RT  238532 tris / 217657 RT tris / 12 BLAS  23.792 ms CPU  6.686 ms GPU  143.4 MiB Metal
+PASS • Kestrel ’71 accepts Joss
+04-joss-walk  1920x1080  Metal RT  213737 tris / 191045 RT tris / 11 BLAS  0.514 ms CPU  3.541 ms GPU  143.4 MiB Metal
+PASS • exterior interlock
+04-joss-door  1920x1080  Metal RT  206205 tris / 191045 RT tris / 11 BLAS  0.508 ms CPU  3.650 ms GPU  143.4 MiB Metal
+04-joss-hips  1920x1080  Metal RT  206205 tris / 191045 RT tris / 11 BLAS  0.520 ms CPU  4.951 ms GPU  143.4 MiB Metal
+PASS • latched and seated
+PASS • passenger inside Kestrel ’71
+04-joss-cabin  1920x1080  Metal RT  768261 tris / 180310 RT tris / 11 BLAS  0.549 ms CPU  2.757 ms GPU  143.4 MiB Metal
+04-joss-belt  1920x1080  Metal RT  238173 tris / 190403 RT tris / 11 BLAS  0.531 ms CPU  10.111 ms GPU  143.4 MiB Metal
+PASS • reversed door motion
+04-joss-exit  1920x1080  Metal RT  320559 tris / 393919 RT tris / 14 BLAS  18.873 ms CPU  10.780 ms GPU  170.9 MiB Metal
+PASS • home and one repair
+04-joss-home  1920x1080  Metal RT  362292 tris / 348933 RT tris / 13 BLAS  0.443 ms CPU  2.547 ms GPU  170.9 MiB Metal
+05-mags-stop  1920x1080  Metal RT  344999 tris / 347664 RT tris / 13 BLAS  0.411 ms CPU  2.277 ms GPU  170.9 MiB Metal
+PASS • Parcel 83 accepts Mags
+05-mags-walk  1920x1080  Metal RT  351496 tris / 392792 RT tris / 14 BLAS  0.428 ms CPU  2.498 ms GPU  170.9 MiB Metal
+PASS • exterior interlock
+05-mags-door  1920x1080  Metal RT  352436 tris / 392792 RT tris / 14 BLAS  0.469 ms CPU  2.558 ms GPU  170.9 MiB Metal
+05-mags-hips  1920x1080  Metal RT  352436 tris / 392792 RT tris / 14 BLAS  0.408 ms CPU  6.946 ms GPU  170.9 MiB Metal
+PASS • latched and seated
+PASS • passenger inside Parcel 83
+05-mags-cabin  1920x1080  Metal RT  993280 tris / 338198 RT tris / 13 BLAS  0.646 ms CPU  2.691 ms GPU  170.9 MiB Metal
+05-mags-belt  1920x1080  Metal RT  337486 tris / 347636 RT tris / 13 BLAS  0.440 ms CPU  9.385 ms GPU  170.9 MiB Metal
+PASS • reversed door motion
+05-mags-exit  1920x1080  Metal RT  310970 tris / 316348 RT tris / 11 BLAS  21.423 ms CPU  8.128 ms GPU  152.3 MiB Metal
+PASS • home and one repair
+05-mags-home  1920x1080  Metal RT  226308 tris / 316348 RT tris / 11 BLAS  0.484 ms CPU  2.269 ms GPU  152.3 MiB Metal
+theft-00  1920x1080  Metal RT  410126 tris / 478708 RT tris / 13 BLAS  15.839 ms CPU  13.036 ms GPU  180.3 MiB Metal
+PASS • slow car changes hands
+theft-018  1920x1080  Metal RT  411302 tris / 479884 RT tris / 13 BLAS  0.693 ms CPU  4.792 ms GPU  180.3 MiB Metal
+theft-032  1920x1080  Metal RT  411302 tris / 479884 RT tris / 13 BLAS  0.712 ms CPU  4.504 ms GPU  180.3 MiB Metal
+theft-051  1920x1080  Metal RT  411302 tris / 479884 RT tris / 13 BLAS  0.677 ms CPU  4.596 ms GPU  180.3 MiB Metal
+theft-072  1920x1080  Metal RT  411578 tris / 480160 RT tris / 13 BLAS  0.641 ms CPU  10.130 ms GPU  180.3 MiB Metal
+theft-090  1920x1080  Metal RT  416864 tris / 485380 RT tris / 13 BLAS  0.961 ms CPU  4.467 ms GPU  181.4 MiB Metal
+theft-108  1920x1080  Metal RT  417631 tris / 486147 RT tris / 13 BLAS  0.735 ms CPU  3.650 ms GPU  181.4 MiB Metal
+theft-131  1920x1080  Metal RT  417715 tris / 486231 RT tris / 13 BLAS  0.680 ms CPU  12.875 ms GPU  181.4 MiB Metal
+theft-163  1920x1080  Metal RT  417683 tris / 486199 RT tris / 13 BLAS  0.701 ms CPU  3.879 ms GPU  181.4 MiB Metal
+theft-215  1920x1080  Metal RT  418723 tris / 487239 RT tris / 13 BLAS  0.793 ms CPU  3.700 ms GPU  181.4 MiB Metal
+theft-270  1920x1080  Metal RT  418659 tris / 487175 RT tris / 13 BLAS  0.743 ms CPU  3.676 ms GPU  181.4 MiB Metal
+PASS • previous driver remains on foot
+PASS • 60 stills • staged passenger and traffic fixtures

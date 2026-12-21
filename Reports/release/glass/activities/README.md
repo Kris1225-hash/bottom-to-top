@@ -9,7 +9,7 @@
 * [Door tests](doors.txt) restored 36 saves during transfers. [The studios](studios.txt) and their [Touring repeat](studios-touring.txt) checked all four combinations of bonus stations, with one £250 reward in each save profile.
 * [Metal RT](gallery.txt) recorded render-stage ray tracing. Closest-hit reflections changed 310,826 pixels at the ferry and 368,667 in wet Truro. [Both headlamps](headlamps.txt) and the [streetlights](streetlights.txt) kept their daytime controls unchanged.
 
-See [the activity index](../../missions/README.md) for the rest of the scenarios. Run `python3 -B Tools/CheckStops.py --audit Reports/release/glass/activities` to audit these records without rendering them again.
+See [the activity index](../../missions/README.md) for the rest of the scenarios. Run `python3 -B Tools/CheckStops.py --audit Reports/release/glass/activities --original` to audit these records without rendering them again.
 
 ## Changes since the previous build
 
