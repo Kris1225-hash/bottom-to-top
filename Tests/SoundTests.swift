@@ -172,7 +172,10 @@ extension Assemblies {
         }
         print("Kelham RMS • idle \(ambient) • trolley left \(motor)")
         mix.field=pair;mix.field.rain=1;mix.engine=1;mix.speed=1;mix.slip=1;mix.pitch=142
-        mix.station=4;mix.strain=1;mix.siren=1;mix.horn=1;mix.cue = .crash
+        try patrolAcoustics(c)
+        mix.blue.near=BlueField.Patrol(place:V2(0,8),level:1,pan:0.72,bend:1.08,open:1,rush:1,urge:1)
+        mix.blue.far=BlueField.Patrol(place:V2(-2,-7),level:1,pan:0.61,bend:0.93,open:1,rush:1,urge:1)
+        mix.station=4;mix.strain=1;mix.horn=1;mix.cue = .crash
         _=levels(mix,144000)
         mix.cue=nil;mix.running=0
         _=levels(mix)
@@ -262,5 +265,51 @@ extension Assemblies {
             print("Microphone • \(walk.key) • RMS off \(off) / on \(on) • gain step ×\(ratio) • \(high.count) strikes • \(data.count) bytes")
         }
         print("PASS • \(measured) stereo location frames • aim, gain, pitch, mute and sample-exact restoration")
+    }
+}
+
+extension Assemblies {
+    static func patrolAcoustics(_ c:Catalog)throws {
+        let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/PatrolAudioTests")))
+        g.automatic=false;g.fresh()
+        let place=c.world.place("truron",56,-2.04),p=place.p,f=place.f,r=right(f)
+        g.enter(Parked(id:0,p:p,yaw:yawOf(f),model:.hatch,color:Vehicle.hatch.paint))
+        g.state.speed=13
+        let look=Viewpoint(eye:v3(p),target:v3(p+f)),rear=Viewpoint(eye:v3(p),target:v3(p-f))
+        let a=Police(p:p+f*8+r*4,yaw:yawOf(-f),speed:20)
+        let b=Police(p:p-f*35-r*2,yaw:yawOf(f),speed:21)
+        g.state.law.cops=[a,b]
+        let approach=BlueField(g,look),behind=BlueField(g,rear)
+        g.state.law.cops=[Police(p:p-f*9+r*3,yaw:yawOf(-f),speed:17)]
+        let gone=BlueField(g,look)
+        guard approach.near.place==a.p,approach.far.place==b.p,
+              approach.near.pan>0.2,behind.near.pan < -0.2,approach.near.bend>1.03,gone.near.bend<0.97 else {
+            throw GameError.message("Siren priority, listener pan or pitch")
+        }
+        for hz in [44100,48000] {
+            var synth=BlueNote(),frame=BlueField()
+            var high:Float=0,jump:Float=0,previous=V2.zero,energy=V2.zero,tail:Float=0
+            let dt:Float=1/Float(hz)
+            for i in 0..<(hz*9) {
+                if i==hz {frame=approach;frame.far=BlueField.Patrol()}
+                if i==hz*3 {frame=approach}
+                if i==hz*4 {swap(&frame.near,&frame.far)}
+                if i==hz*5 {frame=gone}
+                if i==hz*7 {frame=BlueField()}
+                let x=synth.sample(dt,frame)
+                let sample=V2(x.x-x.y,x.x+x.y)
+                guard sample.x.isFinite,sample.y.isFinite else {throw GameError.message("Non-finite patrol sample")}
+                high=max(high,abs(sample).max())
+                jump=max(jump,abs(sample-previous).max())
+                if i>=hz && i<hz*3 {energy+=sample*sample}
+                if i<hz || i>hz*8 {tail=max(tail,abs(sample).max())}
+                previous=sample
+            }
+            guard high>0.02,high<0.145,energy.y>energy.x*1.48,jump<0.044,tail<0.00001 else {
+                throw GameError.message("Siren at \(hz) • peak \(high), step \(jump), energy \(energy), tail \(tail)")
+            }
+            print(String(format:"PASS • two moving crews • %d Hz • peak %.4f • max sample step %.5f • right/left RMS %.2f",
+                         hz,high,jump,sqrt(energy.y/energy.x)))
+        }
     }
 }

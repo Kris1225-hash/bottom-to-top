@@ -15,7 +15,7 @@ struct Mix {
     var resonance:Float=0.38
     var speed:Float=0
     var wind:Float=0
-    var siren:Float=0
+    var blue=BlueField()
     var slip:Float=0
     var step:Float=0
     var freewheel:Float=0
@@ -58,7 +58,7 @@ struct Mix {
             rain=seat.active ? seat.wet:0
         }
         strain=sat(abs(g.pitch)*17+speed*0.24)
-        siren=s.law.cops.map{1-ease(6,118,distance($0.p,s.pos))}.max() ?? 0
+        if ui.audio && moving {blue=BlueField(g,view)}
         wind=(s.pos.y<500 || s.pos.y>34500 ? 0.67:0.28)+s.rain*0.31
         slip=g.drift
         step=s.motoring ? 0:length(s.velocity)
@@ -120,8 +120,9 @@ struct Mix {
 final class Synth {
     var mix=Mix()
     var sampleRate:Float=48000
-    var gain:Float=0,engine:Float=0,rev:Float=54,siren:Float=0,wind:Float=0
-    var motorPhase:Float=0,sirenPhase:Float=0,lfo:Float=0
+    var gain:Float=0,engine:Float=0,rev:Float=54,wind:Float=0
+    var motorPhase:Float=0,lfo:Float=0
+    private var response=BlueNote()
     var pace:Float=0,radio:Float=0,station=0
     var pawl:Float=0,shuttle:Float=0,flywheel:Float=0
     var seed:UInt32=9439
@@ -168,7 +169,6 @@ final class Synth {
         gain+=(mix.running-gain)*0.001
         rev+=(mix.pitch-rev)*0.002
         engine+=(mix.engine-engine)*0.00068
-        siren+=(mix.siren-siren)*0.001
         wind+=(mix.wind-wind)*0.0002
         seed=seed &* 1664525 &+ 1013904223
         let noise=Float(seed>>9)*(1/4194304)-1
@@ -197,9 +197,9 @@ final class Synth {
             let motor=wave(&flywheel,mix.projector*5.84)
             a+=impact*(0.041*noise+0.079*mid+0.046*motor)+motor*0.0102
         }
-        if siren>0.01 {a+=siren*0.072*wave(&sirenPhase,765+287*modulation)}
+        let siren=response.sample(dt,mix.blue)
         if mix.horn>0 {a+=0.108*wave(&beepPhase,335)+0.047*sin(beepPhase*tau*1.25)}
-        let exterior=street.next(mix.field,dt)
+        let exterior=street.next(mix.field,dt)+V2(siren.x-siren.y,siren.x+siren.y)
         let roadside=inside.filter(a,exterior,dt,noise,mid,low)
         a=0
         if cueTime<1.7 {

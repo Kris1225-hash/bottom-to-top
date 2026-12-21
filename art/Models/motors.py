@@ -882,31 +882,272 @@ PATROL = dict(
 )
 
 
-def patrol(a, lod):
-    K = shell(a, lod, PATROL)
+# Group 72 · road policing estate. Splice over patrol() in art/Models/motors.py, below the PATROL dictionary.
+# Uses that file's own names (shell, table, pair, shut, PAINT, LUMI, ROYAL, STROBE ...). New names all start patrol_.
+
+
+def patrol_split(poly, f):
+    """Cut a convex polygon where f(p) = 0. Returns (part below, part above), None for an empty part. Points within
+    4 mm of the cut count as on it, so a cut never leaves a sliver."""
+    near, far, e = [], [], 0.004
+    for p, q in zip(poly, poly[1:] + poly[:1]):
+        d, g = f(p), f(q)
+        if d < e:
+            near.append(p)
+        if d > -e:
+            far.append(p)
+        if d*g < 0 and min(abs(d), abs(g)) >= e:
+            t = d / (d - g)
+            m = tuple(u + (v - u)*t for u, v in zip(p, q))
+            near.append(m)
+            far.append(m)
+    near = near if len(near) > 2 and min(f(p) for p in near) <= -e else None
+    far = far if len(far) > 2 and max(f(p) for p in far) >= e else None
+    return (near, far) if near or far else (poly, None)                        # a scrap lying along the cut is kept whole
+
+
+def patrol_slice(poly, cuts):
+    """All the pieces of a polygon after a list of cuts."""
+    parts = [poly]
+    for f in cuts:
+        parts = [q for p in parts for q in patrol_split(p, f) if q]
+    return parts
+
+
+def patrol_mid(poly):
+    return tuple(sum(p[k] for p in poly) / len(poly) for k in range(3))
+
+
+def patrol_normal(poly):
+    n = [0.0, 0.0, 0.0]
+    for p, q in zip(poly, poly[1:] + poly[:1]):
+        n[0] += (p[1] - q[1])*(p[2] + q[2])
+        n[1] += (p[2] - q[2])*(p[0] + q[0])
+        n[2] += (p[0] - q[0])*(p[1] + q[1])
+    d = sqrt(n[0]*n[0] + n[1]*n[1] + n[2]*n[2]) or 1.0
+    return (n[0]/d, n[1]/d, n[2]/d)
+
+
+def patrol_lay(a, pieces):
+    """Send [(polygon, (colour, material))] as one mesh per finish."""
+    groups = {}
+    for poly, key in pieces:
+        groups.setdefault(key, []).append(poly)
+    for (col, mat), polys in groups.items():
+        verts, faces = [], []
+        for poly in polys:
+            faces.append(tuple(range(len(verts), len(verts) + len(poly))))
+            verts += poly
+        a.mesh(verts, faces, col, mat)
+
+
+def patrol_solid(a, verts, faces, col, mat):
+    """Convex solid with every face turned away from its middle."""
+    c, out = patrol_mid(verts), []
+    for f in faces:
+        n, p = patrol_normal([verts[i] for i in f]), verts[f[0]]
+        out.append(tuple(f) if sum(n[k]*(p[k] - c[k]) for k in range(3)) > 0 else tuple(reversed(f)))
+    a.mesh(verts, out, col, mat)
+
+
+def patrol_skin(a, lod):
+    """Stand-in for the adapter while shell() runs. White bodywork is cut along the livery and recoloured where it lies,
+    so each check is the car's own skin and wraps every corner with it. Glass, liners, wheels and lamps pass straight
+    through. Checks are 465 mm long in two rows that meet at the waist crease, y 0.50."""
+    belt, ZF, ZR = table(PATROL['belt']), PATROL['ZF'], PATROL['ZR']
+    bright, royal, navy = (LUMI, 'paint'), (ROYAL, 'paint'), (0x10234A, 'paint')
+
+    def check(i, row):
+        return bright if (i + row) % 2 == 0 else royal
+
+    def body(poly):
+        x, y, z = patrol_mid(poly)
+        nx, ny, nz = patrol_normal(poly)
+        if z > 2.329:                                                          # flat nose
+            return [(poly, bright if y > 0.50 else royal)]
+        if z < -2.329:                                                         # flat tail, see patrol_tail
+            return [(poly, PAINT if y > 0.86 else bright if y > 0.50 else (CHEVRED, 'paint'))] if lod == 2 else []
+        if ny > 0.98 and y > 1.33 and lod < 2:                                 # roof: white between two checked ends
+            out = []
+            for p in patrol_slice(poly, [lambda q: q[2] - 0.10, lambda q: q[2] + 1.60]):
+                if -1.60 < patrol_mid(p)[2] < 0.10:
+                    out.append((p, PAINT))
+                else:
+                    for r in patrol_slice(p, [lambda q: abs(q[0]) - 0.25]):
+                        out.append((r, bright if abs(patrol_mid(r)[0]) < 0.25 else royal))
+            return out
+        if ny > 0.88 and y < 1.0:                                              # bonnet, forward of the scuttle
+            if z < 1.14:
+                return [(poly, PAINT)]
+            if lod == 2 and 1.45 < z < 2.10:
+                return [(p, navy if abs(patrol_mid(p)[0]) < 0.45 else bright)
+                        for p in patrol_slice(poly, [lambda q: abs(q[0]) - 0.45])]
+            if lod < 2 and 1.45 < z < 1.865:
+                return [(p, royal if abs(patrol_mid(p)[0]) > 0.53 else bright)
+                        for p in patrol_slice(poly, [lambda q: abs(q[0]) - 0.53])]
+            return [(poly, bright)]
+        if abs(nx) < 0.5 or y > belt(z) - (0.0 if lod == 2 else 0.098) or ny > 0.80:
+            return [(poly, PAINT)]                                             # shoulders, pillars, cant rails stay live white
+        row = 1 if y > 0.50 else 0
+        if lod == 2:                                                           # longer checks, only the upper row is cut
+            if row == 0 and -1.0 < z < 0.5:
+                return [(poly, bright)]
+            cuts = [lambda q: q[2] - 0.1333, lambda q: q[2] + 0.6333] if row else []
+            out = []
+            for p in patrol_slice(poly, cuts):
+                w = patrol_mid(p)[2]
+                out.append((p, check(6 if w > 2.10 else 4 + int((w - 0.90)//0.7667), row)))
+            return out
+        cuts = [lambda q, c=c: q[2] - c for c in (-0.93, -0.465, 0.0, 0.465, 0.93)] if abs(z) < 1.05 else []
+        return [(p, check(int((patrol_mid(p)[2] + 0.93)//0.465), row)) for p in patrol_slice(poly, cuts)]
+
+    def flare(poly):
+        """Arch lips carry the rows across the wheels, changing over the axle."""
+        out = []
+        for p in patrol_slice(poly, [lambda q: q[1] - 0.50]):
+            x, y, z = patrol_mid(p)
+            i = (5 if z > ZF else 4) if z > 0 else (-1 if z > ZR else -2)
+            out.append((p, check(i, 1 if y > 0.50 else 0)))
+        return out
+
+    class Skin:
+        def __getattr__(self, name):
+            return getattr(a, name)
+
+        def mesh(self, verts, faces, colour, material='matte', bevel=0.0):
+            if (colour, material) == PAINT:
+                patrol_lay(a, [piece for f in faces for piece in body([verts[i] for i in f])])
+            else:
+                a.mesh(verts, faces, colour, material, bevel)
+
+        def face(self, points, colour, material='matte'):
+            if (colour, material) == PAINT:
+                patrol_lay(a, flare(list(points)))
+            else:
+                a.face(points, colour, material)
+
+    return Skin()
+
+
+def patrol_tail(a, lod):
+    """The flat tail at z -2.33, retiled edge to edge: white sill and lip, yellow and red chevrons between them."""
+    z, w, b = -2.33, table(PATROL['half'])(-2.33), table(PATROL['belt'])(-2.33)
+    rim = [(0, 0.19), (w - 0.04, 0.19), (w, 0.50), (w - 0.012, b - 0.10), (w - 0.035, b - 0.03), (w - 0.085, b),
+           (0.45*w, b + 0.038), (0, b + 0.05)]
+    if lod:
+        rim.pop(4)                                                             # the middle level has no shoulder break
+    foot, rest = patrol_split([(x, y, z) for x, y in rim], lambda p: p[1] - 0.39)
+    field, head = patrol_split(rest, lambda p: p[1] - b)
+    pieces = [(foot, PAINT), (head, PAINT)]
+    for k in range(7):
+        band, field = patrol_split(field, lambda p: p[0] + 0.708*(p[1] - 0.39) - 0.155*(k + 1)) if k < 6 else (field, None)
+        pieces.append((band, (CHEVRED if k % 2 else LUMI, 'paint')))
+    patrol_lay(a, [(poly[::-1], key) for poly, key in pieces])
+    patrol_lay(a, [([(-x, y, z) for x, y, z in poly], key) for poly, key in pieces])
+
+
+def patrol_bar(a, lod):
+    """Roof bar in four blocks, STROBE and STROBEPALE by turns from the left, so each phase lights one outer and one inner
+    block and the flash leaps across the car. The ends sweep back. Top stays at y 1.535."""
+    if lod == 2:
+        for x, col in ((-0.285, STROBE), (0.285, STROBEPALE)):
+            a.box((x, 1.4725, -0.20), (0.55, 0.125, 0.26), col, 'police')      # stands on the roof, no plinth out here
+        return
+
+    def depth(x):
+        return 0.130 - 0.060*max(0.0, (abs(x) - 0.40)/0.18)
+
+    def cell(x0, x1, col, mat, g=0.0, top=1.526):
+        """Lens or fin between x0 and x1, open underneath where it sits on the plinth."""
+        verts = []
+        for x in (x0, x1):
+            h = depth(x) + g
+            side = [(1.462, h), (1.505, h - 0.012), (top, h - 0.040)] if lod == 0 else [(1.462, h), (top, h - 0.035)]
+            verts += [(x, y, -0.20 + d) for y, d in side] + [(x, y, -0.20 - d) for y, d in reversed(side)]
+        n = len(verts)//2
+        patrol_solid(a, verts, [(i, i + 1, n + i + 1, n + i) for i in range(n - 1)] + [tuple(range(n)), tuple(range(n, 2*n))],
+                     col, mat)
+
+    if lod:
+        a.box((0, 1.446, -0.20), (1.16, 0.034, 0.28), DARK, 'trim')
+        for k, x in enumerate((-0.562, -0.277, 0.008, 0.293)):
+            cell(x, x + 0.269, STROBEPALE if k % 2 else STROBE, 'police')
+        return
+    # plinth, lofted through four stations so it follows the sweep
+    verts, faces = [], []
+    for x in (-0.580, -0.400, 0.400, 0.580):
+        side = [(1.428, depth(x) + 0.010), (1.450, depth(x) + 0.022), (1.463, depth(x) + 0.012)]
+        verts += [(x, y, -0.20 + d) for y, d in side] + [(x, y, -0.20 - d) for y, d in reversed(side)]
+    for i in range(3):
+        faces += [(6*i + k, 6*i + (k + 1) % 6, 6*i + 6 + (k + 1) % 6, 6*i + 6 + k) for k in range(6)]
+    patrol_solid(a, verts, faces + [tuple(range(6)), tuple(range(18, 24))], DARK, 'trim')
+    # eight lenses, dark fins between them standing 4 mm proud, cheeks at the ends, a spine along the top
+    for k in range(8):
+        x = -0.562 + 0.1425*k
+        cell(x, x + 0.1265, STROBEPALE if k//2 % 2 else STROBE, 'police')
+        if k < 7:
+            cell(x + 0.1265, x + 0.1425, DARK, 'trim', 0.004, 1.531)
+    cell(-0.580, -0.562, DARK, 'trim', 0.004, 1.531)
+    cell(0.562, 0.580, DARK, 'trim', 0.004, 1.531)
+    a.box((0, 1.5305, -0.20), (1.124, 0.009, 0.050), DARK, 'trim')
+    pair(a, (0.50, 1.43, -0.20), (0.08, 0.04, 0.22), DARK, 'trim')             # feet
+
+
+def patrol_pod(a, K, s, z0, z1, lod, col):
+    """Blue repeater seated on the shoulder chamfer between z0 and z1, seen from ahead, beside and above."""
     half, belt = K['half'], K['belt']
-    # lightbar: blue ends, pale centre, all on 'police' (every detail level)
-    pair(a, (0.40, 1.50, -0.20), (0.36, 0.07, 0.26), STROBE, 'police')
-    a.box((0, 1.50, -0.20), (0.40, 0.07, 0.26), STROBEPALE, 'police')
+
+    def P(z, f, h):
+        """f climbs the chamfer from its foot to its top, h stands off it."""
+        return (s*(half(z) - 0.012 - 0.073*f + 0.8077*h), belt(z) - 0.10 + 0.10*f + 0.5896*h, z)
+
+    def hump(f0, f1, q0, q1, h0, h1, i, c, mat):
+        verts = [P(q0, f0, h0), P(q1, f0, h0), P(q1, f1, h0), P(q0, f1, h0),
+                 P(q0 + i, f0 + 6*i, h1), P(q1 - i, f0 + 6*i, h1), P(q1 - i, f1 - 6*i, h1), P(q0 + i, f1 - 6*i, h1)]
+        patrol_solid(a, verts, [(4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], c, mat)
+
+    if lod:
+        hump(0.15, 0.90, z0, z1, 0.0, 0.045, 0.014, col, 'police')
+    else:
+        hump(0.08, 0.96, z0, z1, 0.0, 0.036, 0.012, DARK, 'trim')
+        hump(0.22, 0.82, z0 + 0.018, z1 - 0.018, 0.030, 0.054, 0.010, col, 'police')
+
+
+def patrol_board(a, belt):
+    """Flat navy label board let into the bonnet. Its skirts run down into the skin all round."""
+    x, zr, zf = 0.44, 1.62, 2.09
+    top = [(x, belt(zr) + 0.066, zr), (-x, belt(zr) + 0.066, zr), (-x, belt(zf) + 0.066, zf), (x, belt(zf) + 0.066, zf)]
+    foot = [(px*(x + 0.014)/x, py - 0.055, pz + (0.014 if pz == zf else -0.014)) for px, py, pz in top]
+    patrol_solid(a, top + foot, [(0, 1, 2, 3), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], 0x10234A, 'paint')
+
+
+def patrol(a, lod):
+    """Division 6 road policing estate.
+
+    Label patches, car metres. "out" is the outward normal, "right" the reading direction. Lift labels 6 to 10 mm.
+      bonnet  centre (0, 0.835, 1.855)          usable 0.84 x 0.44, flat navy board, levels 0 and 1
+              out (0, 0.981, 0.196), an 11.3 degree fall to the nose; right +X, tops of the letters towards the screen
+      tail    centre (0, 0.50, -2.350)          usable 0.78 x 0.10, royal blue, out -Z, right -X (unchanged)
+      doors   centre (+-0.912, 0.645, 0.232)    usable 0.42 x 0.24, royal check on each front door, no shut line
+              out +-X leaning 2 degrees up; right -Z on the +X side, +Z on the -X side
+    Lights, all 'police'. STROBE is the left of each pair, STROBEPALE the right.
+      bar         blocks centred x -0.4275 S, -0.1425 P, 0.1425 S, 0.4275 P at (y 1.494, z -0.20), each 0.27 x 0.064 x 0.26
+      shoulders   (+-0.864, 0.722, 2.01) nose, (+-0.880, 0.915, -2.12) tail
+      grille      (+-0.12, 0.55, 2.349)
+      mirrors     (+-1.00, 0.965, 0.824) level 0 only
+      tail panel  (+-0.72, 0.555, -2.346) level 0 only
+    """
+    K = shell(patrol_skin(a, lod), lod, PATROL)
+    half, belt = K['half'], K['belt']
+    patrol_bar(a, lod)
     if lod == 2:
         return
-    a.box((0, 1.452, -0.20), (1.16, 0.03, 0.30), DARK, 'trim')
-
-    # checker flanks: two rows of luminous yellow and royal blue between the arches
-    def xf(y, z):
-        return half(z) - 0.012 * (y - 0.50) / (belt(z) - 0.60) + 0.015
-    zs = [-0.93, -0.465, 0.0, 0.465, 0.93]
-    for i, (z0, z1) in enumerate(zip(zs, zs[1:])):
-        for row, (y0, y1) in enumerate(((0.50, 0.64), (0.64, 0.78))):
-            sidequad(a, xf, y0, y1, z0, z1, LUMI if (i + row) % 2 == 0 else ROYAL)
-    # chevron tailgate: red and yellow, rising to the centre
-    yb, yt, d, wd, zc = 0.60, 0.84, 0.17, 0.115, -2.345
-    for s in (-1, 1):
-        quad(a, [(0, yb, zc), (0, yt, zc), (d, yb, zc)], LUMI, 'paint', s)
-        for k in range(4):
-            x0 = d + k * wd
-            quad(a, [(x0, yb, zc), (x0 - d, yt, zc), (x0 + wd - d, yt, zc), (x0 + wd, yb, zc)],
-                 CHEVRED if k % 2 == 0 else LUMI, 'paint', s)
+    patrol_tail(a, lod)
+    patrol_board(a, belt)
+    for s, col in ((-1, STROBE), (1, STROBEPALE)):
+        patrol_pod(a, K, s, 1.93, 2.09, lod, col)
+        patrol_pod(a, K, s, -2.20, -2.04, lod, col)
+        a.box((s*0.12, 0.55, 2.338), (0.09, 0.044, 0.022), col, 'police')
     a.box((0, 0.50, -2.34), (0.80, 0.12, 0.02), ROYAL, 'paint')               # flat panel for POLICE
     # lamps, bumpers, plates, mirrors
     pair(a, (0.46, 0.55, 2.338), (0.30, 0.08, 0.02), CREAM, 'lamp')
@@ -919,22 +1160,22 @@ def patrol(a, lod):
     if lod == 1:
         return
 
-    # nose: bezels, grille with blue repeaters, splitter, bonnet aerial puck
+    # nose: bezels, grille slot round the repeaters, splitter, bonnet emblem blank
     pair(a, (0.46, 0.55, 2.33), (0.36, 0.13, 0.02), DARK, 'trim')
     pair(a, (0.635, 0.55, 2.336), (0.04, 0.08, 0.022), AMBER, 'mark')
     a.box((0, 0.55, 2.336), (0.44, 0.07, 0.014), INK, 'trim')
-    pair(a, (0.12, 0.55, 2.345), (0.08, 0.04, 0.008), STROBE, 'police')
     a.box((0, 0.205, 2.31), (1.40, 0.04, 0.10), INK, 'trim')
     a.box((0, 0.61, 2.335), (0.07, 0.03, 0.012), SILVER, 'metal')
-    # tail: bezels, amber and reverse sections, rear strobes under the screen, exhaust
+    # tail: bezels, amber and reverse sections, strobes under the lamps, exhaust. Repeaters in the mirror faces
     pair(a, (0.705, 0.72, -2.332), (0.17, 0.27, 0.012), DARK, 'trim')
     pair(a, (0.705, 0.805, -2.342), (0.13, 0.05, 0.02), AMBER, 'mark')
     pair(a, (0.705, 0.63, -2.342), (0.13, 0.035, 0.02), CREAM, 'mark')
-    pair(a, (0.72, 0.555, -2.338), (0.12, 0.03, 0.016), STROBE, 'police')
+    for s, col in ((-1, STROBE), (1, STROBEPALE)):
+        a.box((s*0.72, 0.555, -2.338), (0.12, 0.03, 0.016), col, 'police')
+        a.box((s*1.00, 0.965, 0.816), (0.09, 0.030, 0.016), col, 'police')
     a.tube((0.50, 0.22, -2.24), (0.50, 0.22, -2.365), 0.035, SILVER, 'metal', sides=8)
     a.tube((0.50, 0.22, -2.28), (0.50, 0.22, -2.368), 0.025, INK, 'matte', sides=8)
-    # lightbar feet, roof aerials, roof rails
-    pair(a, (0.50, 1.43, -0.20), (0.08, 0.04, 0.22), DARK, 'trim')
+    # roof aerials
     a.tube((0.25, 1.42, -1.45), (0.25, 1.53, -1.52), 0.008, DARK, 'trim', sides=5)
     a.box((0, 1.432, -1.0), (0.05, 0.03, 0.12), DARK, 'trim')
 

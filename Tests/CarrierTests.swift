@@ -3,6 +3,7 @@ import simd
 
 extension Assemblies {
     static func carrier(_ catalog:Catalog)throws {
+        try clippedSight(catalog)
         let lib=try ArtLibrary.bundled.get()
         var tightest:Float=5
         for detail in 0...2 {
@@ -65,5 +66,31 @@ extension Assemblies {
         }
         print(String(format:"PASS • carrier • ±32° • minimum front tyre clearance %.1f mm • 441 steps • largest roll %.2f cm",
                      tightest*1000,furthest*100))
+    }
+}
+
+extension Assemblies {
+    // The coloured patch and the actual sight test use the same walls.
+    // Look from alongside the rack through the short end of the day office.
+    private static func clippedSight(_ c:Catalog)throws {
+        let bay=c.haul,span=PatrolSight.radius(2),a=PatrolSight.halfAngle
+        var unit=Police(p:bay.at(-8.86,-1.49),yaw:yawOf(bay.f),speed:0)
+        let sector=PatrolFan(c,unit,span,a),round=PatrolFan(c,unit,span,pi)
+        guard sector.edge.count==54,round.edge.count==43,
+              sector.edge.allSatisfy({length($0)<=span+0.001}),
+              sector.edge.suffix(17).allSatisfy({length($0)<=PatrolSight.mirrors+0.001}),
+              length(sector.edge[18])<2, length(round.edge[21])<2,
+              !sector.outdated(c,unit,span,a),sector.outdated(c,unit,span,pi),
+              sector.outdated(c,unit,PatrolSight.radius(1),a)
+        else {throw GameError.message("Map shows patrol through a building or keeps a different search radius")}
+        unit.yaw+=tau
+        guard !sector.outdated(c,unit,span,a) else {throw GameError.message("Wrapped heading dropped cached search")}
+        unit.yaw+=0.18
+        guard sector.outdated(c,unit,span,a) else {throw GameError.message("Stale search after cornering")}
+        unit.yaw=yawOf(bay.f)
+        unit.p=bay.at(-6.54,-1.49)
+        let clear=PatrolFan(c,unit,span,a)
+        guard sector.outdated(c,unit,span,a), length(clear.edge[18])>6.8,
+              c.clear(unit.p,unit.p+clear.edge[18]) else {throw GameError.message("Map hides an unobstructed patrol")}
     }
 }

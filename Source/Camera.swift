@@ -311,6 +311,7 @@ struct FrameUniforms {
     var storm=V4.zero
     var arcade=(V4.zero,V4.zero,V4.zero)
     var blades=(V4.zero,V4.zero,V4.zero)
+    var responding=(V4.zero,V4.zero)
     var lampPower:Float {max(1-sun.w,0.25*ease(0.35,0.76,storm.x))}
     mutating func lightTraffic(_ nearby:[TrafficPool]) {
         if nearby.isEmpty {return}
@@ -403,8 +404,17 @@ struct FrameUniforms {
                 }
             }
         }
-        let c=s.law.cops.first
-        patrol=V4(c.map{g.world.groundPoint($0.p,1.66)} ?? .zero,c==nil ? 0:1)
+        // Attach each pool to the roof of its own car, including the unit
+        // behind the player when looking through the rear-view mirror.
+        func blue(_ index:Int)->V4 {
+            guard index<s.law.cops.count else {return .zero}
+            let cop=s.law.cops[index]
+            let base=cop.p-dir(cop.yaw)*0.20
+            let power:Float=0.77+0.23*cos((s.clock+Float(index)*0.427)*6.5*pi)
+            return V4(v3(base,g.catalog.contactY(base)+1.55),power)
+        }
+        patrol=blue(0)
+        if s.law.cops.count>1 {responding=(blue(1),blue(2))}
         info=V4(Float(quality.shadows),Float(quality.width),Float(quality.height),s.speed)
     }
 }
@@ -441,7 +451,7 @@ extension Mesh {
         if s.tow != nil {recoveryVehicle(g,eye,dark,panes)}
         var pools=[TrafficPool]()
         var driverVisible=false
-        func drawCar(_ model:Vehicle,_ pos:V2,_ yaw:Float,_ color:Int,_ id:Int,_ owner:Bool,_ brake:Bool,_ hp:Float=100,travel:Float=0,wheelTurn:Float=0,running:Bool=true,rim:Int=0,wear:PanelWear?=nil) {
+        func drawCar(_ model:Vehicle,_ pos:V2,_ yaw:Float,_ color:Int,_ id:Int,_ owner:Bool,_ brake:Bool,_ hp:Float=100,travel:Float=0,wheelTurn:Float=0,running:Bool=true,rim:Int=0,wear:PanelWear?=nil,liveryTime:Float=0) {
             let d=distance(eye,pos)
             if d>219 && !owner {return}
             let behind:Float=cam.seat==nil ? (running && dark ? 27:11):154
@@ -460,7 +470,7 @@ extension Mesh {
                     if change != nil {driverVisible=true}
                     trim=CarTrim(cut,panes,s,between ? nil:change,owner,running && !between,id,previous?.driverID)
                 }
-                motor(model,color,root,detail:close ? 0:d<54 ? 1:2,steer:owner ? s.steer:wheelTurn,spin:owner ? g.tireSpin:travel/0.35,stop:brake,lights:running && dark,time:s.clock,hp:hp,number:id,suspension:movement,cab:trim,rim:rim,wear:wear)
+                motor(model,color,root,detail:close ? 0:d<54 ? 1:2,steer:owner ? s.steer:wheelTurn,spin:owner ? g.tireSpin:travel/0.35,stop:brake,lights:running && dark,time:s.clock+liveryTime,hp:hp,number:id,suspension:movement,cab:trim,rim:rim,wear:wear)
                 if let box=s.job?.flowers,owner || trim?.change?.entering==false {
                     flowerRack(root,model,box,movement)
                 }
@@ -482,7 +492,10 @@ extension Mesh {
         }
         for c in s.parked where abs(c.p.y-eye.y)<214 && abs(c.p.x-eye.x)<214 {drawCar(c.model,c.p,c.yaw,c.color,c.id,false,false,c.hp,running:false,rim:c.rimID,wear:c.wear)}
         for c in g.traffic {drawCar(c.model,c.p,c.yaw,c.color,Int((c.wanted-0.8)*1300)+530,false,c.braking,travel:c.travelled,wheelTurn:c.wheelTurn)}
-        for c in s.law.cops {drawCar(.patrol,c.p,c.yaw,0xe3e9e7,0,false,false,travel:c.travelled ?? 0,wheelTurn:c.wheelTurn ?? 0)}
+        for (i,c) in s.law.cops.enumerated() {
+            drawCar(.patrol,c.p,c.yaw,0xe3e9e7,0,false,false,travel:c.travelled ?? 0,
+                    wheelTurn:c.wheelTurn ?? 0,liveryTime:Float(i)*0.427)
+        }
         fr.lightTraffic(pools)
         for ped in g.people {
             let d=distance_squared(ped.p,eye)

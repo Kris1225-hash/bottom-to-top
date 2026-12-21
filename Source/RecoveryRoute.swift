@@ -131,7 +131,7 @@ struct RecoveryLot {
             c.reserve(box)
             // The cabin is a solid building. Its opaque exterior must stop
             // the chase camera and give Jo real cover from the patrol.
-            c.addWall(box,item.size.y,floor,item.kind == .dayoffice ? 0:13)
+            c.addWall(box,item.size.y,floor,13,solid:item.kind == .dayoffice)
         }
     }
 }

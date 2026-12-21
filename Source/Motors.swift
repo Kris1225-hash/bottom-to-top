@@ -5,7 +5,7 @@ extension Mesh {
     func motor(_ model:Vehicle,_ color:Int,_ root:Basis,detail:Int=0,steer:Float=0,spin:Float=0,stop:Bool=false,lights:Bool=false,time:Float=0,hp:Float=100,number:Int=7,suspension:V2 = .zero,cab:CarTrim?=nil,rim:Int=0,wear:PanelWear?=nil) {
         let rig=Chassis(root,suspension,steer,spin*0.35)
         guard let asset=ArtLibrary.shared?[model.asset,detail] else {return}
-        let tint=ArtPaint(paint:rgb(color)*(hp<30 ? 0.78:1),car:true,lights:lights,stop:stop,clock:time)
+        let tint=ArtPaint(paint:rgb(color)*(hp<30 ? 0.78:1),car:true,lights:lights,stop:stop,response:model == .patrol,clock:time)
         if let wear,wear.worst>0,detail<=1 {
             let shell=BodyRepair.asset(model,asset,wear,detail,marked:number==Vane.clone)
             var damaged=cab

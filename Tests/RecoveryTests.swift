@@ -8,6 +8,13 @@ extension Jobs {
         check(c.clear(bay.at(-6.54,-1.49),bay.at(-6.54,5.48)),"The path past the hatch is in view")
         let root=URL(fileURLWithPath:"Build/Double-"+UUID().uuidString,isDirectory:true)
         defer {try? FileManager.default.removeItem(at:root)}
+        var older=Run(c)
+        older.revision=21
+        older.pos=bay.at(-8.84,2.32)
+        let visitor=Game(c,SaveBank(root))
+        visitor.restore(Archive(run:older,checkpoint:older,saved:Date()))
+        check(distance(visitor.state.pos,older.pos)>1 && visitor.state.pos==visitor.checkpoint?.pos &&
+              c.clearForFoot(visitor.state.pos,0.4),"Previous saves and checkpoints can no longer open inside the day office")
         func setup()->Game {
             let g=Game(c,SaveBank(root.appendingPathComponent(UUID().uuidString,isDirectory:true)))
             g.fresh();g.automatic=false;g.state.pos=c.site(Vane.start).p;g.refresh()

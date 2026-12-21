@@ -382,7 +382,7 @@ struct ArtPaint {
     var skin=rgb(0xae7150),hair=rgb(0x392b29),coat=rgb(0xf7a426),trousers=rgb(0x233745)
     var wall=rgb(0xcabf9c),stone=rgb(0xb09876),door=rgb(0x1a544b),slate=rgb(0x344754)
     var trim=rgb(0xf4efe2),accent=rgb(0xf4a12c)
-    var car=false,lights=false,stop=false
+    var car=false,lights=false,stop=false,response=false
     var clock:Float=0
     var trainHead=false
     var naturalStone=false
@@ -439,10 +439,16 @@ struct ArtPaint {
                 if !stop && !lights {material = .trim}
                 if stop {tint=rgb(0xff3924)}
             }
+            if response && material == .paint {material = .reflectiveInk}
             if material == .police {
-                let even=Int(clock*7).isMultiple(of:2)
-                // Alternate the pale centre with the blue tips and grille.
-                if even == (tint.x>0.60) {material = .trim;tint*=0.44}
+                // Both banks use blue lenses. The old white centre could
+                // disappear against a shop window in the opposite lane.
+                let centre=tint.x>0.60
+                if Int(clock*6.5).isMultiple(of:2)==centre {
+                    material = .trim;tint=rgb(0x1238b3)
+                } else {
+                    tint=rgb(centre ? 0x135cff:0x042dff)
+                }
             }
         }
         return (tint,material)

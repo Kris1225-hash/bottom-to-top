@@ -241,6 +241,7 @@ extension Canvas {
                 }
             }
         }}
+        patrolCoverage(g,map,span)
         redwayLines(map,scale,s.pos,span)
         if FirthBank.near(s.pos,span) {
             ferryLine(map,scale)
@@ -284,14 +285,6 @@ extension Canvas {
                 disc(p,2.85,lemon)
             }
         }
-        for cop in s.law.cops {
-            let p=map(cop.p)
-            if cop.p==s.law.getaway?.roadblock {
-                line(p-V2(8,3),p+V2(8,3),9,tar)
-                line(p-V2(8,3),p+V2(8,3),5,lemon)
-            }
-            disc(p,6,tar);disc(p,4.5,sin(s.clock*16)>0 ? coral:skyBlue)
-        }
         for m in g.catalog.markers where abs(m.p.y-s.pos.y)<span && g.streetSite(m) {
             let p=map(m.id=="getaway" ? g.objective(m.id).p:m.p)
             if distance_squared(p,base)<sq(109) && distance_squared(p,base)>sq(14) {
@@ -327,11 +320,12 @@ extension Canvas {
                 let p=map(car.p);disc(p,4.8,tar);disc(p,3.3,parchment)
             }
         }
+        patrolUnits(g,map,base,f)
         compass(base,14,angle(s.yaw-yawOf(f)),tar)
         compass(base,10.8,angle(s.yaw-yawOf(f)),mint)
         clip=0
         ring(base,radius+0.9,2.6,parchment,0.72,97)
-        let north=base+V2(-f.x,-f.y)*111
+        let north=base+V2(-f.x,-f.y)*133
         disc(north,12,tar);text("N",north.x,north.y-5.6,11,parchment,.black,.center)
         if s.motoring {
             let q=s.cycling ? s.plover.energy:sat(s.integrity/100)

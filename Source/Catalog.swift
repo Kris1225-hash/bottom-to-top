@@ -93,8 +93,9 @@ struct Wall {
     var shape:OBB
     var maxHeight:Float
     var base:Float
-    var screensCamera:Bool {type==0 || type==9 || type==10 || type==11}
-    var type:Int // 0 building, 1 island, 2 tree, 3 vehicle barrier, 4 equipment, 5 street furniture, 6 household items, 7 Redway, 8 highway sign, 9 Steel Valley, 10 rail boundary, 11 steel stock, 13 recovery yard fittings
+    var solid:Bool=false
+    var screensCamera:Bool {solid || type==0 || type==9 || type==10 || type==11}
+    var type:Int // 0 building, 1 island, 2 tree, 3 vehicle barrier, 4 equipment, 5 street furniture, 6 household items, 7 Redway, 8 highway sign, 9 Steel Valley, 10 rail boundary, 11 steel stock, 13 recovery yard fittings, 14 coast book and boundary
 }
 struct Landmark {
     let name:String
@@ -287,10 +288,10 @@ final class Catalog {
         reserve(OBB(p,V2(r,r),yaw))
         return p
     }
-    func addWall(_ b:OBB,_ h:Float,_ base:Float,_ type:Int=0){
+    func addWall(_ b:OBB,_ h:Float,_ base:Float,_ type:Int=0,solid:Bool=false){
         let t=Tile(b.p,32)
         let pad=Int(ceil((length(b.half)+6)/32))
-        for j in -pad...pad {for i in -pad...pad {walls[t.offset(i,j),default:[]].append(Wall(shape:b,maxHeight:h,base:base,type:type))}}
+        for j in -pad...pad {for i in -pad...pad {walls[t.offset(i,j),default:[]].append(Wall(shape:b,maxHeight:h,base:base,solid:solid,type:type))}}
     }
     // Keep the random draws for footprints and neighbours stable. Wall height
     // is assigned separately, from the built form of the local high street.
@@ -692,7 +693,7 @@ extension Catalog {
             guard let group=walls[Tile(x,z)] else {continue}
             // Every shape is registered in the tile containing its centre
             // and across the full extent of its footprint.
-            for wall in group where wall.type==0 {
+            for wall in group where wall.type==0 || wall.solid {
                 let box=wall.shape
                 let extent=abs(box.r)*box.half.x+abs(right(box.r))*box.half.y
                 if any(box.p+extent .< low) || any(box.p-extent .> high) {continue}

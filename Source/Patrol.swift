@@ -113,21 +113,28 @@ extension Game {
     }
 }
 
+enum PatrolSight {
+    static let sideLimit:Float = -0.14
+    static let mirrors:Float=13
+    static let halfAngle=acos(sideLimit)
+    static func radius(_ level:Int)->Float {62+Float(level)*13}
+}
+
 extension Game {
     // At the edge of its range a crew sees movement through its windscreen.
     // At close quarters the side windows and mirrors count too. The same
     // wall and terrain intersection still applies even bumper-to-bumper.
     func patrolView(_ car:Police,_ pos:V2,_ level:Int)->Bool {
         let delta=pos-car.p,range=length_squared(delta)
-        guard range<sq(62+Float(level)*13),
-              range<sq(13) || dot(dir(car.yaw),unit(delta)) > -0.14 else {return false}
+        guard range<sq(PatrolSight.radius(level)),
+              range<sq(PatrolSight.mirrors) || dot(dir(car.yaw),unit(delta)) > PatrolSight.sideLimit else {return false}
         return catalog.clear(car.p,pos)
     }
 
     func classifyPatrolSightings(_ law:inout Law,_ dt:Float)->[Bool] {
         let p=state.pos
         guard var getaway=law.getaway else {
-            return law.cops.map {distance_squared($0.p,p)<sq(62+Float(law.level)*13) && catalog.clear($0.p,p)}
+            return law.cops.map {distance_squared($0.p,p)<sq(PatrolSight.radius(law.level)) && catalog.clear($0.p,p)}
         }
         let subject=PatrolSubject(state)
         let eyes=law.cops.map {patrolView($0,p,law.level)}

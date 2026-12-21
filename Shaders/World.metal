@@ -18,6 +18,7 @@ struct Frame {
     float4 storm; // x is precipitation, independent of water held by the road
     float4 arcade[3]; // sill XYZ, signed half-span across the window
     float4 blades[3];
+    float4 responding[2];
 };
 struct Vary {
     float4 position [[position]];
@@ -896,7 +897,7 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
         float pulse=smoothstep(-.19,.17,sin(fr.eyeTime.w*5.78));
         glow+=c*(.14+1.62*pulse);
     } else if(m==6 || m==7 || m==14 || m==18 || m==24 || m==25 || m==26) {
-        glow=c*(m==6?.84:m==24?1.51:m==7?.66:.44);
+        glow=c*(m==6?.84:m==24?1.32:m==7?.66:.44);
     }
     float3 ambient=mix(float3(.285,.347,.483),float3(.699,.755,.814),daylight);
     ambient*=.75+.25*max(n.y,0.);
@@ -957,17 +958,23 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
         }
         shaded+=float3(1.,.692,.385)*pool*(.315+c*.69);
     }
-    if(fr.police.w>0.5) {
-        float3 v=fr.police.xyz-p;
-        float d2=dot(v,v);
-        if(d2<210.) {
-            float3 toward=v*rsqrt(max(.03,d2));
-            float flash=.56+.44*cos(fr.eyeTime.w*21.99115);
-            float falloff=(1.-smoothstep(34.,210.,d2))/(1.+d2*.068);
-            float flare=pow(saturate(dot(r,toward)),22.)*shine;
-            float police=(.085+.43*saturate(dot(n,toward))+2.26*flare)*falloff;
-            shaded+=float3(.044,.28,1.)*police*flash*(1.-.68*daylight);
+    if(fr.police.w>0. && dist<170.) {
+        // A local wash, separate from traced shadows and reflections. Keep
+        // the pavement readable under white headlamps in a close pass.
+        float blue=0.;
+        for(int i=0;i<3;i++) {
+            float4 source=i==0 ? fr.police:fr.responding[i-1];
+            if(source.w<=0.) break;
+            float3 v=source.xyz-p;
+            float d2=dot(v,v);
+            if(d2<277.) {
+                float3 toward=v*rsqrt(max(.03,d2));
+                float falloff=(1.-smoothstep(38.,277.,d2))/(1.+d2*.083);
+                float flare=pow(saturate(dot(r,toward)),24.)*shine;
+                blue+=(.052+.67*saturate(dot(n,toward))+2.16*flare)*falloff*source.w;
+            }
         }
+        shaded+=float3(.012,.243,1.)*blue*(1.-.52*daylight);
     }
     float x=dist/fr.viewY.w;
     // Keep backlit ridges legible through the first layer of valley haze.
@@ -1282,9 +1289,14 @@ fragment half4 cabin_fragment(Vary in [[stage_in]],constant Frame &fr [[buffer(1
     float radio=1.-smoothstep(.025,.148,length((p-float3(-.392,-.26,.58))*float3(.45,1.1,.79)));
     color+=float3(.031,.071,.088)*max(light,radio)*(1.-day);
     // A short wash from a close patrol, attached to the world position.
-    float distanceToPatrol=distance(fr.police.xyz,fr.carPos.xyz);
-    float flash=.52+.48*cos(fr.eyeTime.w*21.99115);
-    color+=float3(.012,.071,.155)*flash*fr.police.w*(1.-smoothstep(3.,32.,distanceToPatrol))*(.4+.6*sky);
+    if(fr.police.w>0.) {
+        float wash=fr.police.w*(1.-smoothstep(3.,32.,distance(fr.police.xyz,fr.carPos.xyz)));
+        for(int i=0;i<2;i++) {
+            float4 lamp=fr.responding[i];
+            wash=max(wash,lamp.w*(1.-smoothstep(3.,32.,distance(lamp.xyz,fr.carPos.xyz))));
+        }
+        color+=float3(.005,.081,.261)*wash*(.4+.6*sky);
+    }
     float grain=hash2(floor((p.xy+p.z*float2(.6,.83))*612.0))-.5;
     color+=grain*(.016-.012*max(metallic,gloss));
     return half4(half3(saturate(color)),1);

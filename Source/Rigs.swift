@@ -81,6 +81,12 @@ extension Mesh {
             label(service,V3(0,2.58,3.528),V2(1.63,0.287),0xffb437,0)
             label(service,V3(0,2.58,-3.680),V2(1.29,0.237),0xffb437,0,back:true)
         }
+        if vehicle == .patrol && detail<2 {
+            let bonnet=rig.shell.moved(V3(0,0.835,1.855),0,atan(5 as Float))
+            t=bonnet
+            label("POLICE",V3(0,0,0.008),V2(0.812,0.313),0xf7f6e6,0)
+            t=rig.shell
+        }
         if detail==0 {
             t=rig.shell
             let registration=vehicle.plate(number)
@@ -101,7 +107,12 @@ extension Mesh {
             case .van:sideMark("PARCEL 83",V3(0.935,1.94,-0.185),V2(0.80,0.23),0x152937)
             case .wren:sideMark("STEEL VALLEY",V3(1.159,0.863,-1.175),V2(0.971,0.149),0x12383b)
             case .truck:sideMark("ATLAS",V3(1.158,2.665,-0.51),V2(1.30,0.40),0x173349)
-            case .patrol:label("POLICE",V3(0,0.50,-2.35),V2(0.68,0.113),0xf3f3db,0,back:true)
+            case .patrol:
+                label("POLICE",V3(0,0.50,-2.357),V2(0.68,0.105),0xf3f3db,0,back:true)
+                for side:Float in [-1,1] {
+                    t=rig.shell.moved(V3(0.92*side,0.645,0.232),pi*0.5*side,0.036)
+                    label("POLICE",.zero,V2(0.392,0.113),0xf7f6e6,0)
+                }
             case .taxi:
                 label("TAXI",V3(0,1.63,0.18),V2(0.37,0.105),0x171918,0)
                 label("TAXI",V3(0,1.63,0.02),V2(0.37,0.105),0x171918,0,back:true)
