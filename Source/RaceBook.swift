@@ -100,7 +100,8 @@ extension Canvas {
             text(ui.hint("ESC","B")+"   Leave",1297,725,15,grayText,.bold,.right)
         }
     }
-    func gridHUD(_ g:Game,_ lap:GridLap) {
+    func gridHUD(_ g:Game,_ lap:GridLap,_ mounted:Bool) {
+        let card=v.count
         let s=g.state,nav=g.nav
         let count=lap.marks.count
         let course=g.catalog.course(lap.east)
@@ -147,6 +148,7 @@ extension Canvas {
             text("Finish straight",128,216,19,parchment,.black)
             text("V6    /    CROSS THE LINE",129,253,13,mint,.black,.left,1,0.76)
         }
+        if mounted {seatCard(card,289)}
         if lap.elapsed<1.15 {
             let go=lap.elapsed>=0
             let tint=go ? mint:lemon

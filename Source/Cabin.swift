@@ -237,15 +237,17 @@ extension Mesh {
     }
     private func mirrorAssembly() {
         let ink=rgb(0x101823)
-        let centre=V3(-0.128,0.196,0.601)
+        // Right-hand drive. The mirror belongs over the console. Keep
+        // its bracket and glass well away from the sightline over the lane.
+        let centre=V3(-0.364,0.171,0.543)
         let arm=centre+V3(0,0.034,0.048)
         segment(centre+V3(0,0.004,0.033),arm,0.018,ink,.rubber)
-        segment(arm,V3(-0.128,0.284,0.472),0.018,ink,.rubber,0.018)
-        box(V3(-0.128,0.273,0.483),V3(0.079,0.041,0.053),ink)
-        box(centre+V3(0,0,0.019),V3(0.262,0.082,0.036),ink)
-        box(centre+V3(0,-0.046,0.008),V3(0.041,0.011,0.022),ink)
-        box(centre+V3(0,0,0.0058),V3(0.249,0.069,0.013),rgb(0x495057),.trim)
-        let x=V3(0.121,0,0),y=V3(0,0.0315,0),p=centre-V3(0,0,0.002)
+        segment(arm,V3(centre.x,0.284,0.472),0.018,ink,.rubber,0.018)
+        box(V3(centre.x,0.273,0.483),V3(0.079,0.041,0.053),ink)
+        box(centre+V3(0,0,0.019),V3(0.226,0.071,0.028),ink)
+        box(centre+V3(0,-0.039,0.008),V3(0.041,0.011,0.022),ink)
+        box(centre+V3(0,0,0.0058),V3(0.216,0.060,0.013),rgb(0x495057),.trim)
+        let x=V3(0.105,0,0),y=V3(0,0.0275,0),p=centre-V3(0,0,0.002)
         // The material uses vertex XY as texture coordinates, including
         // the mirror flip. Source image and road are from the same tick.
         let a=Vertex(p-x-y,up,V3(1,1,0),Paint.mirror.rawValue)

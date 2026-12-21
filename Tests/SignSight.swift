@@ -64,8 +64,111 @@ enum SignSight {
             return Record(name:b.key,range:d,failed:misses,near:point,material:mat)
         }
     }
+    static func structures(_ c:Catalog,_ library:ArtLibrary)throws {
+        var checked=0
+        for form:GuideSign.Form in [.skygantry,.kerbspan,.routeboard,.countyplate] {
+            for lod in 0...1 {
+                let model=library[form.rawValue,lod]!
+                let joined=model.parts[0].pieces.flatMap(\.faces).flatMap{[$0.a,$0.b,$0.c]}
+                let edge:Float=form == .countyplate ? 1.249:form == .routeboard ? 2.149:5.369
+                for v in joined {
+                    if v.z>0.1201 {throw GameError.message("Metal through the panel on "+form.rawValue)}
+                    if v.y>=edge {continue}
+                    let offset:V2
+                    switch form {
+                    case .kerbspan:offset=V2(v.x-2.42,v.z+0.32)
+                    case .skygantry:
+                        if abs(v.x)<9.94 {throw GameError.message("Truss below carriageway headroom")}
+                        continue
+                    default:continue
+                    }
+                    if abs(offset).max()>0.206 {throw GameError.message("Kerb mast intrudes into the lane")}
+                }
+                checked+=1
+            }
+        }
+        var headroom:Float = .infinity
+        var count=0
+        for b in c.roadGuide.signs {
+            if case .circle = b.legend {
+                let m=b.road(c.world,0)
+                precondition(dot(b.pos-m.p,right(m.f))<0,"Roundabout board beyond the right pillar "+b.key)
+            }
+            if b.form == .skygantry || b.cantilever {
+                let road=c.world.roads[b.via.id]
+                let m=road.sample(b.along,reverse:b.via.reverse)
+                for k in -12...12 {
+                    let p=m.p+right(m.f)*(road.style.width*Float(k)/24)
+                    if b.feet.contains(where:{$0.distanceTo(p)<0.46}) {
+                        throw GameError.message("Column on road "+b.key)
+                    }
+                    headroom=min(headroom,b.root.y+5.37-c.contactY(p))
+                }
+                count+=1
+            }
+        }
+        guard headroom>5.0 else {throw GameError.message("Low gantry")}
+        print("Wayfinding •",checked,"asset levels •",count,"overhead fixtures • minimum vertical clearance",headroom,"m")
+    }
+    /// Measure the useful reading interval in a neutral forward view. Cast
+    /// into the actual driver mesh in cabin space, with the wipers at rest.
+    /// A glance or a moving blade can of course change the visible area.
+    static func cab(_ c:Catalog,_ art:ArtLibrary,_ verbose:Bool)throws {
+        let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/SeatSigns")))
+        g.automatic=false
+        var checks=0,views=0,miss=0,shortest=Float.infinity
+        let mesh=Mesh()
+        let elevated=c.roadGuide.signs.filter(\.cantilever)
+        guard elevated.count>=5 else {throw GameError.message("Missing diagrams over the road")}
+        for v in Vehicle.allCases {
+            let asset=art[v.cabin,0]!
+            var car=g.state.parked[0]
+            car.model=v
+            let seat=DrivingSeat(g,v,0,0)
+            g.enter(car)
+            mesh.driverCabin(seat,g.state,asset)
+            var windshield=[Canopies.Triangle]()
+            let src=mesh.v
+            for i in stride(from:0,to:src.count,by:3) {
+                let p=src[i].pos,q=src[i+1].pos,r=src[i+2].pos
+                if max(p.z,q.z,r.z)>0.005 && max(p.y,q.y,r.y)>0.02 {
+                    windshield.append(Canopies.Triangle(p,q,r))
+                }
+            }
+            for b in elevated {
+                let root=Basis(b.root,b.yaw)
+                var streak=0,best=0,bad=0
+                let road=c.world.roads[b.via.id]
+                for d in 16...40 {
+                    let m=b.road(c.world,Float(d))
+                    let driver=Chassis.frame(c,m.p,yawOf(m.f),v,true)
+                    let eye=driver.at(v.eye)
+                    var hidden=0
+                    for x in -6...6 {for y in -2...2 {
+                        let end=root.at(V3(0.38*Float(x),6.9+0.524*Float(y),0.16))-eye
+                        let dst=V3(dot(end,driver.x),dot(end,driver.y),dot(end,driver.z))
+                        let p=seat.local.project(dst) ?? V3(repeating:2)
+                        if abs(p.x)>1 || abs(p.y)>1 || windshield.contains(where:{$0.intersects(.zero,dst)}) {
+                            hidden+=1
+                        }
+                        checks+=1
+                    }}
+                    if hidden<=3 {streak+=1;best=max(streak,best)}
+                    else {streak=0;bad+=1}
+                }
+                let time=Float(max(0,best-1))/road.style.limit
+                shortest=min(shortest,time);views+=1
+                if verbose && bad>0 {print("cab",b.key,v.name,best,"of 25 •",time,"seconds")}
+                if best<13 {miss+=1}
+            }
+        }
+        print("Cabin signs •",views,"approaches •",checks,"samples • shortest 95% clear run at road speed",shortest,"s •",miss,"short")
+        if !verbose && miss>0 {throw GameError.message("Cab obstructs a roundabout diagram")}
+    }
     static func audit(_ c:Catalog,verbose:Bool) throws {
-        _=try ArtLibrary.bundled.get()
+        let library=try ArtLibrary.bundled.get()
+        try structures(c,library)
+        try cab(c,library,verbose)
         let signs=c.roadGuide.signs
         var all=[[Record]](repeating:[],count:signs.count)
         let lock=NSLock()

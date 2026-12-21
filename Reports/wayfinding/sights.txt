@@ -1,0 +1,4 @@
+Wayfinding • 8 asset levels • 31 overhead fixtures • minimum vertical clearance 5.2225895 m
+Cabin signs • 40 approaches • 65000 samples • shortest 95% clear run at road speed 0.9230769 s • 0 short
+sign 1 exeter-s 33 8 2014.1582 3105.5635
+Sign sightlines • 235 panels • 302445 probes • 1 blocked • peak 1 of 429 • worst best view 0 • 0 outside tolerance

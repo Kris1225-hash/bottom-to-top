@@ -4,7 +4,7 @@ import simd
 // Keep the message, orientation, artwork and both footings together.
 // Looking at the face, positive horizontal distances are to the driver's right.
 struct GuideSign {
-    enum Form:String {case routeboard,skygantry,countyplate}
+    enum Form:String {case routeboard,skygantry,countyplate,kerbspan}
     enum Legend {
         case route(String,String)
         case portal(String,String,String)
@@ -17,7 +17,9 @@ struct GuideSign {
     let root:V3
     let facing:V2
     let legend:Legend
+    var cantilever=false
     var form:Form {
+        if cantilever {return .kerbspan}
         switch legend {
         case .route,.circle:return .routeboard
         case .portal:return .skygantry
@@ -29,9 +31,13 @@ struct GuideSign {
     var pos:V2 {xz(root)}
     var yaw:Float {yawOf(facing)}
     var extent:Float {form == .skygantry ? 10.6:form == .countyplate ? 2.22:2.90}
-    var height:Float {form == .skygantry ? 8.67:form == .countyplate ? 3.63:5.15}
-    var centre:Float {form == .skygantry ? 7.03:form == .countyplate ? 2.31:3.65}
+    var height:Float {cantilever ? 8.40:form == .skygantry ? 8.67:form == .countyplate ? 3.63:5.15}
+    var centre:Float {cantilever ? 6.90:form == .skygantry ? 7.03:form == .countyplate ? 2.31:3.65}
     var feet:[OBB] {
+        if cantilever {
+            let p=pos-facing*0.32+right(facing)*2.42
+            return [OBB(p,V2(repeating:0.41),yaw)]
+        }
         let gate=form == .skygantry
         let base=pos-facing*(gate ? 0.28:0.16)
         return [-pole,pole].map{ x in
@@ -39,6 +45,7 @@ struct GuideSign {
         }
     }
     var footprint:OBB {
+        if cantilever {return OBB(pos-facing*0.335,V2(extent*2,0.95),yaw)}
         let gate=form == .skygantry
         return OBB(pos-facing*(gate ? 0.49:0.10),V2(extent*2,gate ? 1.25:0.5),yaw)
     }
@@ -67,8 +74,11 @@ struct RoadGuide {
             let b=signs[k]
             let q=b.footprint.local(p)
             if q.y < -1.3 || q.y>50 {continue}
+            // The box and arm of a street lamp project inward by up to
+            // 1.87 m, at roughly the height of the cantilevered diagram.
+            let arm:Float=b.cantilever && q.y<16 ? 1.91:0
             let wide:Float=b.form == .skygantry ? 5.78:b.extent
-            if abs(q.y)<=1.37 && abs(q.x)<b.extent+0.44 {return true}
+            if abs(q.y)<=1.37 && abs(q.x)<b.extent+0.44+arm {return true}
             if q.y<=0 {continue}
             let ranges:[Float]=b.form == .skygantry ? [26,39,55]:[12,21,35,42]
             for d in ranges where q.y<d+0.54 {
@@ -76,7 +86,7 @@ struct RoadGuide {
                 let v=b.footprint.local(m.p+right(m.f)*0.31)
                 let u=q.y/max(v.y,0.01)
                 if u>1 {continue}
-                if abs(q.x-v.x*u)<mix(wide,0.93,u)+0.18 {return true}
+                if abs(q.x-v.x*u)<mix(wide,0.93,u)+0.18+arm {return true}
             }
         }
         return false
@@ -155,9 +165,9 @@ struct RoadGuide {
                             if place(c,key,other,r.meters-26,picture,true) {continue}
                         }
                     }
-                    // Some approaches are hemmed in by sheds. Keep a
-                    // clear pedestrian route by using the opposite verge.
-                    _=place(c,key,way,road.meters-distance,picture,false,opposite:true)
+                    // A mast on the near kerb carries the same diagram
+                    // out over the lane and clear of the driver's A-pillar.
+                    _=place(c,key,way,road.meters-distance,picture,false,mast:true)
                 }
             }
         }
@@ -258,12 +268,12 @@ struct RoadGuide {
     }
 
     mutating func place(_ c:Catalog,_ key:String,_ via:LaneRef,_ target:Float,_ legend:GuideSign.Legend,
-                        _ spread:Bool,stationary:Bool=false,opposite:Bool=false)->Bool {
+                        _ spread:Bool,stationary:Bool=false,opposite:Bool=false,mast:Bool=false)->Bool {
         let w=c.world,r=w.roads[via.id]
         let gantry:Bool,county:Bool
         if case .portal=legend {gantry=true} else {gantry=false}
         if case .county=legend {county=true} else {county=false}
-        let wide=county ? Float(2.22):2.9
+        let wide=mast ? Float(-2.42):county ? 2.22:2.9
         var search:[Float]=stationary ? [0]:(spread ? [0,8,-8,17,-17,28,-28,39,-39]:[0,-7.5,7.5,-15,14,-23,20,-32,-42,-51,-62])
         if !stationary && !spread {
             for n in 1...73 {
@@ -283,11 +293,17 @@ struct RoadGuide {
             let raw=via.reverse ? r.meters-s:s
             if let z=c.zebras[r.id],abs(z.s-raw)<6.4 {continue}
             if let drive=c.motorwayEntries[r.id],abs(drive.mid-raw)<drive.radius+3.4 {continue}
-            let offsets:[Float]=gantry ? [0]:[0.77,1.19,0.38,1.72,2.35,0.137]
+            let offsets:[Float]=gantry ? [0]:mast ? [1.68,1.26,2.09,0.97,2.45]:[0.77,1.19,0.38,1.72,2.35,0.137]
             for gap in offsets {
                 let p=m.p-right(m.f)*((gantry ? 0:r.style.width*0.5+wide+gap)*(opposite ? -1:1))
-                let root=v3(p,w.asphalt(m.p).y)
-                let sign=GuideSign(key:key,via:via,along:s,root:root,facing:-m.f,legend:legend)
+                var root=v3(p,w.asphalt(m.p).y)
+                if mast {
+                    // Locate the foot on the actual kerb. Sloping grades on a
+                    // tight bend can put opposite pavements at different heights.
+                    let foot=p+m.f*0.32-right(m.f)*2.42
+                    root.y=max(root.y-0.21,c.contactY(foot)-0.012)
+                }
+                let sign=GuideSign(key:key,via:via,along:s,root:root,facing:-m.f,legend:legend,cantilever:mast)
                 if fits(sign,c) {
                     index[Tile(p),default:[]].append(signs.count)
                     let cell=Tile(p,32)
@@ -308,7 +324,7 @@ struct RoadGuide {
         let cover=board.footprint
         let f=board.forward
         if inlet(p)<3.8 || isBridge(p) {return false}
-        if !gate && w.edgeDistance(p)<board.extent+0.07 {return false}
+        if !gate && !board.cantilever && w.edgeDistance(p)<board.extent+0.07 {return false}
         let r=w.roads[board.via.id]
         let aim=r.sample(max(0,board.along-36),reverse:board.via.reverse,offset:-r.style.lane)
         if dot(aim.f,f)<0.86 {return false}
@@ -324,11 +340,12 @@ struct RoadGuide {
         let near=c.walls[Tile(p,32)] ?? []
         for item in near where item.shape.distanceTo(p)<board.extent+1.6 {
             if item.type==3 && gate {continue}
+            if board.cantilever && item.base+item.maxHeight<board.root.y+5.04 && item.type != 2 {continue}
             if cover.penetration(item.shape) > -0.22 {return false}
         }
         for foot in board.feet {
             let u=foot.p
-            if w.edgeDistance(u)<0.89 || c.driveway(u) || c.paved(u) {return false}
+            if w.edgeDistance(u)<0.89 || c.driveway(u) || (!board.cantilever && c.paved(u)) {return false}
             let drop=board.root.y-c.contactY(u)
             if drop>1.17 || drop < -0.286 {return false}
             if (c.walls[Tile(u,32)] ?? []).contains(where:{$0.shape.distanceTo(u)<0.72}) {return false}
@@ -339,7 +356,7 @@ struct RoadGuide {
             let canopy=abs(board.pos.x)<3600 && board.pos.y<4410
             let county=board.form == .countyplate
             let edge:Float=county ? 1.99:2.655
-            let y0=board.root.y+(county ? 1.55:2.36)
+            let y0=board.root.y+(board.cantilever ? 5.58:county ? 1.55:2.36)
             for offset:Float in [33,16] {
                 let m=board.road(w,offset), eye=m.p+right(m.f)*0.343
                 let h=w.asphalt(m.p).y+1.22

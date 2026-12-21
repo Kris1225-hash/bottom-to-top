@@ -182,6 +182,15 @@ extension Canvas {
             tri(at(2,2.4),at(3,0.7),at(7.6,0.4),tint)
         }
     }
+    // In the cabin keep the driving directions with the minimap, leaving
+    // the rear-view mirror and the road over the dashboard clear.
+    func seatCard(_ from:Int,_ bottom:Float) {
+        for k in from..<v.count {
+            let pos=v[k].pos
+            v[k].pos.x=38+(pos.x-38)*0.926
+            v[k].pos.y=591+(pos.y-bottom)*0.926
+        }
+    }
     func mini(_ g:Game,_ view:Viewpoint){
         let s=g.state,w=g.world
         let base=V2(158,742),radius:Float=112
@@ -361,7 +370,10 @@ extension Canvas {
         text(place,296,803,23,parchment,.black,.left,1,0,0.08,labelWidth)
         let location=Redway.onPath(s.pos,0.4) ? "REDWAY":distance_squared(s.pos,Redway.lantern)<sq(10) ? "COURTYARD CINEMA":g.atRemoteStation ? (SoundWatch.inside(s.pos) ? "SOUND WATCH":"SLIPWAY"):g.landing != nil ? "PONTOON":road
         text(location+"   /   "+w.county(s.pos).uppercased(),298,840,12,mint,.black,.left,1,1.5,0,335)
-        if let lap=s.trial {gridHUD(g,lap)}
+        let mounted=view.seat != nil
+        if let crate=s.job?.flowers,let job=s.job {flowerGauge(g,ui,crate,job.quality)}
+        let card=v.count
+        if let lap=s.trial {gridHUD(g,lap,mounted)}
         else if let job=s.job {
             let tint=job.contract.tint
             panel(38,36,436,127,11,tar,0.9)
@@ -370,7 +382,6 @@ extension Canvas {
             text(duration(job.time),454,54,18,job.time<=25 ? coral:lemon,.mono,.right)
             let task:String
             if let crate=job.flowers {
-                flowerGauge(g,ui,crate,job.quality)
                 if crate.travelling {task=crate.secure ? "Drive carefully to St Mary’s Airport":"Secure the flowers or risk a loose load"}
                 else {task=distance(s.pos,g.goal?.p ?? s.pos)<65 ? "Carry the crate to Air Freight":"Carry the flowers to a vehicle"}
             } else {task=job.goalText(s.law.level>0)}
@@ -400,7 +411,8 @@ extension Canvas {
             text(desc+"    /    "+metric(g.nav.distance).uppercased(),60,52,11.5,lemon,.black,.left,1,1.6)
             text(name,60,79,24,parchment,.black,.left,1,0,0.065,318)
         }
-        if s.trial==nil && (s.driving || (s.cycling && g.deliveringFilm)) && g.nav.distance>22 && g.nav.next>2 && g.nav.next<240 {
+        let navigating=s.trial==nil && (s.driving || (s.cycling && g.deliveringFilm)) && g.nav.distance>22 && g.nav.next>2 && g.nav.next<240
+        if navigating {
             let y:Float=s.job == nil ? 136:173
             panel(38,y,329,59,9,tar,0.88)
             let icon=V2(69,y+29)
@@ -411,6 +423,10 @@ extension Canvas {
             compass(icon+off,10,a*pi/2,mint)
             text(g.nav.tip,99,y+10,14.4,parchment,.bold)
             text(metric(g.nav.next)+"   /   "+g.nav.code,99,y+34,11.4,mint,.bold,.left,1,0.62)
+        }
+        if mounted && s.trial==nil {
+            let lower:Float=s.job == nil ? 126:163
+            seatCard(card,lower+(navigating ? 69:0))
         }
         panel(1308,35,254,48,8,tar,0.87)
         text(clockString(s.hours),1327,50,15,grayText,.mono)

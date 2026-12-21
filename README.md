@@ -38,6 +38,12 @@ There are fifteen timed jobs with failure and restart conditions, eight vehicle 
 
 Mainland driving streams continuously. Use **E** at the mainland terminal or follow the marked ramp approach and stop at the yellow boarding line. Loading, ramp closure and unloading are animated once you board. Ferry passages change districts with a brief fade at sea and can be skipped with **E**. Finish or abandon a job and clear your wanted level before boarding. Each ferry serves a selected part of a coast or island. Most UK streets and islands are outside this map. Both radio studios have playable interiors. Most other buildings are exteriors. There is no multiplayer or weapons system.
 
+## Reading the road
+
+The [signs](Reports/wayfinding/README.md) go from the A3083 to the last B855 turn. Green panels announce towns and upcoming roundabouts. At a roundabout, read the arrows clockwise from the stem. The little gap shows the final quadrant. Yellow numbers name the road at the exit. In Truro the eastern arm branches to both the harbour and the A390. Blue gantries name the town ahead and the next place beyond. The coloured arched plates change with the landscape in either direction.
+
+There are 235 of these panels, including 101 junction diagrams. The Milton Keynes grid uses H numbers across town and V numbers up and down it. **V6 north** keeps you on the main run through five circles on the way to the M1. In the driving seat the rear-view mirror sits over the centre console. Look just above the minimap for job details and turns.
+
 ## Back lanes
 
 Walk round the back of a terrace when the street lights come on. Nine regional buildings now have kitchen windows, service doors, drainpipes and individual stone paths. The [Cornish terraces at dusk](Reports/backlanes/lamplit-granite.jpg), [Midlands brickwork](Reports/backlanes/kitchen-brick.jpg), [Highland croft](Reports/backlanes/backlane-croft.jpg) and [Orkney cottages](Reports/backlanes/lamplit-island.jpg) use the same architecture on both sides of the building. The paths follow the actual ground triangles. The houses are exteriors and the rooms are a shader effect. See [36 matched views](Reports/backlanes/matched.csv) and [which faces changed](Reports/backlanes/rear.txt).

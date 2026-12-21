@@ -316,7 +316,9 @@ extension Mesh {
         t=root
         defer {t = .identity}
         drawModel(model,root,ArtPaint(paint:rgb(ground)))
-        let writer=SignWriter(mesh:self,face:root,ground:ground)
+        let position=board.cantilever ? root.moved(V3(0,3.25,0)):root
+        t=position
+        let writer=SignWriter(mesh:self,face:position,ground:ground)
         switch board.legend {
         case .route(let title,let ref):writer.town(title,ref)
         case .portal(let title,let ref,let next):writer.span(title,ref,next)
