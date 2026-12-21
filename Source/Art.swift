@@ -141,6 +141,7 @@ struct ArtLibrary {
             (["turnboard","yieldpost","refuge","belisha","waypost"],2),
             (["pillar","bench","bin","shelter","barrow"],2),
             (["ewe","cropping","fivebar","stile","bale"],2),(["stag","hind"],2),
+            (["seaarch","seastack","skerry","bluff"],2),
             (["turbine","mast","receiver","dockcrane","stack","cooling","grain"],3),
             (["elm","oak","pine","spruce"],3),(["outcrop","heather","gorse"],2),
             (["bentgrass","sedge","buttercup"],1),(["timingarch","pennant"],2),

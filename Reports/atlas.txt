@@ -1,22 +1,37 @@
-main 44519 m, all 139315 m, 604 edges, 485 nodes, 25 circles, 54 detours
+main 44519 m, all 139263 m, 605 edges, 486 nodes, 25 circles, 54 detours
 Northern Ireland 43 nodes / 16124 m of roads
 Orkney 34 nodes / 9624 m of roads
 all nodes connected; primary route max seam 3.8146973e-06
-lots 14075 parked 458 sites 78
-Footprints • 1719 nearby pairs tested across tile boundaries
-Foundation LOD 0 • 5078 plots, 248822 probes, offsets -1.0032997 to 0.89507484 m
-Foundation LOD 1 • 5078 plots, 248822 probes, offsets -1.0032997 to 0.89507484 m
-Foundation LOD 2 • 5078 plots, 248822 probes, offsets -1.0032997 to 0.89507484 m
-Roadside walls • 18373 candidate spans clear, 127 conflicting spans omitted • no roundabout fencing
-Contact probes • 35380 road and 23795 raised paving sections • car clear of A3083
+PASS • 23 industrial yard pieces • 4 motorway access gaps • opposite rails intact
+Highland bounds 1371 samples • largest clearance error 7.728546 • high summits 13 • maximum 363.8658 • dry margin 0.94000244
+Zebra crossings 111 in 56 towns ["Amesbury", "Aviemore", "Barnsley", "Belfast", "Bicester", "Blair Atholl", "Bodmin", "Bowes", "Brora", "Burray", "Carlisle", "Carrickfergus", "Dunkeld", "Dunnet", "Exeter", "Falmouth", "Glasgow", "Gretna", "Helmsdale", "Helston", "Honiton", "Inverness", "John o’ Groats", "Kingussie", "Kirkby Stephen", "Kirkwall", "Larne", "Leeds", "Leicester", "Mere", "Milton Keynes", "Newtownabbey", "Northampton", "Nottingham", "Okehampton", "Oxford", "Penrith", "Penryn", "Perth", "Pitlochry", "Ripon", "Scotch Corner", "Sheffield", "Solway Pier", "St Margaret’s Hope", "St Mary’s", "Stirling", "Swindon", "Tain", "The Lizard", "Thurso", "Truro", "Wakefield", "West Belfast", "Whitehead", "Wick"]
+Zebra A3083 5 Helston SIMD2<Float>(-55.751312, 864.2864) 0.5598662 142.3842
+Zebra A39 11 Truro SIMD2<Float>(337.12402, 1221.6317) 0.92192286 200.35715
+Zebra A39 16 Truro SIMD2<Float>(381.63644, 1379.998) -0.011538032 39.0
+Zebra A421 54 Milton Keynes SIMD2<Float>(5414.8604, 7994.113) 0.48366252 170.6478
+Zebra B3297 208 Truro SIMD2<Float>(205.07889, 1392.854) 1.5471448 149.50626
+Zebra HARBOUR 213 Truro SIMD2<Float>(514.5467, 1238.9191) -0.46053913 87.7942
+Zebra H8 273 Milton Keynes SIMD2<Float>(5131.0, 8200.0) -1.5707964 39.0
+Zebra H8 274 Milton Keynes SIMD2<Float>(5729.0, 8200.0) 1.5707964 39.0
+Zebra H7 287 Milton Keynes SIMD2<Float>(5131.0, 8410.0) -1.5707964 39.0
+lots 14072 parked 458 sites 114
+Footprints • 1714 nearby pairs tested across tile boundaries
+Foundation LOD 0 • 5076 plots, 248724 probes, offsets -1.0030689 to 0.89507484 m
+Foundation LOD 1 • 5076 plots, 248724 probes, offsets -1.0030689 to 0.89507484 m
+Foundation LOD 2 • 5076 plots, 248724 probes, offsets -1.0030689 to 0.89507484 m
+Roadside walls • 18381 candidate spans clear, 126 conflicting spans omitted • no roundabout fencing
+Contact probes • 35368 road and 23746 raised paving sections • car clear of A3083
+Walk to iron • 47.189224 m • max rise 0.04352951 • minimum clearance 0.06322098
+Walk to bronze • 65.71646 m • max rise 0.05747032 • minimum clearance 0.05326557
+2712 footpath probes from pavement to recording point
 Tide FM • 12961 footway probes • minimum clearance 0.0459404 at SIMD2<Float>(-7.6, 4.6)
-Shop entrances • 21420 paving triangles • sites clear of the carriageway
+Shop entrances • 24640 paving triangles • sites clear of the carriageway
 Truro 75 commercial plots up to 8.842 m • MK 15 roundabouts • northern firth bank 8 low buildings
-26 solid fixtures • unobstructed interaction target within reach
+29 solid fixtures • unobstructed interaction target within reach
 13 repair drives • 2859 clearance samples • largest step 0.09235573
-Street furniture 1361 across 52 towns • 12249 paving probes • 2363 shelter entry probes
+Street furniture 1360 across 53 towns • 12240 paving probes • 2346 shelter entry probes
 4 ferry approaches 1638 surface and clearance samples
-checked lane metres 313354
+checked lane metres 313252
 main blocked 0 [] conflicts 0
 green SIMD2<Float>(0.0, 145.0) 145.28413
 helstons SIMD2<Float>(-34.999996, 926.0) 1026.6031
@@ -29,7 +44,7 @@ scotchs SIMD2<Float>(4720.0, 16904.0) 20606.166
 pass SIMD2<Float>(1140.0, 27620.0) 33779.375
 groats SIMD2<Float>(2450.0, 35150.0) 42548.35
 head SIMD2<Float>(1400.0, 36310.0) 44519.26
-road tiles 1183 • 466 gates • 220 stiles • 635 bales • 2039 sheep
-14194 dry-stone spans • 11122 hedge spans • 186459 road probes • minimum clearance 4.512554 m
+road tiles 1182 • 489 gates • 229 stiles • 703 bales • 2217 sheep
+14288 dry-stone spans • 11097 hedge spans • 187642 road probes • minimum clearance 4.512554 m
 field inverse map error 0.008343753 m • peak seat gap 0.085336685 m • 0 uneven bases • 0 open ends • 0 lane overlaps
 PASS

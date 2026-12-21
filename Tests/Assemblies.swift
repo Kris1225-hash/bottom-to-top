@@ -256,6 +256,28 @@ extension Assemblies {
             return false
         }
         let w=catalog.world
+        for (id,near,far) in [("bluff",700,214),("skerry",246,60),("seaarch",1150,280),("seastack",640,165)] {
+            for lod in 0...1 {
+                guard let asset=library[id,lod] else {throw GameError.message("Missing "+id)}
+                try check(asset.parts.count==1 && asset.triangles<=(lod==0 ? near:far),id+" budget and body")
+                let geometry=faces(id,lod)
+                let heights=geometry.flatMap{[$0.a.y,$0.b.y,$0.c.y]}
+                try check(heights.min()! < -2.3 && heights.max()! > 1.95,id+" waterline")
+                if id=="seaarch" {
+                    for dx in -14...14 {
+                        for y in 0...24 {
+                            let p=V3(Float(dx)/4,Float(y)/4,0)
+                            try check(!intersects(geometry,p,12),"blocked window \(p) level \(lod)")
+                        }
+                    }
+                    for x:Float in [-9,9] {
+                        try check(intersects(geometry,V3(x,0,0),12),"missing pier")
+                    }
+                    try check(intersects(geometry,V3(0,10.5,0),12),"missing crown")
+                }
+            }
+        }
+        try headlands(catalog)
         var anchors=0
         for position in FirthTower.stations {
             let tower=FirthTower(w,position),base=tower.root

@@ -639,7 +639,7 @@ extension Catalog {
         walkSurfaces[Tile(p,32)]?.contains(where:{$0.height(at:p) != nil})==true
     }
     func contactY(_ p:V2)->Float {
-        if HillLoch.contains(p,5) {return groundMesh(p)}
+        if HillLoch.contains(p,5) || (Headland.reach(p)>0 && inlet(p)<42) {return groundMesh(p)}
         if MeltShop.inside(p) {return kelham.level}
         if let room=studio(p) {
             if room.inside(p) {return room.level+0.14}
@@ -886,7 +886,12 @@ extension Catalog {
             }
         }
     }
-    func terrainLOD(_ key:Tile,_ lod:Int)->Int {min(lod,contourLimit[key] ?? 2)}
+    func terrainLOD(_ key:Tile,_ lod:Int)->Int {
+        let p=key.mid
+        if (p.y<153 && p.y > -183 && abs(p.x)<417) ||
+            (p.y>35700 && p.y<36534 && abs(p.x-1440)<451 && abs(inlet(p))<324) {return 0}
+        return min(lod,contourLimit[key] ?? 2)
+    }
     // At a four metre pitch the diagonal runs from the lower left to upper
     // right. Match that exact plane for trunks, shrubs and diagnostic probes.
     func groundMesh(_ p:V2,_ pitch:Float=4)->Float {

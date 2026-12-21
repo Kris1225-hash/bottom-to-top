@@ -41,6 +41,7 @@ final class TileBuilder {
         if medium,let yard=atlas.yards[tile] {loadingBay(yard)}
         furniture()
         firth()
+        outcrops()
         if medium {countryside();vegetation()}
         return mesh
     }
@@ -73,19 +74,8 @@ final class TileBuilder {
             skirt(j,j+1);skirt(n*steps+j,n*steps+j+1)
             skirt(j*n,j*n+n);skirt(j*n+steps,(j+1)*n+steps)
         }
-        let span=Tile.side
-        if wet {
-            let a=v3(lo)
-            mesh.quad(a,a+V3(0,0,span),a+V3(span,0,span),a+V3(span,0,0),rgb(0x298c9d),.water)
-        }
-        if HillLoch.vicinity(tile.mid) {
-            let low=simd_max(lo,HillLoch.center-HillLoch.half)
-            let high=simd_min(lo+Tile.side,HillLoch.center+HillLoch.half)
-            if high.x>low.x && high.y>low.y {
-                let p=v3(low,HillLoch.level),q=v3(high,HillLoch.level)
-                mesh.quad(p,V3(p.x,p.y,q.z),q,V3(q.x,q.y,p.z),rgb(0x1a7880),.water)
-            }
-        }
+        if wet {tidalSurface(nodes,steps,0)}
+        if HillLoch.contains(tile.mid,Tile.side/2) {tidalSurface(nodes,steps,HillLoch.level)}
     }
     func shopPaving() {
         guard let slabs=atlas.aprons[tile] else {return}
@@ -481,7 +471,7 @@ final class TileBuilder {
             let e=w.edgeDistance(p)
             if e<1 || (city && e<3) || LizardYard.contains(p,0.7) || atlas.busy(p,0.35) || patch.covered(p,0.62) {continue}
             let h=atlas.ground(p,e)
-            if h<0 || atlas.paved(p) {continue}
+            if h<0 || atlas.paved(p) || (Headland.reach(p)>0.05 && inlet(p)-Headland.seam(p)<9.5) {continue}
             let size=rng.range(0.23,0.62)
             if rng.chance(north ? 0.12:0.034) {
                 let tint=rng.f()

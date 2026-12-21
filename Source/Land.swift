@@ -31,12 +31,35 @@ private let profile:[Float] = {
     return mix(profile[Int(i)],profile[Int(i)+1],i-Float(Int(i)))
 }
 @inline(__always) func gradeSlope(_ z:Float)->Float {(grade(z+2)-grade(z-2))*0.25}
+// The coastline used by the original road and plot survey remains the
+// datum. Break up the last few metres of each headland independently so
+// that a closer cliff model cannot move a house or a parked car upstream.
+enum Headland {
+    static func reach(_ p:V2)->Float {
+        if p.y<148 && abs(p.x)<351 {return (1-ease(183,351,abs(p.x)))*(1-ease(16,148,p.y))}
+        if p.y>35770 && abs(p.x-1440)<390 {return (1-ease(196,390,abs(p.x-1440)))*ease(35770,36100,p.y)}
+        return 0
+    }
+    static func seam(_ p:V2)->Float {
+        let x=p.x-0.163*p.y
+        let i=V2(x,p.y)*0.051
+        return 11+5.6*sin(x*0.065)+6*(noise(i)-0.5)+4.7*(noise(i*3.13)-0.5)
+    }
+    static func lip(_ p:V2,_ coast:Float)->Bool {
+        guard coast<31,reach(p)>0.25 else {return false}
+        return coast-seam(p)<9
+    }
+    static func front(_ x:Float,_ north:Bool)->Float {
+        if north {return 35432+32*sin(x*0.016)+max(0,1-sq((x-1460)/537))*1010}
+        return -68+abs(x)*0.32-13*sin(x*0.027)
+    }
+}
 func inlet(_ p:V2)->Float {
     if p.x < -3500 {return offshoreInlet(p)}
     let x=p.x,z=p.y
     if z<500 {
         let west = x+412+0.17*z+46*sin(z*0.013)
-        let tip = z+68-abs(x)*0.32+13*sin(x*0.027)
+        let tip = z-Headland.front(x,false)
         let east = 392+z*0.4-x+42*sin(z*0.013)
         return min(west,tip,east)
     }
@@ -63,7 +86,7 @@ func inlet(_ p:V2)->Float {
         }
         if z>32600 {
             let east=min(2540,1360+0.595*(z-33000))+sin(z*0.014)*42-x
-            let northern=35432+32*sin(x*0.016)+max(0,1-sq((x-1460)/537))*1010-z
+            let northern=Headland.front(x,true)-z
             shore=min(shore,max(32990-z,east),northern)
         }
         return shore
@@ -194,7 +217,18 @@ extension Network {
             ground=mix(ground,h+swell*shelf,shores*ease(17,110,valleys.clearance(p)))
         }
         if coast<58 {
-            let cliff=ease(-10,39,coast)
+            var cliff=ease(-10,39,coast)
+            if !plotSurvey && edge>6 && coast > -18 && coast<55 {
+                let weight=Headland.reach(p)*ease(6,23,edge)
+                if weight>0 {
+                    let d=coast-Headland.seam(p)
+                    let face=ease(-7.9,7.6,d)
+                    let scarp=face*0.86+ease(-13.9,23,d)*0.14
+                    cliff=mix(cliff,scarp,weight)
+                    let ledge=(fine-0.4)*4.6+(medium-0.47)*4.3
+                    ground+=weight*ledge*(1-ease(5,29,d))
+                }
+            }
             let fall=isBridge(p) ? Float(1):ease(3,24,edge)
             ground=mix(ground,mix(-8,ground,cliff),fall)
         }
@@ -248,6 +282,16 @@ extension Network {
             if strand<3 && e>9 {c=lerp(c,rgb(0x84735e)*(0.73+n*0.39),1-ease(0.3,3,strand))}
         }
         if inlet(p)<36 && e>6 {c=lerp(c,rock,1-ease(10,36,inlet(p)))}
+        let hard=Headland.reach(p)
+        if hard>0 && e>6 && inlet(p)<41 {
+            let d=inlet(p)-Headland.seam(p)
+            let north=p.y>30000
+            let ledge=rgb(north ? 0x574445:0x494747)
+            let exposure=1-ease(2.9,10.8,d)
+            let turf=lerp(rgb(0x687443),rgb(0xa89a4a),sat(n*0.48+patches*0.55))
+            let stone=ledge*(0.75+0.33*n+0.38*patches)
+            c=lerp(c,lerp(turf,stone,exposure),hard*ease(6,15,e)*(1-ease(9,25,d)))
+        }
         if height<2.3 {
             let tidal=p.y>16900 || p.x < -3500
             c=rgb(tidal ? 0x787464:0xb29066)*(0.67+n*0.28+0.22*patches)

@@ -1,0 +1,146 @@
+Bottom to Top   /   Apple M5 Pro • Metal RT • 60 Hz fixed input • render every 12 simulation ticks
+CLI test uses a fresh mainland port fixture before each boarding. No warps besides the ferry service.
+
+antrim-a
+    0.02  northing 20 km • Solway Pier • 0 mph • hp 100 • 0 escapes
+    0.02  entered Midge GT #0
+    0.03  drive • Down the boarding lane
+   11.23  stop • Down the boarding lane • offset 3.2 m
+   11.25  cast off for Belfast docks with vehicle
+antrim-a-00-boarding  1920x1080  Metal RT  96963 tris / 157050 RT tris / 13 BLAS  0.204 ms CPU  2.229 ms GPU  104.4 MiB Metal
+antrim-a-00-ramp  1920x1080  Metal RT  142338 tris / 124931 RT tris / 11 BLAS  0.232 ms CPU  2.217 ms GPU  104.4 MiB Metal
+antrim-a-01-ferry  1920x1080  Metal RT  241508 tris / 102305 RT tris / 14 BLAS  0.401 ms CPU  2.500 ms GPU  104.9 MiB Metal
+antrim-a-02-arrival  1920x1080  Metal RT  98497 tris / 96060 RT tris / 11 BLAS  0.186 ms CPU  2.065 ms GPU  98.6 MiB Metal
+antrim-a-02-unloading  1920x1080  Metal RT  107545 tris / 96908 RT tris / 10 BLAS  0.254 ms CPU  2.006 ms GPU  100.7 MiB Metal
+   29.85  landed at Belfast docks
+antrim-a-03-dock  1920x1080  Metal RT  295149 tris / 163037 RT tris / 13 BLAS  3.006 ms CPU  4.009 ms GPU  113.7 MiB Metal
+   30.28  drive • Docks to the press
+   51.82  stop • Docks to the press • offset 2.7 m
+   51.83  exited Midge GT
+   55.15  started Press run
+   57.85  entered Midge GT #0
+   57.87  manual save
+   57.88  resumed
+   57.90  drive • Belfast to Larne
+antrim-a-04-coast  1920x1080  Metal RT  170657 tris / 99020 RT tris / 10 BLAS  0.294 ms CPU  2.995 ms GPU  113.2 MiB Metal
+antrim-a-05-crossing  1920x1080  Metal RT  157380 tris / 139636 RT tris / 11 BLAS  0.202 ms CPU  2.168 ms GPU  116.7 MiB Metal
+  150.09  checkpoint antrim/A
+antrim-a-06-town  1920x1080  Metal RT  171531 tris / 164298 RT tris / 11 BLAS  0.268 ms CPU  2.700 ms GPU  119.1 MiB Metal
+  206.59  stop • Belfast to Larne • offset 3.0 m
+  206.61  exited Midge GT
+  209.21  delivered Press run +£1800
+  211.03  entered Midge GT #0
+  211.04  drive • Return across Antrim
+  427.99  stop • Return across Antrim • offset 3.0 m
+  428.01  cast off for Solway freight with vehicle
+  446.60  landed at Solway freight
+PASS  antrim-a • 26822 input ticks, 2246 rendered, largest non-ferry step 2.5349028 m, manual reload true, paid £1800, ports ["belfastHome", "belfast"], car #0
+
+antrim-b
+    0.02  northing 20 km • Solway Pier • 0 mph • hp 100 • 0 escapes
+    0.02  entered Midge GT #0
+    0.03  drive • Down the boarding lane
+   11.23  stop • Down the boarding lane • offset 3.2 m
+   11.25  cast off for Belfast docks with vehicle
+antrim-b-00-boarding  1920x1080  Metal RT  96963 tris / 157050 RT tris / 13 BLAS  0.216 ms CPU  2.238 ms GPU  108.1 MiB Metal
+antrim-b-00-ramp  1920x1080  Metal RT  142338 tris / 124931 RT tris / 11 BLAS  0.234 ms CPU  2.200 ms GPU  108.1 MiB Metal
+antrim-b-01-ferry  1920x1080  Metal RT  241508 tris / 102305 RT tris / 14 BLAS  0.230 ms CPU  3.430 ms GPU  108.6 MiB Metal
+antrim-b-02-arrival  1920x1080  Metal RT  98497 tris / 96060 RT tris / 11 BLAS  0.192 ms CPU  2.075 ms GPU  102.3 MiB Metal
+antrim-b-02-unloading  1920x1080  Metal RT  107545 tris / 96908 RT tris / 10 BLAS  0.199 ms CPU  3.013 ms GPU  104.4 MiB Metal
+   29.85  landed at Belfast docks
+antrim-b-03-dock  1920x1080  Metal RT  295149 tris / 163037 RT tris / 13 BLAS  2.766 ms CPU  3.980 ms GPU  117.3 MiB Metal
+   30.28  drive • Docks to the press
+   51.82  stop • Docks to the press • offset 2.7 m
+   51.83  exited Midge GT
+   55.15  started Press run
+   57.85  entered Midge GT #0
+   57.87  manual save
+   57.88  resumed
+   57.90  drive • Belfast to Larne
+antrim-b-04-coast  1920x1080  Metal RT  188532 tris / 156478 RT tris / 13 BLAS  0.217 ms CPU  3.627 ms GPU  126.3 MiB Metal
+antrim-b-05-crossing  1920x1080  Metal RT  233073 tris / 196846 RT tris / 11 BLAS  0.199 ms CPU  2.267 ms GPU  133.8 MiB Metal
+  139.51  checkpoint antrim/B
+antrim-b-06-town  1920x1080  Metal RT  236761 tris / 242491 RT tris / 13 BLAS  0.202 ms CPU  2.337 ms GPU  126.8 MiB Metal
+  222.76  stop • Belfast to Larne • offset 3.2 m
+  222.77  exited Midge GT
+  224.11  delivered Press run +£1340
+  225.71  entered Midge GT #0
+  225.72  drive • Return across Antrim
+  405.18  stop • Return across Antrim • offset 2.7 m
+  405.20  cast off for Solway freight with vehicle
+  423.79  landed at Solway freight
+PASS  antrim-b • 25453 input ticks, 2132 rendered, largest non-ferry step 2.5349028 m, manual reload true, paid £1340, ports ["belfastHome", "belfast"], car #0
+
+orkney-a
+    0.02  northing 35 km • North Coast • 0 mph • hp 100 • 0 escapes
+    0.02  entered Midge GT #0
+    0.03  drive • Down the boarding lane
+   13.53  stop • Down the boarding lane • offset 3.2 m
+   13.55  cast off for St Margaret’s Hope with vehicle
+orkney-a-00-boarding  1920x1080  Metal RT  106673 tris / 128825 RT tris / 11 BLAS  0.215 ms CPU  2.152 ms GPU  104.9 MiB Metal
+orkney-a-00-ramp  1920x1080  Metal RT  105519 tris / 128825 RT tris / 11 BLAS  0.178 ms CPU  2.143 ms GPU  104.9 MiB Metal
+orkney-a-01-ferry  1920x1080  Metal RT  193690 tris / 103883 RT tris / 12 BLAS  0.204 ms CPU  2.522 ms GPU  105.0 MiB Metal
+orkney-a-02-arrival  1920x1080  Metal RT  82715 tris / 83160 RT tris / 13 BLAS  0.189 ms CPU  3.162 ms GPU  89.8 MiB Metal
+orkney-a-02-unloading  1920x1080  Metal RT  82715 tris / 78548 RT tris / 11 BLAS  0.203 ms CPU  2.088 ms GPU  89.9 MiB Metal
+   29.15  landed at St Margaret’s Hope
+orkney-a-03-dock  1920x1080  Metal RT  167732 tris / 86055 RT tris / 11 BLAS  4.113 ms CPU  3.209 ms GPU  99.5 MiB Metal
+   29.58  drive • St Margaret’s Hope
+   37.57  stop • St Margaret’s Hope • offset 3.1 m
+   37.58  exited Midge GT
+   40.67  started Between tides
+   41.88  entered Midge GT #0
+   41.90  drive • Over the Churchill Barriers
+orkney-a-04-coast  1920x1080  Metal RT  314411 tris / 399528 RT tris / 13 BLAS  0.249 ms CPU  2.491 ms GPU  160.9 MiB Metal
+  118.44  checkpoint orkney/A
+orkney-a-05-crossing  1920x1080  Metal RT  121599 tris / 166591 RT tris / 11 BLAS  0.187 ms CPU  2.188 ms GPU  119.2 MiB Metal
+orkney-a-06-town  1920x1080  Metal RT  358669 tris / 312701 RT tris / 13 BLAS  0.414 ms CPU  4.381 ms GPU  138.3 MiB Metal
+  302.04  northing 36 km • Kirkwall • 23 mph • hp 100 • 0 escapes
+  303.14  stop • Over the Churchill Barriers • offset 2.7 m
+  303.15  manual save
+  303.17  resumed
+  303.19  exited Midge GT
+  305.82  delivered Between tides +£2125
+orkney-a-07-done  1920x1080  Metal RT  203538 tris / 183569 RT tris / 13 BLAS  0.174 ms CPU  2.375 ms GPU  125.7 MiB Metal
+  308.22  entered Midge GT #0
+  308.24  drive • South Ronaldsay return
+  604.31  stop • South Ronaldsay return • offset 2.7 m
+  604.33  cast off for North coast pier with vehicle
+  619.93  landed at North coast pier
+PASS  orkney-a • 37224 input ticks, 3113 rendered, largest non-ferry step 2.4573216 m, manual reload true, paid £2125, ports ["orkneyHome", "orkney"], car #0
+
+orkney-b
+    0.02  northing 35 km • North Coast • 0 mph • hp 100 • 0 escapes
+    0.02  entered Midge GT #0
+    0.03  drive • Down the boarding lane
+   13.53  stop • Down the boarding lane • offset 3.2 m
+   13.55  cast off for St Margaret’s Hope with vehicle
+orkney-b-00-boarding  1920x1080  Metal RT  106673 tris / 128825 RT tris / 11 BLAS  0.214 ms CPU  2.183 ms GPU  104.9 MiB Metal
+orkney-b-00-ramp  1920x1080  Metal RT  105519 tris / 128825 RT tris / 11 BLAS  0.200 ms CPU  2.168 ms GPU  104.9 MiB Metal
+orkney-b-01-ferry  1920x1080  Metal RT  193690 tris / 103883 RT tris / 12 BLAS  0.222 ms CPU  3.439 ms GPU  105.0 MiB Metal
+orkney-b-02-arrival  1920x1080  Metal RT  82715 tris / 83160 RT tris / 13 BLAS  0.164 ms CPU  2.141 ms GPU  89.8 MiB Metal
+orkney-b-02-unloading  1920x1080  Metal RT  82715 tris / 78548 RT tris / 11 BLAS  0.179 ms CPU  2.081 ms GPU  89.9 MiB Metal
+   29.15  landed at St Margaret’s Hope
+orkney-b-03-dock  1920x1080  Metal RT  167732 tris / 86055 RT tris / 11 BLAS  3.994 ms CPU  3.199 ms GPU  99.5 MiB Metal
+   29.58  drive • St Margaret’s Hope
+   37.57  stop • St Margaret’s Hope • offset 3.1 m
+   37.58  exited Midge GT
+   40.67  started Between tides
+   41.88  entered Midge GT #0
+   41.90  drive • Over the Churchill Barriers
+orkney-b-04-coast  1920x1080  Metal RT  314411 tris / 399528 RT tris / 13 BLAS  0.243 ms CPU  2.477 ms GPU  160.9 MiB Metal
+  130.48  checkpoint orkney/B
+orkney-b-05-crossing  1920x1080  Metal RT  122121 tris / 166793 RT tris / 11 BLAS  0.177 ms CPU  3.095 ms GPU  120.5 MiB Metal
+orkney-b-06-town  1920x1080  Metal RT  357434 tris / 311466 RT tris / 13 BLAS  0.354 ms CPU  3.740 ms GPU  138.3 MiB Metal
+  303.25  northing 36 km • Kirkwall • 45 mph • hp 100 • 0 escapes
+  315.23  stop • Over the Churchill Barriers • offset 2.8 m
+  315.25  manual save
+  315.27  resumed
+  315.28  exited Midge GT
+  317.45  delivered Between tides +£2645
+orkney-b-07-done  1920x1080  Metal RT  227731 tris / 183392 RT tris / 13 BLAS  0.222 ms CPU  2.430 ms GPU  128.7 MiB Metal
+  319.93  entered Midge GT #0
+  319.95  drive • South Ronaldsay return
+  584.52  stop • South Ronaldsay return • offset 3.1 m
+  584.53  cast off for North coast pier with vehicle
+  600.13  landed at North coast pier
+PASS  orkney-b • 36036 input ticks, 3014 rendered, largest non-ferry step 2.566179 m, manual reload true, paid £2645, ports ["orkneyHome", "orkney"], car #0

@@ -144,12 +144,31 @@ float mappedShadow(float3 p,float3 n,constant Frame &fr,depth2d<float> sh) {
     float d=sh.sample_compare(smp,uv+float2(radius,radius),z);
     return mix((a+b+c+d)*.25,1.,fade);
 }
-float3 ripple(float3 p,constant Frame &fr,thread float &k){
+// Travelling swells cross the bay obliquely. Their analytical slopes
+// carry the long reflection while short, wind-driven ripples fade with
+// pixel footprint. The loch is sheltered from the prevailing wind.
+float3 ripple(float3 p,constant Frame &fr,thread float &k) {
     float a=fr.eyeTime.w;
-    float2 waves=p.xz*float2(.5,2.1)+float2(a*.31,a*.63);
-    k=smoothNoise(waves)+smoothNoise(waves*float2(1.73,1.51)-a*.63)*.39;
-    float3 n=normalize(float3((k-.67)*.28,1.,(smoothNoise(p.xz*float2(.16,1.23)+a*.26)-.5)*.14));
-    return n;
+    float2 q=float2(dot(p.xz,float2(.865,.502)),dot(p.xz,float2(-.502,.865)));
+    float dist=distance(p,fr.eyeTime.xyz);
+    float high=1.-smoothstep(32.,174.,dist);
+    // Long, slow bends vary crest spacing and keep the two train
+    // directions from forming a repeating diamond pattern at distance.
+    float band=smoothNoise(q*.049+float2(.007,.021)*a);
+    float shape=smoothNoise(q*float2(.133,.19)+float2(-.027,.018)*a);
+    q+=float2(band*2.62+shape,shape*3.87+band);
+    float along=sin(q.y*1.39+q.x*.27-.96*a+.78*sin(.44*q.x+.46*a));
+    float across=sin(q.x*.71-q.y*2.34+1.33*a+.38*sin(.31*q.y))*(.38+.58*shape);
+    float roll=cos(q.x*.61+.49*q.y-.86*a);
+    float2 wind=q*float2(.91,3.97)+float2(.37,-.76)*a;
+    float tiny=(smoothNoise(wind)-.5)*high;
+    float small=(smoothNoise(q*float2(.47,1.74)+float2(-.32,.61)*a)-.5);
+    k=.654+.108*along+.084*across+.12*roll+.36*small+.24*tiny;
+    float2 slope=float2(.041*roll+.025*across+.06*tiny,.063*along-.047*across+.119*small+.083*tiny);
+    float intensity=(p.y>20.?.53:.91)*(1.+.59*fr.storm.x)*(1.-.74*smoothstep(37.,341.,dist));
+    slope*=.66+.53*band+.28*shape;
+    float2 v=float2(.865*slope.x-.502*slope.y,.502*slope.x+.865*slope.y);
+    return normalize(float3(v.x*intensity,1.,v.y*intensity));
 }
 // The bow fronts and propeller wash live on the same reflective water
 // surface as the rest of the sea. Their origin moves with Northline.
@@ -178,21 +197,55 @@ float foamTrail(float2 position,float wave,constant Frame &fr) {
     float foam=(sweep*.98+wash*.88)*(.55+.34*boil+.43*fleck+.29*chop);
     return speed*saturate(smoothstep(.20,1.0,foam)*.76+foam*.16);
 }
-float3 water(float3 p,float3 d,float dist,constant Frame &fr,float4 bounce){
+// No colour history. The reflected radiance comes from the closest
+// triangle hit or the sky. Shoals and foam modulate the surface itself.
+float3 water(float3 p,float3 d,float dist,float3 mask,float shadow,constant Frame &fr,float4 bounce){
     float k;
     float3 n=ripple(p,fr,k);
+    bool loch=p.y>20.;
     float3 reflected=reflect(d,n);
-    float fresnel=pow(saturate(1.+dot(d,n)),3.);
-    float3 tint=mix(float3(.03,.385,.438),float3(.139,.644,.64),saturate(k*.85))*(.26+.74*fr.sun.w);
-    float3 env=mix(atmosphere(reflected,fr),bounce.xyz,bounce.w);
-    float3 c=mix(tint,env,.11+.8*fresnel+.26*bounce.w*(1.-fresnel));
-    c+=float3(1.,.88,.69)*pow(saturate(dot(reflected,fr.sun.xyz)),190.)*1.3;
-    c+=.18*smoothstep(1.05,1.13,k)*(1.-smoothstep(30.,155.,dist));
-    if(any(fr.wake.zw!=float2(0.))) {
-        float foam=foamTrail(p.xz,k,fr);
-        c=mix(c,float3(.82,.959,.945)*(.31+.69*fr.sun.w),foam);
+    float fresnel=pow(saturate(1.+dot(d,n)),4.);
+    float sun=fr.sun.w;
+    float depth=max(0.,(.5-mask.r)*16.);
+    float beach=max(mask.g,mask.b);
+    float coast=max(1.-smoothstep(.0,7.9,depth),beach*beach);
+    float3 deep=loch ? float3(.086,.196,.216):float3(.058,.213,.285);
+    float3 shallows=loch ? float3(.282,.354,.295):float3(.079,.412,.416);
+    float3 tint=mix(deep,shallows,coast*.8)*(.20+.80*sun);
+    tint*=1.02+.31*(k-.67);
+    float band=smoothNoise(p.xz*float2(.043,.068)+fr.eyeTime.w*.013);
+    tint*=.847+.314*band;
+    float3 sky=atmosphere(reflected,fr);
+    float3 env=mix(sky*.79,bounce.xyz,bounce.w);
+    float gloss=.135+.56*fresnel+.51*bounce.w*(1.-fresnel);
+    float3 c=mix(tint,env,gloss);
+    float sparkle=pow(saturate(dot(reflected,fr.sun.xyz)),376.);
+    c+=float3(1.,.855,.64)*sparkle*1.24*sun*shadow*(1.-.76*fr.storm.x);
+    float foam=loch ? 0.:smoothstep(.906,1.078,k)*smoothstep(.55,.77,band)*.19;
+    if(depth<7.91 || beach>.017) {
+        float t=fr.eyeTime.w;
+        float2 x=p.xz;
+        float eddy=smoothNoise(x*.64+float2(.38,-.21)*t);
+        float2 braid=x*2.31+float2(.22,-.46)*t+eddy*1.1;
+        float lace=.6*smoothNoise(braid)+.4*smoothNoise(braid*2.47+.5*t);
+        float beachDist=min(depth*2.45,(1.-mask.b)*21.);
+        float contact=min(beachDist,(1.-mask.g)*12.);
+        float breakZone=contact+1.58*(k-.6)+1.45*(eddy-.5);
+        float phase=breakZone*(loch ? 3.9:2.27)+t*2.41+sin(x.x*.27+x.y*.21-.43*t)*1.17;
+        float wave=.5+.5*cos(phase);
+        float extent=(loch ? 1.34:5.04)*(1.+fr.storm.x*.55);
+        float rim=1.-smoothstep(.12,loch ? .48:1.26,breakZone);
+        float froth=(1.-smoothstep(.0,extent,breakZone))*smoothstep(.4,1.22,wave+lace*.53);
+        float wash=saturate(rim*.58+froth*.98);
+        float flecks=smoothstep(.21,.69,lace+eddy*.25+wave*.117);
+        foam=max(foam,wash*(.36+.64*flecks)*(loch ? .49:1.));
+        foam*=1.-.86*smoothstep(100.,336.,dist);
+        c+=float3(.019,.053,.051)*coast*wave*sun;
     }
-    return c;
+    if(any(fr.wake.zw!=float2(0.))) foam=max(foam,foamTrail(p.xz,k,fr));
+    float3 white=mix(float3(.832,.927,.93),float3(1.,.887,.773),fr.weather.x*.52);
+    c=mix(c,white*(.22+.78*sun),foam);
+    return c*(1.-.23*sun*(1.-shadow));
 }
 // Local light from the console strip and two pendants modelled in Blender.
 float mixerLamp(float3 v,float3 normal) {
@@ -393,6 +446,24 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
         c=mix(c,reflected,wet*(.05+.22*rim));
         shine=.01+wet*.21;
     } else if(m==2 || m==22) {
+        // Oblique bedding in steep exposures. Project in the vertical
+        // plane so a narrow cliff does not stretch the grass texture.
+        if(m==2 && n.y<.738) {
+            float2 plane=abs(n.z)>abs(n.x) ? p.xy:p.zy;
+            float slope=1.-smoothstep(.29,.738,max(0.,n.y));
+            float wave=smoothNoise(plane*float2(.075,.13));
+            float line=plane.y+plane.x*.119+3.15*wave+.27*sin(plane.x*.59);
+            float bed=smoothNoise(float2(plane.x*.069,line*.63));
+            float joint=abs(fract(line*.365+bed*.13)-.5);
+            float fault=(1.-smoothstep(.004,.036,joint))*smoothstep(.27,.69,wave);
+            float nick=smoothNoise(plane*float2(.26,1.71));
+            float cleft=smoothstep(.71,.85,smoothNoise(plane*float2(.52,.091)));
+            float3 wall=mix(float3(.202,.223,.247),float3(.412,.373,.323),wave);
+            if(p.z>35000. && p.y<65.) wall=mix(wall,float3(.446,.294,.215),.56);
+            float3 stone=mix(c,wall,.68)*(.697+bed*.39+nick*.164-.21*fault-.19*cleft);
+            stone*=.65+.35*smoothstep(.13,3.95,p.y+wave);
+            c=mix(c,stone,slope);
+        }
         float close=1.-smoothstep(20.,82.,dist);
         float2 tuft=p.xz*float2(6.6,11.4);
         c*=.909+.157*smoothNoise(p.xz*1.15);
@@ -419,6 +490,10 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
         c=mix(c,float3(.519,.534,.25),moss*.54);
         c*=.897+.19*veins+nearRock*((fleck-.5)*.132+step(.93,fleck)*.106);
         c*=1.-.23*wet;
+        if(p.y<3.) {
+            float height=p.y+.22*sin(p.z*1.38)+.21*sin(p.x*1.91);
+            c*=.61+.39*smoothstep(.09,1.32,height);
+        }
         shine=.08+.29*wet;
     } else if(m==4 || m==13 || m==27) {
         if(in.pane.z>0.h && m!=27) {
@@ -473,7 +548,7 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
     shaded+=sunlight*shine*spec*visibility*(.7-.51*fr.storm.x);
     shaded=boothLighting(p,n,c,shaded,fr);
     shaded+=glow;
-    if(m==3) shaded=water(p,d,dist,fr,bounce);
+    if(m==3) {shaded=water(p,d,dist,c,visibility,fr,bounce);c=float3(.099,.22,.28);}
     if(fr.carPos.w>.5) {
         float2 v=p.xz-fr.carPos.xz,f=fr.forward.xz;
         float2 q=float2(dot(v,float2(f.y,-f.x)),dot(v,f));
@@ -585,7 +660,7 @@ float3 reflectedHit(const device Vtx *tri, float2 bary, float3 p, float3 directi
     float daylight=fr.sun.w;
     float3 ambient=mix(float3(.25,.32,.43),float3(.72,.78,.85),daylight);
     float3 sun=mix(float3(1.13,1.04,.88),float3(1.45,.88,.49),fr.weather.x);
-    float3 albedo=c;
+    float3 albedo=material==3 ? float3(.086,.264,.302):c;
     bool hasPane=(material==4 || material==13) && tri[0].normal.w<0;
     float3 paneLight=0;
     if(hasPane) {
@@ -663,7 +738,7 @@ fragment half4 ray_fragment(Vary in [[stage_in]], constant Frame &fr [[buffer(1)
         if(m==3) {
             float phase;
             float3 perturbed=ripple(in.world,fr,phase);
-            mirror=normalize(mix(float3(0,1,0),perturbed,.29));
+            mirror=normalize(mix(float3(0,1,0),perturbed,.51));
         }
         if(m==1 || m==28) {
             float2 waves=in.world.xz*2.1;

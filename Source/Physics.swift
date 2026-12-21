@@ -36,7 +36,7 @@ extension Game {
             state.pos=before
             if state.driving {state.speed *= -0.18;state.slide=0;impact(4,"Waterline")}
             else {state.velocity = .zero}
-            if noticeClock<0 {say("Too deep • turn back")}
+            if noticeClock<0 {say(Headland.reach(before)>0.25 ? "Cliff edge • turn back":"Too deep • turn back")}
         }
         if mode != .street {return}
         updateTraffic(dt)
@@ -86,7 +86,9 @@ extension Game {
         if p.x < -3500 {return world.district(p)==nil || (inlet(p)<20 && world.floorY(p)<0.78)}
         let x=world.centerX(p.y)
         if abs(p.x-x)>1530 {return true}
-        if inlet(p)<20 && world.floorY(p)<0.78 {return true}
+        let shore=inlet(p)
+        if shore<31 && Headland.lip(p,shore) && world.edgeDistance(p)>6 {return true}
+        if shore<20 && world.floorY(p)<0.78 {return true}
         if HillLoch.contains(p) && catalog.groundMesh(p)<HillLoch.level-0.095 {return true}
         return false
     }
