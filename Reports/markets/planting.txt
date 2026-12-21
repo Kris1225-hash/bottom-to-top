@@ -1,0 +1,16 @@
+PASS • 17 stocked shop windows and 50 canvas awnings with 2.2001572 m minimum headroom
+PASS • 86 flower tubs with clear passing space • 83 wall baskets with 2.2375355 m minimum clearance
+PASS • 8 regional masonry assignments, height coordinates and eaves
+name,matched_camera_time_weather_clock,width,height
+evening-shop,true,1920,1080
+granite,true,1920,1080
+greengrocer,true,1920,1080
+grit,true,1920,1080
+harbour,true,1920,1080
+inn,true,1920,1080
+pearsign,true,1920,1080
+sillblooms,true,1920,1080
+townpot,true,1920,1080
+truro-walk,true,1920,1080
+wallbasket,true,1920,1080
+wet-truro,true,1920,1080

@@ -38,6 +38,9 @@ final class TileBuilder {
         if medium,let stands=atlas.stands[tile] {
             for item in stands {mesh.streetAsset(item)}
         }
+        if medium,let pots=atlas.planters[tile] {
+            for pot in pots {mesh.plantTub(pot)}
+        }
         if medium,let yard=atlas.yards[tile] {loadingBay(yard)}
         furniture()
         firth()

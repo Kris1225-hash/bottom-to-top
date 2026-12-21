@@ -186,3 +186,64 @@ extension Catalog {
         }
     }
 }
+
+struct TownPlanter {
+    let p:V2
+    let yaw,height:Float
+    let seed:Int
+    var body:OBB {OBB(p,V2(repeating:0.89),yaw)}
+    var rim:[V2] {(0..<12).map{p+dir(Float($0)*tau/12)*0.534}}
+}
+
+extension Catalog {
+    // Work off the final pavements, after crossings and market stalls.
+    // A basket can follow a slope vertically. A cast iron tub cannot.
+    func plantHighStreets() {
+        var shops=[Lot]()
+        for key in Array(tiles.keys) {
+            guard let lots=tiles[key] else {continue}
+            for (i,lot) in lots.enumerated() {
+                let cornish=Scilly.owns(lot.p) || (lot.p.y<4410 && lot.p.x >= -3500)
+                guard cornish && !lot.sign.isEmpty &&
+                        (lot.kind == .office || lot.kind == .city || lot.kind == .pub) else {continue}
+                shops.append(lot)
+                if lot.kind == .pub || (lot.seed%3==0 && ShopWindow.kind(lot)==nil) {continue}
+                let (window,sx)=ShopWindow.bay(lot.size.x)
+                let f=dir(lot.yaw),r=right(f)
+                let post=lot.p+r*(window+12.59*sx)+f*(lot.size.z/2)
+                var y=lot.height
+                for a:Float in [-0.45,0,0.45] {
+                    for b:Float in [0.18,0.60,1.10] {y=max(y,contactY(post+r*a+f*b))}
+                }
+                let lift=y-lot.height+0.062
+                if lift<0.68 {tiles[key]?[i].basketLift=lift}
+            }
+        }
+        var beds=[V2]()
+        for lot in shops.sorted(by:{$0.seed<$1.seed}) {
+            let f=dir(lot.yaw),r=right(f),front=lot.p+f*lot.size.z*0.5
+            let side:Float=lot.seed%2==0 ? 1:-1
+            for sign in [side,-side] {
+                let at=front+r*sign*(lot.size.x*0.445)
+                let p=at+f*1.64
+                guard paved(p),!driveway(p),!isBridge(p),world.edgeDistance(p)>3.65,
+                      world.span(p,margin:8)==nil,
+                      !beds.contains(where:{abs($0.y-p.y)<16 && distance_squared($0,p)<sq(16)}),
+                      !markers.contains(where:{distance_squared(p,$0.p)<sq(4.35)}),
+                      !vehicles.contains(where:{abs($0.p.y-p.y)<9 && $0.box.distanceTo(p)<2.13}),
+                      !driveways.contains(where:{$0.footprint.distanceTo(p)<1.07}),
+                      !studios.contains(where:{distance_squared($0.origin,p)<sq(14)}),
+                      !(walls[Tile(p,32)] ?? []).contains(where:{$0.shape.distanceTo(p)<($0.type==5 ? 2:1.01)})
+                else {continue}
+                let pot=TownPlanter(p:p,yaw:lot.yaw,height:contactY(p),seed:lot.seed)
+                guard pot.rim.allSatisfy({paved($0) && abs(contactY($0)-pot.height)<0.058}),
+                      length_squared(obstruction(p+f*1.24,0.59))<0.0001 else {continue}
+                planters[Tile(p),default:[]].append(pot)
+                addWall(pot.body,0.83,pot.height,5)
+                reserve(pot.body)
+                beds.append(p)
+                break
+            }
+        }
+    }
+}

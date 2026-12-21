@@ -154,6 +154,9 @@ extension Mesh {
                 let (offset,scale)=plan.shape(bay,tier)
                 let frame=root.moved(offset)
                 drawModel(model,frame.scaled(scale),palette)
+                if lod<2 && kind == .harbour && !lot.sign.isEmpty && bay==plan.bays/2 {
+                    plantBoxes(lot,frame,scale)
+                }
                 if lod<2 && !lot.sign.isEmpty && bay==plan.bays/2 && tier==0 {
                     if kind == .harbour,let shop=ShopWindow.kind(lot) {
                         display(shop,lot,frame,scale,palette)
@@ -166,6 +169,39 @@ extension Mesh {
         t=root
         return true
     }
+    private func flowers(_ seed:Int)->ArtPaint {
+        let colour=[0xe8463f,0xde4d77,0xef3034,0xd13066,0xeb4539,0xf88064]
+        return ArtPaint(accent:rgb(colour[seed%colour.count]))
+    }
+    private func plantBoxes(_ lot:Lot,_ frame:Basis,_ scale:V3) {
+        guard let book=ArtLibrary.shared else {return}
+        let seed=lot.seed
+        let trader=ShopWindow.kind(lot)
+        // Keep the detailed window boxes on the busiest traders. Small
+        // displays hold up at street distance with the coarser planting.
+        let boxes=trader == .fruit || seed%5==1 ? lod:1
+        if (trader != nil || seed%4==1),let sprouts=book["sillblooms",boxes] {
+            let house=frame.scaled(scale)
+            for x:Float in [2.25,5.45] {
+                if lod==1 {
+                    // The middle-distance terrace omits the planter itself.
+                    t=house
+                    box(V3(x,3.25,6.155),V3(1.24,0.33,0.32),rgb(0x346053),.matte)
+                }
+                drawModel(sprouts,house.moved(V3(x,3.42,6.24)),flowers(seed))
+            }
+        }
+        if let lift=lot.basketLift,let basket=book["wallbasket",trader != nil ? lod:1] {
+            let bolt=frame.moved(V3(7.29*scale.x,lift,6*scale.z-0.007))
+            drawModel(basket,bolt,flowers(seed+2))
+        }
+    }
+    func plantTub(_ tub:TownPlanter) {
+        let level=tub.seed%3==0 ? 1:lod
+        guard let model=ArtLibrary.shared?["townpot",level] else {return}
+        drawModel(model,Basis(v3(tub.p,tub.height),tub.yaw+Float(tub.seed%11)*0.55),flowers(tub.seed+1))
+        t = .identity
+    }
     private func display(_ shop:ShopWindow,_ lot:Lot,_ frame:Basis,_ size:V3,_ paint:ArtPaint) {
         guard let book=ArtLibrary.shared else {return}
         let wall=frame.moved(V3(-5.30*size.x,0,6*size.z))
@@ -177,7 +213,7 @@ extension Mesh {
             fittings.door=rgb(0x1a5544)
             fittings.accent=rgb([0x367356,0xa34435,0x275f4e,0x296477][lot.seed%4])
             if let display=book["fruitwindow",lod] {drawModel(display,face,fittings)}
-            let arm=wall.moved(V3(size.x*5.54,0,0.087))
+            let arm=wall.moved(V3(size.x*5.54,0,-0.008))
             if let sign=book["pearsign",lod] {drawModel(sign,arm,fittings)}
         } else {
             fittings.accent=rgb([0xaa3f27,0xab6037,0xc78726,0x19536c,0x276252][lot.seed%5])

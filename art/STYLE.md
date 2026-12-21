@@ -190,3 +190,15 @@ For the first shop kit allow 2,600 / 530 triangles for the greengrocer display, 
 ## High street flowers
 
 Cornish towns maintain hanging baskets, tubs and tiny gardens in the spaces between terraces. Warm geranium red #E8463F, cream #F9E8BE, blue lobelia #7064AE, cerise #CD3F6F and daisy yellow #ECA830. Use little clusters of intense colour in a larger volume of dark ivy #264F36 and fresh yellow-green leaves #80924E. The flowers should still show at 30 m. Choose a dark green cast planter with a lip and worn gilded bead. A hanging basket gets 780 / 180 triangles. The pavement tub gets 1,100 / 245 and the window box planting gets 430 / 105. Same Blender handoff as the other street furniture. Keep the masses asymmetric, include the backs, allow the odd frond to hang low or stand out.
+
+## Coinage Market
+
+A low Cornish butter market a few metres up the road from Pear & Pip. Warm granite and ochre quoins, a pale tablet and a clock set into a gable. The light roof sits on exposed riveted trusses with curved spandrels, deep teal iron columns, weathered green ridge vents and dark graphite slates. Upper panes are blue-green with a touch of warm light inside at night. Give the open archways true reveals. Keep the inside bright, floor continuous and the approaching driver's view of the cathedral intact.
+
+Budget 7,400 / 1,780 / 380 triangles for the market hall shell, including the inside facing surfaces. Same axes, ground and export as the street kit. The origin is under the middle of the floor. The roof and carvings can stand out from the walls by 320 mm above head height. Reserve the central axis as a long sight line.
+
+## Inside Coinage
+
+A local record fair shares the floor with established stalls selling watches, pasties and cut flowers. Heavy counters, folding timber supports, taped cardboard and felt. Weathered timber edges pick up honey #c39051. White lettering will sit over oxblood #873929, deep teal #145355 or navy #213954 paint. Vinyl sleeves use small bold blocks of magenta, electric blue and warm saffron. Locals run the market. Keep a clear sightline to the person behind the scales or turntable.
+
+Use the usual metre-scale Blender export. The origin is on the floor under the centre of the counter. Front is positive Z, customers buy from that side. Each counter gets a legible silhouette when seen from a metre away, a narrow horizontal sign with no painted lettering, its own detail at hand height and a distinct way to display the goods. 3,000 / 550 triangles for a record dealer or clockmaker. 2,200 / 450 per food or flower counter. Two detail levels per trader.

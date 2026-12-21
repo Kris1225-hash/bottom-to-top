@@ -412,6 +412,7 @@ extension Assemblies {
         }
         guard seen>10,goods>=5 else {throw GameError.message("missing shopfronts")}
         print("PASS • \(goods) stocked shop windows and \(seen) canvas awnings with \(narrow) m minimum headroom")
+        try townBeds(c,all,book)
         let regional:[Frontage:Paint]=[.brick:.redBrick,.harbour:.limewash,.grit:.gritstone,
             .harl:.harling,.croft:.harling,.island:.flagstone,.linen:.redBrick,.granite:.graniteBlock]
         for (kind,finish) in regional {
@@ -426,5 +427,59 @@ extension Assemblies {
             }) else {throw GameError.message("course height \(kind) \(finish) \(vertices.count) vertices")}
         }
         print("PASS • 8 regional masonry assignments, height coordinates and eaves")
+    }
+
+    static func townBeds(_ c:Catalog,_ all:[Lot],_ book:ArtLibrary)throws {
+        let budgets=["wallbasket":[780,180],"sillblooms":[430,105],"townpot":[1100,245]]
+        var low=Float.infinity,clear=Float.infinity
+        for (name,levels) in budgets {
+            for (level,budget) in levels.enumerated() {
+                guard let m=book[name,level],m.triangles<=budget,m.parts.count==1 else {throw GameError.message("Missing or over budget \(name) \(level)")}
+                for piece in m.parts[0].pieces {
+                    for triangle in piece.faces {
+                        for v in [triangle.a,triangle.b,triangle.c] {
+                            let valid:Bool
+                            switch name {
+                            case "wallbasket":
+                                low=min(low,v.y)
+                                valid = v.y>=2.16 && v.y<=3.61 && abs(v.x)<=0.46 && v.z >= -0.001 && v.z<1.10
+                            case "townpot":
+                                valid = length(xz(v))<0.731 && v.y >= -0.081 && v.y<1.36
+                            default:
+                                valid = abs(v.x)<0.71 && v.y >= -0.281 && v.y<0.37 && v.z >= -0.14 && v.z<0.32
+                            }
+                            if !valid {throw GameError.message("Out of bounds \(name) \(level) \(v)")}
+                        }
+                    }
+                }
+            }
+        }
+        var baskets=0
+        for lot in all {
+            guard let lift=lot.basketLift else {continue}
+            let plan=StreetPlan(lot,.harbour)
+            let (offset,scale)=plan.shape(plan.bays/2,0)
+            let f=dir(lot.yaw),r=right(f)
+            let post=lot.p+r*(offset.x+7.29*scale.x)+f*(lot.size.z/2)
+            guard lot.frontage == .harbour else {throw GameError.message("unsuitable flower basket wall")}
+            for i in -5...5 {for j in 0...9 {
+                let q=post+r*(Float(i)*0.091)+f*(0.13+Float(j)*0.108)
+                let headroom=lot.height+lift+low-c.contactY(q)
+                clear=min(clear,headroom)
+                guard headroom>=2.16 else {throw GameError.message("low flower basket \(lot.seed) \(headroom)")}
+            }}
+            baskets+=1
+        }
+        let pots=c.planters.values.flatMap{$0}
+        for p in pots {
+            let at=p.p,f=dir(p.yaw)
+            guard p.rim.allSatisfy({c.paved($0) && abs(c.contactY($0)-p.height)<0.06 && c.world.edgeDistance($0)>2.66}),
+                  length(c.obstruction(at,0.37))>0.38,
+                  length(c.obstruction(at+f*1.24,0.57))<0.001,
+                  !c.markers.contains(where:{distance_squared($0.p,at)<sq(4.35)})
+            else {throw GameError.message("planter blocks footpath \(p.seed) \(at)")}
+        }
+        guard pots.count>=48 && baskets>52 else {throw GameError.message("missing town flowers")}
+        print("PASS • \(pots.count) flower tubs with clear passing space • \(baskets) wall baskets with \(clear) m minimum clearance")
     }
 }

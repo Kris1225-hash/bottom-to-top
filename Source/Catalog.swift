@@ -80,6 +80,7 @@ struct Lot {
     var sign:String=""
     var height:Float=0
     var canopyScale:Float=0
+    var basketLift:Float?
     var body:OBB {OBB(p,V2(size.x,size.z),yaw)}
 }
 struct Wall {
@@ -100,6 +101,7 @@ final class Catalog {
     var zebras=[Int:Zebra]()
     var zebraTiles=[Tile:[Zebra]]()
     var stands=[Tile:[StreetStand]]()
+    var planters=[Tile:[TownPlanter]]()
     let pastures=PastureCache()
     private var walkSurfaces=[Tile:[Forecourt]]()
     private var terraces=[Tile:[SiteLevel]]()
@@ -216,6 +218,7 @@ final class Catalog {
         timeBeams()
         finishKelham()
         addDisplays()
+        plantHighStreets()
     }
     func site(_ id:String)->Site { markers[lookup[id]!] }
     func reserve(_ shape:OBB) {
