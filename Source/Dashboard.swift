@@ -63,6 +63,7 @@ struct Panels {
         }
         var choices=["Resume","Road atlas","Postcards","Save journey","Load manual save","Tape box"]
         if g.state.job != nil {choices+=["Restart job","Abandon job"]}
+        if g.state.ride != nil {choices+=["End lift"]}
         if g.state.blackbird?.order != nil {choices+=["Cancel Bev’s order"]}
         return choices+["Return to road","Controls","Quality","Audio","Title screen"]
     }
@@ -78,12 +79,14 @@ struct Panels {
         if g.state.aboard {return g.chartSites}
         let available:[Site]
         switch atlasGroup {
-        case 1:available=g.berthSites+c.markers.filter{$0.type == .studio || $0.id==OldFerry.id}+c.markers.filter{$0.type == .garage}.map(g.blackbirdAtlasSite)+c.markers.filter{$0.callBox}
+        case 1:
+            let nearby=g.berthSites+c.markers.filter{$0.type == .studio || $0.id==OldFerry.id}
+            available=nearby+g.liftSites+c.markers.filter{$0.type == .garage}.map(g.blackbirdAtlasSite)+c.markers.filter{$0.callBox}
         case 2:available=c.markers.filter{$0.type == .postcard}
         case 3:available=c.markers.filter{$0.type == .port}
         case 4:available=SurveyLens.sites
         default:
-            let active=g.blackbirdGoal().map{[$0]} ?? (g.state.job?.goals ?? []).map{g.objective($0)}
+            let active=(g.liftGoal ?? g.blackbirdGoal()).map{[$0]} ?? (g.state.job?.goals ?? []).map{g.objective($0)}
             available=active+c.markers.filter{$0.type == .job || $0.type == .sprint || $0.type == .finish}
         }
         let local=available.filter{w.sameLand(p,$0.p)}
@@ -97,6 +100,7 @@ func money(_ n:Int)->String {
     return "£"+(k>0 ? String(k)+String(format:",%03d",n%1000):String(n))
 }
 func siteColor(_ m:Site)->Int {
+    if m.liftStop {return mint}
     if m.callBox {return coral}
     switch m.type {
     case .finish:return orange
@@ -109,6 +113,7 @@ func siteColor(_ m:Site)->Int {
     }
 }
 func siteCode(_ m:Site)->String {
+    if m.liftStop {return "2"}
     if m.callBox {return "T"}
     switch m.type {
     case .job,.sprint:return String(format:"%02d",m.story+1)
@@ -310,6 +315,12 @@ extension Canvas {
             let p=map(stand)
             disc(p,7.8,tar);disc(p,5.6,mint);disc(p,2.6,tar)
         }
+        if s.ride==nil, s.job==nil, s.blackbird?.order==nil, s.pos.x > -3500 {
+            for i in Lift.line.indices where s.liftOffered(i) {
+                let p=g.catalog.site(Lift.line[i].marker).p
+                if distance_squared(p,s.pos)<sq(span),distance_squared(base,map(p))<sq(102) {pipMark(map(p))}
+            }
+        }
         if !s.motoring {
             for car in s.parked where distance_squared(car.p,s.pos)<sq(50) {
                 let p=map(car.p);disc(p,4.8,tar);disc(p,3.3,parchment)
@@ -411,6 +422,8 @@ extension Canvas {
             box(58,152,396,3,0x304047)
             let budget=job.pressing==nil ? job.contract.seconds:Pressing.duration
             box(58,152,396*sat(job.time/budget),3,tint)
+        } else if let ride=s.ride {
+            liftCard(g,ride)
         } else if s.blackbird?.order != nil {
             blackbirdCard(g,ui)
         } else if let m=g.closest,m.type == .job,m.id != g.goal?.id,!s.driving,contracts.indices.contains(m.story) {
@@ -517,6 +530,11 @@ extension Canvas {
         } else if s.cycling {
             if let m=g.closest {keyName="F";prompt="Step off  /  "+m.title}
             else if abs(s.speed)<0.88 {keyName="F";prompt="Park the Plover"}
+        } else if let (button,label)=g.liftPrompt {
+            keyName=button;prompt=label
+        } else if let ride=s.ride {
+            if ride.stopping || s.law.level>0 {prompt=""}
+            else if g.closest?.type == .garage {prompt="Workshop"}
         } else if let (button,label)=g.blackbirdPrompt {
             keyName=button;prompt=label
         } else if let m=g.closest,m.callBox {

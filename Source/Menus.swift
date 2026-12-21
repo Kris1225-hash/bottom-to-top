@@ -156,7 +156,7 @@ extension Canvas {
         case .shop:
             kicker="WORKSHOP     /     "+money(g.state.cash);title=g.state.car?.model.name ?? "Garage"
             detail="Condition \(Int(g.state.integrity))%     •     "+(g.state.tuning>0 ? "Sport intake fitted":"Standard engine")
-            amount="E   Repair "+money(max(10,Int((100-g.state.integrity)*1.5)))+"     Y   Paint £40     U   Tune £350"
+            amount="E   Repair "+g.state.repairTag+"     Y   Paint £40     U   Tune £350"
             footer="ESC   Leave workshop";height=399;color=skyBlue
         default:return
         }
@@ -164,7 +164,7 @@ extension Canvas {
             if footer.hasPrefix("E   ") {footer=ui.padName("A")+footer.dropFirst()}
             footer=footer.replacingOccurrences(of:"ESC   ",with:ui.padName("B")+"   ")
             if g.mode == .shop {
-                let cost=money(max(10,Int((100-g.state.integrity)*1.5)))
+                let cost=g.state.repairTag
                 amount=ui.padName("A")+"  Repair "+cost+"     "+ui.padName("Y")+"  Paint £40     "+ui.padName("X")+"  Tune £350"
             }
         }
@@ -257,6 +257,9 @@ extension Canvas {
             disc(p,current ? 14:9,siteColor(m))
             text(siteCode(m),p.x,p.y-4.6,9.2,tar,.black,.center)
         }
+        if !s.aboard && s.ride==nil && s.job==nil {
+            for lift in g.liftSites where visible(lift.p) && w.sameLand(lift.p,s.pos) {pipMark(screen(lift.p))}
+        }
         if let target=g.blackbirdGoal(),visible(target.p) {blackbirdPin(screen(target.p))}
         if let block=s.law.getaway?.roadblock,visible(block) {
             let b=screen(block)
@@ -326,6 +329,7 @@ extension Canvas {
             } else {text(siteCode(m),1091,y+12,15,siteColor(m),.mono)}
             text(m.title,1135,y+2,16,chosen ? lemon:parchment,.bold,.left,1,0,0,280)
             var hint=m.type == .studio ? "ON FOOT   /   RECORD A MIX":m.type == .port ? (w.crossing(m.id) == nil ? "SERVICE CLOSED":"CAR + FOOT   /   "+w.area(m.p).uppercased()):done ? "COMPLETE":w.area(m.p).uppercased()
+            if m.liftStop {hint="TWO PIPS   /   HORN TWICE IN A CAR"}
             if m.callBox {hint="ON FOOT   /   CALL MAGS"}
             if Blackbird.depots.contains(m.id) {hint="GARAGE   /   MEET BEV ON FOOT"}
             if m.id==Blackbird.pickup || m.id==Blackbird.handover {hint="BLACKBIRD SALVAGE"}
@@ -354,7 +358,8 @@ extension Canvas {
         let closed=selected.type == .port && w.crossing(selected.id) == nil
         let accept=ui.hint("RETURN","A")
         let collected=selected.type == .postcard && s.collected.contains(selected.id)
-        let prompt=s.blackbird?.order != nil && selected.id != g.blackbirdGoal()?.id && !collected ? "ON ORDER   /   CANCEL IN PAUSE":s.aboard ? accept+"    FOLLOW CHANNEL":collected ? accept+"    VIEW POSTCARD":closed ? "FERRY ROUTE CLOSED":(s.job?.goals.contains(selected.id) ?? false) ? accept+"    FOLLOW OBJECTIVE":active ? ui.hint("G","R3")+"   CYCLE JOB ROUTES":accept+(ui.atlasGroup==4 ? "    PIN NEAREST ROAD":"    SET WAYPOINT")
+        var prompt=s.blackbird?.order != nil && selected.id != g.blackbirdGoal()?.id && !collected ? "ON ORDER   /   CANCEL IN PAUSE":s.aboard ? accept+"    FOLLOW CHANNEL":collected ? accept+"    VIEW POSTCARD":closed ? "FERRY ROUTE CLOSED":(s.job?.goals.contains(selected.id) ?? false) ? accept+"    FOLLOW OBJECTIVE":active ? ui.hint("G","R3")+"   CYCLE JOB ROUTES":accept+(ui.atlasGroup==4 ? "    PIN NEAREST ROAD":"    SET WAYPOINT")
+        if s.ride != nil && selected.id != g.liftGoal?.id && !collected {prompt="PASSENGER   /   END LIFT IN PAUSE"}
         panel(1084,803,471,54,7,closed ? grayText:lemon)
         text(prompt,1319,821,16,tar,.black,.center,1,0.45)
     }

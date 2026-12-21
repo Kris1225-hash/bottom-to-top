@@ -44,7 +44,7 @@ extension Session {
                 ui.showHUD=true;show(.play);g.sound?(.accept)
             } else {
                 let entry=list[ui.tapeRow]
-                guard g.state.job==nil && g.state.blackbird?.order==nil && !g.state.aboard else {
+                guard g.state.job==nil && g.state.ride==nil && g.state.blackbird?.order==nil && !g.state.aboard else {
                     toast("Finish the current trip first");return
                 }
                 guard let goal=entry.at,let index=g.catalog.lookup[goal],

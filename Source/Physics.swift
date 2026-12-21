@@ -43,7 +43,7 @@ extension Game {
         let before=state.pos
         if state.atDeck || state.atScope || state.atOche || state.projecting || state.shift?.insert != nil {state.velocity = .zero}
         else if state.aboard {pilot(dt,input)}
-        else if handingOver || state.busLocked || state.driving && state.shift?.finished==true {
+        else if handingOver || state.ride?.stopping==true || state.busLocked || state.driving && state.shift?.finished==true {
             state.speed=0;state.velocity = .zero;state.slide=0;brakeLights=true
             pitch*=max(0,1-dt*7);lean*=max(0,1-dt*7)
         } else if state.trial?.waiting == true {
@@ -92,6 +92,7 @@ extension Game {
             state.pin=nil;state.goal=nil;say("Pin reached  /  "+world.area(p));sound?(.scan)
         }
         updateBlackbird()
+        liftStep(dt,moved)
         tickAir(dt,input)
         refresh()
         if let lap=state.trial {guideLap(lap,dt)}

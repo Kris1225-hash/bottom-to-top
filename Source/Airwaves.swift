@@ -202,7 +202,7 @@ extension Game {
         if let pursuit=state.law.getaway,pursuit.blockWarning>0 {
             onceOnAir("block","Control",AirLine("control","Unit three in position. One lane blocked. Watch for a change of vehicle."))
         }
-        if state.driving && state.law.level==0 && state.story?.ending != nil && state.station==6 {
+        if state.driving && state.ride==nil && state.law.level==0 && state.story?.ending != nil && state.station==6 {
             let slot=Int(state.clock/82)%6
             if state.story?.queue.isEmpty==true {
                 let line=afterHours(slot)
@@ -213,6 +213,7 @@ extension Game {
         if input.horn && !pipHeld && state.driving && state.mph<=3 && state.job==nil && state.law.level==0 && state.blackbird?.order==nil {
             if pipGap>0 && hornClock>=0.54 {
                 pipGap=0
+                if signalLift() {pipHeld=input.horn;return}
                 let n=state.story?.pips ?? 0
                 let response=[
                     AirLine("nel","Two pips received. That’s one home safe. Who else is still on the road?"),

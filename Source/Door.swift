@@ -143,11 +143,13 @@ struct CarTrim {
     let serviceRun:BusShift?
     let owner,running:Bool
     let formerDriver:Int?
+    let pillion:Pillion?
     let id:Int
     let person:V2
     let heading,time,steer:Float
     init(_ skin:BodySkin,_ panes:Mesh,_ state:Run,_ transfer:VehicleTransfer?,_ owner:Bool,_ active:Bool,_ number:Int,_ formerDriver:Int?=nil) {
         self.formerDriver=formerDriver
+        pillion=owner && state.ride?.carID==number ? state.pillion:nil
         self.skin=skin;glass=panes;change=transfer;self.owner=owner;running=active;id=number
         person=state.pos;heading=state.yaw;time=state.clock;steer=state.steer
         serviceRun=state.job?.carID==number ? state.shift:nil
@@ -160,6 +162,7 @@ struct CarTrim {
         return sat(change.angle/1.128)
     }
     func door(_ root:Basis,_ side:Float)->Basis {
+        if side<0,let pillion,pillion.angle>0 {return shape.leaf(root,side,pillion.angle)}
         guard let c=change,!c.sliding,c.side==side,c.angle>0 else {return root}
         return shape.leaf(root,side,c.angle)
     }
@@ -282,6 +285,7 @@ struct CarTrim {
         }
         mesh.t = .identity
         if running || change != nil {occupant(mesh,root,steering)}
+        pillion?.draw(mesh,root,d.vehicle,time)
     }
 }
 

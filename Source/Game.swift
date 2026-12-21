@@ -106,6 +106,7 @@ final class Game {
     var passage:Passage?
     var traffic=[Traffic]()
     var displacedDrivers=[DisplacedDriver]()
+    var liftFarewell:(index:Int,p:V2,yaw:Float)?
     var people=[Walker]()
     var dust=[Fleck]()
     var random=RNG(93587)
@@ -174,6 +175,7 @@ final class Game {
     // Camera-side transient effects must never survive a load or retry.
     private(set) var sceneNumber:UInt=0
     func resetScene(){
+        liftFarewell=nil
         displacedDrivers.removeAll(keepingCapacity:true)
         sceneNumber &+= 1
         hornClock=0;heldBell=false
@@ -287,6 +289,8 @@ final class Game {
         do {restore(try saves.load())} catch {say("No readable manual save")}
     }
     func streetSite(_ m:Site)->Bool {
+        if m.liftStop {return false}
+        if state.ride != nil {return m.type == .garage}
         if m.callBox {return state.job==nil && state.blackbird?.order==nil}
         if state.shift != nil {return state.job?.goals.contains(m.id)==true}
         if m.story==BusShift.job && m.id != BusShift.start {return false}
@@ -343,6 +347,8 @@ final class Game {
         if let j=state.job {
             let goals=j.goals
             goal=objective(goals[jobChoice%goals.count])
+        } else if let lift=liftGoal {
+            goal=lift
         } else if let pickup=blackbirdGoal() {
             goal=pickup
         } else if state.goal=="@pin",let at=state.pin,world.sameLand(p,at) {
@@ -371,6 +377,7 @@ final class Game {
         }
     }
     func target(_ id:String?) {
+        if let site=liftGoal {say(site.title);return}
         if let job=blackbirdGoal() {say("Blackbird   /   "+job.title);return}
         if state.projecting {lampChoice();return}
         if state.aboard {chooseChart(id);return}
@@ -390,6 +397,13 @@ final class Game {
     }
     func toggleVehicle(){
         guard mode == .street,!displacementBlocksEntry else {return}
+        if let ride=state.ride {
+            if ride.stopping {say("Wait for "+ride.lift.name);return}
+            if atLiftEnd && state.law.level==0 {dropLift(true)}
+            else if abs(state.speed)<1.5 {endLiftEarly()}
+            else {say("Stop at the kerb before ending a lift")}
+            return
+        }
         flightView=false
         if state.projecting {leaveLamp();return}
         if state.aboard {moor();return}
@@ -511,6 +525,11 @@ final class Game {
         case .street:break
         }
         refresh()
+        if state.ride != nil {
+            if state.ride?.stopping==true {return}
+            if atLiftEnd && state.law.level==0 {dropLift(true);return}
+            if closest?.type != .garage {say("Drop your passenger off first");return}
+        }
         if state.shift != nil {dutyAction();return}
         if state.projecting {lampAction();return}
         if state.atOche {dartButton();return}
@@ -569,7 +588,7 @@ final class Game {
         refresh()
     }
     func startJob(_ id:Int,extra:Bool=false){
-        guard state.job==nil,state.blackbird?.order==nil,!state.cycling,!state.projecting,contracts.indices.contains(id) else {return}
+        guard state.job==nil,state.blackbird?.order==nil,state.ride==nil,!state.cycling,!state.projecting,contracts.indices.contains(id) else {return}
         let c=contracts[id]
         if id==GridCourse.job {
             guard state.driving,abs(state.speed)<2.81,distance(state.pos,catalog.grid[0].start.p)<6.05 else {
@@ -681,7 +700,7 @@ final class Game {
             state=start;checkpoint=nil;resetScene();airChoice=reply;startJob(id,extra:market);say("Fresh attempt • "+contracts[id].name)
         } else {
             let busted=(mode == .busted)
-            if busted || mode == .wrecked {blackbirdInterrupted()}
+            if busted || mode == .wrecked {blackbirdInterrupted();interruptLift()}
             state.law=Law();state.job=nil;checkpoint=nil
             state.cash=max(0,state.cash-(busted ? 180:100))
             if state.car != nil {state.car?.hp=85}
@@ -695,8 +714,12 @@ final class Game {
         } else {mode = .street}
     }
     func repair() {
-        guard let c=state.car else {return}
-        let cost=max(10,Int((100-c.hp)*1.5))
+        guard state.car != nil else {return}
+        if state.freeService {
+            state.lifts?.redeemed+=1;state.car?.hp=100;mode = .street
+            say("Two pips   /   Repair covered");sound?(.scan);store(true);return
+        }
+        let cost=state.repairPrice
         if state.cash<cost {say("Need £\(cost) for repairs");return}
         state.cash-=cost;state.car?.hp=100;mode = .street;say("Back to full health  /  −£\(cost)");sound?(.scan)
     }
@@ -714,6 +737,7 @@ final class Game {
         state.cash-=350;state.tuned.append(c.id);sound?(.accept);say("Sport intake fitted  /  −£350")
     }
     func recover(penalty:Bool=true){
+        interruptLift()
         flightView=false;mounting=nil
         if state.projecting {leaveLamp();return}
         if state.atOche {leaveOche();return}

@@ -187,6 +187,8 @@ struct Run:Codable {
     var record:Float=0
     var law=Law()
     var blackbird:BlackbirdBook?
+    var lifts:LiftBook?
+    var ride:LiftRide?
     var story:AirStory?
     var job:ActiveJob?
     var done=[Int]()
@@ -288,7 +290,7 @@ final class SaveBank {
                   r.job.map({contracts.indices.contains($0.id)}) ?? true, r.availableStations.contains(r.station),r.validPressing,r.validDarts,
                   r.pin.map({abs($0.x)<50000 && abs($0.y)<50000}) ?? true,
                   r.railAge.map({(0...BranchTrain.finish).contains($0)}) ?? true,
-                  r.validStory,r.validBlackbird,r.validGridArchive,r.vesselOK,r.validSounding,r.validBike,r.validCinema,r.validShift,
+                  r.validStory,r.validRide,r.validBlackbird,r.validGridArchive,r.vesselOK,r.validSounding,r.validBike,r.validCinema,r.validShift,
                   r.parked.count<4000,r.parked.allSatisfy({abs($0.p.x)<50000 && abs($0.p.y)<50000}) else {
                 throw GameError.message("Incompatible road book")
             }

@@ -252,6 +252,7 @@ final class Catalog {
         steel.install(self)
         layCourts()
         installCallboxes()
+        installLifts()
     }
     func site(_ id:String)->Site { markers[lookup[id]!] }
     func reserve(_ shape:OBB) {

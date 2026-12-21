@@ -153,6 +153,7 @@ extension Mesh {
             driverPod(s,palette)
         } else {
             roadTrim(seat,s,trim,ink,color,classic)
+            s.pillion?.cabin(self,seat,s.clock)
         }
         for x in DrivingSeat.hubs {
             let angle=seat.active ? seat.blade:0.012
@@ -167,7 +168,11 @@ extension Mesh {
             box(mid+tab,V3(0.018,0.023,0.023),trim)
         }
         mirrorAssembly()
-        for side:Float in [-1,1] {wingMirror(side,seat,color)}
+        for side:Float in [-1,1] {
+            let start=v.count
+            wingMirror(side,seat,color)
+            if side<0 {s.pillion?.swingCabinPanel(self,from:start)}
+        }
         instrument(s,false,glow)
         instrument(s,true,glow)
         label(stations[clamp(s.station,0,stations.count-1)].uppercased(),V3(-0.392,-0.26,0.587),V2(0.201,0.021),glow,back:true)
@@ -183,23 +188,27 @@ extension Mesh {
             let base=V3(x,-0.235,0.859)
             let edge=V3(x,0.275,-0.48)
             segment(edge,V3(x,-0.41,-0.48),0.097,trim,.matte,0.104)
+            let card=v.count
             box(V3(x,-0.688,-0.007),V3(0.11,0.491,1.79),ink)
             box(V3(x-side*0.066,-0.434,0.013),V3(0.118,0.053,0.459),trim)
             box(V3(x-side*0.07,-0.405,0.119),V3(0.107,0.011,0.108),ink)
             for w:Float in [-0.021,0.021] {
                 box(V3(x-side*0.08+w,-0.397,0.127),V3(0.029,0.011,0.04),rgb(0x415363))
             }
+            if side<0 {s.pillion?.swingCabinPanel(self,from:card)}
             segment(base,top,0.072,trim,.matte,0.086)
             segment(base+V3(-side*0.032,0,-0.023),top+V3(-side*0.026,0,-0.02),0.021,ink,.rubber,0.062)
             segment(base+V3(side*0.032,0,0.016),top+V3(side*0.025,0,0.013),0.034,color,.auto,0.088)
             segment(edge,top,0.101,ink,.matte,0.081)
             // The door tops are visible during shoulder checks.
+            let grip=v.count
             let pull=V3(x,-0.284,0.02)
             box(pull-up*0.136,V3(0.10,0.378,1.79),trim)
             box(pull+up*0.062,V3(0.095,0.035,1.75),ink,.rubber)
             box(pull+V3(-side*0.053,-0.028,0.31),V3(0.022,0.026,0.51),classic ? rgb(0xad764c):rgb(0x617281),.metal)
             box(pull+V3(-side*0.06,-0.092,0.29),V3(0.028,0.045,0.19),ink)
             box(pull+V3(-side*0.078,-0.1,0.274),V3(0.024,0.014,0.138),rgb(0x889498),.metal)
+            if side<0 {s.pillion?.swingCabinPanel(self,from:grip)}
         }
         box(V3(-0.367,0.372,0.05),V3(1.51,0.187,0.926),trim)
         box(V3(-0.36,0.293,0.463),V3(1.449,0.058,0.068),ink,.rubber)

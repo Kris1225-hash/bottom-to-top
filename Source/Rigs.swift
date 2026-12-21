@@ -157,7 +157,7 @@ extension ArtModel {
     }
 }
 extension Mesh {
-    func pose(_ model:ArtModel,_ origin:Basis,_ phase:Float,_ speed:Float,_ jump:Float,_ paint:ArtPaint,_ time:Float,_ glance:Float=0,_ carry:FlowerBox?=nil,_ helm:Float?=nil,_ perched:Bool=false,_ throwing:DartLeg?=nil,_ portrait:Portrait = .courier,_ seed:Int=0,_ cinema:Bool=false,_ busSeat:Int?=nil,_ sit:Float=1,_ tap:Float=0,_ staff:Bool=false) {
+    func pose(_ model:ArtModel,_ origin:Basis,_ phase:Float,_ speed:Float,_ jump:Float,_ paint:ArtPaint,_ time:Float,_ glance:Float=0,_ carry:FlowerBox?=nil,_ helm:Float?=nil,_ perched:Bool=false,_ throwing:DartLeg?=nil,_ portrait:Portrait = .courier,_ seed:Int=0,_ cinema:Bool=false,_ busSeat:Int?=nil,_ sit:Float=1,_ tap:Float=0,_ staff:Bool=false,_ contact:String?=nil) {
         let gait=Gait(speed),air=ease(0,0.47,jump)
         let run=gait.run,motion=gait.moving
         let left=LegTarget(model[joint:"thighL"].pivot,model[joint:"shinL"].pivot,model[joint:"shoeL"].pivot,gait,phase,air,-1)
@@ -178,7 +178,8 @@ extension Mesh {
         let chest=root.moved(spine.pivot,turn*0.145,-lean,0.053*motion*cos(phase))
         drawPart(spine,chest,paint)
         let neck=chest.moved(head.pivot-spine.pivot,-turn*0.118+breathing*0.059+glance,lean*0.78+seated*0.183-tap*0.28)
-        drawHead(head,neck,paint,portrait,seed,time)
+        if let contact {contactHead(contact,head,neck,paint,seed,time)}
+        else {drawHead(head,neck,paint,portrait,seed,time)}
         let tray=Basis(V3(0,0.944,0.447+0.016*sin(phase)*motion),0,0.028*cos(phase)*motion,0.024*turn)
         if let carry {flowerCrate(root.applied(to:tray),carry)}
         for s:Float in [-1,1] {
@@ -207,6 +208,7 @@ extension Mesh {
             drawPart(model[joint:l ? "shinL":"shinR"],b,paint)
             drawPart(model[joint:l ? "shoeL":"shoeR"],c,paint)
             let arm=model[joint:l ? "armL":"armR"],sleeve=model[joint:l ? "forearmL":"forearmR"]
+            if let contact,contactArm(contact,s,arm,sleeve,chest,spine.pivot,paint,time) {continue}
             if !l && staff {
                 let torso=Basis.identity.moved(spine.pivot,turn*0.145,-lean,0.053*motion*cos(phase))
                 let shoulder=torso.at(arm.pivot-spine.pivot)

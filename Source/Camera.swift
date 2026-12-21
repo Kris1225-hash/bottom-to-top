@@ -137,6 +137,11 @@ final class Camera {
             viewpoint=launchView(g,s)
             return viewpoint
         }
+        if cam==0,!back,recent<=0,abs(orbit)<0.11,let ride=s.ride,ride.stopping {
+            // Catch the passenger from the kerb. The right stick and all
+            // other camera modes remain under the player's control.
+            if let view=kerbView(g.catalog,s,ride) {viewpoint=view;return view}
+        }
         let entering=g.transfer
         if let t=entering?.time ?? g.mounting?.time {
             let on=entering?.entering ?? g.mounting?.entering ?? false
@@ -418,6 +423,7 @@ extension Mesh {
         if SteelValley.nearby(eye,64) {stationClock(g.catalog,s.hours,eye)}
         if distance_squared(eye,Coinage.centre)<sq(124) {marketLife(g,eye)}
         peopleOnCall(g,eye)
+        liftPeople(g,eye)
         let power=fr.lampPower
         let dark=power>0.015
         var pools=[TrafficPool]()

@@ -42,7 +42,17 @@ extension Game {
         let side=Blackbird.depots.compactMap{catalog.lookup[$0]}.map{catalog.markers[$0]}.filter{world.sameLand($0.p,s.pos)}.min{distance_squared(s.pos,$0.p)<distance_squared(s.pos,$1.p)}
         let bev=Lead(name:"Blackbird Salvage   /   Bev",who:"bev",at:side?.id,evidence:(s.blackbird?.delivered ?? 0)>0,
                      hint:"Go on foot to the forecourt under the bird sign. Steal the exact plate Bev wants, lose your tail and return the car. Damage cuts your pay.")
-        return jobs+[bev]
+        let i=Lift.line.indices.filter{s.liftOffered($0)}.min {
+            distance_squared(catalog.site(Lift.line[$0].start).p,s.pos)<distance_squared(catalog.site(Lift.line[$1].start).p,s.pos)
+        }
+        let contact=i.map{Lift.line[$0]}
+        let count=s.lifts?.home.count ?? 0
+        let stop=contact.map{catalog.site($0.start).title} ?? ""
+        let hook=contact.map{"Meet "+$0.name+" at "+stop+". Stop a car there. Tap the horn, pause a beat and tap again. Two more at the far end. A clean drive earns a repair."} ??
+            (s.story?.ending==nil ? "One passenger left. Put the show out from Dunnet Head.":"Everyone’s home. Two pips to let the next driver know.")
+        let lifts=Lead(name:"Two pips   /   "+String(count)+" of 6 home",who:contact?.voice ?? "jo",
+                       at:contact?.marker,evidence:count==6,hint:hook)
+        return jobs+[bev,lifts]
     }
 }
 

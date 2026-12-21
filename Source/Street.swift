@@ -465,7 +465,7 @@ extension Game {
                     if strength>4 {
                         emit("car conflict at \(playerP), ours \(state.direction) speed \(state.speed), theirs \(car.p) dir \(dir(car.yaw)) v \(car.speed) S \(car.s) on \(r.a) - \(r.b)")
                     }
-                    if state.busLocked || displacementBlocksEntry {
+                    if state.busLocked || displacementBlocksEntry || state.ride?.stopping==true {
                         // The parking brake is interlocked with the plug doors.
                         car.p-=push
                     } else {

@@ -31,6 +31,7 @@ enum JobTestError:Error {case fail(String)}
         }
         try getawayTests(c,check)
         try displacedTests(c,check)
+        try liftTests(c,check)
         try blackbirdTests(c,check)
         try cinemaTests(c,check)
         if CommandLine.arguments.contains("--redway") {

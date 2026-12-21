@@ -135,7 +135,7 @@ func duration(_ t:Float)->String {String(format:"%d:%02d",Int(t)/60,Int(t)%60)}
 
 extension Game {
     func pin(_ p:V2) -> Bool {
-        guard state.job==nil,state.blackbird?.order==nil else {return false}
+        guard state.job==nil,state.ride==nil,state.blackbird?.order==nil else {return false}
         let hit=world.nearest(p,extended:true)
         guard hit.id>=0,world.sameLand(hit.pos,state.pos),hit.dist<1200 else {return false}
         state.pin=FirthBank.onDrive(p)?.centre ?? hit.pos
