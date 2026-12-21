@@ -246,7 +246,7 @@ extension Game {
             if ratio>0.69 {state.speed *= -0.19}
             else {state.speed *= (1-ratio*0.51); state.yaw+=clamp(dot(right(f),normal)*sign(v)*0.064,-0.07,0.07)}
             state.slide=0
-            if severity>3.0 {impact(severity*0.79/model.mass,"Impact")}
+            if severity>3.0 {impact(severity*0.79/model.mass,"Impact",from:-normal)}
         }
         state.pos=p
         if (drift>0.47 || (dirt && av>6)) && dust.count<96 && effects.chance(0.72) {
@@ -256,20 +256,28 @@ extension Game {
             dust.append(Fleck(p:position,v:vel,life:effects.range(0.3,0.68),color:rgb(dirt ? 0xb4a78c:0xc9ccd1),size:effects.range(0.08,0.23)))
         }
     }
-    func impact(_ amount:Float,_ label:String) {
+    func impact(_ amount:Float,_ label:String,from source:V2?=nil) {
         guard state.driving && damageClock<=0 else {return}
         damageClock=0.36;flash=sat(amount*0.045);camShake=sat(amount*0.075)
         state.contacts+=1
         let hp=max(0,state.integrity-amount)
         state.car?.hp=hp
+        let forward=state.direction
+        let direction=source.map(unit) ?? (state.speed<0 ? -forward:forward)
+        let local=V2(dot(direction,right(forward)),dot(direction,forward))
+        var panels=state.car?.wear ?? PanelWear()
+        panels.record(amount,from:local)
+        if panels.worst>0 {state.car?.wear=panels}
         if let j=state.job,j.shift != nil {state.job?.quality=max(0,j.quality-amount*2.9)}
         if let j=state.job,[0,5,9].contains(j.id) {state.job?.quality=max(0,j.quality-amount*2.2)}
         if let job=state.job,let flowers=job.flowers {
             state.job?.quality=max(0,job.quality-amount*(flowers.secure ? 1.75:4.6))
         }
         sound?(.crash)
+        let edge=(state.car.map{V2($0.model.width,$0.model.length)} ?? V2(1.85,3.94))*0.485
+        let reach=1/max(abs(local.x)/edge.x,abs(local.y)/edge.y,0.01)
+        let pos=world.groundPoint(state.pos+direction*reach,0.43)
         for _ in 0..<min(14,Int(amount)) {
-            let pos=world.groundPoint(state.pos+state.direction*1.6,0.43)
             let vel=V3(effects.range(-4,4),effects.range(0.6,3.4),effects.range(-4,4))
             dust.append(Fleck(p:pos,v:vel,life:effects.range(0.16,0.58),color:rgb(0xffb348),size:0.074))
         }

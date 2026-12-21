@@ -175,7 +175,7 @@ extension Game {
         guard !state.driving,let index=state.parked.firstIndex(where:{$0.id==catalog.theftID}) else {return false}
         let bay=catalog.vehicles[catalog.theftID]
         var car=state.parked[index]
-        car.hp=100;car.yaw=bay.yaw
+        car.hp=100;car.wear=nil;car.yaw=bay.yaw
         for dz:Float in [0,3.8,7.6,11.4,15.2] {
             for dx:Float in [0,-6.35,6.35,-12.7,12.7,-19.05] {
                 car.p=bay.p+V2(dx,dz)

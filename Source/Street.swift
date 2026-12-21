@@ -477,7 +477,7 @@ extension Game {
                     // A gentle bumper touch must not restart a driver's
                     // recovery timer every time they try to set off.
                     if strength>4 {car.stun=1.35;car.speed*=0.59}
-                    if strength>4 {impact(min(17,strength*0.34),"Traffic contact")}
+                    if strength>4 {impact(min(17,strength*0.34),"Traffic contact",from:-push)}
                     let atFault = dot(car.p-playerP,state.direction)*sign(state.speed)>0.4
                     if strength>23 && atFault && abs(state.speed)>6 && (localRoad.side*dot(localRoad.f,state.direction)>0 || state.mph>52) {offences=true}
                 }
@@ -682,7 +682,7 @@ extension Game {
                     let bump=clamp(closing*0.39,0,8.5)
                     state.slide+=dot(right(f),normal)*bump
                     state.speed*=max(0.81,1-closing*abs(dot(f,normal))*0.012)
-                    if closing>3.9 {impact(bump,"Patrol contact")}
+                    if closing>3.9 {impact(bump,"Patrol contact",from:-normal)}
                     unitCar.speed*=max(0.15,1-abs(dot(dir(unitCar.yaw),normal)))
                     unitCar.lastHit=2.25
                 }

@@ -22,3 +22,14 @@ The table shows the repeat test on an Apple M5 Pro. Each run used **1920 × 1080
 Across these 13,440 frames, the two means for each version average to 2.665 and 2.670 ms. None of the measured serial frames exceeded 16.67 ms. The comparison uses the passenger checkpoint and the new workshop build. It covers eight samples of road conditions and excludes loading and window presentation. First use of the workshop itself can take longer, as shown in the [individual capture timings](../missions/workshop.txt).
 
 To repeat, run the game executable with `--bench --tour --quality 3 --frames 420 --out Build/Moving`. Use a separate output directory per run. The tests in [Touring](../missions/workshop-touring.txt) and [Metal RT](../missions/workshop.txt) each check 36 angles on nine models, along with preview, purchase, cancellation, save, reload and the return to the street.
+
+## Dents and repairs
+
+The [panel test](panels.txt) runs with `--panels --quality 3`. It puts a parked van across the path of each model, drives the car into it at 33 m/s and stops. After a save and reload the test checks the damage, buys the quoted repair and compares the cleaned car with its original frame. All nine pairs matched byte for byte at 1920 × 1080 with Metal RT. The last two examples of side damage use directed impacts to test which panels get marked.
+
+| Before the crash | After the crash |
+| --- | --- |
+| ![Stock Midge](hatch-factory.png) | ![Midge with dented bonnet](hatch-impact.png) |
+| ![How the game calculates repairs](hatch-quote.png) | ![Kestrel with side damage](classic-quarter.png) |
+
+Damage distorts the body and draws scrapes on struck panels. The wheels, driving position and collision bounds keep their original dimensions. Repairs restore the body and preserve paid upgrades. The saved state carries six damage amounts, so it can also restore a damaged car parked across town.

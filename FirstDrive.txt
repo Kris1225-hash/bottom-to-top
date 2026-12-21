@@ -7,14 +7,39 @@ and ferry crossings. It opens in Preview and works without the game.
 
 THE FIRST JOB
 
-Choose Start journey. Meet Nel outside the pub at the Lizard and take
-Dead air. Get in the little red Midge GT. Keep left on the A3083. You
-can bring the tape to the slipway or head for the studio on the cliffs.
-Park up, walk over and hand it in.
+You’re Jo. A recovery firm has billed £640 against your number plate
+for a tow from Wick. You and the Midge were both in Cornwall.
+
+Choose Start journey. Walk up to Nel outside the pub at the Lizard.
+Pick a reply with Up or Down and accept Dead air with E or Cross.
+Walk to the little red Midge GT and use F or Triangle. Keep left on
+the A3083. Take the tape to the slipway or head for the cliff studio.
+Pull up, get out and walk it over. If you fail, press E or Cross to retry.
 
 In Truro, find Finn by the market. Take the ledgers or try the record
 stalls. Lose the patrol before delivering. The back lanes can help.
-Look for a workshop if you dent the Midge.
+Between jobs, step out at a red phone box and ring Mags. Your evidence
+and her answer change what you can put on air in Wick. Open Tape box
+from Pause, or press N, to follow leads or replay a conversation.
+
+TWO PIPS
+
+Stop in the middle of the Tin Can forecourt between jobs. Keep the
+passenger side clear. Tap the horn twice, about a second apart, with
+B or L1. Wait for Maz to get in. Drive her to Red Soil near Exeter.
+Stop and give two more pips. A clean lift earns a repair voucher.
+
+For a different kind of work, go on foot to Bev at Tin Can. Check
+the registration on her order. Get clear of the patrol before you
+try to deliver the car. How much you get paid depends on its condition.
+
+WORKSHOPS
+
+Drive in and press E or Cross. Up and Down select a job. Left and
+Right preview parts. C or R1 changes the view. Use the right stick or
+drag to orbit. Press E or Cross to buy, Esc or Circle to leave.
+Y or Triangle buys a £40 respray immediately. U or Square buys a
+£350 sport intake. Repairs use an available voucher automatically.
 
 DUALSENSE
 
@@ -52,4 +77,5 @@ most recent readable slot. Load manual save picks your own checkpoint.
 
 This is a locally signed development build. Keep your original save
 folder when moving the app. Source and build instructions are in the
-project folder. Credits are in ATTRIBUTION.md.
+project folder. See LICENSE.md for the PolyForm Noncommercial terms.
+Credits are in ATTRIBUTION.md.

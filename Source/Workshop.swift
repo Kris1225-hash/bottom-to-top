@@ -75,7 +75,7 @@ extension Game {
         workshop=Workshop(title:site.title,arrival:car.color)
         workshop.choose(.service,car)
         mode = .shop
-        noticeClock=0;sound?(.couple)
+        noticeClock=0;flash=0;camShake=0;sound?(.couple)
     }
     func leaveWorkshop() {
         guard mode == .shop else {return}
@@ -133,7 +133,7 @@ extension Game {
         let cost=state.repairPrice,covered=state.freeService
         guard state.cash>=cost else {say("Need £\(cost) for repairs");sound?(.wrong);return}
         if covered {state.lifts?.redeemed+=1}
-        state.cash-=cost;state.car?.hp=100
+        state.cash-=cost;state.car?.hp=100;state.car?.wear=nil
         workshop.changed=true;leaveWorkshop()
         say(covered ? "Two pips   /   Repair covered":"Back to full health  /  −£\(cost)")
         sound?(.scan)

@@ -192,7 +192,7 @@ extension Game {
         if state.driving {
             let closing=max(0,-dot(state.direction*state.speed,normal))
             if closing>2 {
-                impact(min(24,closing*0.67),"Roadblock contact")
+                impact(min(24,closing*0.67),"Roadblock contact",from:-normal)
                 state.speed*=1-0.95*abs(dot(state.direction,normal))
             }
         } else {

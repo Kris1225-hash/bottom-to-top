@@ -137,7 +137,7 @@ enum WrenDoor {
 }
 
 struct CarTrim {
-    let skin:BodySkin
+    var skin:BodySkin
     let glass:Mesh
     let change:VehicleTransfer?
     let serviceRun:BusShift?

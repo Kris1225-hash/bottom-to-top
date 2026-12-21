@@ -215,7 +215,7 @@ final class Renderer {
             frame.storm = .zero;frame.lantern = .zero
             current.reset()
             let cab=BodySkin.fleet[model.rawValue].map{CarTrim($0,carPanes,game.state,nil,false,false,car.id)}
-            current.motor(model,preview.color,.identity,hp:car.hp,number:car.id,cab:cab,rim:preview.rimID)
+            current.motor(model,preview.color,.identity,hp:car.hp,number:car.id,cab:cab,rim:preview.rimID,wear:preview.wear)
         } else {
             current.animated(game,view,&frame,carPanes)
         }
@@ -388,7 +388,7 @@ extension Renderer {
         let road=Chassis.frame(game.catalog,s.pos,s.yaw,owner.model,true)
         flank.motor(owner.model,owner.color,road,detail:1,steer:s.steer,spin:game.tireSpin,
                     lights:front.lampPower>0.015,time:s.clock,hp:s.integrity,number:owner.id,
-                    suspension:V2(game.pitch,game.lean))
+                    suspension:V2(game.pitch,game.lean),wear:owner.wear)
         let data=try require(flankUpload.upload(device,slot,flank.v),"mirror body upload")
         let car=Batch(data,flank.count,[],flank.v[0].pos)
         let set=[car]+batches

@@ -704,7 +704,7 @@ final class Game {
             if busted || mode == .wrecked {blackbirdInterrupted();interruptLift()}
             state.law=Law();state.job=nil;checkpoint=nil
             state.cash=max(0,state.cash-(busted ? 180:100))
-            if state.car != nil {state.car?.hp=85}
+            if state.car != nil {state.car?.hp=85;state.car?.wear=nil}
             resetScene();recover(penalty:false);say(busted ? "Released • £180 fine":"Roadside rescue • £100")
         }
     }

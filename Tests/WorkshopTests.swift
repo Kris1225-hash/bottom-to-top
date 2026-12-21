@@ -55,6 +55,26 @@ extension Jobs {
         park(39);g.action();keys("down","right","e","y","down","right","e","up","up","space")
         check(g.mode == .shop && g.state.cash==39 && g.state.car?.rimID==0 && g.state.car?.hp==67 &&
               g.state.car?.color==stock.color,"failed purchases leave vehicle condition and money untouched")
+        park();g.state.car?.hp=100
+        let direction=g.state.direction
+        g.impact(18,"Quarter",from:direction*0.74-right(direction)*0.67)
+        let hit=g.state.car?.wear
+        check((hit?.frontL ?? 0)>(hit?.frontR ?? 0) && hit?.backL==0 && hit?.backR==0,
+              "left quarter impact leaves the rear clear at any heading")
+        g.impact(18,"Repeated frame",from:-direction)
+        check(g.state.car?.wear==hit && g.state.contacts==1,"impact cooldown also protects the shell")
+        g.damageClock=0;g.impact(11,"Door",from:right(direction))
+        check((g.state.car?.wear?.right ?? 0)>0 && g.state.car?.wear?.left==hit?.left,"offside scrape stays on the driver's door")
+        let state=g.state.car?.wear
+        g.store();g.load()
+        check(state==g.state.car?.wear,"car damage survives a save and reload")
+        g.action();keys("y","u")
+        check(g.state.car?.wear==state && g.state.integrity==71,"a tune and a new colour cannot remove dents")
+        keys("e")
+        check(g.state.car?.wear==nil && g.state.integrity==100 && g.state.cash==167,"repair restores all panels for the quoted price")
+        var wear=PanelWear()
+        for _ in 0..<12 {wear.record(43,from:V2(0,-1))}
+        check(wear.backL==100 && wear.backR==100 && wear.frontL==0 && wear.frontR==0,"repeated reversing cannot overflow the two rear damage values")
         park(10);g.state.car?.hp=100;g.state.lifts=LiftBook(home:[0],clean:[0]);g.action();keys("e")
         check(g.state.cash==10 && g.state.lifts?.credits==1 && g.mode == .street,"an undamaged car keeps both cash and repair voucher")
         park();g.action();keys("up","e","e","down","e")

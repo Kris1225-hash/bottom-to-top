@@ -120,7 +120,8 @@ extension Canvas {
         case .service:
             title="Condition  "+String(Int(s.integrity.rounded()))+"%"
             explain=s.freeService ? "A clean lift earned this repair. We’ll take a voucher.":
-                s.integrity>=99.99 ? "All in one piece. Try a different colour or take it back out.":"Straighten the panels, fix the engine and head back out."
+                s.integrity>=99.99 ? "All in one piece. Try a different colour or take it back out.":
+                (car.wear.map{$0.note+" took the worst of it. Includes panel work and paint."} ?? "Straighten the panels, fix the engine and head back out.")
         case .paint:
             title=w.chipName
             explain="The green line marks the colour you own."
