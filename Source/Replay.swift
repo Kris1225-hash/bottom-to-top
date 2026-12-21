@@ -283,7 +283,7 @@ final class RoadTest {
             let fleeing=g.state.law.level>0
             if fleeing && !dual {input.horn=elapsedAction.truncatingRemainder(dividingBy:3.5)<0.05}
             let approach=max(Float(30),v*2.1)
-            var urgent=false,flank=false
+            var urgent=false,flank=false,crossTraffic=false
             for ai in g.traffic {
                 let delta=ai.p-p
                 let metres=length_squared(delta)
@@ -314,6 +314,13 @@ final class RoadTest {
                 // is waiting for us to clear the circle. Use the car's
                 // real heading here, since the spline is already turning.
                 let physical=dot(delta,g.state.direction)
+                if v<3.7 && physical>0 && physical<9 && ai.speed>1 && !fleeing {
+                    let lateral=dot(delta,right(g.state.direction))
+                    let across=dot(dir(ai.yaw),right(g.state.direction))*ai.speed
+                    if abs(across)>1.9 && lateral*across < 0 && abs(lateral)<abs(across)*1.17+2 {
+                        crossTraffic=true
+                    }
+                }
                 if ai.wait>0.45 && physical<0.45 && abs(dot(delta,right(g.state.direction)))>1.62 {continue}
                 if heading < -0.35 {
                     if along>0 && side<7 && side>0 {opposing=true}
@@ -328,7 +335,8 @@ final class RoadTest {
                     left=min(left,following)
                 }
                 if abs(side)<size {
-                    if along > -half-6 && gap<max(12,v*0.61) {merge=false}
+                    let buffer=dual && !closingLane ? max(7,ai.speed*0.82+max(0,ai.speed-v)*1.1):6
+                    if along > -half-buffer && gap<max(12,v*0.61) {merge=false}
                     if abs(along)<half+2.4 {flank=true}
                     if along>0 {
                         left=min(left,following)
@@ -394,6 +402,7 @@ final class RoadTest {
                     if distance<min(road.meters,48) {stalled=0}
                 }
             }
+            if crossTraffic {speed=0}
             if point+8>=path.count {speed=min(speed,max(0,(remain-1.85)*1.85))}
             if point+4>=path.count && remain<4.6 {speed=0;input.steer=0}
             if v>speed+0.46 {input.gas = -1}

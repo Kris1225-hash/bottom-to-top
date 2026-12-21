@@ -144,6 +144,7 @@ final class Network {
     var branches=[[String]]()
     var grid=[Tile:[Segment]]()
     var drawing=[Tile:[Segment]]()
+    var priorityRoads=[String:Set<Int>]()
     var byZ=[Float]()
     static let cell:Float=32
     var linkspans=[Linkspan]()
@@ -248,6 +249,17 @@ final class Network {
         branches.append(names)
     }
     func indexNetwork() {
+        // Preserve the continuous named road at a local T junction. The
+        // side arm yields even when neither road belongs to the main route.
+        for (key,arms) in links where arms.count>2 {
+            let ids=arms.map{$0.id}
+            let primary=ids.filter{roads[$0].trunk}
+            if !primary.isEmpty {priorityRoads[key]=Set(primary);continue}
+            if ids.contains(where:{roads[$0].ring}) {continue}
+            let byName=Dictionary(grouping:ids,by:{roads[$0].code})
+            let through=byName.values.filter{$0.count>=2 && $0.count<ids.count}
+            if through.count==1 {priorityRoads[key]=Set(through[0])}
+        }
         for road in roads {
             for i in 0..<(road.points.count-1){
                 let s=Segment(road,i)

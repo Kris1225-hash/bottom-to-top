@@ -68,8 +68,9 @@ extension Game {
         let turns=dot(incoming,outgoing)
         let arm=world.links[key] ?? []
         let roundabout = !r.ring && arm.contains{world.roads[$0.id].ring}
-        let turnAcross=r.trunk && !r.ring && !end.trunk && dot(right(incoming),outgoing)>0.04
-        let crosses = turnAcross || (!r.ring && !r.trunk && arm.contains{world.roads[$0.id].trunk})
+        let priority=world.priorityRoads[key] ?? []
+        let turnAcross = !r.ring && priority.contains(r.id) && !priority.contains(end.id) && dot(right(incoming),outgoing)>0.04
+        let crosses=turnAcross || (!r.ring && !priority.isEmpty && !priority.contains(r.id))
         let wide = (r.style.dual || end.style.dual) && turns>0.8
         let reach:Float=wide ? 21:(turns<0.85 ? 8.1:3.4)
         let before=min(reach,r.meters*0.37),after=min(reach,end.meters*0.37)
@@ -99,7 +100,7 @@ extension Game {
                     if distance(q.p,circle.center)>circle.radius+half+2.95 {break}
                     hold+=0.65
                 }
-            } else if !turnAcross,let main=arm.first(where:{world.roads[$0.id].trunk}) {
+            } else if !turnAcross,let main=arm.first(where:{priority.contains($0.id)}) {
                 let major=world.roads[main.id]
                 let axis=right(major.sample(0,reverse:main.reverse).f)
                 while hold<min(38,r.meters*0.56) {
@@ -233,6 +234,17 @@ extension Game {
         if choices.count==1 {return choices[0]}
         let current=world.roads[car.ref.id]
         let f=current.sample(current.meters,reverse:car.ref.reverse).f
+        if current.style == .motorway && choices.count>1 {
+            // On divided roads use the slow lane to leave on the left.
+            // Never cut across a through lane or the central reservation
+            // to take a side road in the final few metres.
+            let exits=choices.filter{ ref in
+                let r=world.roads[ref.id]
+                if r.trunk || r.style == .motorway {return true}
+                return car.lane==0 && dot(right(f),r.sample(0,reverse:ref.reverse).f)<0.04
+            }
+            if !exits.isEmpty {choices=exits}
+        }
         if current.ring {
             if let exit=choices.first(where:{!world.roads[$0.id].ring}), random.chance(0.47) {return exit}
             if let ring=choices.first(where:{world.roads[$0.id].ring}) {return ring}
@@ -280,7 +292,10 @@ extension Game {
                 if state.law.cops.contains(where:{distance_squared($0.p,car.p)<sq(98)}) {car.alerted=3.4}
                 if car.alerted>0 {
                     let space=r.style.width*0.5-r.style.lane-car.model.width*0.5-0.38
-                    pull=min(1.26,max(0,space))*ease(6,26,min(car.s,gap))
+                    // Open the centre at a queue too. Fade across the
+                    // actual turn, not across the full braking approach.
+                    let fade=ease(1.8,10.2,min(car.s,gap))
+                    pull=min(1.26,max(0,space))*fade
                     wish*=0.79
                 }
             }
@@ -291,9 +306,15 @@ extension Game {
                 wish=min(wish,sqrt(sq(turn.cap)+13*remaining))
                 if approach && turn.yields && gap>turn.hold-0.6 && gap<turn.hold+max(22,sq(car.speed)/17+12) {
                     let incoming=playerP-turn.node
-                    let priority=localRoad.id>=0 && (world.roads[localRoad.id].ring || world.roads[localRoad.id].trunk)
+                    let major=world.priorityRoads[world.head(car.ref)] ?? []
+                    let priority=localRoad.id>=0 && (world.roads[localRoad.id].ring || major.contains(localRoad.id))
+                    // A through road with a central reserve has a second
+                    // pair of lanes to clear. Include the time needed to
+                    // move the rear end of a lorry past the far-side line.
+                    let divided=major.contains{world.roads[$0].style.dual}
+                    let window:Float=turn.roundabout ? 1.85:divided ? 3.58:2.94
                     let conflict=turn.roundabout ? Float(17):turn.hold+4
-                    let approaching=dot(incoming,state.direction)<3.5 && length_squared(incoming)<sq(max(conflict,abs(state.speed)*1.85+9))
+                    let approaching=dot(incoming,state.direction)<3.5 && length_squared(incoming)<sq(max(conflict,abs(state.speed)*window+9))
                     // Direct overlap takes priority at a graph node. At that
                     // point two roads can tie in the nearest-road query.
                     let inJunction=length_squared(incoming)<sq(5.25)
@@ -302,10 +323,10 @@ extension Game {
                     let occupied=traffic.contains { other in
                         guard other.ref.id != car.ref.id else {return false}
                         let priority=world.roads[other.ref.id]
-                        guard priority.ring || (!turn.roundabout && priority.trunk) else {return false}
+                        guard priority.ring || (!turn.roundabout && major.contains(other.ref.id)) else {return false}
                         let delta=other.p-turn.node
                         if distance_squared(other.p,turn.node)<sq(7) {return true}
-                        return dot(delta,dir(other.yaw))<1.8 && other.speed>0.6 && length_squared(delta)<sq(max(conflict,other.speed*1.8+6))
+                        return dot(delta,dir(other.yaw))<1.8 && other.speed>0.6 && length_squared(delta)<sq(max(conflict,other.speed*min(2.43,window)+6))
                     }
                     if nearPlayer || occupied {wish=min(wish,gap-turn.hold<0.38 ? 0:(gap-turn.hold)*0.91)}
                 }

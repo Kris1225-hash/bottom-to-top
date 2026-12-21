@@ -26,6 +26,26 @@ enum TrafficTest {
         func waitTicks(_ count:Int) {
             for _ in 0..<count {g.updateTraffic(dt)}
         }
+        // Check signs, priority and trajectory selection independently of
+        // the road-trip test driver. Kynance is a T on two local roads.
+        do {
+            let inshore=lane("surf0","surf1"),north=lane("surf1","surf2"),quay=lane("jetty0","surf1")
+            expect(w.priorityRoads["surf1"]==Set([inshore.id,north.id]),"Kynance through road before the slipway")
+            expect(!g.junction(car(inshore,1,9),north).yields,"through driver has priority at Kynance")
+            expect(g.junction(car(quay,1,7),north).yields,"arriving from the slipway gives way")
+            let gretna=lane("solway0","gretna"),m6=lane("gretna","esk")
+            expect(g.junction(car(gretna,1,18,.truck),m6).yields,"A75 feeder gives way at Gretna")
+            // A52 branches to the east of the M1. Heading north, neither
+            // lane should turn right across the reserve. Heading south,
+            // only the nearside lane should be able to take that exit.
+            let m1=lane("leicester","soar"),oncoming=lane("nottingham","soar")
+            for (ref,side,exit) in [(m1,0,false),(m1,1,false),(oncoming,1,false),(oncoming,0,true)] {
+                let ai=car(ref,w.roads[ref.id].meters-48,27,.hatch,side)
+                let turns=(0..<256).compactMap{_ in g.chooseNext(ai)}
+                expect(turns.count==256 && turns.contains(where:{!w.roads[$0.id].trunk})==exit,
+                       "M1 exit selection near Nottingham · \(w.head(ref.flipped)) lane \(side)")
+            }
+        }
         // A late merger and the circulating car can disagree on order
         // in world space for the final metre of the turn. They must clear.
         do {

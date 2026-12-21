@@ -232,7 +232,8 @@ final class TileBuilder {
                 let junction=i==3 ? road.a:road.b
                 let arms=w.links[junction] ?? []
                 let ring=arms.contains{w.roads[$0.id].ring}
-                let sideRoad = !road.trunk && arms.count>2 && arms.contains{w.roads[$0.id].trunk}
+                let priority=w.priorityRoads[junction]
+                let sideRoad = priority?.contains(road.id)==false
                 if ring || sideRoad {giveWay(road,i==3,ring)}
             }
             if detail && !road.ring && !intersection && !urban && !bridge && segment>1 && !LizardYard.contains(mid,6) {
