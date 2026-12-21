@@ -133,6 +133,8 @@ extension Game {
         let cost=state.repairPrice,covered=state.freeService
         guard state.cash>=cost else {say("Need £\(cost) for repairs");sound?(.wrong);return}
         if covered {state.lifts?.redeemed+=1}
+        let previous=state.integrity
+        state.ride?.repaired(previous)
         state.cash-=cost;state.car?.hp=100;state.car?.wear=nil
         workshop.changed=true;leaveWorkshop()
         say(covered ? "Two pips   /   Repair covered":"Back to full health  /  −£\(cost)")

@@ -17,7 +17,8 @@ struct LiftRide:Codable {
     enum Phase:String,Codable {case walking,boarding,travelling,alighting,leaving}
     let index:Int
     let carID:Int
-    let condition:Float
+    var condition:Float
+    var damageBeforeService:Float?
     var phase=Phase.walking
     // Stored from pavement to door in both directions. The body follows
     // each segment by arc length. Saves retain both door and walking pose.
@@ -51,8 +52,18 @@ struct LiftRide:Codable {
         let d=point(metres+0.13)-point(metres-0.13)
         return yawOf(phase == .leaving ? -d:d)
     }
+    // Keep the damage incurred since pickup, even across multiple repairs.
+    // Older road books only contain the initial condition.
+    func damage(_ hp:Float)->Float {
+        min(100,(damageBeforeService ?? 0)+max(0,condition-hp))
+    }
+    mutating func repaired(_ old:Float) {
+        damageBeforeService=damage(old)
+        condition=100
+    }
     var valid:Bool {
         guard Lift.line.indices.contains(index), (0...100).contains(condition),
+              (0...100).contains(damageBeforeService ?? 0),
               (2...5).contains(path.count),path.allSatisfy({abs($0.x)<50000 && abs($0.y)<50000}),
               (0...32).contains(pathLength),(0...pathLength+0.02).contains(metres),
               (0...1).contains(seated),(0...2).contains(beat),distanceDriven.isFinite,distanceDriven>=0 else {return false}
@@ -115,8 +126,8 @@ extension Game {
         if let ride=state.ride {
             if ride.stopping {return nil}
             if state.law.level>0 {return nil}
-            if ride.returning {return ("B","Pull over safely   /   Two pips to let "+ride.lift.name+" out")}
             if atLiftEnd {return ("B",pipGap>0 ? "One more pip to say goodbye":"Stop and give two pips   /   Home safe")}
+            if ride.returning {return ("B","Pull over safely   /   Two pips to let "+ride.lift.name+" out")}
         } else if let i=waitingLift,state.driving,let car=state.car,Lift.supports(car.model) {
             let lift=Lift.line[i]
             return ("B",pipGap>0 ? "One more pip to pick up "+lift.name:
@@ -185,7 +196,7 @@ extension Game {
     func signalLift()->Bool {
         if let ride=state.ride {
             if !ride.stopping {
-                if atLiftEnd || ride.returning {dropLift(!ride.returning)}
+                if atLiftEnd || ride.returning {dropLift(atLiftEnd)}
                 else {say(ride.lift.name+"’s going to "+catalog.site(ride.lift.finish).title)}
             }
             return true
@@ -243,6 +254,7 @@ extension Game {
         guard let ride=state.ride else {return}
         if ride.stopping {say("Let the door close first");return}
         guard state.law.level==0 else {say("Lose the patrol first");return}
+        if atLiftEnd {dropLift(true);return}
         state.ride?.returning=true
         dropLift(false)
     }
@@ -293,7 +305,7 @@ extension Game {
             }
         case .travelling:
             ride.distanceDriven+=min(5,moved)
-            if !ride.incident && (state.law.level>0 || ride.condition-state.integrity>item.limit) {
+            if !ride.incident && (state.law.level>0 || ride.damage(state.integrity)>item.limit) {
                 ride.incident=true
                 let line=state.law.level>0 ? "Is that for us? I’m staying put till you lose them.":"Easy, Jo. The lift’s free. I’d like to keep my teeth."
                 logCut(title,[AirLine(item.voice,line)],interrupt:true)

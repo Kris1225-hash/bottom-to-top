@@ -715,6 +715,9 @@ final class Game {
         } else {mode = .street}
     }
     func recover(penalty:Bool=true){
+        if let ride=state.ride,ride.stopping,ride.ending {
+            say("Let "+ride.lift.name+" get clear first");return
+        }
         interruptLift()
         flightView=false;mounting=nil
         if state.projecting {leaveLamp();return}

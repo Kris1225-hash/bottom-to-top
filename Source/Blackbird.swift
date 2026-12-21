@@ -84,7 +84,10 @@ extension Game {
               site.id == order.depot else { return false }
         if state.driving { return state.car?.id == order.vehicle }
         guard let car = state.blackbirdCar(order) else { return false }
-        return distance_squared(car.p, site.p) < sq(site.radius) && car.box.distanceTo(state.pos) < 3
+        // The contact already puts Jo on the right forecourt. Once the
+        // ordered car is in it too, walking round the far side to bring
+        // Bev the keys must never turn this action into cancellation.
+        return distance_squared(car.p, site.p) < sq(site.radius)
     }
 
     func blackbirdGoal() -> Site? {
@@ -201,7 +204,8 @@ extension Game {
         guard let order = state.blackbird?.order,
               car.id == order.vehicle, car.model == order.model else { return }
         if order.phase == .unloading {
-            state.blackbird?.order?.phase = state.law.level > 0 ? .evading : .returning
+            let wanted = state.law.level > 0
+            state.blackbird?.order?.phase = wanted ? .evading : .returning
         }
         guard order.phase == .scouting else { return }
         state.blackbird?.order?.phase = .evading
