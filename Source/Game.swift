@@ -88,7 +88,7 @@ enum GameMode:Equatable {
     case street, relay, desk, field, crane, sailing, brief(Int), failed(String), shop, arrived, busted, wrecked, summary(Int,Int)
 }
 enum Sound:Int {
-    case accept,wrong,success,door,crash,scan,beep,pickup,shift,brake,blip,couple,uncouple,latch,vanDoor,dart,boardHit,cycleBell
+    case accept,wrong,success,door,crash,scan,beep,pickup,shift,brake,blip,couple,uncouple,latch,vanDoor,dart,boardHit,cycleBell,airDoor,guardBell,fare
 }
 final class Game {
     let world:Network
@@ -152,6 +152,7 @@ final class Game {
     var raceCount=0
     var startEast=false
     var marketRoute=false
+    var viaWicker=false
     var gridResult:GridResult?
     init(_ c:Catalog,_ s:SaveBank) {
         catalog=c;world=c.world;saves=s
@@ -271,6 +272,8 @@ final class Game {
         do {restore(try saves.load())} catch {say("No readable manual save")}
     }
     func streetSite(_ m:Site)->Bool {
+        if state.shift != nil {return state.job?.goals.contains(m.id)==true}
+        if m.story==BusShift.job && m.id != BusShift.start {return false}
         if deliveringFilm {return state.job?.goals.contains(m.id)==true}
         if m.id==Redway.finish && state.hasReel {return state.job==nil}
         if m.id==OldFerry.id {return state.job==nil && state.trial==nil}
@@ -306,6 +309,7 @@ final class Game {
             if site.id==Pressing.voss && !Trader.escapement.atCounter(p) {continue}
             if site.id==OldFerry.id && !OldFerry.inReach(p) {continue}
             if site.id==Pressing.flip && !Trader.recordfair.atCounter(p) {continue}
+            if site.id==BusShift.start && !catalog.steel.atClock(p) {continue}
             if site.id=="yardKey" && !MeltShop.atPanel(p) {continue}
             if site.type == .studio && catalog.studio(p)?.atDesk(p) != true {continue}
             let d=distance_squared(p,site.p)
@@ -341,7 +345,7 @@ final class Game {
             let ahead=contracts.filter {c in
                 // Nel's field session loops back to Kynance. It is listed
                 // in the atlas but never redirects the northbound guide.
-                guard c.id != 10,c.id != GridCourse.job,!c.start.contains("/"),catalog.lookup[c.start] != nil else {return false}
+                guard c.id != 10,c.id != GridCourse.job,c.id != BusShift.job,!c.start.contains("/"),catalog.lookup[c.start] != nil else {return false}
                 let m=catalog.site(c.start)
                 return !state.done.contains(c.id) && m.p.y>p.y-60 && m.p.y>=state.maxZ-300
             }
@@ -352,6 +356,7 @@ final class Game {
         if state.projecting {lampChoice();return}
         if state.aboard {chooseChart(id);return}
         if state.sounds != nil {pickChannel(id);return}
+        if state.shift != nil {if id==nil {changeDuty()};return}
         if let j=state.job {
             if let id,let n=j.goals.firstIndex(of:id) {jobChoice=n} else {jobChoice+=1}
             if deliveringFilm && state.job?.stage==0 {state.job?.film?.routeB=jobChoice%2==1}
@@ -372,7 +377,18 @@ final class Game {
         if state.atDeck {leaveDeck();return}
         if state.atScope {state.job?.survey?.console=false;refresh();return}
         if state.cycling {parkPlover();return}
-        if bikeInReach {mountPlover();return}
+        if let job=state.job,job.shift != nil {
+            if transfer != nil {return}
+            if state.driving {
+                guard job.stage==2 else {say(state.busLocked ? "Passengers at the door":"Finish the run at Steel End first");return}
+            } else {
+                refresh()
+                guard job.stage==0,let i=nearbyCar,state.parked[i].id==job.carID else {
+                    say(job.stage==0 ? "Use the Wren by the time office":"Take the staff to the guard on foot");return
+                }
+            }
+        }
+        if bikeInReach && state.shift==nil {mountPlover();return}
         if deliveringFilm {say("Take the Plover from Freehub");return}
         if state.sounds != nil && landing == nil {say("Use the pilot boat on the pontoon");return}
         if let j=landing {boardLaunch(j);return}
@@ -382,7 +398,8 @@ final class Game {
             car.p=state.pos;car.yaw=state.yaw
             let f=dir(state.yaw),r=right(f)
             var dest:V2?
-            for q in [r,-r,-f,f] {
+            let exits=state.shift==nil ? [r,-r,-f,f]:[-r,r,-f,f]
+            for q in exits {
                 let pos=car.p+q*(abs(dot(q,f))>0.5 ? car.model.length*0.5+0.88:car.model.width*0.5+0.85)
                 if !OldFerry.inside(pos) && catalog.studio(pos)?.inside(pos) != true && catalog.clearForFoot(pos,0.39) && length(catalog.countryCollision(pos,0.4))<0.05 && world.floorY(pos)>0 && !floorHazard(pos) && (state.cycleObstacle(pos)?.distanceTo(pos) ?? 2)>0.48 && !state.parked.contains(where:{$0.box.distanceTo(pos)<0.48}) {dest=pos;break}
             }
@@ -420,6 +437,11 @@ final class Game {
         state.airborne=0;state.lift=0;state.firstCar=true
         if !state.vehicleIDs.contains(car.model.rawValue) {state.vehicleIDs.append(car.model.rawValue)}
         say(car.model.name+"   /   "+car.model.detail,3.6)
+        if let j=state.job,let route=j.shift,j.stage==0,car.id==j.carID {
+            state.job?.stage=1;nav=NavPath()
+            say(route.code+" to Steel End  /  First stop, Melt Shop",3.2)
+            emit("signed on "+route.code+" via "+route.via)
+        }
         if state.job?.id==4 && car.id==catalog.theftID && state.job?.stage==1 {
             state.job?.stage=2;wanted(2,"Stolen Kestrel");jobChoice=0
         }
@@ -443,6 +465,7 @@ final class Game {
         case .street:break
         }
         refresh()
+        if state.shift != nil {dutyAction();return}
         if state.projecting {lampAction();return}
         if state.atOche {dartButton();return}
         if state.atDeck {dropNeedle();return}
@@ -467,6 +490,7 @@ final class Game {
             if site.type == .sprint && !state.driving {say("Bring a car to the line");return}
             if state.law.level>0 {say("Lose the patrol first");return}
             if site.story==Pressing.contract {marketRoute=false}
+            if site.story==BusShift.job {viaWicker=false}
             if site.story==GridCourse.job {startEast=state.westTime != nil && state.eastTime==nil}
             mode = .brief(site.story);sound?(.beep)
         case .studio:openDesk(site)
@@ -500,6 +524,7 @@ final class Game {
             }
         }
         checkpoint=state
+        if id==BusShift.job {beginDuty(c);return}
         if id==Redway.job && !borrowPlover() {
             checkpoint=nil;mode = .street;say("Leave space for the Plover outside Freehub");return
         }
@@ -595,6 +620,7 @@ final class Game {
     func retry(){
         if let start=checkpoint,let id=state.job?.id {
             if let lap=state.trial {startEast=lap.east}
+            if let run=state.shift {viaWicker=run.east}
             let market=id==Pressing.contract && state.job?.pressing != nil
             state=start;checkpoint=nil;resetScene();startJob(id,extra:market);say("Fresh attempt • "+contracts[id].name)
         } else {
@@ -638,6 +664,7 @@ final class Game {
         if needsTow || state.sounds != nil {lifeboat(penalty);return}
         let h=world.nearest(state.pos,extended:true)
         guard h.id>=0 else {return}
+        if penalty && state.shift != nil {fail("Sal sent a relief driver");return}
         if penalty && state.trial != nil {fail("Roadside rescue ends the timed lap");return}
         let road=world.roads[h.id], rev=dot(h.f,state.direction)<0 && !road.ring
         for s:Float in [0,-7,7,-15,15,-25,25] {

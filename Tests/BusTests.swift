@@ -9,12 +9,26 @@ func busTests(_ c:Catalog,_ check:(Bool,String)->Void)throws {
     guard let bay=c.vehicles.first(where:{$0.model == .wren}) else {throw JobTestError.fail("missing bus")}
     check(bay.id==c.vehicles.count-1 && bay.p==service.bay && service.depot.lane.id != service.terminal.lane.id,
           "Append the Wren without changing any other fleet ID")
+    let key=c.site(SteelEnd.dispatchID)
+    check(key.fixture==nil && key.interaction==SteelEnd.release && !c.clearForFoot(SteelEnd.staffBox,0.35) &&
+          c.clearForFoot(key.interaction,0.45),"No duplicate relay between the guard and the platform bell")
     let road=c.world.roads[service.depot.lane.id]
     check(road.code=="RIVER ST" && c.paved(bay.p) && c.world.nearest(bay.p,extended:true).edge>bay.model.width,
           "Depot is clear of both lanes")
+    check(distance(service.punch,SteelValley.clockAnchor)<0.4,"Clock save anchor on the depot mat")
     let d=service.depot
     for east in [false,true] {
         let order=SteelValley.order(east)
+        var prev=d
+        for id in order {
+            let s=service.stops[id]
+            var nav=NavPath()
+            nav.update(c.world,prev.key=="wren" ? service.bay:prev.dock,s.dock,s.key,0.03,stand:s,heading:prev.forward)
+            let aligned=nav.points.dropLast().last{distance($0,s.dock)>6}
+            check(aligned.map{dot(unit(s.dock-$0),s.forward)>0.96}==true && nav.distance<995,
+                  "Follow the service in the correct direction to "+s.title)
+            prev=s
+        }
         check(order.prefix(2)==[0,1] && order.last==7 && order.count==Set(order).count,"Both services share the works and terminus")
     }
     for s in service.stops {
@@ -92,4 +106,141 @@ func busTests(_ c:Catalog,_ check:(Bool,String)->Void)throws {
     g.load()
     check(g.state.driving && g.state.car?.model == .wren && g.state.car?.id==bay.id && g.state.parked.allSatisfy{$0.id != bay.id},
           "Road book restores a driven Wren by ID")
+}
+
+func shiftTests(_ c:Catalog,_ check:(Bool,String)->Void)throws {
+    let bank=SaveBank(URL(fileURLWithPath:"Build/ShiftRoadBook"))
+    let g=Game(c,bank)
+    g.automatic=false;g.weather = .staged
+    let line=c.steel
+    func fixture(_ east:Bool) {
+        g.fresh();g.state.pos=line.punch;g.state.yaw=line.depot.streetYaw+pi
+        g.refresh();g.action()
+        check(g.mode == .brief(BusShift.job),"Clock is a real contract")
+        g.viaWicker=east;g.action()
+        check(g.state.validShift && g.state.shift?.east==east && g.goal?.id==BusShift.bus,"Sign on with the chosen destination")
+    }
+    func station(_ s:BusStand) {
+        g.state.pos=s.dock;g.state.yaw=s.yaw
+        g.state.speed=0;g.state.steer=0;g.state.slide=0
+        g.state.car?.p=s.dock;g.state.car?.yaw=s.yaw
+        g.traffic=[];g.people=[];g.refresh()
+    }
+    func roll(_ n:Int,_ full:Bool=false) {
+        for _ in 0..<n {g.step(1/60,Control(gas:full ? 1:0))}
+    }
+    func enter() {
+        g.state.pos=line.depot.point(-6.58,2.36);g.toggleVehicle();roll(180)
+        check(g.state.validShift && g.state.car?.model == .wren && g.state.job?.stage==1 && g.transfer==nil,"Board the sign-on Wren")
+    }
+    for east in [false,true] {
+        fixture(east);enter()
+        g.target(nil)
+        check(g.state.shift?.east != east,"Switch route before the fork")
+        g.target(nil)
+        var seen=0
+        let order=SteelValley.order(east)
+        let passengers=east ? 10:8
+        for (k,idx) in order.enumerated() {
+            let stop=line.stops[idx]
+            station(stop)
+            let shift=try require(g.state.shift,"Live duty at "+stop.title)
+            check(shift.aboard==seen && shift.index==k && g.goal?.id==shift.stopID && shift.stop==idx,
+                  shift.code+" assigned "+stop.title)
+            if k>=2 {g.target(nil);check(g.state.shift?.east==east,"Locked branch at "+stop.title)}
+            g.state.yaw=angle(stop.yaw+pi);g.action()
+            let backwards=g.state.busLocked
+            g.state.yaw=stop.yaw;g.state.speed=1.05;g.action()
+            let moving=g.state.busLocked
+            g.state.speed=0;g.state.pos=stop.point(3.47,0);g.action()
+            check(!backwards && !moving && !g.state.busLocked,"Reject opposite direction, motion and a large gap")
+            station(stop);g.action()
+            guard g.state.busLocked else {throw JobTestError.fail("Door did not release at "+stop.title+" • "+g.notice)}
+            roll(37,true)
+            g.toggleVehicle();g.action()
+            check(g.state.driving && g.state.busLocked && g.state.speed==0 && g.state.pos==stop.dock && g.state.shift?.opening==1,
+                  stop.title+" holds the vehicle and door interlock")
+            roll(114,true)
+            let before=try require(g.state.shift,"Boarding save")
+            g.store()
+            let a=try bank.load()
+            g.restore(a)
+            check(g.state.shift?.riders==before.riders && g.state.shift?.dwell==before.dwell && g.state.validShift,
+                  "Resume the exact passenger sequence at "+stop.title)
+            var stuck=0
+            while g.state.busLocked && stuck<1080 {roll(1);stuck+=1}
+            seen+=shift.waiting
+            check(stuck<1080 && g.state.shift?.riders==(shift.final ? 0:seen) && g.state.shift?.beats==k+1 && g.state.speed==0,
+                  stop.title+" closes with the correct ticket total")
+        }
+        check(seen==passengers && g.state.job?.stage==2,"Everyone alights at Steel End")
+        g.toggleVehicle();roll(130)
+        check(!g.state.driving && g.state.validShift,"Leave the same bus at the terminus")
+        g.state.pos=SteelEnd.release
+        g.action();g.action()
+        check(g.state.job?.stage==3 && g.state.shift?.firstTap==nil,"Wait for the walkers before the first bell")
+        roll(1120)
+        check(g.state.shift?.railReady==true,"Guard has all ticket holders")
+        g.action();g.action()
+        check(g.state.shift?.firstTap != nil && g.state.railAge==nil,"No double trigger on a single frame")
+        roll(124)
+        check(g.state.shift?.firstTap==nil,"A missed second bell resets the pair")
+        g.action();roll(24);g.store();g.load();g.action()
+        let expected=1560+order.count*40+(east ? 470:0)+240
+        check(g.mode == .summary(BusShift.job,expected) && g.state.cash==350+expected && g.state.railAge==0,
+              "Second bell after a save pays once • "+String(expected))
+        g.action();roll(189);g.store();g.load()
+        let train=BranchTrain(g.state.railAge)
+        check(g.state.job==nil && train.offset>0 && train.opening==0,"Doors close before the train moves, including after a reload")
+    }
+    fixture(true);enter()
+    station(line.stops[0]);g.action();roll(75)
+    g.impact(44,"Test contact");roll(1)
+    if case .failed=g.mode {check(true,"Large impact ends the shift")} else {check(false,"No damage failure")}
+    g.retry()
+    check(g.state.shift?.east==true && g.state.shift?.riders==0 && g.state.validShift && !g.state.driving,
+          "Retry restores the eastern branch, passengers and Wren")
+    g.abandon()
+    check(g.state.job==nil && g.state.hours==16.5 && g.state.pos==line.punch,"Abandon restores pre-shift time and position")
+    fixture(false);enter();g.wanted(1,"Test patrol");roll(2)
+    if case .failed=g.mode {check(true,"A patrol ends a passenger shift")} else {check(false,"No pursuit failure")}
+    g.retry()
+    var bad=g.state
+    bad.job?.shift?.beats=1
+    check(!bad.validShift,"Reject a clean stop before the bus moves")
+    bad=g.state;bad.job?.shift?.firstTap=0.6
+    check(!bad.validShift,"Reject a bell outside the platform stage")
+    bad=g.state;bad.job?.shift?.walk=1
+    check(!bad.validShift,"Reject passengers on the platform before the final stop")
+    bad=g.state;bad.job?.shift?.dwell=0.23
+    check(!bad.validShift,"Reject boarding before the driver has entered")
+    bad=g.state;bad.job?.carID=15
+    check(!bad.validShift,"Reject another vehicle on the duty roster")
+    g.state.job?.shift?.index=99
+    check(!g.state.validShift,"Reject an impossible stop index")
+}
+
+func dutyRoadTests(_ c:Catalog,_ check:(Bool,String)->Void) {
+    for east in [false,true] {
+        let code=east ? "24A":"24"
+        let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/WrenRun"+code)))
+        g.automatic=false;g.weather = .staged
+        let route=RoadTest.nightBus(g,east)
+        var events=[String]()
+        route.onEvent={events.append($0)}
+        g.event={events.append($0)}
+        while !route.finished && route.issue==nil && route.frames<18000 {
+            g.step(1/60,route.tick(g))
+        }
+        let n=east ? 10:8
+        let tickets=events.filter{$0.hasPrefix("validated ticket")}.count
+        let ok=route.finished && route.issue==nil && route.reloaded && g.state.done.contains(BusShift.job)
+        if !ok || g.state.contacts>0 || CommandLine.arguments.contains("--bus") {
+            print(events.joined(separator:"\n"))
+            print(code,route.frames,route.diagnostic,g.state.pos,"HP",g.state.integrity,"contacts",g.state.contacts,"tickets",tickets,"remaining",g.state.job?.time ?? 0)
+            if let fit=g.fit {print(fit)}
+        }
+        check(ok && tickets==n && g.state.railAge != nil && !g.state.driving,code+" from the clock to the bell with passengers and a mid-boarding reload")
+        check(ok && g.state.contacts==0 && events.filter{$0.hasSuffix("clean stop")}.count==SteelValley.order(east).count,code+" every stop within 77 cm, no contact")
+    }
 }

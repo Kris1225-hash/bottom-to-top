@@ -339,6 +339,8 @@ final class Session {
                 } else if forward {
                     g.action()
                     if g.mode == .street {camera.recenter(g)}
+                } else if case .brief(BusShift.job)=g.mode,["a","d","left","right","g"].contains(key) {
+                    g.chooseService()
                 } else if case .brief(Pressing.contract)=g.mode,["a","d","left","right","g"].contains(key) {
                     g.marketRoute.toggle();g.sound?(.beep)
                 } else if case .brief(GridCourse.job)=g.mode,["a","d","left","right","g"].contains(key) {

@@ -34,7 +34,8 @@ let contracts:[Contract]=[
     .init(id:11,name:"Grid fifteen",sender:"KIT / SPLIT CLUB",brief:"One lap, all fifteen roundabouts. Choose your first turn, then cross each beam clockwise in the same car. Beat the pace car or your own best time. H6 appears twice. Only the first pass counts.",start:"fifteen",seconds:450,payment:1350,zone:"MILTON KEYNES",tint:0xfcc956,receipt:"All fifteen beams passed."),
     .init(id:12,name:"Petal to the metal",sender:"MAZ / FLOWER FLIGHT",brief:"Last freight flight of the day. Fetch the Telegraph flowers or take the long way to Pelistry for a bigger fee. Strap the crate down while parked. Hard turns bruise the blooms. Carry them to the airfield counter.",start:"scilly/job",seconds:289,payment:1670,zone:"HUGH TOWN",tint:0xf9cc5a,receipt:"Maz has the flowers. They’ll be in the mainland markets by morning."),
     .init(id:13,name:"Soundings",sender:"JOSS / SOUND WATCH",brief:"Borrow the launch. Take three readings at a yellow buoy in the Inner Channel or go west for an extra £625. Land on Tresco, tune both bands at the watch house and get the log back to this pier. Three misses lose the signal.",start:"scilly/sound",seconds:325,payment:1840,zone:"HUGH TOWN PIER",tint:0x6fe4be,receipt:"Clear as a bell. That low rumble under the tide is the whole island singing."),
-    .init(id:14,name:"The long cut",sender:"RAY / COURTYARD CINEMA",brief:"Ride the Plover to Whistle. Ring once for the coast film, or twice at Starlight for Night post and £550 extra. Get off, take the tin and pedal back. You’re running the projector tonight.",start:Redway.start,seconds:149,payment:1150,zone:"MILTON KEYNES",tint:0xffb754,receipt:"The last light is back on the circuit. Replay it any time at the courtyard projector.")
+    .init(id:14,name:"The long cut",sender:"RAY / COURTYARD CINEMA",brief:"Ride the Plover to Whistle. Ring once for the coast film, or twice at Starlight for Night post and £550 extra. Get off, take the tin and pedal back. You’re running the projector tonight.",start:Redway.start,seconds:149,payment:1150,zone:"MILTON KEYNES",tint:0xffb754,receipt:"The last light is back on the circuit. Replay it any time at the courtyard projector."),
+    .init(id:BusShift.job,name:"Clocking off",sender:"SAL / STEEL VALLEY",brief:"The furnace crew need the last train. Give them a smooth ride to Steel End, then take the brass staff up to the platform. The Wicker run pays extra.",start:BusShift.start,seconds:255,payment:1560,zone:"SHEFFIELD",tint:0xf7b640,receipt:"Two bells and a green light. Everyone made the last train.")
 ]
 struct ActiveJob:Codable {
     var id:Int
@@ -45,6 +46,7 @@ struct ActiveJob:Codable {
     var spoiled:Int?
     var flowers:FlowerBox?
     var survey:Sounding?
+    var shift:BusShift?
     var film:FilmRun?
     var pressing:Pressing?
     var iron,bronze:FieldTake?
@@ -55,6 +57,7 @@ struct ActiveJob:Codable {
     var contract:Contract {contracts[id]}
     var goals:[String] {
         switch id {
+        case BusShift.job:return stage==0 ? [BusShift.bus]:stage==1 ? [shift?.stopID ?? SteelValley.stand(0)]:[SteelEnd.dispatchID]
         case Redway.job:return stage==0 ? [Redway.short,Redway.long]:[Redway.finish]
         case 0:return ["westTape","eastTape"]
         case 1:
@@ -80,6 +83,7 @@ struct ActiveJob:Codable {
     }
     func goalText(_ hot:Bool)->String {
         switch id {
+        case BusShift.job:return shift?.instruction(stage) ?? "Clock in at River Street"
         case Redway.job:
             if stage==1 {return "Ride to the cinema, then walk to the projector"}
             if stage==2 {return "Hold the film at its marked speed"}
@@ -244,6 +248,12 @@ final class SaveBank {
     }
     private func decode(_ data:Data)throws->Archive {
         let a=try JSONDecoder().decode(Archive.self,from:data)
+        if a.run.job?.id==BusShift.job {
+            guard let start=a.checkpoint,start.job==nil,!start.motoring,!start.projecting,
+                  distance_squared(start.pos,SteelValley.clockAnchor)<sq(2.53) else {
+                throw GameError.message("Missing River Street clock-in")
+            }
+        }
         if a.run.job?.id==Redway.job {
             guard let initial=a.checkpoint,initial.job==nil,!initial.motoring,initial.show==nil,
                   distance(initial.pos,Redway.shop)<3.36 else {
@@ -273,7 +283,7 @@ final class SaveBank {
                   r.job.map({contracts.indices.contains($0.id)}) ?? true, r.availableStations.contains(r.station),r.validPressing,r.validDarts,
                   r.pin.map({abs($0.x)<50000 && abs($0.y)<50000}) ?? true,
                   r.railAge.map({(0...BranchTrain.finish).contains($0)}) ?? true,
-                  r.validGridArchive,r.vesselOK,r.validSounding,r.validBike,r.validCinema,
+                  r.validGridArchive,r.vesselOK,r.validSounding,r.validBike,r.validCinema,r.validShift,
                   r.parked.count<4000,r.parked.allSatisfy({abs($0.p.x)<50000 && abs($0.p.y)<50000}) else {
                 throw GameError.message("Incompatible road book")
             }

@@ -25,3 +25,13 @@ The Wren is an original 7.36 m low-entry bus. A 26 m/s governed speed, short whe
 The 24 and 24A share their first two stops. West Street serves Cutlers’ Row. The eastern branch calls at Crown Works, Wicker Arches and Forge Road. Both finish at Steel End. Each stop is tied to the left kerb of a directed road. A painted stencil, enamel flag and two-column route diagram identify the stop. The rear board and bench have solid boundaries. The front opens onto a clear path past the waiting area.
 
 The first in-game pass exposed a gap in the depot paving on the hillside. Remodelling the ground beneath the slab and testing 105 sample points fixed it. The yellow bay lines now follow each bend. The office dial runs on game time, including in photo mode. The second Blender detail level originally drew only half the dial. The revised model draws all eight segments. Revision 18 checks the main save and the retry point for a new obstruction before restoring either. See `Preview/Wren/Stops` for all paired images.
+
+## Steel End and Moor Gate
+
+[Pennine Rail](pennine-front.jpg) · [Platform bell](halt-bell.jpg) · [25 train views](rail.csv) · [37 station views](halt.csv) · [Both test drives](service.txt)
+
+The motor unit and trailer face opposite directions. Their four pairs of platform doors slide out and apart while all offside leaves stay shut. Tests sampled 100 door poses at two levels of detail, checked 16 wheel treads and sent 504 lines through the entrance apertures. The moving leaves clear the platform edge by at least 46 mm. The largest step on the walk from the pavement up the ramp was 92 mm. The original dispatch marker spawned an extra relay cabinet on the platform. The station now owns its staff box and the test covers both the solid case and the clear space in front.
+
+The first road test of the 24 rang before the last passenger reached the train. The 24A ran into a car approaching from the Don. The driver now waits for the signal, allows for the full bus length at give-way lines and yields to priority traffic. Both services use the same controls and fixed steps as play after spawning outside the depot. Each script saves and resumes partway through loading at the third stop. Loading the same state reconstructs the queue from the stop, door timer and service, keeping fares and stops in sync.
+
+Full-resolution pairs are in `Preview/Wren/MoorGate` and `Preview/Wren/Halt` locally. Groups 67 and 68 have editable Blender sources and checked-in mesh packs. The modelled section of railway ends at the tunnel. It serves the bus connection and is not a train-driving route.

@@ -17,6 +17,10 @@ enum SteelEnd {
     static let railEnd:Float=4787.08
     static let lower:Float=24.543
     static func rampY(_ x:Float)->Float {mix(deck,lower,sat((x-east)/(landing-east)))}
+    static let hall=V2(4757.62,13957.01)
+    static let benches=[V2(4748.54,13956.61),V2(4768.28,13956.72)]
+    static let boards=[V2(4741.74,13956.63),V2(4774.07,13956.63)]
+    static let lights:[Float]=[4734.151,4746.1,4763.97,4777.12]
     static let staffBox=V2(4777.22,13961.86)
     static let release=staffBox+V2(1.09,0)
     static let dispatchID="steelDispatch"
@@ -66,7 +70,12 @@ enum SteelEnd {
         solid((mouth+east)*0.5,track+0.981,east-mouth,4.99,0.9,rail-0.389)
         solid(mouth-1.96,track,5.37,16.17,8.69,rail-0.37)
         solid((mouth+west)*0.5,track-2.44,west-mouth,2.04,1.48,rail-0.4)
-        for x:Float in [4734.151,4746.1,4761.422,4777.12] {solid(x,13959.4,0.205,0.205,4.12,deck)}
+        for x in lights {solid(x,13959.4,0.205,0.205,4.12,deck)}
+        solid(hall.x,hall.y,9.2,3.02,4.62,deck)
+        for p in benches {solid(p.x,p.y,2.111,0.624,0.93,deck)}
+        for p in boards {
+            for side:Float in [-1,1] {solid(p.x+side*1.01,p.y,0.11,0.17,2.24,deck)}
+        }
         solid(staffBox.x,staffBox.y,0.51,0.62,1.58,deck)
         solid((west+east)*0.5,back+0.12,east-west,0.23,1.43,deck-0.22)
         solid(west+0.13,(back+platform)/2,0.22,platform-back,1.34,deck-0.19)

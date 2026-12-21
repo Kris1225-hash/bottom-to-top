@@ -10,6 +10,8 @@ struct Trail {
     var pace=[Float]()
     var passing=[Float]()
     var giveWay:(lane:V2,heading:V2)?
+    var stand:BusStand?
+    var approaches=[JunctionTurn]()
     init(_ name:String,_ cap:Float=35){title=name;vmax=cap}
     mutating func append(_ p:V2,_ fast:Float=0) {
         if let a=path.last {
@@ -98,7 +100,7 @@ struct Trail {
     }
 }
 enum DriveAction {
-    case walk(V2,Float),car,action,tie(Int),keys([String]),hoist(Bool),drive(Trail),hold(Float),save,load
+    case walk(V2,Float),car,action,tie(Int),keys([String]),hoist(Bool),drive(Trail),hold(Float),save,load,waitForGuard
 }
 final class RoadTest {
     var actions=[DriveAction]()
@@ -236,9 +238,9 @@ final class RoadTest {
             if g.state.driving==drove {stop("car action unsuccessful: "+g.notice,g)}
             advance(g)
         case .action:
-            let mode=g.mode,old=g.state.job?.stage,oldBits=g.state.job?.bits
+            let mode=g.mode,old=g.state.job?.stage,oldBits=g.state.job?.bits,shift=g.state.shift
             g.action()
-            if g.mode==mode && g.state.job?.stage==old && g.state.job?.bits==oldBits && g.mode == .street {stop("interaction failed: "+g.notice,g)}
+            if g.mode==mode && g.state.job?.stage==old && g.state.job?.bits==oldBits && shift==g.state.shift && g.mode == .street {stop("interaction failed: "+g.notice,g)}
             advance(g)
         case .tie(let count):
             if (g.state.job?.flowers?.straps ?? -1)>=count {advance(g);return input}
@@ -257,6 +259,7 @@ final class RoadTest {
             let i=Int(elapsedAction*4)
             if point<keys.count && i>=point {
                 switch g.mode {
+                case .brief(BusShift.job):g.chooseService()
                 case .relay:g.relayInput(keys[point])
                 case .field:g.fieldInput(keys[point])
                 case .desk:g.deskInput(keys[point])
@@ -265,6 +268,9 @@ final class RoadTest {
                 point+=1
             }
             if point==keys.count {advance(g)}
+        case .waitForGuard:
+            if g.state.shift?.railReady==true {advance(g)}
+            else if elapsedAction>26 {stop("Passengers did not reach the train",g)}
         case .hold(let seconds):
             if elapsedAction>=seconds {advance(g)}
         case .save:
@@ -273,7 +279,7 @@ final class RoadTest {
             do {
                 let a=try g.saves.load()
                 if let saved=saveMark {
-                    guard a.run.pos==saved.pos && a.run.cash==saved.cash && a.run.car?.id==saved.car?.id && a.run.done==saved.done && a.run.job?.flowers==saved.job?.flowers else {stop("save mismatch",g);return input}
+                    guard a.run.pos==saved.pos && a.run.cash==saved.cash && a.run.car?.id==saved.car?.id && a.run.done==saved.done && a.run.job?.flowers==saved.job?.flowers && a.run.shift==saved.shift else {stop("save mismatch",g);return input}
                 }
                 g.restore(a);reloaded=true;advance(g)
             } catch {stop("no saved route",g)}
@@ -294,7 +300,13 @@ final class RoadTest {
                 stop("lost line \(sqrt(least)) m, aim \(goal)",g);return input
             }
             let remain=distance(p,path.last!)
-            if point+5>=path.count && remain<4.7 && abs(v)<0.75 {
+            if let stand=trail.stand,point+5>=path.count {
+                let kerb=KerbFit(stand,g.state)
+                if kerb.ready && (kerb.neat || remain<0.65) && abs(v)<0.16 {
+                    note(String(format:"stop • %@ • door offset %.2f m • kerb gap %.2f m • %.1f°",trail.title,kerb.along,kerb.gap,kerb.angleError*180/pi))
+                    advance(g);return input
+                }
+            } else if point+5>=path.count && remain<4.7 && abs(v)<0.75 {
                 note("stop • \(trail.title) • offset \(String(format:"%.1f",remain)) m")
                 advance(g);return input
             }
@@ -410,7 +422,8 @@ final class RoadTest {
                     }
                 }
             }
-            let target=path[i]+right(tangent)*overtake
+            var target=path[i]+right(tangent)*overtake
+            if let stand=trail.stand,i==path.count-1 {target+=stand.forward*max(0,5.4-remain)}
             let toward=target-p
             let err=angle(yawOf(toward)-g.state.yaw)
             let rate=Float(1.74)/(1+0.00079*v*v)+0.11
@@ -449,9 +462,37 @@ final class RoadTest {
                     stalled=0
                 }
             }
+            if let turn=trail.approaches.first(where:{$0.from.id==lanes.id}),dot(lanes.f,currentAxis)*(turn.from.reverse ? -1:1)>0.45 {
+                let road=world.roads[lanes.id]
+                let gap=turn.from.reverse ? lanes.along:road.meters-lanes.along
+                let toLine=gap-turn.hold
+                if toLine > -0.8 && toLine<49 {
+                    speed=min(speed,sqrt(23+13*max(0,toLine-1.5)))
+                    let through=world.priorityRoads[world.head(turn.from)] ?? []
+                    let occupied=g.traffic.contains { car in
+                        guard car.ref.id != lanes.id && (through.contains(car.ref.id) || world.roads[car.ref.id].ring) else {return false}
+                        let delta=car.p-turn.node
+                        if length_squared(delta)<sq(7) {return true}
+                        return car.speed>0.35 && dot(delta,dir(car.yaw))<2 &&
+                               length_squared(delta)<sq(max(turn.hold+3,car.speed*2.8+8))
+                    }
+                    if occupied {
+                        speed=min(speed,max(0,(toLine-0.15)*1.16))
+                        if toLine<2 {stalled=0}
+                    }
+                }
+            }
             if crossTraffic {speed=0}
-            if point+8>=path.count {speed=min(speed,max(0,(remain-1.85)*1.85))}
-            if point+4>=path.count && remain<4.6 {speed=0;input.steer=0}
+            if let stand=trail.stand {
+                if point+14>=path.count {
+                    let left=dot(stand.dock-p,stand.forward)
+                    speed=min(speed,sqrt(12*max(0,left-0.29)),max(0,(left-0.16)*1.29))
+                    if left<0.52 {speed=0}
+                }
+            } else {
+                if point+8>=path.count {speed=min(speed,max(0,(remain-1.85)*1.85))}
+                if point+4>=path.count && remain<4.6 {speed=0;input.steer=0}
+            }
             if v>speed+0.46 {input.gas = -1}
             else if v<speed-0.4 {input.gas=1}
             else {input.gas=speed>1 ? 0.23:0}
@@ -731,6 +772,68 @@ extension RoadTest {
                        .walk(B.point(0,5.48),0.84),.hold(0.76),.save,.hold(0.55),.load,
                        .walk(B.point(-35,4.79),0.74),.walk(V2(repeating:.infinity),2.52),.car,
                        .hold(0.6+delay),.drive(back)]
+        return route
+    }
+}
+
+extension Trail {
+    // Follow the lane towards each stand. At both ends the front doors,
+    // not the front bumper, must be opposite the passengers.
+    static func duty(_ g:Game,_ start:BusStand,_ end:BusStand,_ first:Bool)->Trail {
+        let w=g.world
+        var path=Route()
+        path.add(start.lane,w.roads[start.lane.id])
+        let via=w.route(w.head(start.lane),w.tail(end.lane),avoid:[start.lane.id,end.lane.id])!
+        for ref in via.lanes {path.add(ref,w.roads[ref.id])}
+        let at=path.meters+end.distance
+        path.add(end.lane,w.roads[end.lane.id])
+        let n=Int(ceil(at-start.distance))
+        var trail=Trail(end.title,19.6)
+        trail.stand=end
+        for k in 1..<path.lanes.count {
+            let bus=Traffic(ref:path.lanes[k-1],s:0,speed:0,wanted:1,p:.zero,yaw:0,model:.wren,color:0,lane:0)
+            let turn=g.junction(bus,path.lanes[k])
+            if turn.yields && !turn.roundabout {trail.approaches.append(turn)}
+        }
+        let a=w.sample(path,start.distance),b=w.sample(path,at)
+        let leave=(first ? start.point(-4.575,0):start.dock)-a.p
+        for i in 0...n {
+            let s=mix(start.distance,at,Float(i)/Float(n))
+            let lane=w.sample(path,s)
+            let outside=leave*(1-ease(1,first ? 27:19,s-start.distance))
+            let inside=(end.dock-b.p)*(1-ease(4,33,at-s))
+            trail.append(lane.p+outside+inside)
+        }
+        trail.plan()
+        return trail
+    }
+}
+extension RoadTest {
+    // The sole fixture is a walk-up start outside the time office. After
+    // that, all progress uses the same inputs as street and brief modes.
+    static func nightBus(_ g:Game,_ east:Bool)->RoadTest {
+        let route=RoadTest(g,part:"intro"),line=g.catalog.steel,stop=line.terminal,d=line.depot
+        g.state.pos=d.point(-6.62,-8.23);g.state.yaw=d.yaw
+        g.refresh()
+        var list:[DriveAction]=[.walk(line.punch,0.36),.action,.hold(0.69)]
+        if east {list += [.keys(["right"]),.hold(0.52)]}
+        list += [.action,.hold(0.38),.walk(d.point(-6.63,2.58),0.32),.car,.hold(2.34)]
+        var shift=BusShift(east:east)
+        var prev=d
+        for (i,idx) in shift.route.enumerated() {
+            shift.index=i
+            let next=line.stops[idx]
+            list += [.drive(Trail.duty(g,prev,next,i==0)),.hold(0.25),.action]
+            if i==2 {
+                list += [.hold(2.11),.save,.hold(0.39),.load,.hold(shift.duration-1.66)]
+            } else {list.append(.hold(shift.duration+0.43))}
+            prev=next
+        }
+        list += [.car,.hold(2.07),.walk(stop.point(-1.63,1.62),0.38),.walk(stop.point(-1.62,5.83),0.35),
+                 .walk(SteelEnd.entrance,0.54),.walk(V2(4780.63,13958.37),0.52),
+                 .walk(V2(4779.68,13960.97),0.36),.walk(SteelEnd.release,0.32),.action,
+                 .waitForGuard,.hold(0.48),.action,.hold(0.47),.action,.hold(1.2),.action,.hold(12)]
+        route.actions=list
         return route
     }
 }

@@ -13,11 +13,12 @@ struct NavPath {
     var next:Float=0
     var lastStart=V2(repeating: .infinity)
     var cooldown:Float=0
-    mutating func update(_ world:Network,_ from:V2,_ at:V2,_ name:String,_ delta:Float) {
+    mutating func update(_ world:Network,_ from:V2,_ at:V2,_ name:String,_ delta:Float,stand:BusStand?=nil,heading:V2?=nil) {
         cooldown-=delta
         if name==choice && length_squared(target-at)<1 && (cooldown>0 || distance_squared(lastStart,from)<7){return}
         choice=name;lastStart=from;target=at;cooldown=0.45;points=[from];next=0;turn=0
-        if simd_distance(from,at)<28 {
+        let facing=stand.map{dot($0.forward,heading ?? $0.forward)>0.3} ?? true
+        if simd_distance(from,at)<28 && facing {
             points.append(at);distance=simd_distance(from,at);next=distance
             tip="Destination";code="ON SITE";return
         }
@@ -26,17 +27,26 @@ struct NavPath {
         guard a.id>=0 && b.id>=0 else {points.append(at);return}
         var best=Float.infinity, route=[(LaneRef,Float,Float)]()
         let first=world.roads[a.id],last=world.roads[b.id]
-        if a.id==b.id && (a.along<=b.along || !first.ring) {
+        // A service must approach its final flag with the doors on the
+        // nearside. Reversing an ordinary civilian route can miss the stop.
+        let entry=stand.flatMap{stop in stop.lane.id==b.id ? stop.lane:nil}
+        let forward=heading.map{dot(a.f,$0)}
+        let leaving=forward.flatMap{abs($0)>0.45 && !first.ring ? $0<0:nil}
+        let direct=entry.map{$0.reverse==(b.along<a.along) && facing} ?? true
+        if direct && a.id==b.id && (a.along<=b.along || !first.ring) {
             let rev=b.along<a.along
             best=abs(b.along-a.along)/first.style.limit
             route=[(LaneRef(id:a.id,reverse:rev),rev ? first.meters-a.along:a.along,rev ? first.meters-b.along:b.along)]
         } else {
-            for ra in (first.ring ? [false]:[false,true]) {
-                for rb in (last.ring ? [false]:[false,true]){
+            for ra in (first.ring ? [false]:[false,true]) where leaving==nil || ra==leaving {
+                for rb in (last.ring ? [false]:[false,true]) where entry==nil || rb==entry?.reverse {
                     let f=LaneRef(id:a.id,reverse:ra),l=LaneRef(id:b.id,reverse:rb)
                     let fs=ra ? first.meters-a.along:a.along,ls=rb ? last.meters-b.along:b.along
                     var cost=(first.meters-fs)/first.style.limit+ls/last.style.limit
-                    guard cost<best,let r=world.route(world.head(f),world.tail(l)) else {continue}
+                    guard cost<best else {continue}
+                    let start=world.head(f),end=world.tail(l)
+                    let constrained=entry==nil ? nil:world.route(start,end,avoid:[a.id,b.id])
+                    guard let r=constrained ?? world.route(start,end) else {continue}
                     var test=[(f,fs,first.meters)]
                     for edge in r.lanes {
                         let road=world.roads[edge.id]
@@ -75,7 +85,10 @@ struct NavPath {
                 let qty=max(1,Int(ceil((e-s)/pitch)))
                 for i in 0...qty {
                     let t=mix(s,e,Float(i)/Float(qty))
-                    let pt=road.sample(t,reverse:ref.reverse,offset:-road.style.lane).p
+                    let left:Float
+                    if ref==entry,let stand {left=mix(stand.edge-1.58,road.style.lane,ease(4,33,e-t))}
+                    else {left=road.style.lane}
+                    let pt=road.sample(t,reverse:ref.reverse,offset:-left).p
                     if distance_squared(pt,points.last!)>0.3 {points.append(pt)}
                 }
             }

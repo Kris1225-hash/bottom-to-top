@@ -19,6 +19,7 @@ extension BranchTrain {
 extension Mesh {
     func branchTrain(_ s:Run,_ eye:V2) {
         let train=BranchTrain(s.railAge)
+        if distance_squared(eye,SteelEnd.staffBox)<sq(58) {dispatchPanel(s,train)}
         guard train.here,let library=ArtLibrary.shared else {return}
         for lead in [true,false] {
             let origin=train.frame(lead)
@@ -87,7 +88,7 @@ extension TileBuilder {
             mesh.box(V3(-0.241,1.31,0),V3(0.04,0.117,0.16),rgb(0xff291b),.lit)
         }
         if Tile(V2(R.east-20,R.platform))==tile {
-            if medium {platformRails()}
+            if medium {platformRails();haltFurniture()}
             mesh.t=Basis(V3(R.west,R.deck,R.platform))
             let width=R.east-R.west
             let coping=rgb(0xddd1b6),edge=rgb(0xf5c331)
@@ -198,7 +199,7 @@ extension TileBuilder {
         }
         // A brick return supports the southern flank of the sloping ramp.
         mesh.segment(V3(R.east,R.deck-0.73,13955.13),V3(R.landing,R.lower-0.73,13955.13),0.128,rgb(0x864837),.redBrick,1.44)
-        for x:Float in [4734.151,4746.1,4761.422,4777.12] {
+        for x in R.lights {
             let p=V3(x,R.deck,13959.4)
             mesh.t=Basis(p)
             mesh.cylinder(V3(0,1.989,0),0.09,4.137,steel,8,.metal,top:0.046)
@@ -211,5 +212,77 @@ extension TileBuilder {
             mesh.lamps.append(p+V3(0,3.91,1.302))
         }
         mesh.t = .identity
+    }
+}
+
+extension TileBuilder {
+    private func haltFurniture() {
+        typealias R=SteelEnd
+        guard let book=ArtLibrary.shared else {return}
+        func place(_ id:String,_ p:V2,_ yaw:Float=0) {
+            let root=Basis(v3(p,R.deck),yaw)
+            if let model=book[id,lod] {mesh.drawModel(model,root,ArtPaint())}
+            mesh.t=root
+        }
+        for p in R.benches {place("penninebench",p)}
+        for p in R.boards {
+            place("totem",p)
+            for back in [true,false] {
+                mesh.label("STEEL END",V3(0,1.92,back ? -0.047:0.047),V2(2.294,0.299),0xffedcc,back:back)
+            }
+        }
+        place("bookinghall",R.hall)
+        mesh.label("STEEL  END",V3(0,3.069,2.909),V2(2.375,0.261),0x75252b)
+        if detail {
+            // Screen printed hills on the handbill. Layers use the same
+            // poster plane, with period cream stock left at the border.
+            let poster=mesh.t.moved(V3(3.75,1.6,1.485))
+            mesh.t=poster
+            mesh.box(V3(0,-0.009,0),V3(0.542,0.429,0.004),rgb(0x77aca8),.paint)
+            mesh.label("UP ON THE MOOR",V3(0,0.295,0.004),V2(0.539,0.043),0x502437)
+            mesh.label("PENNINE  RAIL",V3(0,-0.307,0.004),V2(0.494,0.037),0x502437)
+            let sun=poster.at(V3(-0.148,0.086,0.003))
+            mesh.tube(sun,sun+poster.z*0.003,poster.x,poster.y,0.077,0.077,rgb(0xfdd260),16,.paint,true)
+            for (i,tint) in [0x3b7076,0x994552,0x2a4352].enumerated() {
+                let z=0.007+Float(i)*0.003
+                func ridge(_ k:Int)->V3 {
+                    let v=sin(Float((k+i)*17)*0.17)*0.033+cos(Float(k+i)*1.2)*0.048
+                    return V3(Float(k)*0.0675-0.27,v-0.071*Float(i),z)
+                }
+                for k in 0..<8 {
+                    let a=ridge(k),b=ridge(k+1)
+                    mesh.panel(V3(a.x,-0.222,z),V3(b.x,-0.222,z),b,a,rgb(tint),.paint)
+                }
+            }
+            for x:Float in [-2.98,0.1,2.72] {
+                let p=v3(R.hall,R.deck)+V3(x,2.783,2.365)
+                mesh.lamps.append(p)
+                mesh.t = .identity
+                mesh.box(p+up*0.056,V3(0.661,0.054,0.186),rgb(0xffe1a9),.lamp)
+            }
+        }
+        place("linekey",R.staffBox,pi/2)
+        mesh.label("LINE CLEAR",V3(0,1.28,0.149),V2(0.225,0.044),0x28313c)
+        mesh.t = .identity
+    }
+}
+extension Mesh {
+    func dispatchPanel(_ s:Run,_ train:BranchTrain) {
+        let face=Basis(v3(SteelEnd.staffBox,SteelEnd.deck),pi/2)
+        let inserted=s.job?.shift != nil && s.job?.stage==3
+        let green=(inserted && s.shift?.railReady==true) || (train.running && !train.returning)
+        let flicker=s.shift?.firstTap.map{($0*5).truncatingRemainder(dividingBy:1)<0.4} ?? false
+        for sign:Float in [-1,1] {
+            let p=face.at(V3(sign*0.07,1.16,0.144))
+            let on=sign<0 ? !green:green && !flicker
+            let tint=rgb(sign<0 ? 0xf33921:0x15e888)
+            tube(p,p+face.z*0.005,face.x,up,0.026,0.026,on ? tint:tint*0.16,12,on ? .lit:.paint,true)
+        }
+        if inserted || train.running {
+            t=face
+            axle(V3(0,1.02,0.194),0.013,0.288,rgb(0xe3ae46),10,.metal)
+            box(V3(-0.046,1.02,0.197),V3(0.068,0.025,0.011),rgb(0x8e2f27),.paint)
+        }
+        t = .identity
     }
 }

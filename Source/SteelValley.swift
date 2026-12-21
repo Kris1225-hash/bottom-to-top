@@ -27,6 +27,10 @@ struct BusStand {
     }
 }
 struct SteelValley {
+    static let job=15,start="riverClock",bus="wrenDuty"
+    // Save decoding runs without the road network. The atlas checks this
+    // anchor against the physical clock mat after every map edit.
+    static let clockAnchor=V2(4626.8,13555.9)
     let depot:BusStand
     let stops:[BusStand]
     var terminal:BusStand {stops[7]}
@@ -88,6 +92,16 @@ struct SteelValley {
         c.addWall(OBB(office,V2(3.17,1.9),d.streetYaw),3.62,c.contactY(office),9)
         for s in stops {s.install(c)}
         SteelEnd.install(c)
+        // Objective pins must not reseed the surrounding foundry lots.
+        func pin(_ id:String,_ kind:SiteType,_ title:String,_ point:V2,_ yaw:Float) {
+            c.lookup[id]=c.markers.count
+            c.markers.append(Site(id:id,type:kind,title:title,p:point,yaw:yaw,story:Self.job))
+        }
+        pin(Self.start,.job,"Clocking off",punch,d.streetYaw)
+        pin(Self.bus,.cache,"Wren 24",bay,d.yaw)
+        for (i,s) in stops.enumerated() {pin(Self.stand(i),.board,s.title,s.dock,s.yaw)}
+        // The staff box already has its own body and an east-facing interaction point.
+        pin(SteelEnd.dispatchID,.board,"Platform staff box",SteelEnd.release,pi/2)
     }
 }
 
@@ -132,5 +146,6 @@ enum WrenCab {
 }
 
 extension SteelValley {
+    static func stand(_ index:Int)->String {"steelStop"+String(index)}
     static func order(_ east:Bool)->[Int] {east ? [0,1,4,5,6,7]:[0,1,2,3,7]}
 }

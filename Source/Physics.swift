@@ -40,7 +40,10 @@ extension Game {
         let before=state.pos
         if state.atDeck || state.atScope || state.atOche || state.projecting {state.velocity = .zero}
         else if state.aboard {pilot(dt,input)}
-        else if state.trial?.waiting == true {
+        else if state.busLocked || state.driving && state.shift?.finished==true {
+            state.speed=0;state.velocity = .zero;state.slide=0;brakeLights=true
+            pitch*=max(0,1-dt*7);lean*=max(0,1-dt*7)
+        } else if state.trial?.waiting == true {
             state.speed=0;state.slide=0;brakeLights=true
         } else if state.cycling {ride(dt,input)}
         else if state.driving {drive(dt,input)}
@@ -88,7 +91,11 @@ extension Game {
         refresh()
         if let lap=state.trial {guideLap(lap,dt)}
         else if deliveringFilm && routeEnabled {guideRedway(dt)}
-        else if let target=goal,routeEnabled,!needsTow,state.sounds==nil {nav.update(world,state.pos,target.interaction,target.id,dt)}
+        else if routeEnabled,let j=state.job,j.shift != nil,j.stage>=2 {guidePlatform()}
+        else if let target=goal,routeEnabled,!needsTow,state.sounds==nil {
+            let stop=state.job?.stage==1 ? nextStand:nil
+            nav.update(world,state.pos,target.interaction,target.id,dt,stand:stop,heading:stop==nil ? nil:state.direction)
+        }
         let area=state.aboard ? SailingGround.zone(state.pos):world.area(state.pos)
         if area != lastArea {lastArea=area;regionClock=3.7}
         if state.pos.x > -3500 && state.pos.y>36290 && !state.arrival {
@@ -202,6 +209,7 @@ extension Game {
         state.slide=slip
         let braking=(v-state.speed)/dt
         state.speed=v
+        if state.shift != nil {dutyRide(dt,turnRate*v,braking,dirt)}
         if state.job?.flowers != nil {
             jostle(dt,turnRate*v,braking,(dirt ? ease(6,18,av):0)+abs(slip)*0.035)
         }
@@ -248,6 +256,7 @@ extension Game {
         state.contacts+=1
         let hp=max(0,state.integrity-amount)
         state.car?.hp=hp
+        if let j=state.job,j.shift != nil {state.job?.quality=max(0,j.quality-amount*2.9)}
         if let j=state.job,[0,5,9].contains(j.id) {state.job?.quality=max(0,j.quality-amount*2.2)}
         if let job=state.job,let flowers=job.flowers {
             state.job?.quality=max(0,job.quality-amount*(flowers.secure ? 1.75:4.6))
@@ -263,6 +272,7 @@ extension Game {
     }
     func updateJob(_ dt:Float) {
         guard var j=state.job,mode == .street else {return}
+        if j.shift != nil {updateDuty(dt);return}
         if j.film != nil && j.stage==2 {return}
         j.time-=dt
         if j.time<=0 {fail("The clock ran out");return}

@@ -199,6 +199,7 @@ struct ArtLibrary {
             (["pilotrib","glasshouse","postplane","cargo_hatch","pontoon","perch","watchhouse","cordyline"],3),(["canbuoy","coble","paperwhites","listener","listening_post","agapanthus","harakeke"],2),
             (["cabin_road","cabin_sport","cabin_classic","cabin_work","cabin_wren"],1),
             (["pennine"],3),
+            (["bookinghall","totem","penninebench","linekey"],2),
             (["stand24","flag24","riveroffice"],2),
             (["wrenchair","wrenbench","wrenfare","wrenstow"],1),
             (["panel_road","panel_sport","panel_classic","panel_work"],1),
@@ -225,6 +226,7 @@ struct ArtLibrary {
         return library
     }
     static let streetBudgets:[String:(Int,Int)]=[
+        "bookinghall":(5400,1140),"linekey":(1680,352),"totem":(496,154),"penninebench":(728,164),
         "stand24":(1850,452),"flag24":(536,144),"riveroffice":(3200,738),
         "kerbspan":(792,220),"routeboard":(540,146),"countyplate":(430,130),"skygantry":(1560,400),
         "maytree":(1080,258),"hebe":(556,96),

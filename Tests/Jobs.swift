@@ -16,6 +16,8 @@ enum JobTestError:Error {case fail(String)}
             return
         }
         try busTests(c,check)
+        try shiftTests(c,check)
+        dutyRoadTests(c,check)
         if CommandLine.arguments.contains("--bus") {
             print("\(passes) bus checks • \(failed) failed")
             if failed>0 {exit(1)}

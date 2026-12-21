@@ -187,6 +187,16 @@ final class Synth {
             cueTime+=dt
             let t=cueTime
             switch cue {
+            case .airDoor:
+                let air=ease(0,0.041,t)*(1-ease(0.123,0.47,t))
+                a+=(0.088*mid+0.034*noise)*air
+                if t>0.415 {a+=(0.19*low+0.107*sin(tau*t*85))*exp(-(t-0.415)*33)}
+            case .fare:
+                let f=t<0.073 ? Float(934):1248
+                a+=0.074*wave(&cuePhase,f)*ease(0,0.009,t)*(1-ease(0.124,0.168,t))
+            case .guardBell:
+                let ring=sin(tau*843*t)+0.34*sin(tau*2097*t)+0.18*sin(tau*3237*t)
+                a+=0.13*ring*exp(-6*t)+0.084*noise*exp(-t*252)
             case .cycleBell:
                 for u:Float in [t,t-0.094] where u>=0 {
                     a+=noise*0.049*exp(-u*231)

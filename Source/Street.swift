@@ -458,10 +458,15 @@ extension Game {
                     if strength>4 {
                         emit("car conflict at \(playerP), ours \(state.direction) speed \(state.speed), theirs \(car.p) dir \(dir(car.yaw)) v \(car.speed) S \(car.s) on \(r.a) - \(r.b)")
                     }
-                    state.pos+=push*0.67
-                    state.speed*=max(0.38,1-abs(dot(unit(push),state.direction))*0.59)
-                    state.slide+=dot(right(state.direction),unit(push))*min(5,strength*0.3)
-                    car.p-=push*0.34
+                    if state.busLocked {
+                        // The parking brake is interlocked with the plug doors.
+                        car.p-=push
+                    } else {
+                        state.pos+=push*0.67
+                        state.speed*=max(0.38,1-abs(dot(unit(push),state.direction))*0.59)
+                        state.slide+=dot(right(state.direction),unit(push))*min(5,strength*0.3)
+                        car.p-=push*0.34
+                    }
                     // A gentle bumper touch must not restart a driver's
                     // recovery timer every time they try to set off.
                     if strength>4 {car.stun=1.35;car.speed*=0.59}
