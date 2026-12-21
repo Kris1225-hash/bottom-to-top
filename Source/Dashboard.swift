@@ -462,6 +462,18 @@ extension Canvas {
             let police=s.law,col=police.seen ? coral:lemon
             panel(1235,94,327,98,10,tar,0.94)
             text(police.arrest>0.18 ? "BUSTING":police.seen ? "WANTED":"SEARCHING",1253,111,19,col,.black,.left,1,0.7)
+            if let air=police.getaway?.kite {
+                let hue=air.onBeam ? coral:skyBlue
+                let hub=V2(1419,119)
+                line(hub+V2(-12,-8),hub+V2(9,-8),2.2,hue)
+                line(hub+V2(-1,-8),hub+V2(-1,0),2.4,hue)
+                line(hub+V2(1,0),hub+V2(12,-4),2.7,hue)
+                line(hub+V2(12,-6),hub+V2(12,-1),2,hue)
+                box(hub.x-9,hub.y-3,12,6,hue,1,2)
+                if air.intensity>0.08 {
+                    tri(hub+V2(-8,4),hub+V2(-17,13),hub+V2(-6,13),hue,air.intensity)
+                }
+            }
             for i in 0..<3 {
                 let x=1457+Float(i)*31
                 box(x,109,20,21,i<police.level ? col:0x3f4d57,1,6)
@@ -475,10 +487,11 @@ extension Canvas {
             let delta=g.herds[i].origin-s.pos
             let mark=dot(delta,right(s.direction))<0 ? "LEFT":"RIGHT"
             let caution=g.herds[i].alarm>0
-            panel(1250,97,312,70,9,tar,0.91)
-            antlers(V2(1284,132),20,caution ? coral:lemon)
-            text("RED DEER   /   "+mark+"   \(metric(length(delta)))",1316,110,13.6,caution ? coral:lemon,.black,.left,1,0.6)
-            text(caution ? "Give the herd time to settle":"Stop for photos on foot",1316,136,14,parchment,.bold)
+            let herdY:Float=s.law.level>0 ? 203:97
+            panel(1250,herdY,312,70,9,tar,0.91)
+            antlers(V2(1284,herdY+35),20,caution ? coral:lemon)
+            text("RED DEER   /   "+mark+"   \(metric(length(delta)))",1316,herdY+13,13.6,caution ? coral:lemon,.black,.left,1,0.6)
+            text(caution ? "Give the herd time to settle":"Stop for photos on foot",1316,herdY+39,14,parchment,.bold)
         }
         if s.cycling {
             let bike=s.plover

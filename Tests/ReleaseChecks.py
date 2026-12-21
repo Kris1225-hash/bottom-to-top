@@ -98,7 +98,7 @@ class MissionLogs(unittest.TestCase):
     def test_staged_frame_coverage(self):
         for key, frame in [('blues', '08-mirror'), ('double', 'Dispatch-insert-3'),
                            ('double', 'Midge-12-stock'), ('home', '08b-pentland'),
-                           ('headland', '07-night'), ('panels', 'classic-quarter')]:
+                           ('headland', '07-night'), ('panels', 'classic-quarter'), ('kite', '14-homeward')]:
             text = self.log(key)
             self.assertIn(frame + '  ', text)
             with self.subTest(key=key, frame=frame), self.assertRaisesRegex(ValueError, 'named captures'):
@@ -112,11 +112,22 @@ class MissionLogs(unittest.TestCase):
             ('home', 'PASS • the lamp returns', 'Failed • the lamp returns'),
             ('headland', 'PASS • nine matched headland views', 'PASS • nine matched headland views skipped'),
             ('panels', 'PASS • stop without second charge', 'Skipped • stop without second charge'),
+            ('kite', 'PASS • fourteen locked views', 'PASS • fourteen locked views skipped'),
         ]:
             text = self.log(key)
             self.assertIn(original, text)
             with self.subTest(key=key, original=original), self.assertRaises(ValueError):
                 CheckStops.validate(key, text.replace(original, altered, 1))
+
+    def test_kite_requires_metal_rt_and_geometry(self):
+        text = self.log('kite')
+        self.assertEqual(CheckStops.validate('kite', text), 14)
+        for pattern, replacement in [(r'Metal RT • controlled', 'Touring • controlled'),
+                                     (r' / \d+ RT tris', ' / 0 RT tris'),
+                                     (r' / \d+ BLAS', ' / 0 BLAS'),
+                                     (r' / \d+ BLAS', '')]:
+            with self.subTest(replacement=replacement), self.assertRaises(ValueError):
+                CheckStops.validate('kite', re.sub(pattern, replacement, text, count=1))
 
     def test_reel_cut_and_frame_coverage(self):
         for key, original, altered in [

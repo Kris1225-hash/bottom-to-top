@@ -1,6 +1,12 @@
 import Foundation
 import simd
 
+extension Vehicle {
+    func steeringLimit(_ speed:Float,_ steer:Float=1)->Float {
+        steer*turn*(1.74/(1+0.00079*speed*speed)+0.11)
+    }
+}
+
 extension Game {
     func step(_ d:Float,_ input:Control) {
         // Interpolation is a view of the previous tick. Replay drivers can
@@ -70,7 +76,7 @@ extension Game {
         }
         if mode != .street {return}
         if !state.aboard || world.edgeDistance(state.pos)<160 {updateTraffic(dt)}
-        if !state.aboard {updateLaw(dt)}
+        if !state.aboard {updateLaw(dt,footTravel:distance(state.pos,before))}
         updateWildlife(dt)
         if state.projecting || deliveringFilm {tickCinema(dt,input)}
         if mode != .street {return}
@@ -172,19 +178,28 @@ extension Game {
         state.stepPhase+=Gait(length(state.velocity)).advance(distance(p,old),1.02)
         state.speed=0;drift=0;lean=0;pitch=0;brakeLights=false
     }
+    // A patrol and the same model driven by Jo get the same speed cap.
+    // A gap in the road index is open ground unless a paved area says otherwise.
+    func tyreSurface(_ p:V2,_ hit:RoadHit)->(dirt:Bool,grass:Bool) {
+        let trail=hit.id<0 || world.roads[hit.id].style == .trail
+        if !trail && hit.edge<=0.38 {return (false,false)}
+        let paved=world.span(p) != nil || LizardYard.contains(p) || (hit.edge>0.38 && catalog.driveway(p))
+        return (!paved,!paved && hit.edge>2.6)
+    }
+    func roadGrip(_ model:Vehicle,_ dirt:Bool,_ grass:Bool)->Float {
+        if model == .rally {return grass ? 0.79:1}
+        return grass ? 0.44:dirt ? 0.78:1
+    }
+
     func drive(_ dt:Float,_ i:Control){
         guard let car=state.car else{return}
         let model=car.model
         let old=state.pos,f=state.direction
         let surface=world.nearest(old)
-        let road=surface.id<0 ? Surface.trail:world.roads[surface.id].style
-        let pier=world.span(old) != nil
-        let paved=pier || LizardYard.contains(old) || (surface.edge>0.38 && catalog.driveway(old))
-        let dirt = !paved && (surface.edge>0.38 || road == .trail)
-        let grass = !paved && surface.edge>2.6
+        let (dirt,grass)=tyreSurface(old,surface)
         let traction:Float=dirt ? (model == .rally ? 0.91:0.65):(1-state.wet*0.12)
         let tune=state.tuning>0 ? Float(1.14):Float(1)
-        let cap=model.maxSpeed*tune*(model == .rally ? (grass ? 0.79:1):(grass ? 0.44:dirt ? 0.78:1))*(car.hp<23 ? 0.72:1)
+        let cap=model.maxSpeed*tune*roadGrip(model,dirt,grass)*(car.hp<23 ? 0.72:1)
         var v=state.speed
         var str=i.steer
         if abs(str)<0.06 {str=0}
@@ -204,8 +219,7 @@ extension Game {
         v=clamp(v,-12,max(abs(state.speed),cap))
         if v>cap {v=max(cap,v-dt*4.1)}
         let av=abs(v)
-        let steerLimit:Float=1.74/(1+0.00079*av*av)+0.11
-        let turnRate=state.steer*model.turn*steerLimit*min(1,av/7.5)*sign(v)*(i.brake ? 1.45:1)*mix(0.84,1,traction)
+        let turnRate=model.steeringLimit(av,state.steer)*min(1,av/7.5)*sign(v)*(i.brake ? 1.45:1)*mix(0.84,1,traction)
         let delta=turnRate*dt
         state.yaw=angle(state.yaw+delta)
         let yawForward=state.direction

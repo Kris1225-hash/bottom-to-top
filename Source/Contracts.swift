@@ -297,6 +297,7 @@ final class SaveBank {
                 }
             }
             guard (3...Run.currentRevision).contains(r.revision),abs(r.pos.x)<50000,abs(r.pos.y)<50000,r.law.level>=0,r.law.level<=3,
+                  r.law.getaway?.kite.map({$0.valid && r.law.level==3 && r.job==nil}) ?? true,
                   r.job.map({contracts.indices.contains($0.id)}) ?? true, r.availableStations.contains(r.station),r.validPressing,r.validDarts,
                   r.pin.map({abs($0.x)<50000 && abs($0.y)<50000}) ?? true,
                   r.railAge.map({(0...BranchTrain.finish).contains($0)}) ?? true,

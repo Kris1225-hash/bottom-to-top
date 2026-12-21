@@ -34,13 +34,16 @@ struct Getaway:Codable {
     var blockWarning:Float=0
     var changedReport:Float=0
     var sweep=[V2]()
+    var kite:Kite?
 
     var hint:String {
+        if kite?.onBeam==true {return "In the beam • get under cover"}
         if blockWarning>0 {return "Marked car blocking the lane ahead"}
         if changedReport>0 && contact == .sighted {return "Radio update • "+reported.description}
         switch contact {
         case .sighted:return "In sight • "+reported.description
         case .searching:
+            if earlierReports.contains(.pedestrian) {return "Out of sight • find an unreported car"}
             if case .driver=reported {return "Out of sight • switch cars or go on foot"}
             return "Out of sight • keep cover or find a car"
         case .unmatched:return "Still looking for "+reported.description

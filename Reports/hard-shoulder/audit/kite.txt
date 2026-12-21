@@ -1,0 +1,16 @@
+Hard Shoulder FM • Kite • Apple M5 Pro • Metal RT • controlled camera study
+01-dart  1920x1080  Metal RT  380935 tris / 486242 RT tris / 14 BLAS  19.183 ms CPU  50.974 ms GPU  178.8 MiB Metal
+02-chin  1920x1080  Metal RT  359337 tris / 452953 RT tris / 12 BLAS  1.448 ms CPU  1.893 ms GPU  178.8 MiB Metal
+03-tail  1920x1080  Metal RT  511592 tris / 389472 RT tris / 12 BLAS  0.874 ms CPU  2.225 ms GPU  178.8 MiB Metal
+04-belly  1920x1080  Metal RT  366025 tris / 389420 RT tris / 12 BLAS  0.621 ms CPU  1.458 ms GPU  178.8 MiB Metal
+05-glass  1920x1080  Metal RT  351785 tris / 457106 RT tris / 13 BLAS  0.670 ms CPU  2.482 ms GPU  178.8 MiB Metal
+06-side  1920x1080  Metal RT  431114 tris / 458916 RT tris / 13 BLAS  0.682 ms CPU  2.668 ms GPU  178.8 MiB Metal
+07-spires  1920x1080  Metal RT  410224 tris / 481530 RT tris / 13 BLAS  0.580 ms CPU  3.996 ms GPU  178.8 MiB Metal
+08-watch  1920x1080  Metal RT  437057 tris / 489529 RT tris / 13 BLAS  1.586 ms CPU  11.667 ms GPU  179.8 MiB Metal
+09-road  1920x1080  Metal RT  436761 tris / 488795 RT tris / 13 BLAS  0.840 ms CPU  5.881 ms GPU  179.8 MiB Metal
+10-pool  1920x1080  Metal RT  724668 tris / 488847 RT tris / 13 BLAS  0.738 ms CPU  5.588 ms GPU  179.8 MiB Metal
+11-grid  1920x1080  Metal RT  248421 tris / 171619 RT tris / 10 BLAS  10.926 ms CPU  6.659 ms GPU  132.5 MiB Metal
+12-lantern  1920x1080  Metal RT  247736 tris / 187561 RT tris / 11 BLAS  0.909 ms CPU  2.099 ms GPU  134.5 MiB Metal
+13-a9  1920x1080  Metal RT  370545 tris / 358474 RT tris / 13 BLAS  22.605 ms CPU  8.803 ms GPU  165.2 MiB Metal
+14-homeward  1920x1080  Metal RT  327921 tris / 288971 RT tris / 11 BLAS  0.799 ms CPU  3.947 ms GPU  170.0 MiB Metal
+PASS • fourteen locked views

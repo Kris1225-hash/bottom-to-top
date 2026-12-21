@@ -66,6 +66,56 @@ extension Game {
         if traffic.contains(where:{distance_squared($0.p,pos)<sq(7.6)}) {return false}
         return !state.parked.contains(where:{abs($0.p.y-pos.y)<7 && $0.box.distanceTo(pos)<2.55})
     }
+    // Approach on the correct side. If the reported car has just crossed
+    // a node, dispatch down the most nearly aligned incoming street. Never
+    // flip a short approach into a close head-on spawn in the same lane.
+    func dispatchPatrol(_ law:Law,_ alert:TracePoint)->Police? {
+        let hit=world.nearest(alert.p,extended:true)
+        guard hit.id>=0 else {return nil}
+        let street=world.roads[hit.id]
+        let ref=LaneRef(id:street.id,reverse:dot(hit.f,dir(alert.yaw))<0 && !street.ring)
+        let from=ref.reverse ? street.meters-hit.along:hit.along
+        let recorded=abs(law.reportedSpeed ?? 0)
+        let speed=min(20,max(9,recorded*0.68))
+        let velocity=state.motoring ? state.direction*state.speed:state.velocity
+        func response(_ lane:LaneRef,_ s:Float)->Police? {
+            let road=world.roads[lane.id]
+            guard s>1 && s<road.meters-1 else {return nil}
+            let loc=road.sample(s,reverse:lane.reverse,offset:-road.style.lane)
+            let delta=loc.p-state.pos,range=length(delta)
+            guard range>15,roomForPatrol(loc.p,law),!floorHazard(loc.p),
+                  catalog.clearForFoot(loc.p,1.25) else {return nil}
+            let closing=dot(velocity-loc.f*speed,delta/range)
+            // Leave two seconds plus bumper clearance even before the
+            // observer's first visibility check. This also covers reversing.
+            guard range>closing*2.29+6.6 else {return nil}
+            let lost:Float=law.getaway==nil ? 0:0.01
+            return Police(p:loc.p,yaw:yawOf(loc.f),speed:speed,lost:lost)
+        }
+        let count=law.cops.count
+        let front=max(72,(recorded+speed)*2.54+9)
+        if count==1 && !street.ring,
+           let car=response(ref.flipped,street.meters-from-front) {return car}
+        let reach=36+Float(count)*12
+        if let car=response(ref,from-reach) {return car}
+        let vf=street.sample(0,reverse:ref.reverse).f
+        let incoming=(world.links[world.tail(ref)] ?? []).filter{$0.id != ref.id && !world.roads[$0.id].ring}
+        func alignment(_ exit:LaneRef)->Float {
+            -dot(world.roads[exit.id].sample(0,reverse:exit.reverse).f,vf)
+        }
+        for exit in incoming.sorted(by:{alignment($0)>alignment($1)}) {
+            let end=world.roads[exit.id].meters
+            let s=max(1.25,end-max(11,reach-from))
+            if let car=response(exit.flipped,s) {return car}
+        }
+        // A terminal or one-way loop with no usable incoming approach.
+        if !street.ring,let car=response(ref.flipped,street.meters-from-front) {return car}
+        for gap:Float in [reach+19,reach+42,26] {
+            if let car=response(ref,from-gap) {return car}
+        }
+        return nil
+    }
+
     // A deterministic order keeps a following unit behind the leader in
     // narrow lanes. The player and road traffic retain control of their cars.
     func confinePatrol(_ car:inout Police,_ team:[Police],_ index:Int,_ player:OBB,_ prev:V2) {

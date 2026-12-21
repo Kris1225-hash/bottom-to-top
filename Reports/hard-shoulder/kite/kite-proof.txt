@@ -1,0 +1,10 @@
+Hard Shoulder FM • Kite • Apple M5 Pro • Metal RT • controlled camera study
+01-midge-open  1920x1080  Metal RT  414872 tris / 479233 RT tris / 13 BLAS  1.681 ms CPU  5.336 ms GPU  179.0 MiB Metal
+01-midge-traced  1920x1080  Metal RT  414872 tris / 479233 RT tris / 13 BLAS  1.000 ms CPU  4.828 ms GPU  179.0 MiB Metal
+01-midge • only bit 32 toggled • 222259 pixels >8 • 222199 darker • peak 98 • repeat >8 0
+02-port-open  1920x1080  Metal RT  435203 tris / 480747 RT tris / 13 BLAS  1.218 ms CPU  6.359 ms GPU  179.0 MiB Metal
+02-port-traced  1920x1080  Metal RT  435203 tris / 480747 RT tris / 13 BLAS  0.632 ms CPU  6.675 ms GPU  179.0 MiB Metal
+02-port • only bit 32 toggled • 167162 pixels >8 • 167088 darker • peak 96 • repeat >8 0
+03-empty-open  1920x1080  Metal RT  428540 tris / 474484 RT tris / 13 BLAS  3.221 ms CPU  6.284 ms GPU  179.0 MiB Metal
+03-empty-traced  1920x1080  Metal RT  428540 tris / 474484 RT tris / 13 BLAS  0.494 ms CPU  5.290 ms GPU  179.0 MiB Metal
+PASS • two beam directions • no camera motion • no change with Kite away

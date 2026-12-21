@@ -50,6 +50,29 @@ extension Canvas {
             if !patrolFans.isEmpty {patrolFans.removeAll(keepingCapacity:true)}
             return
         }
+        if let k=law.getaway?.kite,k.intensity>0.05 {
+            // Project the cone rim onto the local road plane. Its footprint
+            // elongates on the approach. Roof occlusion is checked in 3D,
+            // so only the red ring signifies an actual hold on the search.
+            let center=map(xz(k.focus)),axis=k.axis
+            let side=unit(cross(up,axis))
+            let x=length_squared(side)>0.5 ? side:V3(1,0,0)
+            let y=cross(axis,x)
+            let tint=k.onBeam ? coral:0xc4ebff
+            func contact(_ u:V2)->V2 {
+                let ray=axis+(x*u.x+y*u.y)*Kite.aperture
+                let t=clamp((k.emitter.y-k.focus.y)/max(0.10,-ray.y),0,211)
+                return map(xz(k.emitter+ray*t))
+            }
+            let directions=ringTables[24]
+            var last=contact(directions[0])
+            for d in directions.dropFirst() {
+                let end=contact(d)
+                tri(center,last,end,tint,0.22*k.intensity)
+                line(last,end,1.45,tint,0.81*k.intensity)
+                last=end
+            }
+        }
         let radius=PatrolSight.radius(law.level)
         // The first jobs have a simple radius check. Free-roam crews and
         // the stolen Midge use mirrors and a forward sector.

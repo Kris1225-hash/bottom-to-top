@@ -18,6 +18,8 @@ import simd
         if CommandLine.arguments.contains("--audio") {
             try Assemblies.radio()
             try Assemblies.acoustics(Catalog(Network()))
+            try Assemblies.kite()
+            try Assemblies.scanner()
             return
         }
         let samples=PresentationSamples([1:3.00,2:3.01,3:0,4:3.03,6:3.02,7:3.05],1..<8)
@@ -27,6 +29,7 @@ import simd
         precondition(noFrames.cadence==0 && noFrames.intervals.isEmpty && noFrames.missing==2)
         print("PASS • presentation gaps, zero stamps, out-of-order and unavailable samples")
         try Assemblies.check()
+        try Assemblies.kiteChecks(try ArtLibrary.bundled.get())
         try Assemblies.saloon()
         for p in [V3(4167.3174,59.902092,17349.502),V3(-15431,5.93,35750),V3(1411.54,9.51,36313.90),V3(16,-48,0)] {
             let local=Batch.anchor(p)
@@ -59,6 +62,8 @@ import simd
         try Assemblies.industrial(c)
         try Assemblies.cornwall(c)
         try Assemblies.radio()
+        try Assemblies.kite()
+        try Assemblies.scanner()
         let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/TestSaves")))
         let r=try Renderer(c)
         print("GPU",r.device.name,"ray",r.ray != nil,"warning",r.warning,"startup",ProcessInfo.processInfo.systemUptime-start)

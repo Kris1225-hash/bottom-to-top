@@ -161,6 +161,7 @@ extension Game {
     func useCinema(_ site:Site) {
         guard !state.motoring,state.lift<0.22 else {say("Step off the bike first");return}
         if site.id==Redway.finish {
+            guard state.law.level==0 else {say("Lose the patrol before screening");return}
             guard distance(state.pos,Redway.console)<1.66,state.pos.x>Redway.lantern.x+0.48 else {
                 say("Stand beside the brass dial on the east side");return
             }

@@ -197,7 +197,7 @@ final class RoadTest {
                 let exit:[Float] = [22,19,22,14,18,17,18,16,17]
                 let approach:[Float] = [31,22,22,14,15,18,15,18,0]
                 let outSpeed:[Float] = [40,6.4,6.4,10,11,8.5,40,40,40]
-                let inSpeed:[Float] = [6.4,6.4,40,10,11,40,40,40,40]
+                let inSpeed:[Float] = [6.4,6.4,40,10,11,40,40,40,5.7]
                 for k in 2...10 {
                     let (p,f,d)=forecourt(k-1)
                     let end=k==10
@@ -210,8 +210,13 @@ final class RoadTest {
                     let leave=exit[k-2]
                     let target=end ? w.main.meters:forecourt(k).2
                     let reach=approach[k-2]
-                    leg.follow(w,d+leave,target-(end ? 0:reach))
-                    if !end {
+                    leg.follow(w,d+leave,target-(end ? 13.5:reach))
+                    if end {
+                        // Pull clear of the turning circle, into the west row.
+                        leg.append(c.keeper.point(-1.14,-14.8))
+                        leg.append(c.keeper.point(-3.45,-11.48))
+                        leg.append(c.keeper.point(-10.96,-10.4))
+                    } else {
                         let (q,n,_)=forecourt(k)
                         leg.append(q-n*4);leg.append(q+n*2.4)
                     }
@@ -221,7 +226,7 @@ final class RoadTest {
                     actions.append(.drive(leg))
                     if end {
                         actions += [.hold(1.4),.signal,.hold(1.1),.car,.hold(0.95),
-                                    .walk(c.keeper.point(2.44,-7.45),1.18)]
+                                    .walk(c.keeper.point(-5.94,-4.13),1.18)]
                         walk("end");actions += [.hold(1.12),.action]
                     } else {
                         actions += [.lift(k/2,k%2==1),.hold(1.9)]

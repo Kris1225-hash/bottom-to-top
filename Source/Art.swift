@@ -180,7 +180,7 @@ struct ArtLibrary {
         let directory=packaged ? Bundle.main.bundleURL.appendingPathComponent("Contents/Resources/Models"):local
         let library=try ArtLibrary(at:directory)
         let required=[
-            (["hatch","coupe","van","rally","taxi","classic","patrol","truck","wren","northline","recovery"],3),
+            (["hatch","coupe","van","rally","taxi","classic","patrol","truck","wren","northline","recovery","kite"],3),
             (["granite","harbour","inn","brick","grit","harl","croft","linen","island","grid","forge"],3),
             (["lizard","dunnet","tide","firth","firthhome","netloft","ferryinn","creeler"],3),
             (["chapel","service","coastbook"],3),(["callbox","tape","relay","postcard","fieldkit"],2),
@@ -335,6 +335,15 @@ struct ArtLibrary {
                         m.parts.count==joints.count,Set(m.parts.map(\.name))==Set(joints.keys),
                         m.parts.allSatisfy({distance($0.pivot,joints[$0.name]!)<0.0001}) else {
                         throw GameError.message("Invalid joints or triangle budget for " + key.name)
+                    }
+                }
+                if key.name=="kite" {
+                    let axes:[String:V3]=["body":.zero,"main":V3(0,3.02,0),
+                                          "tail":V3(0.32,2.80,-6.38),"eye":V3(0,0.56,2.25)]
+                    guard (0...2).contains(key.level),m.triangles<=[6800,1650,320][key.level],
+                          m.parts.count==axes.count,Set(m.parts.map(\.name))==Set(axes.keys),
+                          m.parts.allSatisfy({distance_squared($0.pivot,axes[$0.name]!)<1e-8}) else {
+                        throw GameError.message("Invalid observation aircraft rig or triangle count")
                     }
                 }
                 if key.name=="dyke" {

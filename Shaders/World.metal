@@ -19,6 +19,7 @@ struct Frame {
     float4 arcade[3]; // sill XYZ, signed half-span across the window
     float4 blades[3];
     float4 responding[2];
+    float4 spot,cone;
 };
 struct Vary {
     float4 position [[position]];
@@ -51,6 +52,7 @@ vertex Vary world_vertex(const device Vtx *v [[buffer(0)]], constant Frame &fr [
     if(out.mat>=33 && out.mat<=38) {
         out.pane=half3(half(v[id].normal.w)/512.h-2.h,half(v[id].color.w)/12.h,0.h);
     }
+    if(out.mat==48u) out.pane.x=half(v[id].color.w)*(1.h/255.h);
     if(out.mat==22) p=meadowWind(p,float(v[id].color.w)/255.,fr.eyeTime.w);
     out.position=fr.vp*float4(p,1);
     out.world=p;
@@ -117,6 +119,37 @@ float3 coastalMist(float3 view,float limit,constant Frame &fr) {
     float strength=body*(.205+.142*fr.storm.x+.15*focus)+glare*(.5+1.6*focus);
     return float3(1.,.789,.423)*strength*fr.lantern.w;
 }
+// Scattering on the visible segment of a camera ray. Smoothly terminate
+// at its nearest surface. Only the separate incident light below traces
+// an occlusion ray, never this atmospheric approximation.
+float3 kiteMist(float3 view,float limit,constant Frame &fr) {
+    float3 v=fr.eyeTime.xyz-fr.spot.xyz;
+    float3 axis=fr.cone.xyz;
+    float along=dot(v,axis),aim=dot(view,axis),toEye=dot(v,view);
+    float side2=max(.0001,1.-aim*aim);
+    float travel=clamp((along*aim-toEye)/side2,0.,limit);
+    float reach=along+aim*travel;
+    float3 side=v+view*travel-axis*reach;
+    float width=.15+max(reach,0.)*fr.cone.w;
+    float edge=dot(side,side)/(width*width);
+    float nearLens=clamp(-toEye,0.,limit);
+    float3 rayEnd=v+view*nearLens;
+    float bright=exp(-dot(rayEnd,rayEnd)/.46)*smoothstep(.27,.89,-aim);
+    float path=smoothstep(0.,min(6.,width),reach)*(1.-smoothstep(65.,202.,reach));
+    float scatter=(.082+.092*fr.storm.x)*path*exp(-1.54*edge);
+    scatter*=min(2.2,rsqrt(.07+side2))*(1.-smoothstep(180.,400.,travel));
+    return float3(.64,.82,1.)*(bright*.67+scatter)*fr.spot.w*(1.-.76*fr.sun.w);
+}
+float kiteBeam(float3 p,constant Frame &fr) {
+    float3 offset=p-fr.spot.xyz;
+    float reach=dot(offset,fr.cone.xyz);
+    if(reach<.31 || reach>=211.) return 0.;
+    float r=.10+fr.cone.w*reach;
+    float3 side=offset-fr.cone.xyz*reach;
+    float ratio=dot(side,side)/(r*r);
+    return fr.spot.w*(1.-smoothstep(.53,1.,ratio))*(1.-smoothstep(140.,211.,reach))
+           *(.78+.22*saturate(1.-ratio))/(1.+.000124*reach*reach);
+}
 fragment half4 sky_fragment(SkyVary in [[stage_in]],constant Frame &fr [[buffer(1)]]) {
     float3 d=normalize(fr.lookFov.xyz+fr.lookFov.w*(fr.viewX.xyz*in.uv.x*fr.viewX.w+fr.viewY.xyz*in.uv.y));
     float3 c=atmosphere(d,fr);
@@ -134,6 +167,7 @@ fragment half4 sky_fragment(SkyVary in [[stage_in]],constant Frame &fr [[buffer(
     float3 solar=mix(float3(.65,.78,1),float3(1.,.774,.48),fr.sun.w);
     c+=solar*(pow(sun,22.)*.24+pow(sun,275.)*.55+smoothstep(.99956,.99973,sun)*.88)*(1.-fr.storm.x*.72);
     if(fr.lantern.w>0.) c+=coastalMist(d,fr.viewY.w,fr);
+    if(fr.spot.w>0.) c+=kiteMist(d,fr.viewY.w,fr);
     return half4(half3(finishColor(c)),1);
 }
 float mappedShadow(float3 p,float3 n,constant Frame &fr,depth2d<float> sh) {
@@ -991,6 +1025,20 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
         }
         shaded+=float3(.012,.243,1.)*blue*(1.-.52*daylight);
     }
+    if(fr.spot.w>0. && !(occluded & 4096u)) {
+        float power=kiteBeam(p,fr);
+        if(power>0.) {
+            float3 toward=normalize(fr.spot.xyz-p);
+            float lambert=saturate(dot(n,toward));
+            float spec=shine*pow(saturate(dot(r,toward)),38.);
+            float response=power*(.057+.89*lambert+.97*spec);
+            // Let the warm road lamps and the passing pool coexist. Roll
+            // off their sum per channel before it reaches the bloom pass.
+            float3 added=float3(.67,.85,1.)*(.15+c*.91)*response*(1.-.5*daylight);
+            float3 available=max(float3(.07),1.-shaded);
+            shaded+=added*available/(available+.84*added);
+        }
+    }
     float x=dist/fr.viewY.w;
     // Keep backlit ridges legible through the first layer of valley haze.
     // Return to opaque fog before a whole tile can disappear over the horizon.
@@ -999,6 +1047,7 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
     float fog=1.-exp(-thickness*(1.-upper*.58*(1.-.73*fr.storm.x)));
     shaded=mix(shaded,horizon(fr),saturate(fog));
     if(fr.lantern.w>0.) shaded+=coastalMist(d,dist,fr);
+    if(fr.spot.w>0.) shaded+=kiteMist(d,dist,fr);
     // The offscreen alpha channel is unused by the RGB grade. A subject
     // behind a van, tree or hill fails the ordinary depth test. Reflections
     // and shadows never expose the subject ID. The final PNG stays opaque.
@@ -1030,6 +1079,7 @@ fragment half4 raster_fragment(Vary in [[stage_in]],constant Frame &fr [[buffer(
 }
 // Single sheet, two-sided, with no depth writes or shadow occlusion.
 half4 glazing(Vary in,constant Frame &fr,float4 bounce) {
+    if(in.mat==48u) return half4(in.tint*half(.30+.70*fr.sun.w),in.pane.x);
     float3 v=in.world-fr.eyeTime.xyz;
     float dist=max(length(v),.0001);
     float3 d=v/dist,n=normalize(float3(in.normal));
@@ -1115,6 +1165,7 @@ float4 traceMirror(float3 world,float3 n,float dist,float3 reflected,constant Fr
 fragment half4 glass_ray_fragment(Vary in [[stage_in]],constant Frame &fr [[buffer(1)]],
                                   raytracing::instance_acceleration_structure scene [[buffer(2)]],
                                   constant MeshRef *meshes [[buffer(3)]]) {
+    if(in.mat==48u) return glazing(in,fr,float4(0.));
     float3 v=in.world-fr.eyeTime.xyz;
     float dist=max(.0001,length(v));
     float3 n=normalize(float3(in.normal));
@@ -1199,6 +1250,18 @@ fragment half4 ray_fragment(Vary in [[stage_in]], constant Frame &fr [[buffer(1)
                 if(street.intersect(segment,scene,0xff).type==intersection_type::triangle) mask|=1u<<i;
             }
         }
+    }
+    if(fr.spot.w>0. && (uint(fr.weather.w)&32u)==0u && kiteBeam(in.world,fr)>0.) {
+        intersector<triangle_data,instancing> aerial;
+        aerial.assume_geometry_type(geometry_type::triangle);
+        aerial.accept_any_intersection(true);
+        float3 origin=in.world+n*(.015+.00008*min(dist,180.));
+        float3 segment=fr.spot.xyz-origin;
+        float reach=length(segment);
+        // Stop just short of the moving lens. A return from the last few
+        // millimetres of its own bezel would black out the entire road.
+        ray toLens(origin,segment/reach,.005,reach-.117);
+        if(aerial.intersect(toLens,scene,0xff).type==intersection_type::triangle) mask|=4096u;
     }
     return shadeSurface(in,fr,visibility,bounce,beams,mask);
 }

@@ -2,6 +2,33 @@ import Foundation
 import AVFoundation
 import simd
 
+extension RotorField {
+    // Match the sirens. The listener is in the world at Jo's head, with
+    // left and right set by the camera including high or banked views.
+    init(_ game:Game,_ view:Viewpoint?) {
+        self.init()
+        guard let k=game.observer,game.passage==nil else {return}
+        let s=game.state,forward=s.direction,across=right(forward)
+        let offset=view?.seat?.model.eye ?? V3(0,1.56,0)
+        let at=s.pos+forward*offset.z+across*offset.x
+        let listener=game.catalog.contactY(at)+offset.y
+        let delta=k.base+up*2.84-v3(at,listener)
+        let d=length(delta)
+        guard d<420 else {return}
+        let aim=unit(delta)
+        let velocity=s.driving ? forward*s.speed+across*s.slide:s.velocity
+        let rate=dot(k.velocity-v3(velocity),aim)
+        let clear=game.catalog.clearSight(xz(k.base),at,k.base.y+2.84,listener,aerial:true)
+        let overhead=sat(pow(38/max(24,d),0.8))
+        let fade=ease(0,0.85,k.age)*(1-ease(330,420,d))*(1-ease(10,15,k.leaving ?? 0))
+        gain=overhead*fade*(clear ? 1:0.42)
+        range=clear ? d:max(230,d)
+        pan=dot(aim,view?.horizontal ?? v3(across))*(view?.seat==nil ? 0.9:0.66)
+        bend=clamp(343/(343+rate),0.86,1.16)
+        load=k.load
+    }
+}
+
 let stations=["Radio off","Tide FM  /  97.4","Moorland  /  103.2","Relay  /  88.6","Your mix  /  95.7","Flip Side  /  91.8","After Hours  /  89.1","Breakers  /  105.8"]
 struct Mix {
     var running:Float=1
@@ -16,6 +43,8 @@ struct Mix {
     var speed:Float=0
     var wind:Float=0
     var blue=BlueField()
+    var rotor=RotorField()
+    var scanner=SquelchField()
     var keeper=LastPostField()
     var slip:Float=0
     var step:Float=0
@@ -59,7 +88,7 @@ struct Mix {
             rain=seat.active ? seat.wet:0
         }
         strain=sat(abs(g.pitch)*17+speed*0.24)
-        if ui.audio && moving {blue=BlueField(g,view)}
+        if ui.audio && moving {blue=BlueField(g,view);rotor=RotorField(g,view)}
         wind=(s.pos.y<500 || s.pos.y>34500 ? 0.67:0.28)+s.rain*0.31
         slip=g.drift
         step=s.motoring ? 0:length(s.velocity)
@@ -133,6 +162,8 @@ final class Synth {
     var gain:Float=0,engine:Float=0,rev:Float=54,wind:Float=0
     var motorPhase:Float=0,lfo:Float=0
     private var response=BlueNote()
+    private var flight=Rotor()
+    private var scanner=Squelch()
     private var replies=LastPost()
     private var programme:Float=1,hornGain:Float=0
     var pace:Float=0,radio:Float=0,station=0
@@ -212,7 +243,8 @@ final class Synth {
         let siren=response.sample(dt,mix.blue)
         hornGain+=(mix.horn-hornGain)*(mix.horn>0 ? 0.012:0.004)
         if hornGain>0.00001 {a+=hornGain*(0.108*wave(&beepPhase,335)+0.047*sin(beepPhase*tau*1.25))}
-        let exterior=street.next(mix.field,dt)+V2(siren.x-siren.y,siren.x+siren.y)
+        let patrol=V2(siren.x-siren.y,siren.x+siren.y)+flight.sample(dt,mix.rotor)
+        let exterior=street.next(mix.field,dt)+patrol
         let roadside=inside.filter(a,exterior,dt,noise,mid,low)
         a=0
         if cueTime<1.7 {
@@ -321,7 +353,7 @@ final class Synth {
         }
         a+=winch.sample(dt,noise,mix.yard,mix.winching,mix.cable,mix.locks,mix.misses)
         a+=link.sample(dt,noise)
-        let ping=receiver.sample(mix.listener,dt)
+        let ping=receiver.sample(mix.listener,dt)+scanner.sample(dt,mix.scanner)
         let listening=mix.keeper.clock>=0
         programme+=((listening ? 0:1)-programme)*(listening ? 0.00032:0.000166)
         let answer=replies.sample(dt,mix.keeper)

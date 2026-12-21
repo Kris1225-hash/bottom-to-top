@@ -3,7 +3,7 @@
 Examples from the project root
     python3 Tools/CheckStops.py --app "Build/Hard Shoulder FM.app" studios studios-touring
     python3 Tools/CheckStops.py --audit Reports/release/missions --original
-    python3 Tools/CheckStops.py --audit Reports/hard-shoulder/audit blues double home headland panels
+    python3 Tools/CheckStops.py --audit Reports/hard-shoulder/audit blues double home headland panels kite
     python3 Tools/CheckStops.py --audit Reports/hard-shoulder/audit --media Build/HardShoulder/Norfolk02 double-reel
 """
 import argparse
@@ -119,6 +119,8 @@ STILL_FRAMES = {
     'headland': set('01-approach 02-parking 03-keeper 04-book 05-back 06-sunset 07-night 08-south 09-north'.split()),
     'panels': ({f'{car}-{view}' for car in FLEET for view in ('factory', 'impact', 'repaired')}
                | {'hatch-quote', 'coupe-quote', 'hatch-quarter', 'classic-quarter'}),
+    'kite': set(('01-dart 02-chin 03-tail 04-belly 05-glass 06-side 07-spires '
+                 '08-watch 09-road 10-pool 11-grid 12-lantern 13-a9 14-homeward').split()),
 }
 DOUBLE_END = 'both outcomes • no edits to player or vehicle positions after the Bicester fixture'
 PANELS_END = '9 parked vehicle impacts, repair bills and matched pairs'
@@ -129,6 +131,7 @@ CASES.update({
     'home': ('home', '--home --quality 3 --match-views', HOME_EVENTS),
     'headland': ('headland', '--headland --quality 3 --match-views', ['nine matched headland views']),
     'panels': ('panels', '--panels --quality 3', [PANELS_END]),
+    'kite': ('kite', '--kite --quality 3 --match-views', ['fourteen locked views']),
     'double-reel': ('double-reel', '--clip --double --quality 3 --fps 30', ['Breakers 105.8 • line two']),
     'home-reel': ('home-reel', '--clip --home --quality 3 --fps 60', ['five clean lifts']),
 })
@@ -275,7 +278,11 @@ def validate(key, text, directory=None):
             require(passes == events, 'missing or out of order pass labels')
         if key != 'home':
             require(passes and text.splitlines()[-1] == 'PASS • ' + passes[-1], 'missing final completion')
-    captures = re.findall(r'^(.+?)  (\d+x\d+)  (.*?)  \d+ tris / (\d+) RT tris', text, re.M)
+    if key == 'kite':
+        require(re.fullmatch(r'Hard Shoulder FM • Kite • [^•]+ • Metal RT • controlled camera study',
+                             text.splitlines()[0]), 'expected a Metal RT Kite study')
+    captures = re.findall(r'^(.+?)  (\d+x\d+)  (.*?)  (\d+) tris / (\d+) RT tris(?: / (\d+) BLAS)?',
+                          text, re.M)
     rt = '--quality 3' in options
     require(captures, 'no rendered frames')
     labels = {row[0] for row in captures}
@@ -287,12 +294,14 @@ def validate(key, text, directory=None):
         for name in sorted(labels):
             require(name in images, f'missing capture {name!r}')
             check_png(images[name])
-    for label, size, preset, rays in captures:
+    for label, size, preset, triangles, rays, blas in captures:
         require(size == '1920x1080', f'unexpected size {size}')
         # Headlamp checks include a single matched Touring control.
         expect_rt = rt and (key, label) != ('headlamps', 'touring')
         require(preset == ('Metal RT' if expect_rt else 'Touring') and (int(rays) > 0) == expect_rt,
                 'unexpected ray geometry or preset')
+        if key == 'kite':
+            require(int(triangles) > 0 and bool(blas) and int(blas) > 0, f'missing draw or BLAS metrics for {label}')
     if key in ('calls', 'lifts'):
         require(len(labels) == (50 if key == 'calls' else 60), 'incorrect number of staged images')
         if key == 'lifts':

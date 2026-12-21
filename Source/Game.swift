@@ -116,6 +116,7 @@ final class Game {
     var notice=""
     var noticeClock:Float=0
     var lawNotice=""
+    var outbound:Kite?
     var flash:Float=0
     var damageClock:Float=0
     var saveClock:Float=0
@@ -178,6 +179,7 @@ final class Game {
     // Camera-side transient effects must never survive a load or retry.
     private(set) var sceneNumber:UInt=0
     func resetScene(){
+        outbound=nil
         liftFarewell=nil;workshop=Workshop()
         displacedDrivers.removeAll(keepingCapacity:true)
         sceneNumber &+= 1
@@ -778,7 +780,27 @@ final class Game {
         if state.cycling {state.bike?.lean=0;state.bike?.effort=0}
         traffic.removeAll{distance_squared($0.p,state.pos)<100}
         if penalty && state.job != nil {state.job?.time-=8}
-        if penalty {say(state.job == nil ? "Back on the road":"Roadside rescue  /  −8 seconds")}
+        // Calling a truck is always available to a stuck player. The call
+        // reports the drop-off and current vehicle, even across a field.
+        if penalty && state.law.level>0 {
+            let at=state.pos,subject=PatrolSubject(state),yaw=state.yaw
+            state.law.sighting(at,yaw,0)
+            state.law.cold=0
+            state.law.getaway?.identify(subject)
+            state.law.getaway?.sweep=[]
+            state.law.cops.removeAll{distance_squared($0.p,at)>sq(186)}
+            if let block=state.law.getaway?.roadblock,distance_squared(block,at)>sq(186) {
+                state.law.getaway?.roadblock=nil;state.law.getaway?.blockWarning=0
+            }
+            if let k=state.law.getaway?.kite,distance_squared(k.base,v3(at,catalog.contactY(at)))>sq(320) {
+                var inbound=Kite.inbound(catalog,TracePoint(p:at,yaw:yaw))
+                inbound.reserve=k.reserve
+                state.law.getaway?.kite=inbound
+            }
+            state.law.spawn=0
+            say("Recovery called • patrol has your location")
+            emit("recovery reported to patrol")
+        } else if penalty {say(state.job == nil ? "Back on the road":"Roadside rescue  /  −8 seconds")}
         refresh();emit("roadside recovery")
     }
 }

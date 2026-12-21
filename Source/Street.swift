@@ -57,6 +57,17 @@ struct JunctionTurn {
     var progress:Float=0
     var length:Float {line.last!.s}
 
+    static func appendCurve(_ line:inout [RoadSample],to b:RoadSample,handles:V2) {
+        let a=line.last!,c=a.p+a.f*handles.x,e=b.p-b.f*handles.y
+        for k in 1...20 {
+            let u=Float(k)/20,v=1-u
+            let p=a.p*(v*v*v)+c*(3*v*v*u)+e*(3*v*u*u)+b.p*(u*u*u)
+            let f=unit((c-a.p)*(v*v)+(e-c)*(2*v*u)+(b.p-e)*(u*u))
+            let last=line.last!
+            line.append(RoadSample(p:p,f:f,s:last.s+distance(last.p,p)))
+        }
+    }
+
     func sample()->RoadSample {
         let t=clamp(progress,0,length)
         var low=0,high=line.count-1
@@ -74,6 +85,12 @@ extension Game {
     func junction(_ car:Traffic,_ next:LaneRef)->JunctionTurn {
         let r=world.roads[car.ref.id],end=world.roads[next.id]
         let key=world.head(car.ref),node=world.nodes[key]!
+        if key=="head",next==car.ref.flipped {
+            let reach:Float=13.5
+            let a=carSample(car.ref,r.meters-reach,car.lane)
+            let b=carSample(next,reach,car.lane)
+            return catalog.keeper.turnaround(car.ref,node,a,b)
+        }
         let incoming=r.sample(r.meters,reverse:car.ref.reverse).f
         let outgoing=end.sample(0,reverse:next.reverse).f
         let turns=dot(incoming,outgoing)
@@ -89,16 +106,8 @@ extension Game {
         let b=carSample(next,after,car.lane)
         let d=distance(a.p,b.p)
         let h=min(0.86*(before+after),max(1.7,d*(0.34+0.22*sat(1-turns))))
-        let c=a.p+a.f*h,e=b.p-b.f*h
-        var samples=[a]
-        samples[0].s=0
-        for k in 1...20 {
-            let u=Float(k)/20,v=1-u
-            let p=a.p*(v*v*v)+c*(3*v*v*u)+e*(3*v*u*u)+b.p*(u*u*u)
-            let f=unit((c-a.p)*(v*v)+(e-c)*(2*v*u)+(b.p-e)*(u*u))
-            let last=samples.last!
-            samples.append(RoadSample(p:p,f:f,s:last.s+distance(last.p,p)))
-        }
+        var samples=[RoadSample(p:a.p,f:a.f,s:0)]
+        JunctionTurn.appendCurve(&samples,to:b,handles:V2(h,h))
         let limit:Float=turns>0.95 ? end.style.limit*car.wanted:(turns>0.7 ? 14:(turns>0 ? 9:6.8))
         // On a skew approach the oncoming lane may be well before the
         // graph node. Protect the swept width of the priority carriageway.
@@ -124,6 +133,32 @@ extension Game {
         return JunctionTurn(from:car.ref,to:next,start:r.meters-before,finish:after,
                             cap:min(end.style.limit*car.wanted,limit),hold:hold,node:node,
                             yields:roundabout || crosses,roundabout:roundabout,line:samples)
+    }
+
+    // The straight sight lines used on the road extend into adjacent
+    // bays here. Brake for footprints along the gravel turn instead.
+    func headTurnLimit(_ car:Traffic,_ turn:JunctionTurn,_ index:Int)->Float {
+        let look:Float=8
+        func nearby(_ box:OBB)->Bool {distance_squared(box.p,car.p)<sq(13)}
+        var obstacles=state.parked.map(\.box).filter(nearby)
+        for other in traffic.indices where index != other && nearby(traffic[other].box) {
+            obstacles.append(traffic[other].box)
+        }
+        let size=state.car.map{V2($0.model.width,$0.model.length)} ?? V2(0.84,0.84)
+        let player=OBB(state.pos,size,state.yaw)
+        if nearby(player) {obstacles.append(player)}
+        if let cycle=state.cycleObstacle(car.p,13) {obstacles.append(cycle)}
+        if obstacles.isEmpty {return turn.cap}
+        var probe=car
+        for step in 1...Int(look*4) {
+            var pose=advanceTraffic(&probe,0.25)
+            pose.p-=right(pose.f)*car.shoulder
+            let body=OBB(pose.p,V2(car.model.width+0.25,car.model.length+0.25),yawOf(pose.f))
+            if obstacles.contains(where:{body.penetration($0)>0}) {
+                return sqrt(12*max(0,Float(step)*0.25-0.8))
+            }
+        }
+        return turn.cap
     }
 
     func advanceTraffic(_ car:inout Traffic,_ step:Float)->RoadSample {
@@ -349,13 +384,37 @@ extension Game {
                     let inJunction=length_squared(incoming)<sq(5.25)
                     let crossing=priority && localRoad.id != r.id && approaching && (abs(state.speed)>0.5 || length_squared(incoming)<sq(7))
                     let nearPlayer=state.driving && (inJunction || crossing)
+                    let leftMerge = !r.style.dual && !turn.roundabout && world.roads[turn.to.id].style == .motorway &&
+                        dot(right(turn.line[0].f),turn.line.last!.f) < -0.35
+                    let axis=right(turn.line.last!.f)
+                    func edge(_ p:V2,_ f:V2,_ vehicle:Vehicle,_ side:Float)->Float {
+                        let reach=(abs(dot(f,axis))*vehicle.length+abs(dot(right(f),axis))*vehicle.width)*0.5
+                        return dot(p-turn.node,axis)+side*reach
+                    }
+                    let mergeEdge=leftMerge ? turn.line.map{edge($0.p,$0.f,car.model,1)}.max() : nil
                     let occupied=traffic.contains { other in
                         guard other.ref.id != car.ref.id else {return false}
                         let priority=world.roads[other.ref.id]
                         guard priority.ring || (!turn.roundabout && major.contains(other.ref.id)) else {return false}
                         let delta=other.p-turn.node
-                        if distance_squared(other.p,turn.node)<sq(7) {return true}
-                        return dot(delta,dir(other.yaw))<1.8 && other.speed>0.6 && length_squared(delta)<sq(max(conflict,other.speed*min(2.43,window)+6))
+                        let nearby=length_squared(delta)<sq(7)
+                        guard nearby || (dot(delta,dir(other.yaw))<1.8 && other.speed>0.6 &&
+                            length_squared(delta)<sq(max(conflict,other.speed*min(2.43,window)+6))) else {return false}
+                        // Give way to any movement that can enter the merge
+                        // lane. Ignore a motorway through movement only
+                        // when its swept body stays beyond the turn's edge.
+                        if let mergeEdge,let through=other.turn,
+                           major.contains(through.from.id),major.contains(through.to.id),
+                           world.roads[through.from.id].style == .motorway,world.roads[through.to.id].style == .motorway,
+                           (through.to != turn.to || other.lane != car.lane) {
+                            let border=mergeEdge+0.65
+                            if through.line.allSatisfy({edge($0.p,$0.f,other.model,-1)>border}) {
+                                let reach=(car.model.length+other.model.length)*0.5+1.4
+                                let nearTurn=turn.line.contains{distance_squared($0.p,other.p)<sq(reach)}
+                                if !nearTurn || edge(other.p,dir(other.yaw),other.model,-1)>border {return false}
+                            }
+                        }
+                        return true
                     }
                     if nearPlayer || occupied {
                         car.yielding=true
@@ -389,7 +448,13 @@ extension Game {
             }
             // On a bend the vehicle ahead can be outside the straight
             // sight line even though its braking distance is inside it.
-            if localRoad.id==car.ref.id && dist<sq(look+8) {
+            // During a U-turn s represents progress through the turn.
+            // A person beyond the road end projects onto that synthetic
+            // station. Use their physical position once the turn begins.
+            let reversingLane=car.turn.map {
+                $0.to==$0.from.flipped && (car.ref==$0.to || car.s >= $0.start)
+            } ?? false
+            if !reversingLane && localRoad.id==car.ref.id && dist<sq(look+8) {
                 let forward:Float=car.ref.reverse ? -1:1
                 let ahead=(car.ref.reverse ? r.meters-localRoad.along:localRoad.along)-car.s
                 let side=localRoad.side*forward+car.shoulder
@@ -411,15 +476,17 @@ extension Game {
                     wish=min(wish,Traffic.following(clear,lead,car.speed))
                 }
             }
+            let headTurn=reversingLane && car.turn?.node==world.nodes["head"]
+            if headTurn,let turn=car.turn {wish=min(wish,headTurnLimit(car,turn,idx))}
             let delta=playerP-car.p
-            if (localRoad.id != car.ref.id || dist<sq(13)) && dist<sq(look+6) && dot(delta,f)>0 && abs(dot(delta,right(f)))<(state.driving ? 2.35:1.65) {
+            if !headTurn && (reversingLane || localRoad.id != car.ref.id || dist<sq(13)) && dist<sq(look+6) && dot(delta,f)>0 && abs(dot(delta,right(f)))<(state.driving ? 2.35:1.65) {
                 let clearance=dot(delta,f)-(car.model.length+(state.car?.model.length ?? (state.cycling ? 1.78:0.82)))*0.5
                 let lead=state.driving ? state.speed*dot(f,state.direction):dot(f,state.velocity)
                 wish=min(wish,Traffic.following(clearance,lead,car.speed))
             }
             if state.tow != nil,let limit=haulingTrafficLimit(car,look) {wish=min(wish,limit)}
             // Keep the car you just left solid to passing AI.
-            for parked in state.parked where abs(parked.p.y-car.p.y)<look+5 && abs(parked.p.x-car.p.x)<look+5 {
+            for parked in state.parked where !headTurn && abs(parked.p.y-car.p.y)<look+5 && abs(parked.p.x-car.p.x)<look+5 {
                 let v=parked.p-car.p,along=dot(f,v)
                 if along>0 && along<look+4 && abs(dot(right(f),v))<0.53*(parked.model.width+car.model.width) {
                     let clearance=along-(parked.model.length+car.model.length)*0.5
@@ -534,7 +601,7 @@ extension Game {
     }
     func wanted(_ level:Int,_ why:String) {
         let escalation=state.law.level==0 || level>state.law.level
-        if (state.job==nil || state.tow?.step == .deliver) && (state.law.level==0 || state.law.getaway != nil) {
+        if state.job==nil || state.tow?.step == .deliver {
             // A fresh incident (including theft from a driver) identifies the
             // current subject even if the earlier sighting was a different car.
             let subject=PatrolSubject(state)
@@ -551,7 +618,8 @@ extension Game {
             say("Wanted  /  "+why,3.3);sound?(.wrong);emit("wanted \(state.law.level): "+why)
         }
     }
-    func updateLaw(_ dt:Float) {
+    func updateLaw(_ dt:Float,footTravel:Float?=nil) {
+        if outbound != nil {flyAway(dt)}
         state.law.grace=max(0,state.law.grace-dt)
         guard state.law.level>0 else {return}
         var law=state.law
@@ -563,21 +631,10 @@ extension Game {
         }
         let alert=law.report!
         if law.spawn<=0 && law.cops.count<law.level && law.cold<3 {
-            let a=world.nearest(alert.p,extended:true)
-            let r=world.roads[a.id],rev=dot(a.f,dir(alert.yaw))<0 && !r.ring
-            let from=rev ? r.meters-a.along:a.along
-            let behind:Float=law.cops.count==1 ? -58:36+Float(law.cops.count)*11
-            var s=from-behind
-            if s<1 || s>r.meters-1 {s=clamp(from+behind,0,r.meters)}
-            let loc=r.sample(s,reverse:rev,offset:-r.style.lane)
             if deployRoadblock(&law,alert) {
                 law.spawn=2.7
-            } else if distance(loc.p,p)>11 && roomForPatrol(loc.p,law) {
-                let speed=min(20,max(9,abs(law.reportedSpeed ?? 0)*0.68))
-                // A newly dispatched crew cannot have witnessed a change
-                // that happened before its first observation.
-                let lost:Float=law.getaway==nil ? 0:dt
-                law.cops.append(Police(p:loc.p,yaw:yawOf(unit(alert.p-loc.p)),speed:speed,lost:lost))
+            } else if let car=dispatchPatrol(law,alert) {
+                law.cops.append(car)
                 law.spawn=2.7
             } else {law.spawn=0.2}
         }
@@ -589,7 +646,13 @@ extension Game {
         if law.getaway != nil && law.seen && !visible && law.level>1 {
             law.getaway?.sweep=patrolSweep(alert)
         }
-        if visible {law.sighting(p,state.yaw,state.speed)}
+        let pace=state.motoring ? state.speed:(footTravel.map{$0/max(0.001,dt)} ?? length(state.velocity))
+        if visible {
+            // Foot pace is for the arrest threshold. The vehicle lead
+            // calculation would aim through the runner when cornering.
+            law.sighting(p,state.yaw,state.speed)
+            if law.getaway==nil && state.job==nil {law.getaway=Getaway(reported:PatrolSubject(state))}
+        }
         let mark=law.report ?? alert
         let known=law.reportedSpeed ?? 0
         var near=false
@@ -603,7 +666,7 @@ extension Game {
                 if range<10 {
                     roadblockContact(unitCar,hero)
                     hero.p=state.pos
-                    if observed[k] && hero.penetration(unitCar.hull) > -1.16 && abs(state.speed)<4.2 {near=true}
+                    if observed[k] && hero.penetration(unitCar.hull) > -1.16 && abs(pace)<4.2 {near=true}
                 }
                 continue
             }
@@ -636,6 +699,8 @@ extension Game {
                 if road.style == .lane {top=min(top,road.style.limit+4.8)}
                 if road.style == .trail {top=min(top,road.style.limit+3)}
             }
+            let (dirt,grass)=tyreSurface(v,location)
+            if dirt {top=min(top,Vehicle.patrol.maxSpeed*roadGrip(.patrol,dirt,grass))}
             if !visible {top=min(top,max(2,distance(goal,v)*0.84+4))}
             let (aim,speed)=unitCar.shadow(law.cops,k,goal,top)
             let turn=angle(yawOf(aim-v)-unitCar.yaw)
@@ -661,7 +726,12 @@ extension Game {
                 desired=min(desired,cap)
             }
             unitCar.speed+=clamp(desired-unitCar.speed,-dt*15,dt*8.8)
-            unitCar.yaw+=clamp(turn,-dt*2.17,dt*2.17)
+            // The same steering rack as a player-driven Division 6. At
+            // speed the crew can no longer pirouette at 124 degrees/sec.
+            // Allow a tight manoeuvre at a crawl when boxed in.
+            let rate=Vehicle.patrol.steeringLimit(unitCar.speed)
+            let limit=min(rate,15/max(6,unitCar.speed))
+            unitCar.yaw+=clamp(turn,-dt*limit,dt*limit)
             unitCar.lastHit-=dt
             let probe=v+dir(unitCar.yaw)*unitCar.speed*dt
             let collision=catalog.obstruction(probe,1.06)+catalog.countryCollision(probe,1.06)
@@ -672,7 +742,7 @@ extension Game {
                 if unitCar.stuck>0.55 {unitCar.yaw+=dt*3.5}
             } else {unitCar.stuck=max(0,unitCar.stuck-dt*0.1)}
             let separation=range<9 ? -unitCar.hull.penetration(hero):range
-            if observed[k] && separation<1.16 && abs(state.speed)<4.2 {near=true}
+            if observed[k] && separation<1.16 && abs(pace)<4.2 {near=true}
             if separation<0 && unitCar.lastHit<=0 && state.driving {
                 // Only motion into the contact surface transfers energy.
                 // A parallel sideswipe has very little closing velocity.
@@ -696,11 +766,12 @@ extension Game {
         let block=law.getaway?.roadblock
         law.cops.removeAll{$0.p != block && ($0.lost>14 || $0.stuck>6)}
         law.seen=visible
+        let held=airSearch(&law,dt)
         if let escape=law.getaway {
             // A confirmed new sighting restarts the search. An uncertain
             // close look pauses it until contact breaks or identity resolves.
             if visible {law.cold=0}
-            else if escape.contact != .checking {law.cold+=dt*(escape.contact == .unmatched ? 1.65:1)}
+            else if escape.contact != .checking {law.cold+=(dt-held)*(escape.contact == .unmatched ? 1.65:1)}
         } else {law.cold=visible ? max(0,law.cold-dt*2):law.cold+dt}
         law.arrest=near ? law.arrest+dt:max(0,law.arrest-dt*1.4)
         if law.arrest>3.9 {
@@ -709,9 +780,29 @@ extension Game {
             return
         }
         if law.cold>=law.searchTime {
+            if let kite=law.getaway?.kite {outbound=kite;outbound?.leaving=0;outbound?.onBeam=false}
             state.law=Law();state.law.grace=7;state.escapes+=1
             sound?(.pickup);say("Patrol lost  /  coast clear")
             emit("evaded after \(Int(law.elapsed))s")
         } else {state.law=law}
+    }
+}
+
+extension HeadKeeper {
+    // Ease left onto the gravel, sweep behind the bays and return on
+    // the left side of the road. The radius allows the delivery van through.
+    func turnaround(_ ref:LaneRef,_ node:V2,_ a:RoadSample,_ b:RoadSample)->JunctionTurn {
+        let centre=point(0,-10.5),radius:Float=3.75
+        func pose(_ yaw:Float)->RoadSample {
+            let f=dir(yaw)
+            return RoadSample(p:centre-right(f)*radius,f:f,s:0)
+        }
+        var line=[RoadSample(p:a.p,f:a.f,s:0)]
+        JunctionTurn.appendCurve(&line,to:pose(0),handles:V2(7.5,4.8))
+        JunctionTurn.appendCurve(&line,to:pose(pi*0.5),handles:V2(repeating:radius*0.5523))
+        JunctionTurn.appendCurve(&line,to:pose(pi),handles:V2(repeating:radius*0.5523))
+        JunctionTurn.appendCurve(&line,to:b,handles:V2(4.8,4.2))
+        return JunctionTurn(from:ref,to:ref.flipped,start:a.s,finish:b.s,cap:3,hold:0,node:node,
+                            yields:false,roundabout:false,line:line)
     }
 }

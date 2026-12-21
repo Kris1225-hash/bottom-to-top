@@ -330,6 +330,7 @@ struct FrameUniforms {
     var arcade=(V4.zero,V4.zero,V4.zero)
     var blades=(V4.zero,V4.zero,V4.zero)
     var responding=(V4.zero,V4.zero)
+    var spot=V4.zero,cone=V4.zero
     var lampPower:Float {max(1-sun.w,0.25*ease(0.35,0.76,storm.x))}
     mutating func lightTraffic(_ nearby:[TrafficPool]) {
         if nearby.isEmpty {return}
@@ -442,6 +443,10 @@ struct FrameUniforms {
         }
         patrol=blue(0)
         if s.law.cops.count>1 {responding=(blue(1),blue(2))}
+        if let aircraft=g.observer {
+            spot=V4(aircraft.emitter,aircraft.intensity)
+            cone=V4(aircraft.axis,Kite.aperture)
+        }
         info=V4(Float(quality.shadows),Float(quality.width),Float(quality.height),s.speed)
     }
 }
@@ -454,6 +459,7 @@ extension Mesh {
         reset()
         eyeForPortraits=cam.eye
         let s=g.visible,eye=xz(cam.eye)
+        if let aircraft=g.observer {kite(aircraft,cam.eye,panes)}
         if eye.y>35850 {littleLamp(g,eye)}
         if Redway.near(eye,246) {pictureShow(s,eye)}
         ferries(g,eye)

@@ -687,16 +687,20 @@ extension Catalog {
     // Clip an eye-to-eye line against the building volumes. Marching
     // in metre steps can see straight through a 40 cm market wall.
     func clear(_ a:V2,_ b:V2)->Bool {
+        if distance_squared(a,b)<sq(0.15) {return true}
+        return clearSight(a,b,contactY(a)+1.34,contactY(b)+1.34)
+    }
+    // Clip a true 3D segment against every building and its roof. The
+    // overhead observer also has to see past bridges, fences and trunks.
+    func clearSight(_ a:V2,_ b:V2,_ eye:Float,_ target:Float,aerial:Bool=false)->Bool {
         let span=distance(a,b)
-        if span<0.15 {return true}
-        let floorA=contactY(a),floorB=contactY(b)
         let low=simd_min(a,b),high=simd_max(a,b)
         let start=Tile(low,32),end=Tile(high,32)
         for z in start.z...end.z {for x in start.x...end.x {
             guard let group=walls[Tile(x,z)] else {continue}
             // Every shape is registered in the tile containing its centre
             // and across the full extent of its footprint.
-            for wall in group where wall.type==0 || wall.solid {
+            for wall in group where wall.type==0 || wall.solid || (aerial && (wall.screensCamera || wall.type==2)) {
                 let box=wall.shape
                 let extent=abs(box.r)*box.half.x+abs(right(box.r))*box.half.y
                 if any(box.p+extent .< low) || any(box.p-extent .> high) {continue}
@@ -710,7 +714,7 @@ extension Catalog {
                 }
                 if slab(p.x,v.x,-box.half.x,box.half.x) &&
                    slab(p.y,v.y,-box.half.y,box.half.y) &&
-                   slab(floorA+1.34,floorB-floorA,wall.base,wall.base+wall.maxHeight) {return false}
+                   slab(eye,target-eye,wall.base,wall.base+wall.maxHeight) {return false}
             }
         }}
         // Ridge lines can conceal a turn on an open moor.
@@ -718,7 +722,10 @@ extension Catalog {
             let n=Int(ceil(span/5))
             for i in 1..<n {
                 let u=Float(i)/Float(n)
-                if world.floorY(lerp(a,b,u))>mix(floorA,floorB,u)+1.42 {return false}
+                let point=lerp(a,b,u),height=mix(eye,target,u)
+                if world.floorY(point)>height+0.08 {return false}
+                if aerial && isBridge(point) && world.edgeDistance(point)<1.2 &&
+                   world.contactY(point)>height {return false}
             }
         }
         return true
