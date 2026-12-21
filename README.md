@@ -17,6 +17,8 @@ To package a build yourself, run `./package.sh`. It creates a new zip under Buil
 
 The arm64 build targets macOS 14 or later. It uses the Swift compiler and SDK in Apple's developer tools. Development and testing took place on an M5 Pro. The build imports district data and compiles the game concurrently, then signs the app locally. The Metal shaders compile on the Mac when the game opens. No installer, administrator privileges, sign-in or internet connection is needed to play. The source checkout includes the baked meshes. Blender is optional for editing them.
 
+The [Mac release report](Reports/release/README.md) brings together the complete drive logs, hardware readings, test results and matched artwork. The [Blender workshop](art/WORKSHOP.md) covers editable scenes and export checks.
+
 ## Your first ten minutes
 
 1. Choose **Start journey**. Walk over to Nel's call at the pub and press **E** to read and accept *Dead air*. Walk up to the red Midge GT and press **F**.

@@ -1,0 +1,7 @@
+Touring save • 53,965 renders • 900 samples • 69 warm misses (62 with no pending tiles or uploads, 0 over on thread, 4 over on GPU among these frames)
+Touring resume • 71,753 renders • 1196 samples • 357 warm misses (332 with no pending tiles or uploads, 0 over on thread, 19 over on GPU among these frames)
+PASS • Touring • 125,718 frames • 0.93 m between samples across relaunch
+Metal RT save • 53,965 renders • 900 samples • 224 warm misses (213 with no pending tiles or uploads, 0 over on thread, 16 over on GPU among these frames)
+Metal RT resume • 71,753 renders • 1196 samples • 143 warm misses (139 with no pending tiles or uploads, 0 over on thread, 6 over on GPU among these frames)
+PASS • Metal RT • 125,718 frames • 0.93 m between samples across relaunch
+PASS • 2 complete journeys with identical one-second samples

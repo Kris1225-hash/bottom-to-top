@@ -1,0 +1,9 @@
+ProductName:		macOS
+ProductVersion:		27.3
+BuildVersion:		26C60
+arm64
+machdep.cpu.brand_string: Apple M5 Pro
+hw.memsize: 25769803776
+hw.ncpu: 15
+Low power mode true Thermal state 0 Active processors 15
+Mon Dec 21 15:04:53 UTC 2026
