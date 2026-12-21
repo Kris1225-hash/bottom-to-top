@@ -1,0 +1,3 @@
+# One small follow-up on the wildflowers
+
+Read Build/Meadow2/buttercup.png and gorse.png. Good grass and sedge, but the flower stems go nearly invisible from some angles and the blooms can float. Please revise only the buttercup in art/Submissions/meadow.py. Make both the main stem and the bud stalk two substantial crossed narrow ribbons or simple triangular prisms. Keep the flower and bud directly joined at a shared vertex, and the bloom shape can be a little more open and lively. There are now 29 triangles for the entire buttercup. Wind works well and all 14 plant groups are rooted, so keep those constraints. Each connected part must touch y=-0.12 m. Read Edit Write only, no commands or agents. No more changes to other plants.

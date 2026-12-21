@@ -24,11 +24,17 @@ struct Vary {
     half3 tint;
     uint mat [[flat]];
 };
+float3 meadowWind(float3 p,float height,float t) {
+    float wave=dot(p.xz,float2(.51,.27))+t*1.65;
+    float strength=height*(.033+.023*sin(wave*.43+t*.36));
+    p.xz+=strength*float2(sin(wave)+.37,.44*cos(wave*.75));
+    return p;
+}
 vertex Vary world_vertex(const device Vtx *v [[buffer(0)]], constant Frame &fr [[buffer(1)]],uint id [[vertex_id]]){
     Vary out;
     float3 p=v[id].p;
     out.mat=v[id].mat;
-    if(out.mat==22) {p.x+=sin(dot(p.xz,float2(.51,.27))+fr.eyeTime.w*1.65)*.045;}
+    if(out.mat==22) p=meadowWind(p,float(v[id].color.w)/255.,fr.eyeTime.w);
     out.position=fr.vp*float4(p,1);
     out.world=p;
     out.normal=half3(v[id].normal.xyz)*(1.h/32000.h);
@@ -36,7 +42,9 @@ vertex Vary world_vertex(const device Vtx *v [[buffer(0)]], constant Frame &fr [
     return out;
 }
 vertex float4 depth_vertex(const device Vtx *v [[buffer(0)]], constant Frame &fr [[buffer(1)]],uint id [[vertex_id]]){
-    return fr.lightVP*float4(v[id].p,1.);
+    float3 p=v[id].p;
+    if(v[id].mat==22) p=meadowWind(p,float(v[id].color.w)/255.,fr.eyeTime.w);
+    return fr.lightVP*float4(p,1.);
 }
 struct SkyVary {float4 position [[position]]; float2 uv;};
 vertex SkyVary sky_vertex(uint id [[vertex_id]]) {
@@ -311,8 +319,19 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
     } else if(m==2 || m==22) {
         float close=1.-smoothstep(20.,82.,dist);
         float2 tuft=p.xz*float2(6.6,11.4);
-        c*=.909+.157*smoothNoise(p.xz*1.15)+grain*.047;
-        if(close>0.) c*=1.+(.163*(smoothNoise(tuft)-.5)+grain*.087)*close;
+        c*=.909+.157*smoothNoise(p.xz*1.15);
+        if(close>0.) {
+            float3 grass=m==22 ? float3(.98,1.,.965) : float3(1.);
+            c*=grass*(1.+(.184*(smoothNoise(tuft)-.5)+grain*.026)*close);
+            if(dist<12. && m==2) {
+                // Two oblique layers break up the square noise at walking height.
+                float2 az=float2(.84,.542),ax=float2(-az.y,az.x);
+                float2 fibre=float2(dot(az,p.xz),dot(ax,p.xz));
+                float frost=smoothNoise(fibre*float2(42.,10.))-.5;
+                float fleck=smoothNoise(p.xz*float2(17.,66.))-.5;
+                c*=(1.+(.173*frost+.11*fleck)*(1.-smoothstep(2.,12.,dist)));
+            }
+        }
     } else if(m==29) {
         // Weathered granite in the field has no dressed mortar joints.
         float3 axis=abs(n);

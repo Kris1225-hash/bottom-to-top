@@ -61,6 +61,7 @@ Count rendered triangles, including caps. Boxes normally cost 12, a capped cylin
 | Roadside tree | 135–280 | 40–78 | 18–32 |
 | Standing stones and lintels | 85–150 | 26–40 | cull |
 | Flowering gorse and heather | 270 / 330 | 44 / 42 | cull |
+| Small verge tuft / bloom | 10 / 29 | cull | cull |
 | Granite tor | 154 | 36 | cull |
 | Weathered stone | 42–100 | 12–27 | cull |
 | Lighthouse, radio station or landmark | 1,600–4,200 | 550–1,250 | 140–300 |
@@ -108,6 +109,6 @@ def create(a):
     a.tube(start, end, radius, colour, 'metal', sides=10, top=None, cap=True) # optional end radius top
 ```
 
-Every shape colour is an integer 0xRRGGBB, or a string channel 'paint' for live body colour, 'paintDark', 'paintLight', 'skin', 'hair', 'coat', 'trousers', 'wall', 'stone', 'door', 'slate', 'trim' or 'accent'. Material defaults to 'matte' when omitted. Use 'auto' for painted bodywork, 'window' for glazing, 'metal' for reflective parts, 'rubber' for tyres, 'tail' for rear lamps, 'lamp' for headlamps, 'police' for strobes, 'office' for procedural multi-pane glass, 'stone' for masonry and 'roof' for slate. 'trim', 'mark', 'glow', 'lit', 'paint' and 'sign' are also legal. Runtime switches for illumination and the live colour channels belong to the engine. Fixed details may use an integer colour with any of these materials. Put text in the delivery notes with its local position and dimensions for integration as a game label.
+Every shape colour is an integer 0xRRGGBB, or a string channel 'paint' for live body colour, 'paintDark', 'paintLight', 'skin', 'hair', 'coat', 'trousers', 'wall', 'stone', 'door', 'slate', 'trim' or 'accent'. Material defaults to 'matte' when omitted. Use 'auto' for painted bodywork, 'window' for glazing, 'metal' for reflective parts, 'rubber' for tyres, 'tail' for rear lamps, 'lamp' for headlamps, 'police' for strobes, 'office' for procedural multi-pane glass, 'stone' for masonry and 'roof' for slate. 'trim', 'mark', 'glow', 'lit', 'paint' and 'sign' are also legal. Use 'grass' only for tiny meadow plants that bend together in the wind. Use 'leaf' for larger foliage. Runtime switches for illumination and the live colour channels belong to the engine. Fixed details may use an integer colour with any of these materials. Put text in the delivery notes with its local position and dimensions for integration as a game label.
 
 Deliver the requested file in art/Submissions. Do not edit engine, tests, builds, shaders, maps or other files. Do not run installers, network tools, other agents, builds or commits. I run Blender, integrate the export, render and test in-game.

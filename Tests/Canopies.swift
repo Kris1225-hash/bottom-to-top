@@ -84,6 +84,24 @@ enum Canopies {
         }
         return groups.values.map(Shell.init).sorted{$0.low.y<$1.low.y}
     }
+    static func meadow(_ url:URL)throws {
+        let pack=try ArtPack(Data(contentsOf:url))
+        var faces=0,rootCount=0
+        for id in ["bentgrass","buttercup","sedge"] {
+            guard let model=pack.models[ArtKey(name:id,level:0)],
+                  model.triangles <= (id=="buttercup" ? 29:10) else {throw GameError.message("Missing or over budget \(id)")}
+            let groups=shells(model)
+            let pieces=model.parts.flatMap{$0.pieces}
+            let bloom=pieces.filter{$0.channel==13}.flatMap{$0.faces}
+            guard !groups.isEmpty,groups.allSatisfy({$0.low.y <= -0.11 && $0.high.y <= 0.471}),
+                  pieces.allSatisfy({$0.material == .grass}),
+                  bloom.isEmpty == (id != "buttercup") else {
+                throw GameError.message("Detached blade or petal, wrong wind material or incorrect scale on \(id)")
+            }
+            faces+=model.triangles;rootCount+=groups.count
+        }
+        print("PASS • \(faces) meadow faces • \(rootCount) rooted clumps • leaves, buds and flowers share the wind material")
+    }
     static func check(_ url:URL)throws {
         let pack=try ArtPack(Data(contentsOf:url))
         var total=0,errors=[String]()

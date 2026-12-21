@@ -450,13 +450,13 @@ final class TileBuilder {
             mesh.woodland(tree,root,height,0.87+style*0.24,color,detail ? 1:2)
         }
         if !detail {return}
+        var meadow=RNG(tile.seed ^ 0x1b004d)
         for _ in 0..<(city ? 64:380) {
             let p=tile.lo+V2(rng.f(),rng.f())*Tile.side
             let e=w.edgeDistance(p)
             if e<1 || (city && e<3) || LizardYard.contains(p,0.7) || atlas.busy(p,0.35) || patch.covered(p,0.62) {continue}
             let h=atlas.ground(p,e)
             if h<0 || atlas.paved(p) {continue}
-            let base=v3(p,h-0.13)
             let size=rng.range(0.23,0.62)
             if rng.chance(north ? 0.12:0.034) {
                 let tint=rng.f()
@@ -465,15 +465,22 @@ final class TileBuilder {
                     mesh.heath("outcrop",root,tint*tau,size*1.94,tint,1)
                 }
             } else {
-                let color=rgb(region.grass)*rng.range(0.58,1.09)
-                for i in 0..<3 {
-                    let f=dir(Float(i)*pi/3)
-                    let a=base+v3(f*0.26)
-                    mesh.tri(a-v3(f*0.22),a+v3(f*0.24),a+V3(0.18,size+0.13,0.04),color,.grass,normal:up)
-                }
-                if rng.chance(0.17) {
-                    let a=base+up*size
-                    mesh.tri(a-V3(0.14,0,0),a+V3(0.15,0,0),a+V3(0,0.18,0.1),rgb(north ? 0xd097af:0xffd566),.grass,normal:up)
+                // Keep the old terrain scattering sequence for the tors.
+                // A second stream controls the clustered, rooted undergrowth.
+                let light=rng.range(0.58,1.09)
+                let bloom=rng.chance(0.17)
+                let mass=noise(p*0.073)
+                if mass<0.345 && !bloom {continue}
+                let mid=rgb(region.grass)*V3(0.81,0.86,0.74)*light
+                let blossom=lerp(rgb(north ? 0xb9668c:0xf5a925),rgb(north ? 0xffbab9:0xffeb80),meadow.f())
+                let count=mass>0.76 ? 3:mass>0.61 ? 2:1
+                for i in 0..<count {
+                    let turn=meadow.f()*tau
+                    let whereAt=i==0 ? p:p+dir(turn)*meadow.range(0.19,0.42)
+                    let scale=size*(i==0 ? 1.74:meadow.range(0.94,1.54))
+                    let name=(i==0 && bloom) ? "buttercup":(meadow.chance(north ? 0.67:0.35) ? "sedge":"bentgrass")
+                    let root=v3(whereAt,atlas.groundMesh(whereAt,pitch))
+                    mesh.meadow(name,root,turn,scale,mid,blossom)
                 }
             }
         }

@@ -26,6 +26,19 @@ extension Mesh {
         let base=lot.p.x < -11000 ? 0.12:Float(0)
         woodland(name,root,lot.size.y,spread,dice.range(0.05,0.96)-base,lod)
     }
+    func meadow(_ name:String,_ root:V3,_ yaw:Float,_ size:Float,_ colour:V3,_ flower:V3){
+        guard let model=ArtLibrary.shared?[name,0] else {return}
+        let suit=ArtPaint(wall:colour,door:colour*V3(0.65,0.72,0.68),
+                          trim:lerp(colour,rgb(0xe4cc72),0.35),accent:flower)
+        let first=v.count
+        drawModel(model,Basis(root,yaw).scaled(V3(size*1.17,size,size*1.17)),suit)
+        // Pack flexible height in the otherwise-unused alpha byte. Duplicated
+        // vertices on the folded blades and petals then move in exact unison.
+        for i in first..<v.count {
+            let bend=sat((v[i].pos.y-root.y)/max(0.01,size*0.47))
+            v[i].tint.w=UInt8(bend*bend*255)
+        }
+    }
     func heath(_ name:String,_ base:V3,_ heading:Float,_ size:Float,_ light:Float,_ level:Int) {
         guard let model=ArtLibrary.shared?[name,level] else {return}
         let suit:ArtPaint
@@ -53,11 +66,26 @@ extension TileBuilder {
         ("heather",V2(1411.54,36313.90),0.53,1.54),("heather",V2(1412.94,36314.45),1.48,1.30),
         ("outcrop",V2(1415.27,36314.21),0.24,1.24),("heather",V2(1416.98,36314.22),2.7,1.73)
     ]
+    static let wildflowers:[(String,V2,Float,Float)]=[
+        ("bentgrass",V2(9.46,-3.98),1.42,0.87),("bentgrass",V2(9.61,-4.08),-0.16,0.68),
+        ("buttercup",V2(9.93,-3.86),0.47,0.99),("bentgrass",V2(10.16,-3.83),2.45,0.62),
+        ("sedge",V2(10.43,-3.90),-1.15,0.97),("sedge",V2(10.70,-3.92),0.42,0.64),
+        ("buttercup",V2(10.96,-4.09),0.24,0.79),("bentgrass",V2(11.46,-4.96),-1.63,0.98),
+        ("sedge",V2(1411.12,36312.86),-1.67,0.71),("sedge",V2(1411.39,36312.80),0.19,0.93),
+        ("buttercup",V2(1411.64,36312.89),0.52,1.12),("sedge",V2(1411.95,36312.90),0.88,0.67)
+    ]
     func heathland(_ city:Bool) {
         let pitch=Float(4 << atlas.terrainLOD(tile,lod))
         for (name,p,yaw,size) in Self.gardens where Tile(p)==tile {
             let root=v3(p,atlas.groundMesh(p,pitch))
             mesh.heath(name,root,yaw,size,0.76,lod)
+        }
+        if detail {
+            for (name,p,yaw,size) in Self.wildflowers where Tile(p)==tile {
+                let northern=p.y>15600
+                mesh.meadow(name,v3(p,atlas.groundMesh(p,pitch)),yaw,size,
+                            rgb(northern ? 0x657535:0x698631),rgb(northern ? 0xfb96ad:0xffc528))
+            }
         }
         if city {return}
         let mid=tile.mid
