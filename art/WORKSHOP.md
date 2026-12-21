@@ -16,7 +16,7 @@ Running ./models.sh with no arguments rebuilds **all** studios and packs with up
 
 ### Full round trip
 
-Run `./check-studios.sh` from the repository root to evaluate every recipe, open each new Blender file in a fresh background process with automatic script execution disabled, and compare the two exports with the game packs. This uses up to three Blender processes at a time. The check writes to a new `Build/StudioCheck-*` directory. It leaves hand-edited studios alone. See the [pack-by-pack comparison](../Reports/art/studios.csv) and [total model count](../Reports/art/studios.txt).
+Run `./check-studios.sh` from the repository root to evaluate every recipe, open each new Blender file in a fresh background process with automatic script execution disabled, and compare the two exports with the game packs. This uses up to three Blender processes at a time. The check writes to a new `Build/StudioCheck-*` directory. It leaves hand-edited studios alone. See the [latest pack-by-pack comparison](../Reports/release/fit/studios.csv), [total model count](../Reports/release/fit/studios.txt) and [close-up checks](../Reports/release/fit/README.md).
 
 The launcher checks for a Metal device before starting Blender. If this preflight fails, keep the existing packs and run the workshop in a logged-in macOS session with GPU access. No administrator prompt is needed. The game and its normal build use the checked-in geometry directly.
 

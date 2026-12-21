@@ -318,8 +318,9 @@ The game scales the internal image to the drawable. Metal RT checks device suppo
 ./run.sh --gallery --out Build/Gallery
 ./run.sh --headlamps --frames 540 --out Build/Headlights
 ./run.sh --lookbook --quality 3 --out Build/Checks/Lookbook
-./run.sh --verify save --quality 1 --trace --out Build/Drive
-./run.sh --verify resume --quality 1 --trace --out Build/Drive
+./run.sh --verify save --quality 1 --trace --phases --out Build/Drive
+./run.sh --verify resume --quality 1 --trace --phases --out Build/Drive
+python3 Tools/CheckDrive.py Build/Drive
 ./run.sh --crossings --quality 1 --out Build/Ferries
 ./run.sh --flowers --quality 3 --every --out Build/FlowerFlight
 ./run.sh --pilot --quality 3 --every --out Build/PilotBoat
@@ -360,7 +361,9 @@ The game scales the internal image to the drawable. Metal RT checks device suppo
 
 The two drive commands launch separate application processes. Use the same output directory for both. A test driver sends controls into the normal 60 Hz game simulation, takes three jobs, escapes a pursuit, saves near Leeds, and resumes to the north coast. The drive renders every tick by default. The shorter benchmark uses eight independently initialised stretches. The photo comparisons use controlled scenes, independent of the continuous driving test. The window command opens and closes a real game window.
 
-For detailed timings add `--phases` to either drive command. The log includes every rendered frame, including the first. The phase CSV retains the first three samples, every 120th frame and any serial time of at least 8.33 ms. The two clocks measure elapsed time and the work of the calling thread. Time on tile workers, time asleep and time waiting on other processes can all contribute to a difference between the clocks. GPU timings come from the command buffer. The serial test waits for each buffer. It excludes PNG encoding and display presentation.
+The [independent drive checker](Tools/CheckDrive.py) reads the event order, counts every rendered tick, checks timing totals, checks the position across the two processes and compares the one-second samples. To test reproducibility, repeat both drive commands with `--quality 3 --out Build/DriveRT` and run `python3 Tools/CheckDrive.py Build/Drive Build/DriveRT`. These checks use the standard test traffic and both 1080p presets.
+
+Both drive commands include `--phases` for detailed timings. The log includes every rendered frame, including the first. The phase CSV retains the first three samples, every 120th frame and any serial time of at least 8.33 ms. The two clocks measure elapsed time and the work of the calling thread. Time on tile workers, time asleep and time waiting on other processes can all contribute to a difference between the clocks. GPU timings come from the command buffer. The serial test waits for each buffer. It excludes PNG encoding and display presentation.
 
 In the first full 1080p RT test with this instrumentation, the [southern leg](Reports/phases/drive-save.txt) rendered 53,956 frames and the [northern leg](Reports/phases/drive-resume.txt) rendered 70,275. The player loaded in Leeds, finished three jobs, escaped one chase and reached Dunnet Head with zero contacts. Of the [nine frames over 16.67 ms](Reports/phases/slow.csv) on the serial clock, two were cold starts. In the other seven the stream reported no uploads or pending builds. Five spent most of their time waiting for the command buffer. On the other two the actor phase took about 15 ms elapsed and roughly 1 ms of main thread CPU. These measurements do not identify the cause of each wait.
 
