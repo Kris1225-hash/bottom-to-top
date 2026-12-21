@@ -260,3 +260,9 @@ Use a small amount of local maritime history to break up the blank wall above th
 | Framed timetable with engine-supplied lettering | 350 / 76 |
 | Turned bar stool | 480 / 104 |
 | Brass dart and two crossing flights | 390 / 84 |
+
+## Close portraits
+
+At conversation distance, keep the same graphic headwear, shape of haircut, clothing and colours as the existing walking rigs. Sculpt a new, more expressive head with soft planes for each. Make them read as five different adults. No likenesses. Use an understated, friendly character style. Give cheeks volume, sculpt brow, nose, lids and a tapered jaw, and lightly exaggerate the readable almond eyes. Aim for the scale of an illustrated travel poster. Tiny black boxes stuck to a plane read poorly in this light. Allow 1,500 triangles per near head with its hat and hair. A sixth head for Isla can go to 1,720. Existing head meshes take over at distance. No separate low version.
+
+Same Blender recipe format, Y up, +Z nose, metres. Parts `head`, `eyes` and `closed` all pivot about the atlas joint at (0, 1.50, −0.005). Include ears, hats, brows, hair, mouth and cheeks in the head. Open eye markings, whites, irises and upper lid lines go together in eyes. Put the lowered lashes alone in closed. The skin under each eye is solid. Install the colour channels skin, hair, accent and optional wall (warm mid shadow of skin), stone (muted lip), trim (light facet of hair) on dull surfaces. Silhouette and planes come first, fine details next. Keep 1.6–2.8 mm of separation on raised linework to avoid flicker and sinks.
