@@ -62,7 +62,7 @@ final class ReelWriter {
         mux.standardInput=FileHandle.nullDevice
         mux.arguments=["-nostdin","-y","-hide_banner","-loglevel","error","-i",video.path,"-f","f32le","-ar","48000","-ac","2","-i",sound.path,
                        "-map","0:v:0","-map","1:a:0","-c:v","copy","-c:a","aac","-af",af,"-b:a","192k","-movflags","+faststart",
-                       "-metadata","title=Hard Shoulder FM • a journey on the coast road",final.path]
+                       "-metadata","title="+final.deletingPathExtension().lastPathComponent,final.path]
         try mux.run();mux.waitUntilExit()
         guard mux.terminationStatus==0 else {throw GameError.message("Mux failed")}
         try FileManager.default.removeItem(at:video)
@@ -72,9 +72,10 @@ final class ReelWriter {
 
 extension QA {
     func clip()throws {
-        let island=opt.has("--islands")
+        if opt.has("--first-fare") {try firstFare();return}
+        let island=opt.has("--islands"),live=opt.has("--live") && !island
         s.ui.latest=nil;s.ui.hasSave=false;s.ui.quality=clamp(opt.int("--quality",r.ray==nil ? 1:3),0,3)
-        let name=island ? "Ferry trips":"Hard Shoulder FM"
+        let name=island ? "Ferry trips":live ? "Reverse charges":"Hard Shoulder FM"
         let writer=try ReelWriter(self,name)
         log("Hard Shoulder FM • native gameplay export • \(r.device.name) • \(s.ui.preset.name) • \(writer.fps) fps, 60 Hz game ticks • cuts at original speed")
         let initial=ProcessInfo.processInfo.systemUptime
@@ -95,11 +96,11 @@ extension QA {
             if island {
                 let plan=try require(g.world.districts.first{$0.id==region},"missing baked district")
                 tester=RoadTest.fromDock(g,plan)
-            } else {tester=RoadTest(g)}
+            } else {tester=RoadTest(g,part:live ? "live":"full")}
             // The same T action as the player uses, preserving the radio on reload.
             s.press("t")
             var driving=false,remaining=0,age=0,shot="",cut=false
-            var shown=Set<String>()
+            var shown=Set<String>(),read=Set<String>()
             func record(_ section:String,_ seconds:Float,_ camera:Int=0) {
                 if remaining>0 || !shown.insert(section).inserted {return}
                 shot=section;age=0;remaining=Int((seconds*60).rounded())
@@ -127,7 +128,8 @@ extension QA {
                             if local>2680 && local<2890 {record("Harbour road",2.9)}
                         }
                     } else {
-                        if tester.frames==1 {record("Take the tape & get a car",9.25)}
+                        if tester.frames==1 {record(live ? "Call Mags and take the tape":"Take the tape & get a car",live ? 15.25:9.25)}
+                        if live && g.mode == .brief(7) {record("Wick • choose the line",2.6)}
                         if state.job?.id==0 && distance(state.pos,g.catalog.site("westTape").p)<40 && tester.frames>870 {record("Kynance",5.95)}
                         if state.job?.id==1 && state.driving {record("Ledger pursuit",9.85)}
                         if state.escapes>0 && state.job?.id==1 {record("Get clear",2.75,1)}
@@ -145,12 +147,29 @@ extension QA {
                     if remaining>0 {
                         try writer.push(self,cut)
                         cut=false;remaining-=1;age+=1
+                        // Leave the conversation open for a viewer to read it.
+                        // Session.update keeps the road simulation paused here.
+                        let line:String
+                        switch g.mode {
+                        case .brief(0):line="Nel"
+                        case .brief(7) where live && g.airChoice != 0:line="Wick"
+                        case .call:line="Mags"
+                        case .summary(7,_):line="Dunnet"
+                        default:line=""
+                        }
+                        if !line.isEmpty && read.insert(line).inserted {
+                            mark(line,tester.frames)
+                            for _ in 0..<(line=="Dunnet" ? 345:306) {
+                                try autoreleasepool {s.update(1/60);try writer.push(self)}
+                            }
+                        }
                     } else {writer.cue=nil}
                 }
             }
             if let problem=tester.issue {throw GameError.message(problem)}
             guard tester.finished && (island ? g.state.ferries.count>=2:g.state.reached && tester.reloaded && g.state.escapes>0)
                 else {throw GameError.message("Recording input did not finish")}
+            if live && g.state.story?.ending != .collect {throw GameError.message("The call-in did not air")}
             if !island {
                 mark("Coast book signed",tester.frames)
                 for _ in 0..<144 {
@@ -160,6 +179,112 @@ extension QA {
         }
         try writer.close()
         log("Wrote \(writer.count) frames • \(writer.ticks*800) stereo frames • \(String(format:"%.2f",time())) s in \(String(format:"%.2f",ProcessInfo.processInfo.systemUptime-initial)) s")
-        try saveLog(island ? "ferry-reel.txt":"gameplay-reel.txt")
+        try saveLog(island ? "ferry-reel.txt":live ? "live-reel.txt":"gameplay-reel.txt")
+    }
+}
+
+extension QA {
+    // An ordinary new journey, through the workshop menu and two forecourts.
+    // Only the camera and the decision about which frames to encode are staged.
+    func firstFare()throws {
+        s.ui.quality=clamp(opt.int("--quality",3),0,r.ray==nil ? 2:3)
+        s.start();g.automatic=false;s.camera.cam=0
+        let writer=try ReelWriter(self,"Two pips")
+        let driver=RoadTest(g,part:"lift")
+        let first=g.catalog.site("shop0"),last=g.catalog.site("shop1")
+        let dt:Float=1/60
+        var shot="",driving=false,visited=false
+        log("Two pips • \(r.device.name) • \(s.ui.preset.name) • 60 Hz source • \(writer.fps) fps • cuts at original speed")
+        func mark(_ name:String){
+            log(String(format:"%6.2fs    ",Double(writer.ticks)/60)+"\(name)  |  tick \(driver.frames)  |  \(g.world.area(g.state.pos))")
+        }
+        func service()throws {
+            mark("Tin Can • buy paint and wheels")
+            let paid=g.state.cash
+            s.press("e")
+            guard g.mode == .shop else {throw GameError.message("Missed Tin Can • "+g.notice)}
+            func hold(_ frames:Int,_ key:String="",_ turn:Float=0)throws {
+                if !key.isEmpty {s.press(key)}
+                for i in 0..<frames {
+                    try autoreleasepool {
+                        if turn != 0 {g.workshop.turn(turn/Float(frames),0)}
+                        s.update(1/60)
+                        try writer.push(self,i==0 && key.isEmpty)
+                    }
+                }
+            }
+            try hold(52)
+            try hold(39,"down")
+            // Reach Custard from either the factory or a palette swatch.
+            for _ in 0..<g.workshop.chips.count where g.workshop.colour != 1 {
+                try hold(25,"right")
+            }
+            try hold(68,"e",0.28)
+            try hold(33,"down")
+            try hold(43,"c")
+            try hold(48,"right")
+            try hold(49,"right")
+            try hold(52,"e")
+            try hold(91,"c",-0.55)
+            s.press("escape")
+            guard g.mode == .street,g.state.cash==paid-Workshop.paintPrice-Workshop.wheelPrice,
+                  g.state.car?.color==paints[1],g.state.car?.rimID==2 else {
+                throw GameError.message("Unconfirmed respray or wheels")
+            }
+        }
+        s.press("t")
+        while !driver.finished && driver.issue==nil && driver.frames<36000 {
+            try autoreleasepool {
+                let action=driver.actions[driver.index]
+                if case .pips(false)=action,!visited {try service();visited=true}
+                let input=driver.tick(g)
+                if !driver.finished && driver.issue==nil {g.step(dt,input)}
+                let run=g.state
+                var next="",cam=0,stop:Site?
+                switch action {
+                case .pips(let home):
+                    next=home ? "Exeter • two pips":"Tin Can • two pips"
+                    stop=home ? last:first
+                case .drive where driver.elapsedAction>0:
+                    if !visited && distance(run.pos,first.p)<52 {next="Pull off the A3083"}
+                    else if !visited && driver.frames<466 {next="The Lizard"}
+                    else if run.ride != nil && !driver.reloaded {
+                        if driver.elapsedAction<2.2 {next="Back on the road"}
+                        else if driver.elapsedAction<6.5 {next="Maz • passenger seat";cam=3}
+                        else if driver.elapsedAction<10.4 {next="Through the windscreen";cam=3}
+                        else if (1300...1378).contains(run.pos.y) {next="Truro";cam=1}
+                    } else if driver.reloaded && distance(run.pos,last.p)<58 {next="Red Soil"}
+                case .hold where visited:next="Home";stop=last
+                default:if !visited && driver.frames<466 {next="The Lizard"}
+                }
+                let cut=next != shot
+                if cut || driving != run.driving {
+                    driving=run.driving;s.camera.cam=cam;s.camera.recenter(g)
+                    if !next.isEmpty {mark(next)}
+                    shot=next
+                }
+                if next=="Maz • passenger seat" {
+                    let t=ease(0,1.12,driver.elapsedAction-2.2)
+                    s.camera.recent=3;s.camera.orbit = -1.255*t;s.camera.lift=0.047*t
+                }
+                s.view=s.camera.update(g,dt);s.ui.seconds+=dt
+                if let site=stop {
+                    let f=dir(run.yaw),side=right(f),base=run.pos
+                    let p=site.id==last.id ? base-f*4.3:base+f*4.7
+                    s.view=Viewpoint(eye:g.world.groundPoint(p-side*5.28,1.59),
+                                     target:g.world.groundPoint(base-side*0.97,0.98),fov:0.68)
+                }
+                if !next.isEmpty {try writer.push(self,cut)}
+                else {writer.cue=nil}
+            }
+        }
+        if let problem=driver.issue {throw GameError.message(problem)}
+        guard visited,driver.finished,driver.reloaded,g.state.ride==nil,g.state.lifts?.credits==1,
+              g.state.car?.color==paints[1],g.state.car?.rimID==2,g.state.contacts==0 else {
+            throw GameError.message("Missing passenger, vehicle or repair credit after reload")
+        }
+        try writer.close()
+        log("PASS • \(driver.frames) input ticks • manual save and reload • 0 contacts • Maz home • 1 repair credit • \(writer.count) video frames • \(writer.ticks*800) stereo samples per channel")
+        try saveLog("two-pips-reel.txt")
     }
 }

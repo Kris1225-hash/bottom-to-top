@@ -34,7 +34,13 @@ import simd
             let pt = w.sample(w.main, s, lane: false).p
             return [s, pt.x, pt.y, w.floorY(pt)]
         }
+        let lifts = Lift.line.map { lift -> [String: String] in
+            ["name": lift.name, "pick": c.site(lift.start).title, "drop": c.site(lift.finish).title]
+        }
+        let depots = Blackbird.depots.map { c.site($0).title }
+        let phones = c.markers.filter(\.callBox).count
         let data: [String: Any] = [
+            "lifts": lifts, "depots": depots, "phones": phones,
             "roads": roads, "towns": towns, "jobs": stops, "ports": ports,
             "markers": markers, "profile": profile, "distance": w.main.meters
         ]

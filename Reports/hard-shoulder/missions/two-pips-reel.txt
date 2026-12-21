@@ -1,0 +1,14 @@
+Two pips • Apple M5 Pro • Metal RT • 60 Hz source • 60 fps • cuts at original speed
+  0.00s    The Lizard  |  tick 1  |  The Lizard
+  0.77s    The Lizard  |  tick 47  |  The Lizard
+  7.75s    Pull off the A3083  |  tick 2682  |  Wendron
+ 11.65s    Tin Can • buy paint and wheels  |  tick 2916  |  Wendron
+ 20.40s    Tin Can • two pips  |  tick 2917  |  Wendron
+ 26.85s    Back on the road  |  tick 3304  |  Wendron
+ 29.05s    Maz • passenger seat  |  tick 3436  |  Helston
+ 33.33s    Through the windscreen  |  tick 3693  |  Helston
+ 37.23s    Truro  |  tick 8000  |  Truro
+ 44.40s    Red Soil  |  tick 18398  |  Exeter
+ 48.08s    Exeter • two pips  |  tick 18620  |  Exeter
+ 54.40s    Home  |  tick 18999  |  Exeter
+PASS • 19107 input ticks • manual save and reload • 0 contacts • Maz home • 1 repair credit • 3373 video frames • 2698400 stereo samples per channel

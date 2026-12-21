@@ -39,7 +39,7 @@ ink='#112935'
 pg = canvas.Canvas(str(output), pagesize=(W,H), pageCompression=1, invariant=1)
 pg.setTitle('Hard Shoulder FM   /   Road book')
 pg.setAuthor('Hard Shoulder FM')
-pg.setSubject('Driving controls, the mainland route, sixteen jobs and three sailings')
+pg.setSubject('Driving controls, the mainland route, sixteen jobs, three sailings, Tide FM and the forecourts')
 
 def box(x,y,w,h,colour):
     pg.setFillColor(HexColor(colour))
@@ -97,7 +97,7 @@ def picture(card,x,y,w,h,fx=.5,fy=.5):
     pg.drawImage(str(photo),x-(iw-w)*fx,H-y-h-(ih-h)*(1-fy),iw,ih)
     pg.restoreState()
 
-pages=['Start here','Mainland','Jobs','Sailings']
+pages=['Start','Mainland','Jobs','Sailings','On air','Street']
 def begin(index):
     pg.bookmarkPage(str(index))
     pg.addOutlineEntry(pages[index-1],str(index))
@@ -107,7 +107,7 @@ def begin(index):
     box(38,17,5,16,teal)
     text('HARD SHOULDER FM',54,32,21,'tower')
     text('ROAD BOOK',229,31,12,'sign',soft)
-    for i,(label,pos) in enumerate(zip(pages,[456,584,716,820]),1):
+    for i,(label,pos) in enumerate(zip(pages,[329,418,539,620,731,830]),1):
         colour=yellow if i==index else soft
         text(f'{i:02}',pos,31,12,'sign',colour)
         length=text(label.upper(),pos+23,31,13,'sign',cream if i==index else light)
@@ -117,7 +117,7 @@ def begin(index):
 def end(index,caption):
     box(30,597,900,.8,thin)
     text(caption,30,622,12,'body',soft,limit=775)
-    text(f'{index:02}   /   04',930,622,14,'sign',teal,'right')
+    text(f'{index:02}   /   {len(pages):02}',930,622,14,'sign',teal,'right')
     pg.showPage()
 
 def first():
@@ -125,9 +125,9 @@ def first():
     picture('card13',0,49,469,284)
     box(0,330,469,3,teal)
     text('LIZARD POINT     /     CORNWALL',30,365,14,'sign',yellow)
-    text('HARD SHOULDER FM',27,448,80,'tower',limit=417)
+    text('HARD SHOULDER FM',27,448,54,'tower',limit=417)
     text('DUNNET HEAD     /     CAITHNESS',30,475,14,'sign',yellow)
-    lines('Pick Start journey. Walk to Nel’s call by the pub and take the tape. Get in the red Midge GT. Keep left and choose a studio. Stop and hand over the tape on foot.',30,513,405,15,21,cream,4)
+    lines('Pick Start journey. Walk to Nel by the pub, choose a reply and take the tape. Get in the red Midge GT. Keep left and choose a studio. Stop and hand over the tape on foot.',30,513,405,15,21,cream,4)
     text('FIRST GEAR',503,104,47,'tower')
     text('DUALSENSE',716,137,12,'sign',teal)
     text('KEYBOARD',927,137,12,'sign',teal,'right')
@@ -333,17 +333,77 @@ def islands():
                  ('Kirkwall',-35,4,'end')]:c.label(*item)
     end(4,'Return by the same ferry. Each chart has its own scale. Tresco is reached by launch from Hugh Town.')
 
+def portrait(cell,x,y,side):
+    photo=root/'Artwork/Cast.png'
+    tile=side/.968
+    space=(tile-side)/2
+    pg.saveState()
+    clip(x,y,side,side)
+    pg.drawImage(str(photo),x-tile*(cell%4)-space,H-y-tile*(4-cell//4)+space,tile*4,tile*4,mask='auto')
+    pg.restoreState()
+
+def air():
+    begin(5)
+    text('WHO DROVE TO WICK?',29,105,49,'tower')
+    text('TIDE FM     /     97.4',930,94,14,'sign',yellow,'right')
+    for i,(who,detail) in enumerate([('JO','Courier'),('NEL','Tide FM'),('MAGS','Passenger'),('FINN','Books'),('MAE','Press')]):
+        x=30+i*183
+        portrait([0,1,2,3,8][i],x,124,168)
+        box(x,291,168,3,teal if i else yellow)
+        text(who,x,321,23,'tower')
+        text(detail,x+168,319,12,'sign',teal,'right')
+    text('“With what, the bit of string on the parcel shelf?”',29,365,24,'bold',cream,limit=899)
+    text('01    /    SOMEBODY USED YOUR PLATE',30,406,17,'sign',yellow)
+    lines('You were in Cornwall. Your car was in Cornwall. Vane Recovery still billed the lift fund £640 for a trip from Wick. Nel wants the tape of the call. Hear her out at the pub, pick a reply with Up or Down and press E or Cross.',30,429,423,13.5,17.5,cap=5)
+    text('02    /    LEAVE A PAPER TRAIL',30,520,17,'sign',yellow)
+    lines('Finn has the books in Truro. You can also get evidence from the Sheffield job or take the ferry to Belfast for Mae’s invoices. One of those leads is enough.',30,543,423,13.5,17.5,cap=3)
+    text('03    /    ASK MAGS FIRST',500,406,17,'sign',yellow)
+    count=graph['phones']
+    lines(f'Between jobs, walk to one of the {count} red phone boxes. Ask Mags to speak or agree to keep the call private. In Wick, a third reply appears if you have proof and she wants to go on air. A broadcast unlocks After Hours on 89.1.',500,429,428,13.5,17.5,cap=5)
+    text('04    /    FIND AN OLD CALL',500,520,17,'sign',yellow)
+    lines('Open Tape box from Pause or press N. Left and Right switch between Leads and Calls. Use E or Cross to set a route or replay the captions. T or Square toggles them here.',500,543,428,13.5,17.5,cap=3)
+    end(5,'Dialogue appears in print. On the road, press T or D-pad left to change the music. Your road book keeps your choices.')
+
+def forecourt():
+    begin(6)
+    text('TWO PIPS FOR A LIFT',29,103,46,'tower')
+    text('OFF DUTY     /     FORECOURTS',930,94,14,'sign',yellow,'right')
+    portrait(10,30,122,93)
+    text('MAZ    /    TIN CAN',140,143,15,'sign',teal)
+    lines('“Going towards Exeter? The flowers got on the train. I didn’t.”',140,171,298,16.2,20,cream,3,'bold')
+    lines('Stop on the forecourt between jobs. Leave room on the left. Tap B or L1 twice, a second apart. Wait for your passenger to buckle up. Give two more pips at the next stop. A clean trip earns one free repair.',30,240,420,13.5,18,cap=4)
+    for j,(label,x) in enumerate([('RIDER',30),('MEET AT',118),('DRIVE TO',292)]):
+        text(label,x,331,12,'sign',teal)
+    for i,lift in enumerate(graph['lifts']):
+        y=341+i*30
+        box(30,y,415,.7,thin)
+        text(lift['name'],30,y+20,14,'bold',yellow,limit=83)
+        text(lift['pick'],118,y+20,13,'sign',cream,limit=166)
+        text(lift['drop'],292,y+20,13,'sign',cream,limit=150)
+    lines('Mags travels after your first broadcast. Take the Midge or another passenger car. A van works too.',30,548,420,13.5,17.5,soft,cap=3)
+    pg.drawImage(str(root/'Reports/hard-shoulder/workshop/hatch-paint.png'),485,H-122-250,445,250,mask='auto')
+    box(485,372,445,2,teal)
+    text('FROM THE DRIVER’S SEAT',485,406,24,'tower',teal)
+    lines('E or Cross opens the workshop and pays for the selected work. Up and Down pick a job. Left and Right preview paint or wheels. C or R1 changes the view. Esc or Circle leaves. Vouchers pay for repairs automatically.',485,429,445,13.5,17.5,cap=4)
+    text('ON FOOT    /    BLACKBIRD SALVAGE',485,522,24,'tower',teal)
+    lines('Take Bev’s order, match the number plate and shake the patrol before you deliver. Every dent costs you money. The job stays open if you change cars.',485,545,445,13.5,17.5,cap=3)
+    end(6,'Look for Bev at '+'  /  '.join(graph['depots'])+'.')
+
 first()
 overview()
 work()
 islands()
+air()
+forecourt()
 pg.save()
 doc=PdfReader(output)
-assert len(doc.pages)==len(doc.outline)==4
+assert len(doc.pages)==len(doc.outline)==len(pages)
 for page in doc.pages:
     links = [doc.get_page_number(a.get_object()['/Dest'][0].get_object()) + 1 for a in page['/Annots']]
-    assert links[:4] == [1, 2, 3, 4] and set(links) == set(range(1, 5))
+    assert links[:len(pages)] == list(range(1,len(pages)+1)) and set(links)==set(range(1,len(pages)+1))
 content=' '.join(page.extract_text() for page in doc.pages)
 assert all(j['name'] in content for j in jobs.values())
 assert all(p['name'] in content for p in ports.values())
-print('Verified all sixteen job names, three ports, four contents entries and page tabs.')
+assert len(graph['lifts'])==6 and all(l['name'] in content and l['drop'] in content for l in graph['lifts'])
+assert len(graph['depots'])==5 and all(place in content for place in graph['depots'])
+print('Verified sixteen jobs, three ports, six lifts, five depots and all 36 navigation tabs.')
