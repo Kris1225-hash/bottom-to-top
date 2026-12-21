@@ -160,3 +160,11 @@ Keep the Hugh Town stonework close to Cornwall's pale granite and limewashed cot
 ## Island air freight
 
 The little high-wing twin is a flying delivery van. Use the same warm painted white, stripes in deep Atlantic blue #18485F and orange #EA6B32, dark rubber and smoked windscreen glass as the quay. One unit is one metre. The root is on the tarmac between the main wheels. Y is up, Z is forward, X is starboard. Give the cylindrical engines and cabin visibly bevelled cross sections. Wing leading edges need rounded highlights and the trailing edges a taper. Keep the tail and wheel spats recognisable on approach. Budget 5,500 / 1,100 / 230 triangles including both independently pivoted propellers. No airline insignia, manufacturer mark or text. Use the studio format above.
+
+## Island counter
+
+One small adaptable timber cabin with an open service hatch and a shallow covered porch facing +Z. Match the warm post aircraft white and sea blue, framed glazing, slate roof, amber work lamp and granite footing. Keep the bare timber worn at the hatch and the painted boards plain enough for an enamel sign. The root sits on the ground beneath the front counter, which the game provides. Use the normal Blender adapter and budget 3,100 / 680 / 116 triangles. No lettering on the geometry.
+
+## Harbour fittings
+
+A small floating pontoon with salt-grey planks #908A7B, navy steel #254453, mustard rub marks #E7A037 and chalk emergency fittings. Give the buoyancy tanks a strong silhouette and allow a little salt staining. The centre of the deck surface is the origin, with X out towards the boat, Z along the pier and Y vertical. The engine holds the deck at 0.93 m above still water. Allow 2,200 / 490 / 92 triangles at the three levels. A companion harbour light stands on an isolated concrete footing in the shallows. Use broad enamel paint bands, bevels on the lantern rim and cover, taper the steelwork and keep the ladder believable. Origin at the waterline. Allow 1,600 / 394 / 86. Use the same studio format.

@@ -39,7 +39,8 @@ extension Mesh {
 
     func heritage(_ lot:Lot,_ root:Basis)->Bool {
         var dice=RNG(lot.seed)
-        let warm=lot.p.y<20000,antrim=lot.p.x < -3500,orkney=lot.p.x < -11000
+        let warm=lot.p.y<20000,antrim=lot.p.x < -3500 && lot.p.x >= -11000
+        let orkney=lot.p.x < -11000 && !Scilly.owns(lot.p)
         let id:String
         var scale=V3(repeating:1),paint=ArtPaint()
         switch lot.kind {

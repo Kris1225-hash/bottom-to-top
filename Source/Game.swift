@@ -234,6 +234,7 @@ final class Game {
         }
         for marker in catalog.markers where abs(p.y-marker.p.y)<32 && streetSite(marker) {
             let site=marker.id=="getaway" ? objective(marker.id):marker
+            if site.cargoOffice && dot(p-site.till,dir(site.yaw))<0.24 {continue}
             if site.id=="yardKey" && !MeltShop.atPanel(p) {continue}
             if site.type == .studio && catalog.studio(p)?.atDesk(p) != true {continue}
             let d=distance_squared(p,site.p)

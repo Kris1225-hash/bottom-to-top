@@ -1,0 +1,61 @@
+PASS • pitch and roll centred on suspension • steered pair • wheel turns with distance
+PASS • 840 solved ankle targets • constant leg lengths and forward knee bend
+PASS • 864 full-body poses • grounded soles and moving bounds
+  Midge GT • 4026 triangles • 2 plates
+    lenses • 0.44 0.53 1.95 • 0.49 0.66 -1.96
+  Vesper S • 4286 triangles • 2 plates
+    lenses • 0.48 0.43 2.28 • 0.50 0.59 -2.29
+  Parcel 83 • 3842 triangles • 2 plates
+    lenses • 0.52 0.70 2.65 • 0.90 1.50 -2.62
+  Marten RX • 4210 triangles • 2 plates
+    lenses • 0.37 0.73 2.05 • 0.62 0.72 -2.07
+  Harbour Cab • 4130 triangles • 2 plates
+    lenses • 0.50 0.60 2.30 • 0.64 0.68 -2.31
+  Kestrel ’71 • 4906 triangles • 2 plates
+    lenses • 0.46 0.54 2.43 • 0.50 0.58 -2.43
+  Division 6 • 3932 triangles • 2 plates
+    lenses • 0.46 0.55 2.34 • 0.71 0.72 -2.34
+  Atlas Freight • 3590 triangles • 2 plates
+    lenses • 0.80 0.84 3.59 • 0.80 0.98 -3.56
+PASS • 24 vehicle models checked across 3 detail levels
+PASS • three Northline models and 93 ramp positions • vehicle clearance • radar pivot • keel and bow
+PASS • local ray origins and translations at large positive and negative coordinates
+PASS • 230400 cabin stereo samples • SIMD2<Float>(0.011968723, 0.00911398) RMS • wiper reversed pan and stopped on exit
+PASS • 72 right-hand driving poses • 4 wheel pivots • 242 grip and blade poses • matched local and road cameras
+  Midge GT • skin 30.51173 m² • crown cut 1.8608 m² • partition error 0.000019 m² • left 0.92 right 0.92 side glass 0.43
+  Vesper S • skin 29.61782 m² • crown cut 2.2161 m² • partition error 0.000019 m² • left 0.85 right 0.85 side glass 0.29
+  Parcel 83 • skin 68.26728 m² • crown cut 1.2266 m² • partition error 0.000013 m² • left 0.96 right 0.96 side glass 0.72
+  Marten RX • skin 34.10673 m² • crown cut 1.9827 m² • partition error 0.000057 m² • left 1.41 right 1.41 side glass 0.35
+  Harbour Cab • skin 33.69621 m² • crown cut 1.8655 m² • partition error 0.000050 m² • left 0.98 right 0.98 side glass 0.40
+  Kestrel ’71 • skin 28.26947 m² • crown cut 1.6227 m² • partition error 0.000010 m² • left 0.76 right 0.76 side glass 0.30
+  Division 6 • skin 35.35615 m² • crown cut 2.0593 m² • partition error 0.000009 m² • left 1.22 right 1.22 side glass 0.39
+  Atlas Freight • skin 151.81516 m² • crown cut 0.0000 m² • partition error 0.000153 m² • left 0.67 right 0.67 side glass 0.73
+PASS • 2912 points along bumper paths • 0.4099 m minimum clearance • 976 complete courier poses
+PASS • 976 door poses • skin area, closure, both sides, rigid swing and window apertures
+Deer • 16800 soles • max stance error 0.001121521 • minimum clearance -0.0004119873 • chin 0.05075836 • drop 0.16951358 • world error 0.0032378733
+PASS • 255722 window triangles have coherent U, V and light addresses
+PASS • 11 regional styles • 15609 buildings across three levels • 5498 fascia checks
+PASS • 149 rock groups • 35.1 m minimum road centre margin • 17.7 m ferry envelope clearance • 925 shore steps • arch 7 × 6 m, both levels
+PASS • 144 Firth cable fixings over three levels • 5 lanterns • 56 open doorway probes and studio glass
+PASS • 18 island asset levels • 2 solid counters • 576000 stereo samples • aircraft Doppler 80.50953 to 78.0337 Hz, peak 0.06961911
+PASS • 48 lintel contacts • 768 hand poses including both faces and midnight • kilometre markers
+Kelham RMS • idle SIMD2<Float>(0.016328435, 0.017497074) • trolley left SIMD2<Float>(0.055185057, 0.021205278)
+Microphone • iron • RMS off SIMD2<Float>(0.003519637, 0.0010575902) / on SIMD2<Float>(0.041552145, 0.042470496) • gain step ×1.1698105 • 3 strikes • 64 bytes
+Microphone • bronze • RMS off SIMD2<Float>(0.0018831016, 0.008245435) / on SIMD2<Float>(0.06461861, 0.060758434) • gain step ×1.1656054 • 2 strikes • 64 bytes
+PASS • 212400 stereo location frames • aim, gain, pitch, mute and sample-exact restoration
+PASS • 1014800 stereo street frames • 156 → 131 Hz • peak 0.61284566
+RMS • left SIMD2<Float>(0.05519137, 0.008394212) • right SIMD2<Float>(0.004682143, 0.053844497) • wheel 0.020592568 • chime 0.02422804 • surf 0.005952502 • rain 0.009884661
+PASS • 43 industrial landmarks • 13 turbines • 936 poses • 29 m minimum tip clearance
+PASS • 108 microphone positions at both distances and sites
+PASS • 3 Truro spires at all distances • 144 winding wheel poses
+PASS • 648000 stereo audio frames • kick, snare, bass, keys, mix, silence RMS [0.040466115, 0.013416841, 0.030986654, 0.02183194, 0.05852444, 1.3353821e-16]
+GPU Apple M5 Pro ray true warning  startup 0.4117637083400041
+foot DrawStats(triangles: 184763, rtTriangles: 0, rtBLAS: 0, batches: 50, loaded: 121, uploaded: 121, bytes: 43548672) cpu 7.098249974660575 gpu 2.2299583069980145
+lizard DrawStats(triangles: 179987, rtTriangles: 0, rtBLAS: 0, batches: 49, loaded: 121, uploaded: 0, bytes: 43548672) cpu 0.13708329061046243 gpu 1.3564583496190608
+car DrawStats(triangles: 185015, rtTriangles: 0, rtBLAS: 0, batches: 50, loaded: 121, uploaded: 0, bytes: 43548672) cpu 0.25729171466082335 gpu 1.3796249986626208
+shadowOff DrawStats(triangles: 321434, rtTriangles: 258904, rtBLAS: 13, batches: 94, loaded: 253, uploaded: 166, bytes: 111083520) cpu 9.318500000517815 gpu 14.696041645947844
+ray DrawStats(triangles: 321434, rtTriangles: 258904, rtBLAS: 13, batches: 94, loaded: 253, uploaded: 0, bytes: 106299392) cpu 0.6154583534225821 gpu 1.3010416878387332
+h6s DrawStats(triangles: 156963, rtTriangles: 0, rtBLAS: 0, batches: 50, loaded: 124, uploaded: 124, bytes: 55427072) cpu 5.805083317682147 gpu 0.33350003650411963
+don DrawStats(triangles: 137331, rtTriangles: 0, rtBLAS: 0, batches: 50, loaded: 120, uploaded: 120, bytes: 52068352) cpu 6.784999975934625 gpu 0.4167916486039758
+pass DrawStats(triangles: 181536, rtTriangles: 0, rtBLAS: 0, batches: 47, loaded: 126, uploaded: 126, bytes: 60047360) cpu 8.347208320628852 gpu 0.47850003466010094
+head DrawStats(triangles: 215078, rtTriangles: 0, rtBLAS: 0, batches: 51, loaded: 123, uploaded: 123, bytes: 62488576) cpu 8.214291650801897 gpu 0.44216663809493184

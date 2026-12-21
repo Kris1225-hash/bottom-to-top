@@ -40,11 +40,13 @@ Mainland driving streams continuously. Use **E** at the mainland terminal or fol
 
 ## Petal to the metal
 
-Take a car on the ferry from Penryn, or walk on and use a car from the Strand. Meet Maz on foot at the counter in Hugh Town. The short route leads to Telegraph. Choose Pelistry with **G** or **R3** for a £485 premium. Both growers expect you to get out at the glasshouse.
+Take a car on the ferry from Penryn, or walk on and use a car from the Strand. Meet Maz on foot at the [counter](Reports/isles/flower-orders.jpg) in Hugh Town. The short route leads to Telegraph. Choose Pelistry with **G** or **R3** for a £485 premium. Both growers expect you to get out at the glasshouse.
 
-Carry the crate back to your car. **F** or **Triangle** puts it on a roof carrier. Stay still and tap **E** or **Cross** as the moving line enters each green band. Miss and the cleat sticks briefly. The first strap holds the crate against sideways roll, the second against braking. Leaving the straps loose is quicker. Watch the load indicator on bends, especially on loose ground. The job pays £1,670 plus £6 per remaining point of freshness. A ruined load or an expired clock lets you retry from Hugh Town.
+[Carry the crate](Reports/isles/09-petals.jpg) back to your car. **F** or **Triangle** puts it on a roof carrier. Stay still and tap **E** or **Cross** as the moving line enters each green band. Miss and the cleat sticks briefly. The first strap holds the crate against sideways roll, the second against braking. Leaving the straps loose is quicker. Watch the load indicator on bends, especially on loose ground. The job pays £1,670 plus £6 per remaining point of freshness. A ruined load or an expired clock lets you retry from Hugh Town.
 
-Deliver on foot at St Mary’s Airport. After closing the receipt, press **E** or **Cross** to follow the mail plane from the tower. Move or press the same button to return to the freight counter. The plane keeps flying while you explore. It lands back at the strip after a circuit over the sound. The game flies the plane. The distant outline islands are scenery.
+Deliver on foot at St Mary’s Airport. After closing the receipt, press **E** or **Cross** to follow the mail plane from the tower. Move or press the same button to return to the freight counter. The [plane](Reports/isles/20-takeoff.jpg) keeps flying while you explore. It lands back at the strip after a circuit over the sound. The game flies the plane. The distant outline islands are scenery.
+
+The [Pelistry playtest](Reports/isles/flower-flight.txt) rendered every tick of the delivery and full flight on the Metal RT preset. The [crossing log](Reports/isles/crossings.txt) covers both delivery routes and foot travel on all three ferry lines.
 
 ## Getting in and out
 

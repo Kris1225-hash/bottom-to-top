@@ -178,7 +178,7 @@ enum IslandStrip {
     static let outcrop=OBB(Scilly.centre+V2(969,-449),V2(78,59))
     static let threshold=Scilly.centre+V2(960,-488)
     static let watch=Scilly.centre+V2(936,-451)
-    static let sock=Scilly.centre+V2(1028,-512)
+    static let sock=Scilly.centre+V2(834,-512)
     static let spans=[(V2(779,-472),V2(1411,-472)),(V2(1411,-472),V2(1411,-576)),
                       (V2(1411,-576),V2(779,-576)),(V2(779,-576),V2(779,-472))]
     static func clear(_ box:OBB)->Bool {
@@ -202,4 +202,11 @@ enum IslandStrip {
             }
         }
     }
+}
+
+extension Site {
+    var cargoOffice:Bool {id=="scilly/job" || id=="scilly/end"}
+    var till:V2 {p-dir(yaw)*1.49}
+    var cart:V2 {till+right(dir(yaw))*(-2.86)+dir(yaw)*0.717}
+    var officeWall:OBB {OBB(till-dir(yaw)*2.117,V2(7.2,4.371),yaw)}
 }

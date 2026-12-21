@@ -142,7 +142,7 @@ struct ArtLibrary {
             (["pillar","bench","bin","shelter","barrow"],2),
             (["ewe","cropping","fivebar","stile","bale"],2),(["stag","hind"],2),
             (["seaarch","seastack","skerry","bluff"],2),
-            (["pilotrib","glasshouse","postplane"],3),(["canbuoy","coble","paperwhites"],2),
+            (["pilotrib","glasshouse","postplane","cargo_hatch"],3),(["canbuoy","coble","paperwhites"],2),
             (["cabin_road","cabin_sport","cabin_classic","cabin_work"],1),
             (["panel_road","panel_sport","panel_classic","panel_work"],1),
             (["seat_road","seat_sport","seat_classic","seat_work"],1),

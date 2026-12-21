@@ -188,7 +188,8 @@ final class Catalog {
         }
         growers=markers.filter{$0.story==12 && $0.id.hasPrefix("scilly/")}
         for m in growers {
-            let p=m.p-dir(m.yaw)*1.49
+            marketPaving(m)
+            let p=m.till
             addWall(OBB(p,V2(2.08,0.76),m.yaw),1.07,contactY(p))
         }
         // Rails and the boarding line share the rendered ramp trajectory.
@@ -1138,5 +1139,59 @@ extension Catalog {
         // Continue underneath the recessed doors, including each tower
         // entrance, so grass cannot show between the stone returns.
         paving(walk.door-front*(close ? 1.84:0.32),walk.record+front*(close ? 2.5:2.05),close ? 20.74:17.25,true)
+    }
+}
+
+extension Catalog {
+    // The farm tables and the cargo offices share a counter and a
+    // dropped paving apron. Sample the actual triangles under each flag
+    // and taper the public edge into the kerb rather than using a plane.
+    func marketPaving(_ m:Site) {
+        let forward=dir(m.yaw),side=right(forward)
+        let origin=m.till
+        let span=m.cargoOffice ? 9:6
+        let width:Float=1.036,start:Float=m.cargoOffice ? -4.46:-1.13
+        let rows=m.cargoOffice ? 8:5
+        let count=Float(span)
+        func column(_ k:Int)->[V3] {
+            let x=(Float(k)-count*0.5)*width
+            let front=origin+side*x
+            let hit=world.nearest(front)
+            let raised=hit.id>=0 && world.surface(world.roads[hit.id],hit.section).walk
+            let gap:Float=raised ? 2.3:1.15
+            let depth=min(6.83,max(1.42,hit.edge-gap))
+            var points=[V3]()
+            for j in 0...rows {
+                let z=mix(start,depth,Float(j)/Float(rows))
+                let p=front+forward*z
+                let e=world.nearest(p)
+                let datum=max(groundMesh(p),ground(p,e.edge))
+                let y=e.edge<2.54 ? max(datum+0.036,world.contactY(p)+0.013):datum+0.046
+                points.append(v3(p,y))
+                contourLimit[Tile(p)]=0
+            }
+            return points
+        }
+        var left=column(0)
+        for i in 1...span {
+            let right=column(i)
+            for k in 0..<rows {
+                let a=left[k],b=left[k+1],c=right[k+1],d=right[k]
+                let kerb=i==1 || i==span
+                let flags=Forecourt(a:a,b:b,c:c,d:d,f:forward,width:width,
+                        left:distance(xz(a),xz(b)),rightDepth:distance(xz(c),xz(d)),
+                        stone:kerb ? 0xb4a593:(m.id=="scilly/end" ? 0x828686:0x9d9887),
+                        capLeft:i==1,capRight:i==span,capEnd:k==rows-1)
+                install(flags,Tile(xz(a+c)*0.5))
+            }
+            left=right
+        }
+        if m.cargoOffice {
+            let office=m.officeWall
+            addWall(office,4.51,contactY(origin))
+            addWall(OBB(origin+side*2.7+forward*0.343,V2(1.2,0.65),m.yaw),0.34,contactY(origin))
+            reserve(office)
+            addWall(OBB(m.cart,V2(1.53,0.87),m.yaw-0.13),1.29,contactY(m.cart))
+        }
     }
 }

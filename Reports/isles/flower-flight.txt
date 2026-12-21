@@ -1,0 +1,72 @@
+Flower flight • Apple M5 Pro • Metal RT • Pelistry • dock fixture • no warps • fixed 60 Hz
+    0.02  northing 1 km • Falmouth • 0 mph • hp 100 • 0 escapes
+    0.02  entered Midge GT #0
+    0.03  drive • Down the boarding lane
+Cut 0  01-penryn
+01-penryn  1920x1080  Metal RT  242244 tris / 252325 RT tris / 14 BLAS  0.458 ms CPU  2.431 ms GPU  132.8 MiB Metal
+   12.38  stop • Down the boarding lane • offset 3.2 m
+   12.40  cast off for Hugh Town with vehicle
+Cut 198  02-ramp
+02-ramp  1920x1080  Metal RT  303460 tris / 168817 RT tris / 11 BLAS  0.371 ms CPU  3.313 ms GPU  134.3 MiB Metal
+Cut 367  03-west
+03-west  1920x1080  Metal RT  319826 tris / 177051 RT tris / 12 BLAS  0.484 ms CPU  2.431 ms GPU  129.7 MiB Metal
+   28.80  landed at Hugh Town
+   29.23  drive • The Strand
+Cut 501  04-hugh-town
+04-hugh-town  1920x1080  Metal RT  253686 tris / 196684 RT tris / 11 BLAS  0.658 ms CPU  3.207 ms GPU  114.9 MiB Metal
+   36.73  stop • The Strand • offset 3.2 m
+   36.75  exited Midge GT
+05-maz  1920x1080  Metal RT  247277 tris / 191468 RT tris / 11 BLAS  0.455 ms CPU  2.318 ms GPU  118.6 MiB Metal
+   40.02  started Petal to the metal
+   41.10  entered Midge GT #0
+   41.12  drive • Pelistry glasshouse
+Cut 809  06-north
+06-north  1920x1080  Metal RT  284743 tris / 249412 RT tris / 12 BLAS  0.599 ms CPU  3.255 ms GPU  139.5 MiB Metal
+  109.23  northing 2 km • Isles of Scilly • 23 mph • hp 100 • 0 escapes
+Cut 994  07-fields
+07-fields  1920x1080  Metal RT  326997 tris / 297221 RT tris / 11 BLAS  0.526 ms CPU  3.213 ms GPU  147.7 MiB Metal
+Cut 1217  08-glass
+08-glass  1920x1080  Metal RT  183818 tris / 254012 RT tris / 12 BLAS  0.645 ms CPU  3.245 ms GPU  145.5 MiB Metal
+  145.16  stop • Pelistry glasshouse • offset 2.8 m
+  145.18  exited Midge GT
+  146.49  packed scilly/B
+Cut 1434  09-petals
+09-petals  1920x1080  Metal RT  382730 tris / 244934 RT tris / 12 BLAS  0.782 ms CPU  2.883 ms GPU  140.1 MiB Metal
+Cut 1465  10-crate
+10-crate  1920x1080  Metal RT  257229 tris / 239558 RT tris / 11 BLAS  0.661 ms CPU  3.337 ms GPU  140.1 MiB Metal
+Cut 1558  11-buckle
+  148.66  entered Midge GT #0
+11-buckle  1920x1080  Metal RT  209142 tris / 275882 RT tris / 12 BLAS  0.848 ms CPU  3.270 ms GPU  140.1 MiB Metal
+11-band  1920x1080  Metal RT  213289 tris / 275778 RT tris / 12 BLAS  0.836 ms CPU  2.974 ms GPU  140.1 MiB Metal
+  151.06  Strap 1/2 secured
+  151.09  manual save
+  151.11  resumed
+  151.56  Strap 2/2 secured
+  151.76  drive • Flowers to the airfield
+Cut 1806  12-load
+12-load  1920x1080  Metal RT  354235 tris / 271320 RT tris / 13 BLAS  0.646 ms CPU  3.208 ms GPU  139.9 MiB Metal
+Cut 1978  13-coast
+13-coast  1920x1080  Metal RT  327821 tris / 358382 RT tris / 13 BLAS  0.577 ms CPU  3.312 ms GPU  152.5 MiB Metal
+Cut 2225  14-deliver
+  231.87  stop • Flowers to the airfield • offset 2.9 m
+  231.89  exited Midge GT
+14-deliver  1920x1080  Metal RT  241551 tris / 218365 RT tris / 12 BLAS  0.534 ms CPU  3.118 ms GPU  136.9 MiB Metal
+  234.55  Flower freight dispatched at St Mary’s
+  234.55  delivered Petal to the metal +£2755
+15-receipt  1920x1080  Metal RT  304971 tris / 253729 RT tris / 13 BLAS  0.620 ms CPU  2.929 ms GPU  139.5 MiB Metal
+16-watch  1920x1080  Metal RT  304971 tris / 253729 RT tris / 13 BLAS  0.610 ms CPU  3.022 ms GPU  139.5 MiB Metal
+Cut 2608  17-stand
+17-stand  1920x1080  Metal RT  174317 tris / 227705 RT tris / 13 BLAS  0.292 ms CPU  3.454 ms GPU  139.5 MiB Metal
+Cut 2876  18-taxi
+  234.55  manual save
+  234.55  resumed
+18-taxi  1920x1080  Metal RT  174708 tris / 227551 RT tris / 13 BLAS  0.352 ms CPU  3.261 ms GPU  139.5 MiB Metal
+Cut 3161  19-roll
+19-roll  1920x1080  Metal RT  207158 tris / 227553 RT tris / 13 BLAS  0.285 ms CPU  3.067 ms GPU  139.5 MiB Metal
+Cut 3496  20-takeoff
+20-takeoff  1920x1080  Metal RT  248435 tris / 227957 RT tris / 13 BLAS  0.326 ms CPU  2.934 ms GPU  139.5 MiB Metal
+Cut 3824  21-mail
+21-mail  1920x1080  Metal RT  4926 tris / 4926 RT tris / 1 BLAS  0.211 ms CPU  2.686 ms GPU  139.5 MiB Metal
+22-return  1920x1080  Metal RT  177972 tris / 226949 RT tris / 13 BLAS  0.162 ms CPU  1.368 ms GPU  139.5 MiB Metal
+23-parked  1920x1080  Metal RT  175155 tris / 228533 RT tris / 13 BLAS  0.242 ms CPU  1.915 ms GPU  139.5 MiB Metal
+PASS • 14074 journey ticks + 15015 flight ticks. Two manual save/reloads, both straps intact, 0 impacts, £2755 paid. Every tick rendered = true, film frames 4097.

@@ -1,0 +1,52 @@
+main 44519 m, all 150740 m, 686 edges, 554 nodes, 25 circles, 54 detours
+Northern Ireland 43 nodes / 16124 m of roads
+Orkney 34 nodes / 9624 m of roads
+Isles of Scilly 68 nodes / 11476 m of roads
+all nodes connected; primary route max seam 3.8146973e-06
+PASS • 23 industrial yard pieces • 4 motorway access gaps • opposite rails intact
+Highland bounds 1371 samples • largest clearance error 7.728546 • high summits 13 • maximum 363.8658 • dry margin 0.94000244
+Zebra crossings 120 in 63 towns ["Amesbury", "Aviemore", "Barnsley", "Belfast", "Bicester", "Blair Atholl", "Bodmin", "Bowes", "Brora", "Burray", "Carlisle", "Carrickfergus", "Dunkeld", "Dunnet", "Exeter", "Falmouth", "Glasgow", "Gretna", "Helmsdale", "Helston", "Honiton", "Hugh Town", "Inverness", "John o’ Groats", "Kingussie", "Kirkby Stephen", "Kirkwall", "Larne", "Leeds", "Leicester", "Mere", "Milton Keynes", "Newtownabbey", "Northampton", "Nottingham", "Okehampton", "Old Town", "Oxford", "Pelistry", "Penrith", "Penryn", "Perth", "Pitlochry", "Porthmellon", "Ripon", "Scotch Corner", "Sheffield", "Solway Pier", "St Margaret’s Hope", "St Mary’s", "St Mary’s Airport", "Stirling", "Swindon", "Tain", "Telegraph", "The Garrison", "The Lizard", "Thurso", "Truro", "Wakefield", "West Belfast", "Whitehead", "Wick"]
+Zebra A3083 5 Helston SIMD2<Float>(-55.751312, 864.2864) 0.5598662 142.3842
+Zebra A39 11 Truro SIMD2<Float>(337.12402, 1221.6317) 0.92192286 200.35715
+Zebra A39 16 Truro SIMD2<Float>(381.63644, 1379.998) -0.011538032 39.0
+Zebra A421 54 Milton Keynes SIMD2<Float>(5414.8604, 7994.113) 0.48366252 170.6478
+Zebra B3297 208 Truro SIMD2<Float>(205.07889, 1392.854) 1.5471448 149.50626
+Zebra HARBOUR 213 Truro SIMD2<Float>(514.5467, 1238.9191) -0.46053913 87.7942
+Zebra H8 273 Milton Keynes SIMD2<Float>(5131.0, 8200.0) -1.5707964 39.0
+Zebra H8 274 Milton Keynes SIMD2<Float>(5729.0, 8200.0) 1.5707964 39.0
+Zebra H7 287 Milton Keynes SIMD2<Float>(5131.0, 8410.0) -1.5707964 39.0
+lots 15037 parked 474 sites 120
+Footprints • 1803 nearby pairs tested across tile boundaries
+Foundation LOD 0 • 5368 plots, 263032 probes, offsets -1.0030689 to 0.89507484 m
+Foundation LOD 1 • 5368 plots, 263032 probes, offsets -1.0030689 to 0.89507484 m
+Foundation LOD 2 • 5368 plots, 263032 probes, offsets -1.0030689 to 0.89507484 m
+Roadside walls • 20044 candidate spans clear, 149 conflicting spans omitted • no roundabout fencing
+Contact probes • 38233 road and 25170 raised paving sections • car clear of A3083
+Walk to iron • 47.189224 m • max rise 0.04352951 • minimum clearance 0.06322098
+Walk to bronze • 65.71646 m • max rise 0.05747032 • minimum clearance 0.05326557
+2712 footpath probes from pavement to recording point
+Tide FM • 12961 footway probes • minimum clearance 0.0459404 at SIMD2<Float>(-7.6, 4.6)
+Shop entrances • 26144 paving triangles • sites clear of the carriageway
+Truro 75 commercial plots up to 8.842 m • MK 15 roundabouts • northern firth bank 8 low buildings
+29 solid fixtures • unobstructed interaction target within reach
+14 repair drives • 3075 clearance samples • largest step 0.09235573
+Street furniture 1413 across 61 towns • 12717 paving probes • 2431 shelter entry probes
+Island parking • 352 footprint checks • 1.4144263 m to the nearest carriageway
+6 ferry approaches 2406 surface and clearance samples
+checked lane metres 336130
+main blocked 0 [] conflicts 0
+green SIMD2<Float>(0.0, 145.0) 145.28413
+helstons SIMD2<Float>(-34.999996, 926.0) 1026.6031
+truros SIMD2<Float>(382.0, 1299.0) 1644.5778
+stones SIMD2<Float>(3880.0, 4700.0) 6849.553
+h8s SIMD2<Float>(5430.0, 8176.0) 11204.411
+h6s SIMD2<Float>(5430.0, 8596.0) 11680.287
+don SIMD2<Float>(4860.0, 13530.0) 16988.408
+scotchs SIMD2<Float>(4720.0, 16904.0) 20606.166
+pass SIMD2<Float>(1140.0, 27620.0) 33779.375
+groats SIMD2<Float>(2450.0, 35150.0) 42548.35
+head SIMD2<Float>(1400.0, 36310.0) 44519.26
+road tiles 1270 • 537 gates • 243 stiles • 769 bales • 2440 sheep
+16255 dry-stone spans • 11569 hedge spans • 205611 road probes • minimum clearance 4.512554 m
+field inverse map error 0.008343753 m • peak seat gap 0.085336685 m • 0 uneven bases • 0 open ends • 0 lane overlaps
+PASS

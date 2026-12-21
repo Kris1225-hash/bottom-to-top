@@ -58,7 +58,7 @@
   "lots":[
     {"kind":"warehouse","at":[580,945],"yaw":3.14,"size":[15,5.2,10],"sign":"HALANGY FLOWERS"},
     {"kind":"warehouse","at":[1201,627],"yaw":-1.5708,"size":[15,5.2,10],"sign":"PELISTRY NURSERY"},
-    {"kind":"keepTower","at":[-234,-71],"yaw":0.23,"size":[26,16,24],"sign":"STAR FORT"},
+    {"kind":"castle","at":[-234,-71],"yaw":0.23,"size":[26,16,24],"sign":"STAR FORT"},
     {"kind":"pub","at":[129,17],"yaw":3.18,"size":[16,6.8,11],"sign":"THE MERMAID"},
     {"kind":"chapel","at":[517,-146],"yaw":0.4,"size":[13,9,20],"sign":"OLD TOWN"},
     {"kind":"tower","at":[651,878],"yaw":0.35,"size":[8,28,8],"sign":"TELEGRAPH"},

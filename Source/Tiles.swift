@@ -42,7 +42,7 @@ final class TileBuilder {
         furniture()
         firth()
         outcrops()
-        if Scilly.owns(tile.mid) {airfield()}
+        if Scilly.owns(tile.mid) {airfield();islandSales()}
         if medium {countryside();vegetation()}
         return mesh
     }

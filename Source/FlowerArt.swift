@@ -129,8 +129,8 @@ extension Mesh {
     func islandMarket(_ g:Game,_ eye:V2) {
         guard Scilly.owns(eye) else {return}
         let colour=rgb(0x1e4647)
-        for site in g.catalog.growers where distance_squared(eye,site.p)<sq(58) {
-            let pos=site.p-dir(site.yaw)*1.49
+        for site in g.catalog.growers where distance_squared(eye,site.p)<sq(97) {
+            let pos=site.till
             let root=Basis(v3(pos,g.catalog.contactY(pos)),site.yaw)
             let dist=distance(eye,pos)
             let east=site.id=="scilly/B"
@@ -163,6 +163,72 @@ extension Mesh {
             let p=xz(root.at(V3(0.475,0,-0.728)))
             human(v3(p,g.catalog.contactY(p)),site.yaw+0.143,0,0,air ? 3:east ? 2:site.type == .job ? 1:4,
                   1,detail:dist<18,time:g.state.clock,glance:0.13*sin(2.2*g.state.clock))
+        }
+        t = .identity
+    }
+}
+
+extension TileBuilder {
+    func islandSales() {
+        let m=mesh
+        for order in atlas.growers where order.cargoOffice && Tile(order.till)==tile {
+            guard let model=ArtLibrary.shared?["cargo_hatch",lod] else {continue}
+            let at=Basis(v3(order.till,atlas.contactY(order.till)),order.yaw)
+            let airport=order.id=="scilly/end"
+            let palette=ArtPaint(paint:rgb(airport ? 0xe6ddc5:0x6c9d88),stone:rgb(0x917c6f),
+                                 door:rgb(airport ? 0x204b67:0xe58242),slate:rgb(0x3d484f),
+                                 trim:rgb(airport ? 0x174556:0xf4ecd5),accent:rgb(0xf6b633))
+            m.drawModel(model,at,palette)
+            if medium {
+                m.t=at
+                m.label(airport ? "ISLAND   AIR   FREIGHT":"MAZ   /   FLOWER   ORDERS",V3(0,2.77,0.068),V2(2.99,0.351),0xffecce,0x1e3b46)
+                m.t = .identity
+                m.airCart(Basis(v3(order.cart,atlas.contactY(order.cart)),order.yaw-0.13),airport,detail)
+            }
+        }
+    }
+}
+
+extension Mesh {
+    func airCart(_ root:Basis,_ cargo:Bool,_ near:Bool) {
+        let tyre=rgb(0x1c252a),trim=rgb(0x2f535d),deck=rgb(0xa9936d)
+        let yellow=rgb(cargo ? 0xe9952f:0x28665f)
+        t=root
+        box(V3(0,0.343,0),V3(1.488,0.14,0.815),yellow,.paint)
+        box(V3(0,0.426,0),V3(1.416,0.046,0.782),deck)
+        for k:Float in [-1,1] {
+            for j:Float in [-1,1] {
+                let p=V3(j*0.551,0.165,0.331*k)
+                t=root.moved(p,k*pi/2)
+                axle(.zero,0.168,0.102,tyre,near ? 10:5,.rubber)
+                if near {
+                    axle(.zero,0.097,0.119,trim,9,.metal)
+                    axle(.zero,0.04,0.137,yellow,8)
+                }
+            }
+            t=root
+            box(V3(-0.72,0.746,k*0.363),V3(0.041,0.857,0.041),trim,.metal)
+        }
+        box(V3(-0.72,1.152,0),V3(0.051,0.051,0.76),tyre,.rubber)
+        box(V3(-0.72,0.787,0),V3(0.036,0.046,0.729),trim,.metal)
+        if cargo {
+            for i in 0...3 {
+                let j=Float(i%2),k=Float(i/2)
+                let p=V3(-0.343+0.683*j,0.589+0.284*k,0)
+                t=root.moved(p)
+                let c=rgb(i==3 ? 0xdabc8b:0xb6905f)
+                box(.zero,V3(0.623,0.281,0.677),c)
+                if near {
+                    box(.zero,V3(0.062,0.285,0.681),c*1.19)
+                    box(V3(0.161,0.018,0.343),V3(0.195,0.114,0.011),rgb(0xeae8d1))
+                    label("ISC",V3(0.161,0.018,0.354),V2(0.128,0.067),0x152632,0)
+                }
+            }
+        } else {
+            for i in 0...1 {
+                let p=V3(-0.327+Float(i)*0.685,0.452,0)
+                flowerCrate(root.moved(p),FlowerBox(east:i==1),true)
+            }
         }
         t = .identity
     }
