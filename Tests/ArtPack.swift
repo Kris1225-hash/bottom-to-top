@@ -5,7 +5,40 @@ import simd
     static func main() {
         do {try run()} catch {print("FAIL • \(error)");exit(1)}
     }
+    static func gridProps() throws {
+        let file=URL(fileURLWithPath:"art/Packs/splitclub.btm")
+        let pack=try ArtPack(Data(contentsOf:file))
+        for level in 0...1 {
+            for name in ["timingarch","pennant"] {
+                let arch=name=="timingarch"
+                guard let asset=pack.models[ArtKey(name:name,level:level)] else {fatalError("missing "+name)}
+                precondition(asset.triangles<=(arch ? [640,218]:[186,63])[level])
+                var minY=Float.infinity,top:Float=0,accent=false
+                for part in asset.parts {
+                    for piece in part.pieces {
+                        if piece.material == .lit {accent=true}
+                        for f in piece.faces {
+                            let a=f.a+part.pivot,b=f.b+part.pivot,c=f.c+part.pivot
+                            let low=simd_min(a,simd_min(b,c)),high=simd_max(a,simd_max(b,c))
+                            minY=min(minY,low.y);top=max(top,high.y)
+                            if arch {
+                                precondition(low.y>=4.95 || high.x <= -4.46 || low.x>=4.46,"arch narrows the timing lane")
+                                precondition(low.z > -0.471 && high.z<0.471)
+                            } else {
+                                for vertex in [a,b,c] where vertex.y < 0.1 {
+                                    precondition(length(xz(vertex))<0.351)
+                                }
+                            }
+                        }
+                    }
+                }
+                precondition(accent && minY <= -0.2 && abs(top-(arch ? 6.36:3.65))<0.1)
+            }
+        }
+        print("PASS • Split Club • 2 LODs • 8.92 × 4.95 m clear opening • pennant foundations")
+    }
     static func run() throws {
+        try gridProps()
         let path=CommandLine.arguments.dropFirst().first ?? "art/Packs/verges.btm"
         try Canopies.check(URL(fileURLWithPath:path))
         try Canopies.meadow(URL(fileURLWithPath:"art/Packs/meadow.btm"))

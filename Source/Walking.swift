@@ -67,6 +67,7 @@ extension Game {
     // across the stripes and continue on the opposite side of the same road.
     func visitZebra(_ w:inout Walker,_ dt:Float)->Bool {
         w.nextCross=max(0,w.nextCross-dt)
+        if state.trial != nil {return false}
         guard let z=catalog.zebras[w.ref.id] else {return false}
         let road=world.roads[z.id]
         let along=z.at(road,w.ref.reverse)

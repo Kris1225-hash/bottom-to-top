@@ -84,6 +84,7 @@ final class Catalog {
     private var contourLimit=[Tile:Int]()
     var walls=[Tile:[Wall]]()
     var markers=[Site]()
+    var grid=[GridCourse]()
     var lookup=[String:Int]()
     var vehicles=[Parked]()
     var landmarks=[Landmark]()
@@ -164,6 +165,7 @@ final class Catalog {
         }
         dressStreets()
         paintCrossings()
+        timeBeams()
     }
     func site(_ id:String)->Site { markers[lookup[id]!] }
     func reserve(_ shape:OBB) {

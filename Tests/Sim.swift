@@ -5,6 +5,38 @@ import simd
         let w=Network(),c=Catalog(w)
         let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/SimSaves",isDirectory:true)))
         let part=CommandLine.arguments.dropFirst().first ?? "full"
+        if part=="--grid" || part=="--kit" {
+            var failed=0
+            let exporting=part=="--kit"
+            for east in [false,true] {
+                let course=c.course(east)
+                print(course.title,course.length,"m •",course.start.p)
+                for vehicle in (exporting ? [Vehicle.coupe] : Vehicle.allCases) {
+                    let test=RoadTest.gridLap(g,east,vehicle,exporting ? 23:42)
+                    while !test.finished && test.issue==nil && test.frames<28000 && g.mode == .street && g.state.trial != nil {
+                        let input=test.tick(g)
+                        if !test.finished && test.issue==nil {g.step(1/60,input)}
+                    }
+                    guard let result=g.gridResult,result.lap.valid,result.lap.complete,result.lap.east==east else {
+                        let m=g.state.trial?.marks.count ?? 0
+                        print("FAILED",vehicle,g.mode,test.diagnostic,g.state.pos,m,course.gates[min(15,m)].title,test.issue ?? "",g.gridResult?.lap.elapsed as Any,g.state.contacts)
+                        failed+=1;continue
+                    }
+                    let lap=result.lap
+                    print(vehicle,GridLap.clock(lap.elapsed),"•",lap.medal,"• contacts",g.state.contacts,"• deviation",test.maxDeviation)
+                    if exporting {
+                        let path=URL(fileURLWithPath:"Artwork/Times",isDirectory:true)
+                        try! FileManager.default.createDirectory(at:path,withIntermediateDirectories:true)
+                        let encoder=JSONEncoder()
+                        encoder.outputFormatting=[.sortedKeys]
+                        try! encoder.encode(lap).write(to:path.appendingPathComponent(east ? "KitEast.json":"KitWest.json"),options:.atomic)
+                    }
+                    fflush(stdout)
+                }
+            }
+            if failed>0 {exit(1)}
+            return
+        }
         if part=="--junctions" {TrafficTest.fixtures(c);return}
         if part=="--seed",let seed=Int(CommandLine.arguments.last ?? "") {TrafficTest.trip(c,seed);return}
         let session=part=="--bells" || part=="--wheel"

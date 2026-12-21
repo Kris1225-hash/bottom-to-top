@@ -136,7 +136,11 @@ struct PadRouter {
         case .help:
             if fresh.contains(.west) {output.press="tab"}
             return output
-        case .dialog,.street:return output
+        case .dialog:
+            if fresh.contains(.left) {output.press="left"}
+            else if fresh.contains(.right) {output.press="right"}
+            return output
+        case .street:return output
         case .menu:break
         }
         if output.press==nil {

@@ -27,15 +27,28 @@ The continuous mainland spine runs for **44.52 game km**. Together the roads cov
 | Area | Where to go and what to do |
 | --- | --- |
 | Cornwall and the south | The Lizard, both studio roads, Helston, Truro, Bodmin, Dartmoor, the A303 and the stones. Deliver a master tape, record the wheel and bells for Tide FM, escape the ledger patrol and race via either timing gate. |
-| Milton Keynes and the Midlands | The H/V grid includes 15 clockwise roundabouts. Repair both relay cabinets on foot in either order. Get the signal through with three fuses. Drive north along the M1. |
+| Milton Keynes and the Midlands | The H/V grid includes 15 clockwise roundabouts. Repair both relay cabinets on foot in either order. Get the signal through with three fuses. Join the Split Club and set a time round the grid. Drive north along the M1. |
 | Northern England | Pick up the forge keys, take the orange Kestrel through a pursuit to the Leeds breakers, then choose the A66 or the rough ridge for a fragile generator. |
 | Scotland | Run a quiet forestry delivery around Blair, cross the Highlands and the Kessock-style A9 bridge, then fit a fuse, tune the Brough dial and get the last transmission out from Dunnet Head. |
 | Northern Ireland | The fictional Solway freight service takes you or your vehicle to Belfast. Explore 16.12 km of roads and get the press bundle to Larne by Whitehead or the inland A8. |
 | Orkney | Board at North coast pier for South Ronaldsay. Take the barriers north through Burray to Kirkwall across 9.62 km of roads. Make a choice at the works or the west beach on the valve delivery. |
 
-There are eleven timed jobs with failure and restart conditions, eight vehicle types, traffic, walkers, patrols, workshops and postcard stops. The car models have separate handling, grip, speed and power. A quick getaway still needs a few seconds out of sight. Getting boxed in at low speed risks an arrest. Pull into a workshop when the chase is over. Vehicles you leave in a district stay in the road book.
+There are twelve timed jobs with failure and restart conditions, eight vehicle types, traffic, walkers, patrols, workshops and postcard stops. The car models have separate handling, grip, speed and power. A quick getaway still needs a few seconds out of sight. Getting boxed in at low speed risks an arrest. Pull into a workshop when the chase is over. Vehicles you leave in a district stay in the road book.
 
 Mainland driving streams continuously. Use **E** at the mainland terminal or follow the marked ramp approach and stop at the yellow boarding line. Loading, ramp closure and unloading are animated once you board. Ferry passages change districts with a brief fade at sea and can be skipped with **E**. Finish or abandon a job and clear your wanted level before boarding. These are two selected coastal areas. The Scilly service is closed. Most UK streets and islands are outside this map. Both radio studios have playable interiors. Most other buildings are exteriors. There is no multiplayer or weapons system.
+
+## Grid fifteen
+
+Select *Grid fifteen* in the road atlas under **Jobs**. In Milton Keynes, stop a car under the striped arch on northbound V6 between H7 and H6. Press **E** or **Cross**. Choose a course with **A/D**, the arrows or D-pad left/right. Accept, release the controls, then accelerate on green. Leave **Return to road** alone during a lap. Using it or leaving the car ends the attempt.
+
+| First turn | Distance | Gold | Silver | Kit’s Vesper |
+| --- | --- | --- | --- | --- |
+| West | 4.09 km | 3:40 | 4:35 | 3:42.43 |
+| East | 3.90 km | 3:25 | 4:20 | 3:27.84 |
+
+* Drive through the yellow beams clockwise. The next exit and road name are under the clock. H6 is the crossover, so it counts only on the way out. After all 15 gates, drive through the arch heading north. If you miss a beam, rejoin on the approach side.
+* The mint car shows Kit’s run, then your personal best on that course. It has no collision. A negative split means you are ahead. You can save and resume mid-lap. **Retry** brings the car back to V6 and keeps your course selection.
+* Finish in under 7 minutes 30 seconds for £1,350. Gold adds £950, silver adds £450, and a new personal best adds £150. The first clean finish on each course sets a personal best, even if Kit wins.
 
 ## Record a radio track
 
@@ -111,7 +124,7 @@ The game reads extended controllers through GameController. Prompts adapt to the
 | Left stick, right stick, Square, Triangle, R3 in atlas | Left stick, right stick, X, Y, R3 | Pan, zoom, drop a pin, centre, cycle job routes |
 | Left stick, right stick, D-pad up or down, Cross in photo mode | Same sticks and D-pad, A | Lens and zoom, orbit, change time or rain, capture |
 
-Release the triggers and buttons and centre the left stick before resuming. This interlock prevents an accidental launch out of a menu. Loss of the active controller pauses street play, the relays, the recorder and the mixing desk. Options also pauses those panels. Circle cancels the panel. **Return to road** in the pause menu costs 8 seconds during a job.
+Release the triggers and buttons and centre the left stick before resuming. This interlock prevents an accidental launch out of a menu. Loss of the active controller pauses street play, the relays, the recorder and the mixing desk. Options also pauses those panels. Circle cancels the panel. **Return to road** in the pause menu ends a timed lap and costs 8 seconds on other jobs.
 
 A [physical DualSense test](Reports/controls/dualsense.png) on this Mac measured [full stick and trigger ranges and 14 buttons](Reports/controls/dualsense.txt). The additional touchpad click shortcut to open or close the atlas has a simulated test. The game does not need touchpad input to play. Only the special launch option `--controller-check --out Build/Input` writes an aggregate input report and screen capture. Normal play and F8 keep readings in memory.
 
@@ -124,7 +137,7 @@ Autosaves and manual saves use separate slots under `~/Library/Application Suppo
 | 1 | Cruise | 1280 × 720 | Raster, 1536 shadow map |
 | 2 | Touring | 1920 × 1080 | Raster, 2048 shadow map |
 | 3 | Grand tour | 2560 × 1440 | Raster, 3072 shadow map |
-| 4 | Metal RT | 1920 × 1080 | Metal triangle intersectors, sun and twin headlight shadows, one reflection ray on reflective surfaces |
+| 4 | Metal RT | 1920 × 1080 | Metal triangle intersectors, sun, twin headlights and street lamp shadows, one reflection ray on reflective surfaces |
 
 The game scales the internal image to the drawable. Metal RT checks device support and pipeline compilation. Road spray, gradients, contact darkening and sky colour are separate effects. See [the first GPU proof](Evidence/metal-proof.txt), [the in-game reflection check](Evidence/Reflections/gallery.txt), [the headlight test](Reports/headlamps/README.md) and [the art guide](art/STYLE.md).
 
@@ -144,6 +157,8 @@ The game scales the internal image to the drawable. Metal RT checks device suppo
 ./run.sh --studio --quality 1 --out Build/StudioRaster
 ./run.sh --studio --quality 3 --out Build/StudioRT
 ./run.sh --field --quality 3 --out Build/Location
+./run.sh --grid --quality 3 --out Build/GridWest
+./run.sh --grid --east --quality 3 --out Build/GridEast
 ./run.sh --verify wheel --quality 3 --trace --out Build/WheelFirst
 ./run.sh --verify bells --quality 3 --trace --out Build/BellsFirst
 ./run.sh --bench --tour --frames 540 --out Build/Tour
@@ -153,6 +168,8 @@ The game scales the internal image to the drawable. Metal RT checks device suppo
 The two drive commands launch separate application processes. Use the same output directory for both. A test driver sends controls into the normal 60 Hz game simulation, takes three jobs, escapes a pursuit, saves near Leeds, and resumes to the north coast. The drive renders every tick by default. The shorter benchmark uses eight independently initialised stretches. The photo comparisons use controlled scenes, independent of the continuous driving test. The window command opens and closes a real game window.
 
 The wheel and bells checks drive from the pub, complete *Dead air*, record both locations, save and reload between takes, walk back into Tide FM and broadcast. The shorter `--field` check cuts between locations and tests the controller path, including a disconnect and reconnect during a take. Add `--movie --fps 60` to record that edit without the interruptions.
+
+The grid runs start at the V6 arch and feed simulated DualSense input through the game's controller path. Each tests a failed start, retry, save, resume, ghost, finish and saved best. Add `--every` to render every tick. Use `--movie --fps 60` for an edited lap that omits the retry and save. The two Vesper recordings are generated by running `./sim.sh --kit`. They use the live driving simulation and a speed cap of 23 m/s.
 
 To regenerate the movies with the optional Homebrew FFmpeg executable, use `./run.sh --clip --quality 3 --fps 60 --out Build/Reel` or add `--islands` for ferries or `--studio` for a continuous recording session. Recording uses the game's own frames and stereo mixer. No screen recording is required.
 

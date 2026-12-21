@@ -56,7 +56,7 @@ extension Canvas {
             let on=ui.cursor==i
             if on {box(108,y,482,45,lemon,1,6)}
             text(item,126,y+13,18,on ? tar:parchment,.bold)
-            let value=item=="Quality" ? ui.preset.name:item=="Audio" ? (ui.audio ? "On":"Off"):item=="Return to road" && g.state.job != nil ? "−8 sec":ui.padActive ? "":item=="Road atlas" ? "M":item=="Postcards" ? "O":item=="Save journey" ? "K":item=="Load manual save" ? "L":item=="Return to road" ? "R":""
+            let value=item=="Quality" ? ui.preset.name:item=="Audio" ? (ui.audio ? "On":"Off"):item=="Return to road" && g.state.trial != nil ? "Ends lap":item=="Return to road" && g.state.job != nil ? "−8 sec":ui.padActive ? "":item=="Road atlas" ? "M":item=="Postcards" ? "O":item=="Save journey" ? "K":item=="Load manual save" ? "L":item=="Return to road" ? "R":""
             text(value,565,y+15,14,on ? tar:mint,.bold,.right)
         }
         text(ui.hint("ESC","B")+"  Back      ↑ ↓  Select      "+ui.hint("RETURN","A")+"  Choose",110,796,13,grayText,.bold)
@@ -109,6 +109,8 @@ extension Canvas {
     }
     func dialog(_ g:Game,_ ui:Panels){
         box(0,0,1600,900,0x06121d,0.44)
+        if case .brief(GridCourse.job)=g.mode {gridBook(g,ui);return}
+        if case .summary(GridCourse.job,let pay)=g.mode,let result=g.gridResult {gridBook(g,ui,result,pay);return}
         var title="",kicker="",detail="",footer="",amount="",color=mint
         var height:Float=364
         switch g.mode {
@@ -129,7 +131,7 @@ extension Canvas {
             footer="E   Call recovery";color=coral
         case .summary(let id,let pay):
             title=contracts[id].name;kicker="DELIVERY COMPLETE";amount="+"+money(pay)
-            detail=["Two studios. One surviving tape. You’re on the air.","The books are safe. The auditor is less thrilled.","Fastest thing on the plain since the last bus.","Both relays are live. You can hear us from the M1.","The Kestrel is home. The foundry has other questions.","The flood pumps have power again.","The herd never saw you coming.","The northern tower is live. Sign the coast book beside the lighthouse.","The presses are rolling again. You made page three.","The harbour can hear all the way to Hoy.","Cornwall is on 95.7 FM. You can now use Iron and Bronze at either studio."][id]
+            detail=["Two studios. One surviving tape. You’re on the air.","The books are safe. The auditor is less thrilled.","Fastest thing on the plain since the last bus.","Both relays are live. You can hear us from the M1.","The Kestrel is home. The foundry has other questions.","The flood pumps have power again.","The herd never saw you coming.","The northern tower is live. Sign the coast book beside the lighthouse.","The presses are rolling again. You made page three.","The harbour can hear all the way to Hoy.","Cornwall is on 95.7 FM. You can now use Iron and Bronze at either studio.","All fifteen beams passed."][id]
             if id==10 {kicker="ON AIR    /    TIDE FM"}
             footer="E   Continue";height=386
         case .arrived:

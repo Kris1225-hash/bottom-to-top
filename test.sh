@@ -30,6 +30,7 @@ check_pair atlas ./check-world.sh import ./test-art.sh
 check_pair jobs ./jobs.sh sailing ./sailing.sh
 check_pair trip ./sim.sh controls ./test-pad.sh
 check_step junctions Build/Sim --junctions
+check_step fifteen Build/Sim --grid
 check_step wheel Build/Sim --wheel
 check_step bells Build/Sim --bells
 if [[ "${1:-}" == --metal ]]; then

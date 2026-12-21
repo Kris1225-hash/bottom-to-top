@@ -1,0 +1,40 @@
+00-west  1920x1080  Metal RT  204894 tris / 135950 RT tris / 10 BLAS  0.377 ms CPU  2.063 ms GPU  108.8 MiB Metal
+01-east  1920x1080  Metal RT  204894 tris / 135950 RT tris / 10 BLAS  0.382 ms CPU  2.063 ms GPU  108.8 MiB Metal
+Grid fifteen • West first
+started Grid fifteen
+failed: You left the timing car
+02-failure  1920x1080  Metal RT  204676 tris / 135732 RT tris / 10 BLAS  0.239 ms CPU  2.093 ms GPU  109.4 MiB Metal
+Grid fifteen • West first
+started Grid fifteen
+03-lights  1920x1080  Metal RT  205757 tris / 136813 RT tris / 10 BLAS  0.304 ms CPU  2.137 ms GPU  109.4 MiB Metal
+04-ghost  1920x1080  Metal RT  207951 tris / 136575 RT tris / 10 BLAS  0.353 ms CPU  2.542 ms GPU  109.9 MiB Metal
+04-clean  1920x1080  Metal RT  205971 tris / 136575 RT tris / 10 BLAS  0.387 ms CPU  2.846 ms GPU  109.9 MiB Metal
+A/B • 4676 changed pixels when drawing rival • same 136575 RT triangles
+Grid split 1 • 01  V6 / H6 • 0:07.36
+split-1  1920x1080  Metal RT  241778 tris / 167908 RT tris / 12 BLAS  0.290 ms CPU  2.457 ms GPU  122.2 MiB Metal
+Grid split 2 • 02  V5 / H6 • 0:18.32
+Grid split 3 • 03  V5 / H5 • 0:32.39
+Grid split 4 • 04  V5 / H4 • 0:44.45
+Grid split 5 • 05  V6 / H4 • 0:59.45
+Grid split 6 • 06  V7 / H4 • 1:12.63
+Grid split 7 • 07  V7 / H5 • 1:26.66
+manual save
+resumed
+split-7  1920x1080  Metal RT  193976 tris / 178623 RT tris / 12 BLAS  0.235 ms CPU  2.274 ms GPU  127.9 MiB Metal
+Grid split 8 • 08  V6 / H5 • 1:41.66
+05-crossing  1920x1080  Metal RT  218020 tris / 155042 RT tris / 12 BLAS  0.197 ms CPU  2.625 ms GPU  130.4 MiB Metal
+Grid split 9 • 09  V7 / H6 • 2:02.72
+Grid split 10 • 10  V7 / H7 • 2:16.73
+split-10  1920x1080  Metal RT  197342 tris / 160892 RT tris / 11 BLAS  0.229 ms CPU  2.091 ms GPU  134.9 MiB Metal
+Grid split 11 • 11  V7 / H8 • 2:28.72
+Grid split 12 • 12  V6 / H8 • 2:43.58
+Grid split 13 • 13  V5 / H8 • 2:56.56
+Grid split 14 • 14  V5 / H7 • 3:10.42
+Grid split 15 • 15  V6 / H7 • 3:25.22
+split-15  1920x1080  Metal RT  238677 tris / 178705 RT tris / 13 BLAS  0.289 ms CPU  1.961 ms GPU  142.4 MiB Metal
+06-finish  1920x1080  Metal RT  244785 tris / 172622 RT tris / 12 BLAS  0.443 ms CPU  2.267 ms GPU  142.0 MiB Metal
+Grid split 16 • V6  /  Finish • 3:30.39
+delivered Grid fifteen +£2450
+07-result  1920x1080  Metal RT  207898 tris / 138954 RT tris / 10 BLAS  0.327 ms CPU  2.027 ms GPU  140.8 MiB Metal
+manual save
+PASS • West first • Midge GT • 3:30.39 • Gold • £2450 • 12586 driving ticks • 12824 render steps • simulated DualSense • 0 contacts • 0 off-course ticks

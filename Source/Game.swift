@@ -78,6 +78,8 @@ final class Game {
     var lastBlock:Float=0
     var stuckAt:Float=0
     var raceCount=0
+    var startEast=false
+    var gridResult:GridResult?
     init(_ c:Catalog,_ s:SaveBank) {
         catalog=c;world=c.world;saves=s
         state=Run(c)
@@ -94,7 +96,7 @@ final class Game {
     private(set) var sceneNumber:UInt=0
     func resetScene(){
         sceneNumber &+= 1
-        displayed=nil;passage=nil;relay=nil;desk=nil;recorder=nil;mode = .street;traffic=[];people=[];dust=[]
+        gridResult=nil;displayed=nil;passage=nil;relay=nil;desk=nil;recorder=nil;mode = .street;traffic=[];people=[];dust=[]
         goal=nil;nav=NavPath();crowdClock=0;damageClock=0;flash=0;lean=0;pitch=0;brakeLights=false;camShake=0
         closest=nil;nearbyCar=nil;noticeClock=0;lastArea="";jobChoice=0;tireSpin=0
         refresh()
@@ -132,6 +134,10 @@ final class Game {
                 }
                 run.revision=5
             }
+            if run.revision==5 {
+                GridCourse.clearArch(&run.parked,run.pos)
+                run.revision=6
+            }
             return run
         }
         state=upgraded(a.run);checkpoint=a.checkpoint.map(upgraded);resetScene();showIntro=0
@@ -153,6 +159,10 @@ final class Game {
         let p=state.pos
         var best:Float=100, carBest:Float=25
         closest=nil;nearbyCar=nil
+        if let lap=state.trial {
+            goal=catalog.course(lap.east).gates[min(GridCourse.count,lap.marks.count)]
+            return
+        }
         for site in catalog.markers where abs(p.y-site.p.y)<12 && streetSite(site) {
             if site.type == .studio && catalog.studio(p)?.atDesk(p) != true {continue}
             let d=distance_squared(p,site.p)
@@ -185,7 +195,7 @@ final class Game {
             let ahead=contracts.filter {c in
                 // Nel's field session loops back to Kynance. It is listed
                 // in the atlas but never redirects the northbound guide.
-                guard c.id != 10,!c.start.contains("/"),catalog.lookup[c.start] != nil else {return false}
+                guard c.id != 10,c.id != GridCourse.job,!c.start.contains("/"),catalog.lookup[c.start] != nil else {return false}
                 let m=catalog.site(c.start)
                 return !state.done.contains(c.id) && m.p.y>p.y-60 && m.p.y>=state.maxZ-300
             }
@@ -207,6 +217,7 @@ final class Game {
         guard mode == .street else {return}
         if var car=state.car {
             if abs(state.speed)>3 {say("Slow below 7 mph to get out");return}
+            if state.trial != nil {fail("You left the timing car");return}
             car.p=state.pos;car.yaw=state.yaw
             let f=dir(state.yaw),r=right(f)
             var dest:V2?
@@ -259,6 +270,7 @@ final class Game {
         case .street:break
         }
         refresh()
+        if state.trial != nil {return}
         guard let site=closest else {say("Get closer to a contact");return}
         if abs(state.speed)>2.8 {say("Stop first");return}
         if site.type != .port && site.type != .garage && site.type != .sprint && site.type != .record && site.id != "buyer" && state.driving {
@@ -268,6 +280,7 @@ final class Game {
         case .job,.sprint:
             if site.type == .sprint && !state.driving {say("Bring a car to the line");return}
             if state.law.level>0 {say("Lose the patrol first");return}
+            if site.story==GridCourse.job {startEast=state.westTime != nil && state.eastTime==nil}
             mode = .brief(site.story);sound?(.beep)
         case .studio:openDesk(site)
         case .sound:openRecorder(site)
@@ -294,12 +307,18 @@ final class Game {
     func startJob(_ id:Int){
         guard state.job==nil,contracts.indices.contains(id) else {return}
         let c=contracts[id]
+        if id==GridCourse.job {
+            guard state.driving,abs(state.speed)<2.81,distance(state.pos,catalog.grid[0].start.p)<6.05 else {
+                mode = .street;say("Stop a car on the V6 line");return
+            }
+        }
         checkpoint=state
         state.job=ActiveJob(id:id,time:c.seconds,carID:state.car?.id ?? -1)
         state.goal=nil;jobChoice=0;mode = .street;showIntro=0
         say(c.name+"  /  "+c.sender,3)
         if id==1 {wanted(1,"Ledger alarm")}
         if id==2 {raceCount=1}
+        if id==GridCourse.job {stageGrid()}
         emit("started "+c.name);sound?(.accept)
         refresh()
         store(true)
@@ -343,6 +362,7 @@ final class Game {
     }
     func retry(){
         if let start=checkpoint,let id=state.job?.id {
+            if let lap=state.trial {startEast=lap.east}
             state=start;checkpoint=nil;resetScene();startJob(id);say("Fresh attempt • "+contracts[id].name)
         } else {
             let busted=(mode == .busted)
@@ -380,6 +400,7 @@ final class Game {
     func recover(penalty:Bool=true){
         let h=world.nearest(state.pos,extended:true)
         guard h.id>=0 else {return}
+        if penalty && state.trial != nil {fail("Roadside rescue ends the timed lap");return}
         let road=world.roads[h.id], rev=dot(h.f,state.direction)<0 && !road.ring
         for s:Float in [0,-7,7,-15,15,-25,25] {
             let m=road.sample((rev ? road.meters-h.along:h.along)+s,reverse:rev,offset:-road.style.lane)

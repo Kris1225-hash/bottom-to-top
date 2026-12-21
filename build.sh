@@ -20,6 +20,7 @@ if (( ${#photos} != 21 )); then
 fi
 mkdir -p "$resources/Postcards"
 cp "${photos[@]}" "$resources/Postcards/"
+cp Artwork/Times/KitWest.json Artwork/Times/KitEast.json "$resources/"
 cp Info.plist "$app/Contents/Info.plist"
 cp Shaders/World.metal Shaders/Finish.metal "$resources/"
 if [[ -f Artwork/Coast.icns ]]; then cp Artwork/Coast.icns "$resources/"; fi

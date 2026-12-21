@@ -61,6 +61,8 @@ Count rendered triangles, including caps. Boxes normally cost 12, a capped cylin
 | Roadside tree | 135–280 | 40–78 | 18–32 |
 | Standing stones and lintels | 85–150 | 26–40 | cull |
 | Flowering gorse and heather | 270 / 330 | 44 / 42 | cull |
+| Split Club timing arch | 640 | 218 | cull |
+| Split Club split pennant | 186 | 63 | cull |
 | Small verge tuft / bloom | 10 / 29 | cull | cull |
 | Granite tor | 154 | 36 | cull |
 | Weathered stone | 42–100 | 12–27 | cull |

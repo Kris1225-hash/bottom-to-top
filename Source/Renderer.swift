@@ -12,7 +12,7 @@ func library(_ d:MTLDevice,_ name:String,_ rt:Bool=false)throws->MTLLibrary {
     let code=try String(contentsOf:sourceURL(name),encoding:.utf8)
     return try d.makeLibrary(source:code,options:options)
 }
-func pipeline(_ d:MTLDevice,_ l:MTLLibrary,_ vs:String,_ fs:String?,depth:Bool=true,blend:Bool=false)throws->MTLRenderPipelineState {
+func pipeline(_ d:MTLDevice,_ l:MTLLibrary,_ vs:String,_ fs:String?,depth:Bool=true,blend:Bool=false,colorWrite:Bool=true)throws->MTLRenderPipelineState {
     let desc=MTLRenderPipelineDescriptor()
     desc.label=fs ?? vs
     desc.vertexFunction=try require(l.makeFunction(name:vs),"missing "+vs)
@@ -20,6 +20,7 @@ func pipeline(_ d:MTLDevice,_ l:MTLLibrary,_ vs:String,_ fs:String?,depth:Bool=t
         desc.fragmentFunction=try require(l.makeFunction(name:fs),"missing "+fs)
         let target=desc.colorAttachments[0]!
         target.pixelFormat = .bgra8Unorm
+        if !colorWrite {target.writeMask=[]}
         if blend {
             target.isBlendingEnabled=true
             target.sourceRGBBlendFactor = .sourceAlpha
@@ -74,6 +75,10 @@ final class Renderer {
     let stream:WorldStream
     let current=Mesh(150000)
     let dynamic=UploadRing()
+    let ghost=Mesh(12000),ghostUpload=UploadRing()
+    let ghostPipeline,ghostPrepass:MTLRenderPipelineState
+    let equal:MTLDepthStencilState
+    var showGhost=true
     let spray=RoadSpray(),mistUpload=UploadRing()
     let sprayPipeline:MTLRenderPipelineState
     var showSpray=true
@@ -99,6 +104,9 @@ final class Renderer {
         shadow=try pipeline(d,lib,"depth_vertex",nil)
         glass=try pipeline(d,lib,"world_vertex","glass_fragment",blend:true)
         glassDepth=depthState(d,.greater,false)
+        ghostPrepass=try pipeline(d,lib,"world_vertex","ghost_depth",colorWrite:false)
+        ghostPipeline=try pipeline(d,lib,"world_vertex","ghost_fragment",blend:true)
+        equal=depthState(d,.equal,false)
         sprayPipeline=try pipeline(d,lib,"spray_vertex","spray_fragment",blend:true)
         windows=try atlas.studios.map { room in
             let mesh=Mesh(6)
@@ -202,6 +210,20 @@ final class Renderer {
             enc.setRenderPipelineState(scene != nil ? (glassRay ?? glass):glass)
             issue(enc,b)
             stats.triangles+=b.count/3;stats.batches+=1
+        }
+        ghost.reset()
+        if showGhost && time.trial != nil {
+            ghost.timeCar(game,view)
+            if let buffer=ghostUpload.upload(device,slot,ghost.v) {
+                // Select just the nearest surface before alpha blending. This
+                // prevents the far door, chassis and tyres showing through it.
+                enc.setVertexBuffer(buffer,offset:0,index:0)
+                enc.setRenderPipelineState(ghostPrepass);enc.setDepthStencilState(greater)
+                enc.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:ghost.count)
+                enc.setRenderPipelineState(ghostPipeline);enc.setDepthStencilState(equal)
+                enc.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:ghost.count)
+                stats.batches+=2;stats.triangles+=2*ghost.count/3
+            }
         }
         // Scene depth clips the droplets. Translucency never writes to
         // a shadow map and these tiny effects do not enter the TLAS.

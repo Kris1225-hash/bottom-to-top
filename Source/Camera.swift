@@ -259,6 +259,7 @@ extension Mesh {
         ferries(g,eye)
         if g.passage != nil {return}
         equipment(g,eye)
+        splitClub(g,eye)
         let power=fr.lampPower
         let dark=power>0.015
         var pools=[TrafficPool]()

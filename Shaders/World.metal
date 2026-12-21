@@ -517,6 +517,23 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
     if(fr.lantern.w>0.) shaded+=coastalMist(d,dist,fr);
     return half4(half3(finishColor(shaded)),1);
 }
+// A recorded competitor is drawn with a fine mint scan across the body.
+// It cannot cast shadows, occlude reflection rays or light the tarmac.
+fragment half4 ghost_depth(Vary in [[stage_in]]) {
+    return half4(0.h);
+}
+fragment half4 ghost_fragment(Vary in [[stage_in]],constant Frame &fr [[buffer(1)]]) {
+    float3 normal=normalize(float3(in.normal));
+    float3 view=normalize(fr.eyeTime.xyz-in.world);
+    float rim=pow(1.-saturate(abs(dot(view,normal))),2.);
+    float stripe=smoothstep(.15,.88,sin(in.world.y*40.-fr.eyeTime.w*5.));
+    float gain=.21+.46*dot(float3(in.tint),float3(.2,.7,.1))+.18*normal.y;
+    float3 body=mix(float3(.025,.25,.31),float3(.22,.97,.83),saturate(gain));
+    float3 color=body+float3(.71,1.,.82)*(.17*stripe+.68*rim);
+    float fade=smoothstep(1.2,3.6,distance(in.world.xz,fr.carPos.xz));
+    fade*=1.-smoothstep(110.,153.,distance(in.world,fr.eyeTime.xyz));
+    return half4(half3(color),half((.43+.28*rim+.13*stripe)*fade));
+}
 fragment half4 raster_fragment(Vary in [[stage_in]],constant Frame &fr [[buffer(1)]],depth2d<float> sh [[texture(0)]]){
     float3 n=float3(in.normal);
     float shade=mappedShadow(in.world,n,fr,sh);

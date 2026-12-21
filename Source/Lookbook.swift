@@ -102,6 +102,8 @@ extension QA {
                 g.state.pos=xz(eye)+dir(angle)*4.5
                 try shot("studies",name,eye,r.at(V3(0,h,0)),fov)
             }
+            try study("timingarch",5425.8,8513,pi,16.2,3.1,2.54,2.04,0.711,17.65)
+            try study("pennant",5421.6,8523,pi,6.2,1.85,-2.34,1.54,0.75,15.6)
             try study("granite",244.28407,1186.6475,2.676801,19.2,3.74)
             try study("harbour",397.94275,1368.175,-1.583183,18.25,4.23)
             try study("inn",-20.2,16,pi/2,22.4,4.07,-6,2.08,0.741)

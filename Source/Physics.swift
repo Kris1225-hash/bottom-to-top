@@ -18,7 +18,9 @@ extension Game {
         showIntro-=dt;noticeClock-=dt;regionClock-=dt;saveClock+=dt
         flash=max(0,flash-dt*2.8);damageClock-=dt;camShake=max(0,camShake-dt*2.4);hornClock-=dt
         let before=state.pos
-        if state.driving {drive(dt,input)}
+        if state.trial?.waiting == true {
+            state.speed=0;state.slide=0;brakeLights=true
+        } else if state.driving {drive(dt,input)}
         else {walk(dt,input)}
         let moved=distance(before,state.pos)
         if state.driving && moved<6 {state.miles+=Double(moved)*0.000621371}
@@ -35,7 +37,8 @@ extension Game {
         if mode != .street {return}
         updateTraffic(dt)
         updateLaw(dt)
-        updateJob(dt)
+        if state.trial != nil {updateGrid(dt,before)}
+        else {updateJob(dt)}
         if mode != .street {return}
         if state.car != nil {
             let p=state.pos,yaw=state.yaw
@@ -50,7 +53,8 @@ extension Game {
             state.pin=nil;state.goal=nil;say("Pin reached  /  "+world.area(p));sound?(.scan)
         }
         refresh()
-        if let target=goal,routeEnabled {nav.update(world,state.pos,target.interaction,target.id,dt)}
+        if let lap=state.trial {guideLap(lap,dt)}
+        else if let target=goal,routeEnabled {nav.update(world,state.pos,target.interaction,target.id,dt)}
         let area=world.area(state.pos)
         if area != lastArea {lastArea=area;regionClock=3.7}
         if state.pos.x > -3500 && state.pos.y>36290 && !state.arrival {

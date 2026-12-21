@@ -24,7 +24,7 @@ enum JobTestError:Error {case fail(String)}
             let car=Parked(id:0,p:frame.p,yaw:yawOf(frame.f),model:model,color:model.paint)
             g.state.parked.append(car)
             g.state.pos=p
-            if id==2 {g.state.pos=frame.p;g.toggleVehicle()}
+            if id==2 || id==GridCourse.job {g.state.pos=frame.p;g.toggleVehicle()}
             g.refresh()
             return g
         }
@@ -35,13 +35,16 @@ enum JobTestError:Error {case fail(String)}
             g.action()
             check(g.state.job?.id==id,"\(id) accept")
             let p=g.state.pos, cash=g.state.cash
-            g.state.job?.time=0.01;g.step(1/60,Control())
+            g.state.job?.time=0.01
+            if id==GridCourse.job {g.state.trial?.elapsed=449.99}
+            g.step(1/60,Control())
             if case .failed=g.mode {check(true,"\(id) timeout")} else {check(false,"\(id) missing fail")}
             g.retry()
             check(g.mode == .street && g.state.pos==p && g.state.job?.time==contracts[id].seconds && cash==g.state.cash,"\(id) retry restores vehicle, cash, timer and position")
             g.abandon()
             check(g.state.job==nil && g.state.pos==p && g.state.law.level==0,"\(id) abandon returns clean state")
         }
+        try gridTests(c,check)
         try fieldTests(c,fixture,check)
         func run(_ id:Int,_ suffix:String,_ plan:(Game,inout [DriveAction])->Void) {
             let g=fixture(id)

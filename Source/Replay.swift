@@ -562,3 +562,28 @@ extension RoadTest {
         return pilot
     }
 }
+
+extension RoadTest {
+    // Fixture sets up a car stopped on V6. All timed movement goes through
+    // the normal driving inputs, including the lights and finish beam.
+    static func gridLap(_ g:Game,_ east:Bool,_ vehicle:Vehicle = .hatch,_ cap:Float=42)->RoadTest {
+        g.fresh();g.automatic=false;g.state.hours=15
+        let course=g.catalog.course(east),line=course.start
+        g.state.parked.removeAll{$0.id==0}
+        g.enter(Parked(id:0,p:line.p,yaw:line.yaw,model:vehicle,color:vehicle.paint))
+        g.refresh()
+        g.action()
+        g.startEast=east
+        g.action()
+        return gridPilot(g,east,cap)
+    }
+    static func gridPilot(_ g:Game,_ east:Bool,_ cap:Float)->RoadTest {
+        let course=g.catalog.course(east)
+        var path=Trail(course.title,cap)
+        path.route(g.world,course.route,GridCourse.startAt,GridCourse.startAt+course.length+25)
+        path.plan()
+        let test=RoadTest(g,part:"intro")
+        test.actions=[.drive(path)]
+        return test
+    }
+}

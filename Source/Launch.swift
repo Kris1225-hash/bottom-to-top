@@ -44,6 +44,7 @@ struct Options {
             // photograph should never replace the last working build.
             let library=try ArtLibrary.bundled.get()
             guard let base=Bundle.main.resourceURL else {throw GameError.message("No resource directory")}
+            guard GridLap.seedTimes.allSatisfy({$0 != nil}) else {throw GameError.message("Missing or invalid Split Club times")}
             let keys=Set(CoastCard.book.map(\.photo))
             guard keys.count==21 else {throw GameError.message("Invalid postcard IDs")}
             for key in keys.sorted() {
@@ -53,7 +54,7 @@ struct Options {
                       frame.width==1024,frame.height==576,CGImageSourceGetStatus(file) == .statusComplete
                 else {throw GameError.message("Missing or damaged postcard \(key)")}
             }
-            print("Verified \(library.keys.count) model levels and \(keys.count) postcard prints")
+            print("Verified \(library.keys.count) model levels and \(keys.count) postcard prints plus both Split Club recordings")
             if options.has("--metal") {
                 let catalog=Catalog(Network())
                 let bank=SaveBank(Bundle.main.bundleURL.deletingLastPathComponent().appendingPathComponent("Preflight"))
@@ -79,12 +80,13 @@ struct Options {
             }
             return
         }
-        let testing=["--streetlights","--weather","--field","--walking","--headlamps","--album","--studio","--controller-check","--smoke","--lookbook","--benchmark-window","--gallery","--crossings","--verify","--bench","--clip","--audit","--record"].contains(where:options.has)
+        let testing=["--grid","--streetlights","--weather","--field","--walking","--headlamps","--album","--studio","--controller-check","--smoke","--lookbook","--benchmark-window","--gallery","--crossings","--verify","--bench","--clip","--audit","--record"].contains(where:options.has)
         if testing {try FileManager.default.createDirectory(at:options.out,withIntermediateDirectories:true)}
         let bank=SaveBank(testing ? options.out.appendingPathComponent("TestProfile"):nil)
         let c=Catalog(Network()),session=try Session(c,bank)
         let r=session.composer.renderer
         if !r.warning.isEmpty {print(r.warning)}
+        if options.has("--grid") {try QA(session,options).gridSession();return}
         if options.has("--streetlights") {try QA(session,options).streetlights();return}
         if options.has("--weather") {try QA(session,options).showers();return}
         if options.has("--field") {try QA(session,options).fieldRecording();return}

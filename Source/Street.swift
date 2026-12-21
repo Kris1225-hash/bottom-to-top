@@ -187,7 +187,7 @@ extension Game {
             }
         }}
         if candidates.isEmpty {return}
-        let maxCars=town == nil ? 8:16
+        let maxCars=state.trial != nil ? 0:(town == nil ? 8:16)
         let maxPeople=town == nil ? 3:27
         let original=state.clock<0.3
         for _ in 0..<48 where traffic.count<maxCars {

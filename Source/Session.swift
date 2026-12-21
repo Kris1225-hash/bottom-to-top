@@ -258,6 +258,8 @@ final class Session {
                 } else if forward {
                     g.action()
                     if g.mode == .street {camera.recenter(g)}
+                } else if case .brief(GridCourse.job)=g.mode,["a","d","left","right","g"].contains(key) {
+                    g.startEast.toggle();g.sound?(.beep)
                 } else if key=="u" {g.tune()}
                 else if key=="y" {g.spray()}
                 held.removeAll();return
@@ -363,6 +365,9 @@ final class Session {
                 while time>=1.0/60 {
                     input.jump=jump;jump=false
                     lastPose=g.state
+                    // Interpolation needs the previous transform only. Drop
+                    // the lap buffer so append can keep its storage in place.
+                    lastPose?.trial=nil
                     g.step(1/60,input);time-=1.0/60
                 }
                 interpolate(time)

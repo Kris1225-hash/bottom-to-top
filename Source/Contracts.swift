@@ -23,7 +23,8 @@ let contracts:[Contract]=[
     .init(id:7,name:"One last signal",sender:"NEL / TIDE FM",brief:"Fit a fuse at John o’ Groats, tune the dial at Brough, then broadcast from Dunnet Head on foot. One final signal across the firth.",start:"broadcast",seconds:205,payment:2800,zone:"WICK",tint:0xff9073),
     .init(id:8,name:"Press run",sender:"MAE / LARNE LATE",brief:"Our press has jammed. Take the last edition north by Whitehead or the inland A8. The coast shop pays extra if you pass their sign. Leave the bundle on foot in Larne.",start:"antrim/job",seconds:282,payment:1340,zone:"BELFAST",tint:0x82ebbe),
     .init(id:9,name:"Between tides",sender:"RONA / HARBOUR RADIO",brief:"This valve is older than the van. Bring it over the barriers to Kirkwall. Pass the works or swing west to the beach for an extra fee. Protect the glass.",start:"orkney/job",seconds:366,payment:1825,zone:"SOUTH RONALDSAY",tint:0xffbd70),
-    .init(id:10,name:"Iron and bronze",sender:"NEL / TIDE FM",brief:"Record the wheel at Wheal South and the bells in Truro. Pick either order. Bring both to my desk at Tide FM before we go live. Three bad takes lose the slot.",start:"fieldwork",seconds:375,payment:1650,zone:"KYNANCE",tint:0xffbd70)
+    .init(id:10,name:"Iron and bronze",sender:"NEL / TIDE FM",brief:"Record the wheel at Wheal South and the bells in Truro. Pick either order. Bring both to my desk at Tide FM before we go live. Three bad takes lose the slot.",start:"fieldwork",seconds:375,payment:1650,zone:"KYNANCE",tint:0xffbd70),
+    .init(id:11,name:"Grid fifteen",sender:"KIT / SPLIT CLUB",brief:"One lap, all fifteen roundabouts. Choose your first turn, then cross each beam clockwise in the same car. Beat the pace car or your own best time. H6 appears twice. Only the first pass counts.",start:"fifteen",seconds:450,payment:1350,zone:"MILTON KEYNES",tint:0xfcc956)
 ]
 struct ActiveJob:Codable {
     var id:Int
@@ -54,6 +55,7 @@ struct ActiveJob:Codable {
         case 10:
             if bits&3==3 {return ["tideStudio"]}
             return [bits&1==0 ? "iron":nil,bits&2==0 ? "bronze":nil].compactMap{$0}
+        case GridCourse.job:return [GridCourse.gateID(stage,bits&1 != 0)]
         default:return [stage==0 ? "fuse":stage==1 ? "dial":"air"]
         }
     }
@@ -71,6 +73,7 @@ struct ActiveJob:Codable {
         case 10:
             if hot {return "Lose the patrol to get a clean recording"}
             return bits&3==3 ? "Mix both sounds inside Tide FM":"Record the wheel and bells  •  \((bits&3).nonzeroBitCount)/2"
+        case GridCourse.job:return stage==GridCourse.count ? "Finish northbound on V6":"Clockwise  /  Gate \(stage+1) of 15"
         default:return stage==0 ? "Fit the fuse at John o’ Groats":stage==1 ? "Tune the Brough transmitter":"Broadcast from the lighthouse"
         }
     }
@@ -103,7 +106,7 @@ struct Law:Codable {
     var rewardable:Bool=false
 }
 struct Run:Codable {
-    static let currentRevision=5
+    static let currentRevision=6
     var revision=Run.currentRevision
     var pos:V2
     var yaw:Float=0
@@ -145,6 +148,8 @@ struct Run:Codable {
     var vehicleIDs=[Int]()
     var station:Int=0
     var cut:RadioCut?
+    var trial:GridLap?
+    var westTime,eastTime:GridLap?
     var tuned=[Int]()
     var tuning:Int {car.map{tuned.contains($0.id) ? 1:0} ?? 0}
     var driving:Bool {car != nil}
@@ -181,10 +186,17 @@ final class SaveBank {
     }
     private func decode(_ data:Data)throws->Archive {
         let a=try JSONDecoder().decode(Archive.self,from:data)
+        if a.run.trial != nil {
+            guard let initial=a.checkpoint,initial.job==nil,initial.trial==nil,
+                  initial.car?.id==a.run.car?.id,initial.car?.model==a.run.car?.model else {
+                throw GameError.message("Missing start of timed lap")
+            }
+        }
         for r in [a.run,a.checkpoint].compactMap({$0}) {
             guard (3...Run.currentRevision).contains(r.revision),abs(r.pos.x)<50000,abs(r.pos.y)<50000,r.law.level>=0,r.law.level<=3,
                   r.job.map({contracts.indices.contains($0.id)}) ?? true, (0...3).contains(r.station) || (r.station==4 && r.cut != nil),
                   r.pin.map({abs($0.x)<50000 && abs($0.y)<50000}) ?? true,
+                  r.validGridArchive,
                   r.parked.count<4000,r.parked.allSatisfy({abs($0.p.x)<50000 && abs($0.p.y)<50000}) else {
                 throw GameError.message("Incompatible road book")
             }

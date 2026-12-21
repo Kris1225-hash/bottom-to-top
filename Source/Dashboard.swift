@@ -202,6 +202,13 @@ extension Canvas {
                 if distance_squared(next,base)>sq(328){break}
             }
         }
+        if let lap=s.trial,let rival=s.rival(lap.east),let pose=rival.pose(lap.elapsed) {
+            let p=map(V2(pose.x,pose.y))
+            if distance_squared(p,base)<sq(99) {
+                compass(p,10,angle(pose.z-yawOf(f)),tar)
+                compass(p,8,angle(pose.z-yawOf(f)),parchment)
+            }
+        }
         for a in g.traffic {let p=map(a.p);if distance_squared(p,base)<sq(radius) {disc(p,2.45,0x344443)}}
         for cop in s.law.cops {
             let p=map(cop.p)
@@ -244,7 +251,7 @@ extension Canvas {
         let tags=s.job?.goals.map{g.catalog.site($0)} ?? (g.goal.map{[$0]} ?? [])
         let studio=g.catalog.studio(s.pos)
         let inside=studio?.inside(s.pos)==true
-        for m in tags where !inside || m.id==studio?.id {
+        for m in tags where (!inside || m.id==studio?.id) && s.trial==nil {
             let d=distance(m.p,s.pos)
             if d>400 || d<3.5 {continue}
             let sitePosition=m.type == .studio && !inside ? (g.catalog.studio(m.p)?.outside ?? m.p):m.p
@@ -282,7 +289,8 @@ extension Canvas {
         text(place,298,805,23,0x061319,.black,.left,0.92,0,0.08,labelWidth)
         text(place,296,803,23,parchment,.black,.left,1,0,0.08,labelWidth)
         text(road+"   /   "+w.county(s.pos).uppercased(),298,840,12,mint,.black,.left,1,1.5,0,335)
-        if let job=s.job {
+        if let lap=s.trial {gridHUD(g,lap)}
+        else if let job=s.job {
             let tint=job.contract.tint
             panel(38,36,436,127,11,tar,0.9)
             box(39,49,5,97,tint)
@@ -303,7 +311,7 @@ extension Canvas {
             text(desc+"    /    "+metric(g.nav.distance).uppercased(),60,52,11.5,lemon,.black,.left,1,1.6)
             text(name,60,79,24,parchment,.black,.left,1,0,0.065,318)
         }
-        if s.driving && g.nav.distance>22 && g.nav.next>2 && g.nav.next<240 {
+        if s.trial==nil && s.driving && g.nav.distance>22 && g.nav.next>2 && g.nav.next<240 {
             let y:Float=s.job == nil ? 136:173
             panel(38,y,329,59,9,tar,0.88)
             let icon=V2(69,y+29)

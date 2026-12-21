@@ -1,0 +1,18 @@
+West first 4091.902 m • SIMD2<Float>(5425.0464, 8513.0)
+hatch 3:29.77 • Gold • contacts 0 • deviation 1.6414576
+coupe 3:14.65 • Gold • contacts 0 • deviation 2.3184993
+van 3:52.76 • Silver • contacts 0 • deviation 3.3698375
+rally 3:18.36 • Gold • contacts 0 • deviation 1.6339047
+taxi 3:34.51 • Gold • contacts 0 • deviation 2.070146
+classic 3:26.47 • Gold • contacts 0 • deviation 2.7327912
+patrol 3:16.63 • Gold • contacts 0 • deviation 2.0431004
+truck 4:14.50 • Silver • contacts 0 • deviation 5.154334
+East first 3897.2039 m • SIMD2<Float>(5425.0464, 8513.0)
+hatch 3:15.48 • Gold • contacts 0 • deviation 1.7593017
+coupe 3:00.18 • Gold • contacts 0 • deviation 2.3984632
+van 3:37.48 • Silver • contacts 0 • deviation 3.8686
+rally 3:04.19 • Gold • contacts 0 • deviation 1.6344342
+taxi 3:19.85 • Gold • contacts 0 • deviation 2.2160742
+classic 3:11.78 • Gold • contacts 0 • deviation 3.0011826
+patrol 3:02.17 • Gold • contacts 0 • deviation 2.2154808
+truck 3:58.02 • Silver • contacts 0 • deviation 5.7116113
