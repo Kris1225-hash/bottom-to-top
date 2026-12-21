@@ -43,7 +43,7 @@ struct PadSample {
 struct PadInput {
     var left=V2.zero,right=V2.zero
     var gas:Float=0
-    var run=false,brake=false,horn=false,rear=false
+    var run=false,brake=false,horn=false,rear=false,sprint=false
     var press:String?
 }
 struct PadRouter {
@@ -81,7 +81,8 @@ struct PadRouter {
             output.brake=pad.held.contains(.west)
             output.horn=pad.held.contains(.l1) || pad.held.contains(.l3)
             output.rear=pad.held.contains(.east)
-            output.run=pad.held.contains(.r1) || output.gas>0.56
+            output.sprint=pad.held.contains(.r1)
+            output.run=output.sprint || output.gas>0.56
             if fresh.contains(.menu) {output.press="escape"}
             else if !fresh.isDisjoint(with:[.up,.touch]) {output.press="m"}
             else if fresh.contains(.south) {output.press="e"}

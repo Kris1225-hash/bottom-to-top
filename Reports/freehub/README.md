@@ -1,0 +1,9 @@
+# Freehub fittings
+
+The Plover has seven independent parts at both distance levels. The freewheel lets the wheels turn while the crank and pedals stay fixed. The front wheel's rotation follows its steering joint. The shoes remain level on the two pedal platforms. At rest, the courier leans the frame and rests the left toe on the ground.
+
+The [parked comparison](parked.csv) checks identical camera, time and weather records in eleven views. The [riding comparison](rider.csv) uses the same fixed six views, running the same 153-tick scripted ride on each build. The first fitting predates the camera CSV. The [second fitting](poses.csv) records the camera transforms. The local full-size sheets live in `Preview/Freehub/Studies` and `Preview/Freehub/Rider`.
+
+The [geometry check](joints.txt) samples 64 crank phases, 17 steering angles, five speeds, both sides and both asset levels. It checks the upper and lower limb lengths, steering axis, level pedals, sleeve ends against the glove cuffs and actual shoe vertices against a level floor at rest. The retained [day](day.txt) and [wet night](night.txt) runs use the controller mapping with simulated DualSense samples. Each includes coasting, sprint, braking, the bell, dismount rejection at speed and moving and parked reloads in a disposable road book.
+
+[Timing runs](timings.csv) alternate the signed Yards and CycleKit builds in A B B A order. Each row includes 540 samples at each of eight moving road fixtures after 90 warm-up frames per location. The test uses 1920×1080 Metal RT on the Apple M5 Pro, serial offscreen frames, Metal command-buffer GPU timestamps and process footprint in bytes. The tour measures normal driving past the new scenery. It does not measure refresh rate or an entire bicycle journey. [Long frames](stalls.csv) records samples over 16.667 ms.

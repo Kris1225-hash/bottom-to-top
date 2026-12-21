@@ -185,7 +185,7 @@ extension Canvas {
         let s=g.state,w=g.world
         let base=V2(158,742),radius:Float=112
         let f=unit(xz(view.forward)),r=right(f)
-        let scale:Float=s.aboard ? mix(1.58,0.43,ease(1,18,abs(s.speed))):s.driving ? mix(1.23,0.67,sat(abs(s.speed)/35)):2.54
+        let scale:Float=s.cycling ? 1.57:s.aboard ? mix(1.58,0.43,ease(1,18,abs(s.speed))):s.driving ? mix(1.23,0.67,sat(abs(s.speed)/35)):2.54
         func map(_ p:V2)->V2 {
             let d=p-s.pos
             return base+V2(dot(d,r),-dot(d,f))*scale
@@ -284,7 +284,11 @@ extension Canvas {
                 pin(base+unit(bearing)*98,lemon,6.4)
             }
         }
-        if !s.driving {
+        if let stand=s.plover.stand,distance_squared(stand,s.pos)<sq(122) {
+            let p=map(stand)
+            disc(p,7.8,tar);disc(p,5.6,mint);disc(p,2.6,tar)
+        }
+        if !s.motoring {
             for car in s.parked where distance_squared(car.p,s.pos)<sq(50) {
                 let p=map(car.p);disc(p,4.8,tar);disc(p,3.3,parchment)
             }
@@ -296,7 +300,7 @@ extension Canvas {
         let north=base+V2(-f.x,-f.y)*111
         disc(north,12,tar);text("N",north.x,north.y-5.6,11,parchment,.black,.center)
         if s.motoring {
-            let q=sat(s.integrity/100)
+            let q=s.cycling ? s.plover.energy:sat(s.integrity/100)
             arc(base,117.5,5,pi*0.24,pi*0.76,0x202e38)
             arc(base,117.5,5,pi*0.24,pi*(0.24+q*0.52),q<0.3 ? coral:mint)
         }
@@ -427,7 +431,18 @@ extension Canvas {
             text("RED DEER   /   "+mark+"   \(metric(length(delta)))",1316,110,13.6,caution ? coral:lemon,.black,.left,1,0.6)
             text(caution ? "Give the herd time to settle":"Stop for photos on foot",1316,136,14,parchment,.bold)
         }
-        if s.driving,view.seat != nil {
+        if s.cycling {
+            let bike=s.plover
+            panel(1290,730,272,133,10,tar,0.92)
+            text("PLOVER    /    FREEHUB",1310,746,12,mint,.black,.left,1,1.25)
+            text(String(s.mph),1310,770,39,parchment,.black)
+            text("MPH",1369,793,11.5,grayText,.black)
+            text(String(format:"%.2f MI",bike.odometer*0.000621371),1541,787,15,parchment,.bold,.right)
+            let label=ui.hint("SHIFT","RB")+"   Sprint"
+            text(label,1310,828,13,parchment,.bold)
+            line(V2(1427,836),V2(1540,836),6,0x415158)
+            if bike.energy>0.01 {line(V2(1427,836),V2(1427+113*bike.energy,836),6,bike.energy<0.2 ? orange:mint)}
+        } else if s.driving,view.seat != nil {
             if s.integrity<44 {
                 panel(1363,820,199,43,7,tar,0.9)
                 text("CONDITION   \(Int(s.integrity))%",1462,834,13,coral,.black,.center)
@@ -456,7 +471,10 @@ extension Canvas {
             text(ui.hint("SHIFT","RB") + "   "+pace+"      "+ui.hint("M","↑")+"   Map",1432,830,13,parchment,.bold,.center)
         }
         var prompt="",keyName="E"
-        if let m=g.closest,m.id==OldFerry.id {
+        if s.cycling {
+            if let m=g.closest {keyName="F";prompt="Step off  /  "+m.title}
+            else if abs(s.speed)<0.88 {keyName="F";prompt="Park the Plover"}
+        } else if let m=g.closest,m.id==OldFerry.id {
             prompt=s.darts==nil ? "Play darts with Isla":"Resume 301 with Isla"
         } else if let m=g.closest,m.id==Pressing.flip {
             prompt=s.job==nil ? "Practise at the record deck":"Play the marked sleeve"
@@ -497,13 +515,18 @@ extension Canvas {
         } else if let i=g.nearbyHerd,!s.driving || abs(s.speed)<3 {
             if s.driving {keyName="F";prompt="Get out  /  Wildlife photography"}
             else {prompt="Wildlife camera   /   "+SurveyLens.names[i]}
+        } else if g.bikeInReach {
+            keyName="F";prompt="Ride  /  Plover"
         } else if !s.driving,let i=g.nearbyCar {
             keyName="F";prompt=(s.job?.flowers==nil ? "Drive  /  ":"Load crate  /  ")+s.parked[i].model.name
         } else if g.showIntro>0 && !s.driving {
             keyName="WASD";prompt="Move to the tape case or a car"
         } else if g.showIntro>0 {keyName="WASD";prompt="Drive   •   Space to handbrake"}
         var alternative:String?
-        if !s.driving,keyName=="E",let i=g.nearbyCar {alternative="Drive  /  "+s.parked[i].model.name}
+        if !s.motoring,keyName=="E" {
+            if g.bikeInReach {alternative="Ride  /  Plover"}
+            else if let i=g.nearbyCar {alternative="Drive  /  "+s.parked[i].model.name}
+        }
         if ui.padActive {
             switch keyName {
             case "WASD":

@@ -38,14 +38,15 @@ extension Game {
         else if state.aboard {pilot(dt,input)}
         else if state.trial?.waiting == true {
             state.speed=0;state.slide=0;brakeLights=true
-        } else if state.driving {drive(dt,input)}
+        } else if state.cycling {ride(dt,input)}
+        else if state.driving {drive(dt,input)}
         else {walk(dt,input)}
         let moved=distance(before,state.pos)
         if state.driving && moved<6 {state.miles+=Double(moved)*0.000621371}
         if !state.motoring && moved<1 {state.foot+=moved}
         if state.pos.x > -3500 {state.maxZ=max(state.maxZ,state.pos.y)}
         if state.driving {state.record=max(state.record,abs(state.speed))}
-        if input.horn && hornClock<0 {hornClock=0.55;sound?(.beep)}
+        if input.horn && hornClock<0 {hornClock=0.55;sound?(state.cycling ? .cycleBell:.beep)}
         if !state.aboard && floorHazard(state.pos) {
             state.pos=before
             if state.driving {state.speed *= -0.18;state.slide=0;impact(4,"Waterline")}
@@ -136,6 +137,7 @@ extension Game {
         }
         p+=catalog.obstruction(p,0.37)
         p+=catalog.countryCollision(p,0.37,state.lift)
+        if let bike=state.cycleObstacle(p),state.lift<1.1 {p+=bike.push(p,radius:0.37)}
         for e in state.parked where abs(e.p.y-p.y)<5 && distance_squared(e.p,p)<25 {
             p+=e.box.push(p,radius:0.39)
         }
@@ -200,10 +202,12 @@ extension Game {
         let radius=model.width*0.48
         let span=max(0,model.length*0.46-radius)
         var push=V2.zero
+        let rack=state.cycleObstacle(old,7)
         for ray:Float in [sign(v),-sign(v),0] {
             let probe=p+yawForward*(span*ray)
             var contact=catalog.obstruction(probe,radius)
             if surface.edge>0 || surface.id<0 {contact+=catalog.countryCollision(probe+contact,radius)}
+            if let rack {contact+=rack.push(probe+contact,radius:radius)}
             p+=contact;push+=contact
             for parked in state.parked where abs(parked.p.y-probe.y)<6 && abs(parked.p.x-probe.x)<6 {
                 let b=parked.box.push(probe+contact,radius:radius)

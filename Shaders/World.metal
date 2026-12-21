@@ -461,6 +461,8 @@ float2 headlamps(float3 p,float3 n,constant Frame &fr) {
     float3 v=p-fr.beamL.xyz;
     if(dot(v,v)>4250.) return float2(0.);
     float3 f=fr.forward.xyz,x=fr.across.xyz,y=cross(f,x);
+    // Negative length selects the single bicycle lamp on the moving fork.
+    if(fr.forward.w<0.) return float2(fr.beamL.w*dipped(v,n,f,x,y,0.),0.);
     float left=dipped(v,n,f,x,y,-.072);
     float right=dipped(p-fr.beamR.xyz,n,f,x,y,.038);
     return fr.beamL.w*float2(left,right);
@@ -902,11 +904,11 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
             float ao=1.-smoothstep(.68,1.21,length(q/float2(1.52,fr.forward.w*.664)));
             shaded*=1.-ao*.42;
         }
-        if(beams.x+beams.y>0.) {
-            float3 bulb=mix(float3(.84,.942,1.),float3(1.,.793,.438),fr.beamR.w);
-            float retro=m==17 || m==19 ? .36:.0;
-            shaded+=bulb*(beams.x+beams.y)*(.104+.55*c+retro*c*.57);
-        }
+    }
+    if(beams.x+beams.y>0.) {
+        float3 bulb=mix(float3(.84,.942,1.),float3(1.,.793,.438),fr.beamR.w);
+        float retro=m==17 || m==19 ? .36:.0;
+        shaded+=bulb*(beams.x+beams.y)*(.104+.55*c+retro*c*.57);
     }
     if((fr.trafficLamps[2].w>0. || fr.rear.w>0.) && dist<94.) {
         shaded+=trafficLight(p,n,r,shine,c,fr);

@@ -1028,3 +1028,69 @@ extension Assemblies {
         print("PASS • \(homes.count) domestic props • \(walks) service door approaches • clearance \(low) m • max grade difference \(worst) m")
     }
 }
+
+extension Assemblies {
+    static func bicycle(_ c:Catalog)throws {
+        let library=try ArtLibrary.bundled.get()
+        guard let actor=library["courier",0] else {throw GameError.message("Courier is missing")}
+        var ankle:Float=0,wrist:Float=0,ground:Float=0
+        var samples=0
+        for lod in 0...1 {
+            guard let model=library["plover",lod],model.parts.count==7 else {
+                throw GameError.message("Plover needs seven joints")
+            }
+            for part in model.parts where part.name=="wheelB" || part.name=="wheelF" {
+                let radius=part.pieces.flatMap{$0.faces}.reduce(Float.zero){a,t in
+                    max(a,length(V2(t.a.y,t.a.z)),length(V2(t.b.y,t.b.z)),length(V2(t.c.y,t.c.z)))
+                }
+                guard abs(radius-Bicycle.radius)<0.0002 else {throw GameError.message("Cycle radius \(radius)")}
+            }
+            for speed:Float in [0,0.32,0.84,1.34,7] {
+              for turn in -8...8 {for phase in 0..<64 {
+                var bike=Bicycle()
+                bike.stand=nil;bike.crank=tau*Float(phase)/64;bike.wheel=bike.crank*3
+                bike.effort=Float(phase%3)/2;bike.lean = -0.06*Float(turn)*ease(0,4,speed)
+                let pose=PloverPose(bike,Float(turn)/8,bike.crank*4,speed)
+                let front=pose.transform(model[joint:"wheelF"])
+                let back=pose.transform(model[joint:"wheelB"])
+                ground=max(ground,abs(front.p.y-Bicycle.radius),abs(back.p.y-Bicycle.radius))
+                for s:Float in [-1,1] {
+                    let pad=pose.transform(model[joint:s<0 ? "pedalL":"pedalR"])
+                    let arm=pose.arm(actor,s),leg=pose.leg(actor,s)
+                    let palm=arm.grip.p,shoe=pose.shoe(s)
+                    ankle=max(ankle,distance(leg.end,shoe.p))
+                    if pose.planted==0 || s>0 {
+                        let sole=shoe.at(V3(0,-0.123,0.082))
+                        ankle=max(ankle,distance(sole,pad.at(V3(0,0.012,0))))
+                    } else if speed==0 {
+                        let bike=Basis(V3(0,0.004,0),0,0,PloverPose.prop)
+                        let base=bike.applied(to:shoe)
+                        var bottom=Float.infinity
+                        for piece in actor[joint:"shoeL"].pieces {
+                            for f in piece.faces {bottom=min(bottom,base.at(f.a).y,base.at(f.b).y,base.at(f.c).y)}
+                        }
+                        ground=max(ground,abs(bottom))
+                    }
+                    wrist=max(wrist,distance(arm.grip.at(PloverArm.seam),arm.lower.at(arm.cuff)))
+                    let grip=pose.fork.at(V3(s*0.275,0.77,-0.11))
+                    guard abs(distance(leg.lower.p,leg.end)-0.3702)<0.00004,
+                          abs(distance(arm.upper.p,arm.lower.p)-0.291)<0.00004,
+                          pad.y==up,abs(distance(pad.p,pose.crank.p)-length(V2(0.125,0.16)))<0.00003,
+                          distance(grip,palm)<0.0001,front.p==pose.fork.p else {
+                        throw GameError.message("Freehub chain, fork or limb length changed")
+                    }
+                    samples+=1
+                }
+              }}
+            }
+        }
+        guard ground<0.0002,ankle<0.001,wrist<0.002 else {
+            throw GameError.message("Bike targets drift • ankle \(ankle) • wrist \(wrist) • hub \(ground)")
+        }
+        let site=Bicycle.depot
+        let block=c.walls[Tile(site,32)] ?? []
+        guard block.allSatisfy({$0.shape.penetration(Bicycle().box!) < -0.25}),c.clearForFoot(site+V2(-1,0),0.41),
+              c.vehicles.allSatisfy({$0.box.distanceTo(site)>2}) else {throw GameError.message("Bike rack is obstructed")}
+        print("PASS • \(samples) Freehub joint samples at two LODs • sole \(ankle) m • cuff \(wrist) m • axle/toe \(ground) m")
+    }
+}

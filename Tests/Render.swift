@@ -31,6 +31,7 @@ import simd
         try Assemblies.woodGround(c)
         try Assemblies.kitchens(c)
         try Assemblies.household(c)
+        try Assemblies.bicycle(c)
         try Assemblies.retail(c)
         try Assemblies.avenues(c)
         try Assemblies.streets(c)

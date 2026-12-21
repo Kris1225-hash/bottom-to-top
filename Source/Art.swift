@@ -188,7 +188,7 @@ struct ArtLibrary {
             (["three_spires","wheal","coinage"],3),(["recordfair","escapement","pasties","posies","rackwax","racktime","rackbread","rackrose"],2),
             (["turnboard","yieldpost","refuge","belisha","waypost"],2),
             (["pillar","bench","bin","shelter","barrow"],2),
-            (["wheelie","logshed","herbpair","airer"],2),
+            (["wheelie","logshed","herbpair","airer"],2),(["plover"],2),(["cyclegrip","cyclelid"],1),
             (["lastcup","freehub","secondspin"],2),(["cupblade","gearblade","waxblade"],2),
             (["pots","fishboxes","drying","lifering"],2),
             (["halfmodel","helmwheel","ferrybill","highseat","brassdart"],2),
@@ -262,6 +262,24 @@ struct ArtLibrary {
                           Set(m.parts.map(\.name))==["head","eyes","closed"],
                           m.parts.allSatisfy({distance($0.pivot,pivot)<0.0002}) else {
                         throw GameError.message("Incorrect eye or neck rig for \(key.name)")
+                    }
+                }
+                if key.name=="cyclelid" || key.name=="cyclegrip" {
+                    let helmet=key.name=="cyclelid"
+                    let pivot:V3=helmet ? V3(0,1.5,-0.005):.zero
+                    guard m.parts.count==1,m.parts[0].name==(helmet ? "head":"body"),
+                          distance(m.parts[0].pivot,pivot)<0.0001,m.triangles<=(helmet ? 900:720) else {
+                        throw GameError.message("Freehub kit needs its socket and triangle budget")
+                    }
+                }
+                if key.name=="plover" {
+                    let points:[String:V3]=["body":.zero,"wheelB":V3(0,0.345,-0.535),
+                        "wheelF":V3(0,0.345,0.535),"fork":V3(0,0.345,0.535),
+                        "crank":V3(0,0.310,-0.110),"pedalR":V3(0.125,0.31,0.05),"pedalL":V3(-0.125,0.31,-0.27)]
+                    let joints=Dictionary(uniqueKeysWithValues:m.parts.map{($0.name,$0.pivot)})
+                    guard m.parts.count==points.count,m.triangles<=(key.level==0 ? 4200:1240),
+                          points.allSatisfy({key,value in joints[key].map{distance($0,value)<0.0001}==true}) else {
+                        throw GameError.message("Incorrect Freehub bicycle joint or triangle count")
                     }
                 }
                 if key.name=="courier" || key.name.hasPrefix("walker") {

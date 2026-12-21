@@ -144,13 +144,15 @@ final class Camera {
         let height=drive ? max(1.03,carHeight*0.74):1.24+s.lift*0.57
         let basePos=v3(p,smoothed+height)
         let moving=sat(speed/49)
-        let close=drive && cam==2 && !climbing
+        let close=drive && !s.cycling && cam==2 && !climbing
         var radius:Float=drive ? (cam==1 ? 11.8:close ? 1.06:6.96)+moving*0.93+max(0,carHeight-1.6)*0.82:(cam==1 ? 5.67:cam==2 ? 2.61:3.85)
+        if s.cycling {radius=cam==1 ? 7.4:cam==2 ? 2.41:4.27}
         let room=drive ? nil:g.catalog.studio(p)
         let indoors=room?.inside(p)==true || MeltShop.inside(p) || SoundWatch.inside(p) || Coinage.inside(p) || OldFerry.inside(p)
         if indoors {radius=min(radius,cam==2 ? 1.72:2.44)}
-        let offset:Float=drive ? 0:indoors ? 0.52:0.43
-        let heightOffset:Float=indoors ? 0.68:drive ? (cam==1 ? 4.61:close ? 0.71:2.11)+moving*0.17:(cam==1 ? 1.74:0.88)
+        let offset:Float=s.cycling && cam==2 ? 0.54:drive ? 0:indoors ? 0.52:0.43
+        let cycleHeight:Float=cam==1 ? 3.24:cam==2 ? 1.02:1.52
+        let heightOffset:Float=s.cycling ? cycleHeight:indoors ? 0.68:drive ? (cam==1 ? 4.61:close ? 0.71:2.11)+moving*0.17:(cam==1 ? 1.74:0.88)
         let extra=clamp(lift,-0.32,0.92)
         let upT=heightOffset+sin(extra)*radius
         let shoulder=v3(r*offset)
@@ -436,9 +438,10 @@ extension Mesh {
             }
             human(v3(ped.p,g.catalog.contactY(ped.p)+0.006),ped.yaw,ped.phase,ped.strideSpeed,ped.clothing,ped.height,detail:d<sq(28),time:s.clock,glance:glance)
         }
+        plover(s,g.catalog,eye,&fr,power)
         if s.aboard {pilotLaunch(s)}
         else if let player=s.car {drawCar(player.model,s.pos,s.yaw,player.color,player.id,true,g.brakeLights,player.hp)}
-        else if !s.atDeck && !s.atScope && !s.atOche && g.recorder==nil && g.lens==nil && !driverVisible && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.contactY(s.pos))>2.24) {human(v3(s.pos,g.catalog.contactY(s.pos)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock,carry:s.job?.flowers)}
+        else if !s.cycling && !s.atDeck && !s.atScope && !s.atOche && g.recorder==nil && g.lens==nil && !driverVisible && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.contactY(s.pos))>2.24) {human(v3(s.pos,g.catalog.contactY(s.pos)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock,carry:s.job?.flowers)}
         t = .identity
         for d in g.dust {crown(d.p,V3(repeating:d.size*min(1,d.life*4)),d.color,4,.matte)}
     }

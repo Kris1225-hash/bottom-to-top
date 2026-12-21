@@ -78,7 +78,7 @@ enum GameMode:Equatable {
     case street, relay, desk, field, crane, sailing, brief(Int), failed(String), shop, arrived, busted, wrecked, summary(Int,Int)
 }
 enum Sound:Int {
-    case accept,wrong,success,door,crash,scan,beep,pickup,shift,brake,blip,couple,uncouple,latch,vanDoor,dart,boardHit
+    case accept,wrong,success,door,crash,scan,beep,pickup,shift,brake,blip,couple,uncouple,latch,vanDoor,dart,boardHit,cycleBell
 }
 final class Game {
     let world:Network
@@ -229,6 +229,7 @@ final class Game {
                 catalog.restoreYards(&run)
                 run.revision=14
             }
+            catalog.fitPlover(&run)
             return run
         }
         state=upgraded(a.run);checkpoint=a.checkpoint.map(upgraded);resetScene();showIntro=0
@@ -279,7 +280,7 @@ final class Game {
         if let (link,q)=world.span(p),q.y<29 {
             closest=catalog.site(link.site)
         }
-        if state.car==nil && !OldFerry.inside(p) && catalog.studio(p)?.inside(p) != true {
+        if !state.motoring && !OldFerry.inside(p) && catalog.studio(p)?.inside(p) != true {
             for i in state.parked.indices where abs(state.parked[i].p.y-p.y)<6 {
                 let d=distance_squared(state.parked[i].p,p)
                 if d<carBest && state.parked[i].box.distanceTo(p)<2.4 {carBest=d;nearbyCar=i}
@@ -333,6 +334,8 @@ final class Game {
         if state.atOche {leaveOche();return}
         if state.atDeck {leaveDeck();return}
         if state.atScope {state.job?.survey?.console=false;refresh();return}
+        if state.cycling {parkPlover();return}
+        if bikeInReach {mountPlover();return}
         if state.sounds != nil && landing == nil {say("Use the pilot boat on the pontoon");return}
         if let j=landing {boardLaunch(j);return}
         if var car=state.car {
@@ -343,7 +346,7 @@ final class Game {
             var dest:V2?
             for q in [r,-r,-f,f] {
                 let pos=car.p+q*(abs(dot(q,f))>0.5 ? car.model.length*0.5+0.88:car.model.width*0.5+0.85)
-                if !OldFerry.inside(pos) && catalog.studio(pos)?.inside(pos) != true && catalog.clearForFoot(pos,0.39) && length(catalog.countryCollision(pos,0.4))<0.05 && world.floorY(pos)>0 && !floorHazard(pos) && !state.parked.contains(where:{$0.box.distanceTo(pos)<0.48}) {dest=pos;break}
+                if !OldFerry.inside(pos) && catalog.studio(pos)?.inside(pos) != true && catalog.clearForFoot(pos,0.39) && length(catalog.countryCollision(pos,0.4))<0.05 && world.floorY(pos)>0 && !floorHazard(pos) && (state.cycleObstacle(pos)?.distanceTo(pos) ?? 2)>0.48 && !state.parked.contains(where:{$0.box.distanceTo(pos)<0.48}) {dest=pos;break}
             }
             guard let dest else {say("Both doors blocked");return}
             state.job?.flowers?.release()
@@ -404,6 +407,7 @@ final class Game {
         refresh()
         if state.atOche {dartButton();return}
         if state.atDeck {dropNeedle();return}
+        if state.cycling {say("Step off the bike first");return}
         if state.sounds != nil {soundAction();return}
         if state.aboard {moor();return}
         if state.trial != nil {return}
@@ -448,7 +452,7 @@ final class Game {
         refresh()
     }
     func startJob(_ id:Int,extra:Bool=false){
-        guard state.job==nil,contracts.indices.contains(id) else {return}
+        guard state.job==nil,!state.cycling,contracts.indices.contains(id) else {return}
         let c=contracts[id]
         if id==GridCourse.job {
             guard state.driving,abs(state.speed)<2.81,distance(state.pos,catalog.grid[0].start.p)<6.05 else {
@@ -589,11 +593,12 @@ final class Game {
         let road=world.roads[h.id], rev=dot(h.f,state.direction)<0 && !road.ring
         for s:Float in [0,-7,7,-15,15,-25,25] {
             let m=road.sample((rev ? road.meters-h.along:h.along)+s,reverse:rev,offset:-road.style.lane)
-            if length(catalog.obstruction(m.p,1.1))<0.01 && !state.parked.contains(where:{$0.box.distanceTo(m.p)<1.4}) {
+            if length(catalog.obstruction(m.p,1.1))<0.01 && (state.cycleObstacle(m.p)?.distanceTo(m.p) ?? 3)>1.4 && !state.parked.contains(where:{$0.box.distanceTo(m.p)<1.4}) {
                 state.pos=m.p;state.yaw=yawOf(m.f);break
             }
         }
         state.speed=0;state.velocity = .zero;state.slide=0;state.steer=0;state.lift=0
+        if state.cycling {state.bike?.lean=0;state.bike?.effort=0}
         traffic.removeAll{distance_squared($0.p,state.pos)<100}
         if penalty && state.job != nil {state.job?.time-=8}
         if penalty {say(state.job == nil ? "Back on the road":"Roadside rescue  /  −8 seconds")}

@@ -340,13 +340,15 @@ final class Session {
                 g.action()
                 if g.mode != .street || g.lens != nil || g.state.atScope || g.state.atDeck || g.state.atOche {held.removeAll();jump=false;lastPose=nil;time=0}
             case "f":
-                let afloat=g.state.aboard
+                let afloat=g.state.aboard,biking=g.state.cycling
                 g.toggleVehicle()
-                if g.state.aboard != afloat {camera.cam=0;camera.recenter(g);lastPose=nil}
+                if g.state.aboard != afloat || g.state.cycling != biking {camera.cam=0;camera.recenter(g);lastPose=nil}
             case "c":
                 camera.cam=(camera.cam+1)%(g.state.driving ? 4:3)
                 if g.state.aboard {
                     camera.recenter(g);g.say(["Stern","High chase","At the helm"][camera.cam],1.25)
+                } else if g.state.cycling {
+                    camera.recenter(g);g.say(["Behind the rack","High chase","Over the shoulder"][camera.cam],1.25)
                 } else if g.state.driving {
                     camera.recenter(g)
                     g.say(["Chase","Wide chase","Bonnet","Right-hand drive"][camera.cam],1.25)
@@ -397,12 +399,19 @@ final class Session {
     func interpolate(_ elapsed:Double) {
         let g=game
         g.displayed=nil
-        if let lastPose,lastPose.car?.id==g.state.car?.id && lastPose.aboard==g.state.aboard && distance_squared(lastPose.pos,g.state.pos)<2.89 {
+        if let lastPose,lastPose.car?.id==g.state.car?.id && lastPose.aboard==g.state.aboard && lastPose.cycling==g.state.cycling && distance_squared(lastPose.pos,g.state.pos)<2.89 {
             let ratio=sat(Float(elapsed*60))
             var drawing=g.state
             drawing.pos=lerp(lastPose.pos,g.state.pos,ratio)
             drawing.yaw=lastPose.yaw+angle(g.state.yaw-lastPose.yaw)*ratio
             drawing.stepPhase=mix(lastPose.stepPhase,g.state.stepPhase,ratio)
+            if drawing.cycling,let old=lastPose.bike,var bike=drawing.bike {
+                bike.wheel=old.wheel+angle(bike.wheel-old.wheel)*ratio
+                bike.crank=old.crank+angle(bike.crank-old.crank)*ratio
+                bike.lean=mix(old.lean,bike.lean,ratio)
+                drawing.steer=mix(lastPose.steer,drawing.steer,ratio)
+                drawing.bike=bike
+            }
             drawing.lift=mix(lastPose.lift,g.state.lift,ratio)
             g.displayed=drawing
         }
@@ -459,6 +468,7 @@ final class Session {
                 input.brake=held.contains("space") || pad.brake
                 input.horn=held.contains("b") || pad.horn
                 input.run=held.contains("shift") || pad.run
+                input.boost=held.contains("shift") || pad.sprint
                 input.camera=camera.yaw
                 let usingDeck=g.state.atDeck
                 time+=Double(dt)

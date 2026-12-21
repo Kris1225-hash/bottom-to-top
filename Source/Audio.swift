@@ -18,6 +18,7 @@ struct Mix {
     var siren:Float=0
     var slip:Float=0
     var step:Float=0
+    var freewheel:Float=0
     var horn:Float=0
     var station:Int=0
     var recording=RadioCut()
@@ -51,7 +52,8 @@ struct Mix {
         siren=s.law.cops.map{1-ease(6,118,distance($0.p,s.pos))}.max() ?? 0
         wind=(s.pos.y<500 || s.pos.y>34500 ? 0.67:0.28)+s.rain*0.31
         slip=g.drift
-        step=s.driving ? 0:length(s.velocity)
+        step=s.motoring ? 0:length(s.velocity)
+        if s.cycling {freewheel=abs(s.speed)*(1-sat((s.bike?.effort ?? 0)*1.76))}
         station=ui.page == .title ? 1:s.station
         recording=s.cut ?? RadioCut()
         held=ui.page != .play && (g.desk != nil || g.recorder != nil || g.relay != nil || g.crane != nil)
@@ -69,7 +71,7 @@ struct Mix {
         } else if g.catalog.studio(s.pos)?.inside(s.pos)==true {
             wind*=0.08
         }
-        horn=moving && g.hornClock>0.21 ? 1:0
+        horn=moving && !s.cycling && g.hornClock>0.21 ? 1:0
         if let helm=s.helm {
             let power=sat(abs(s.speed)/21.5)
             engine=1;gear=0;speed=power
@@ -107,6 +109,7 @@ final class Synth {
     var gain:Float=0,engine:Float=0,rev:Float=54,siren:Float=0,wind:Float=0
     var motorPhase:Float=0,sirenPhase:Float=0,lfo:Float=0
     var pace:Float=0,radio:Float=0,station=0
+    var pawl:Float=0
     var seed:UInt32=9439
     var low:Float=0,mid:Float=0
     var beat:Float=0,bass:Float=0,pad:Float=0,fifth:Float=0,arp:Float=0
@@ -156,6 +159,11 @@ final class Synth {
             let harmonic=sin(tau*(motorPhase*2+fundamental*0.07))*mix.resonance+sin(tau*motorPhase*3)*0.18
             a+=(fundamental+harmonic+0.38*low)*engine*(0.038+mix.strain*0.039)
             a+=mix.slip*(mid-noise*0.2)*0.17
+        } else if mix.freewheel>0.38 {
+            // A short spring tick at each of the hub's 24 ratchet teeth.
+            pawl+=mix.freewheel*dt*(24/(tau*Bicycle.radius))
+            pawl-=floor(pawl)
+            a+=sat(mix.freewheel*0.37)*exp(-pawl*29)*(0.059*mid+0.034*noise)
         } else if mix.step>0.1 {
             pace+=mix.step*dt*0.63
             if pace>1 {pace-=1}
@@ -170,6 +178,12 @@ final class Synth {
             cueTime+=dt
             let t=cueTime
             switch cue {
+            case .cycleBell:
+                for u:Float in [t,t-0.094] where u>=0 {
+                    a+=noise*0.049*exp(-u*231)
+                    let chime=sin(u*tau*1243)+0.33*sin(u*tau*1801)+0.14*sin(u*tau*3239)
+                    a+=0.093*exp(-u*6.3)*chime
+                }
             case .dart:
                 let air=max(0,1-abs(t-0.051)*16)
                 a+=(0.127*mid+0.017*noise)*air*air

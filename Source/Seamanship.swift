@@ -13,7 +13,7 @@ struct Helm:Codable {
 }
 extension Run {
     var aboard:Bool {helm != nil}
-    var motoring:Bool {driving || aboard}
+    var motoring:Bool {driving || aboard || cycling}
     var knots:Float {abs(speed)*1.943844}
     var inSound:Bool {Scilly.owns(pos)}
     var launchTint:Int {inSound ? 0xe15322:0xe96a28}

@@ -27,7 +27,7 @@ The continuous mainland spine runs for **44.52 game km**. Together the roads cov
 | Area | Where to go and what to do |
 | --- | --- |
 | Cornwall and the south | The Lizard, both studio roads, Helston, Truro, Bodmin, Dartmoor, the A303 and the stones. Deliver a master tape, record the wheel and bells for Tide FM, escape the ledger patrol and race via either timing gate. |
-| Milton Keynes and the Midlands | The H/V grid includes 15 clockwise roundabouts. Repair both relay cabinets on foot in either order. Get the signal through with three fuses. Join the Split Club and set a time round the grid. Drive north along the M1. |
+| Milton Keynes and the Midlands | The H/V grid includes 15 clockwise roundabouts. Borrow a bicycle from Freehub. Repair both relay cabinets on foot in either order. Get the signal through with three fuses. Join the Split Club and set a time round the grid. Drive north along the M1. |
 | Northern England | Work the crane inside Kelham Works, take the Kestrel through a pursuit to the Leeds breakers, then choose the A66 or the rough ridge for a fragile generator. |
 | Scotland | Run a quiet forestry delivery around Blair, cross the Highlands and the Kessock-style A9 bridge, then fit a fuse, tune the Brough dial and get the last transmission out from Dunnet Head. |
 | Northern Ireland | The fictional Solway freight service takes you or your vehicle to Belfast. Explore 16.12 km of roads and get the press bundle to Larne by Whitehead or the inland A8. |
@@ -125,6 +125,14 @@ The [Midge](Reports/cabin/0-seat.jpg), [Vesper](Reports/cabin/1-seat.jpg), [Kest
 ## V6 after dark
 
 Look for a pink car south of the H6 roundabout on the V6. Walk along the west arcade to see the coffee machine at [Last Cup](Reports/arcade/shutters-lastcup.jpg) and fifteen sleeves in [Second Spin](Reports/arcade/shutters-secondspin.jpg). Cross to the east arcade for [Freehub](Reports/arcade/shutters-freehub.jpg). Look up from the street to see a [coffee cup](Reports/arcade/signs/blade-lastcup.jpg), [chainring](Reports/arcade/signs/blade-freehub.jpg) and [vinyl sign](Reports/arcade/signs/blade-secondspin.jpg) on brackets over the pavement. These three displays are scenery. Each has solid stock and a separate pane of glass, with a local light to illuminate the stock and pavement. The Metal RT preset traces the glass reflections. The first visit with a pre-arcade road book moves any car or walker caught by the new cart or bench to a clear spot.
+
+## Freehub
+
+Look for the chainring sign on the east pavement of V6, just south of H6. You can [borrow the teal Plover](Reports/freehub/plover-side.jpg) whenever you're free of a job. Approach it on foot and press **F** or **Triangle**. Park below 5 mph using the same button. The bicycle stays where you left it, even across saves. The mint ring on the local map marks it nearby.
+
+* Use **W** or **R2** to pedal. Hold **Shift** or **R1** for a burst. The bar under the odometer shows how much sprint you have left. Release the throttle to coast and recover. **S** or **L2** slows you down, then backs up. **Space** or **Square** brakes to a stop.
+* **B** or **L1** rings the bell. **C** or D-pad down cycles the three riding views. Try the [shopfront after dark](Reports/freehub/rolling.jpg). The headlamp turns with the fork.
+* The [grips](Reports/freehub/grips.jpg), [resting pose](Reports/freehub/01-fit.jpg) and [pedalling pose](Reports/freehub/06-moving.jpg) show the first fit and the glove and helmet pass. Those are matching game fixtures played with synthetic controller inputs. More in [the rider checks](Reports/freehub/README.md).
 
 ## Grid fifteen
 
@@ -282,6 +290,8 @@ The game scales the internal image to the drawable. Metal RT checks device suppo
 ./run.sh --field --quality 3 --out Build/Location
 ./run.sh --grid --quality 3 --out Build/GridWest
 ./run.sh --grid --east --quality 3 --out Build/GridEast
+./run.sh --plover --quality 3 --every --out Build/PloverDay
+./run.sh --plover --quality 3 --night --every --out Build/PloverNight
 ./run.sh --market --retry --quality 3 --every --out Build/Acetate
 ./run.sh --market --lanes --night --quality 3 --every --out Build/Clays
 ./run.sh --market --lanes --rain --midge --quality 3 --every --out Build/West

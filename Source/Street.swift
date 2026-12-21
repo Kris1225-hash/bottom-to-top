@@ -217,6 +217,7 @@ extension Game {
             let d=distance_squared(sample.p,p)
             if d<sq(original ? 34:102) || d>sq(275) || sample.p.y<72 {continue}
             if traffic.contains(where:{distance_squared($0.p,sample.p)<sq(15)}) {continue}
+            if (state.cycleObstacle(sample.p)?.distanceTo(sample.p) ?? 5)<3.6 {continue}
             if state.parked.contains(where:{abs($0.p.y-sample.p.y)<6 && distance_squared($0.p,sample.p)<sq(5)}) {continue}
             let model:Vehicle=random.pick(road.style.dual ? [.truck,.van,.coupe,.hatch,.hatch,.taxi,.classic,.rally]:[.hatch,.coupe,.van,.rally,.taxi,.classic,.hatch])
             let wanted=random.range(0.81,1.06)*(band==1 ? 1.17:1)
@@ -235,6 +236,7 @@ extension Game {
             if d<sq(original ? 8:48) || d>sq(162) {continue}
             if !original && world.town(sample.p,margin:10)==nil && walkers.chance(0.82) {continue}
             if world.pedestrianEdge(sample.p)<0.42 || length(catalog.obstruction(sample.p,0.47))>0 || sample.p.y<4 || inlet(sample.p)<14 {continue}
+            if (state.cycleObstacle(sample.p)?.distanceTo(sample.p) ?? 5)<0.44 {continue}
             if people.contains(where:{distance_squared($0.p,sample.p)<4}) {continue}
             people.append(Walker(ref:ref,s:s,p:sample.p,yaw:yawOf(sample.f),phase:walkers.f()*tau,pace:walkers.range(0.78,1.68),timer:walkers.range(3,15),clothing:walkers.int(50),side:side,height:walkers.range(0.91,1.09)))
         }
@@ -402,13 +404,13 @@ extension Game {
                     abs(offsetNow)<4.9 && offsetNow*lateral < -1.85 &&
                     abs(offsetNow)-abs(lateral)*0.91<2.32
                 if ahead>0 && !clearBehind && (abs(offsetNow)<(state.driving ? 2.25:1.6) || crossingLane || (merging && state.driving && side<0)) {
-                    let clear=ahead-(car.model.length+(state.car?.model.length ?? 0.82))*0.5
+                    let clear=ahead-(car.model.length+(state.car?.model.length ?? (state.cycling ? 1.78:0.82)))*0.5
                     wish=min(wish,Traffic.following(clear,lead,car.speed))
                 }
             }
             let delta=playerP-car.p
             if (localRoad.id != car.ref.id || dist<sq(13)) && dist<sq(look+6) && dot(delta,f)>0 && abs(dot(delta,right(f)))<(state.driving ? 2.35:1.65) {
-                let clearance=dot(delta,f)-(car.model.length+(state.car?.model.length ?? 0.82))*0.5
+                let clearance=dot(delta,f)-(car.model.length+(state.car?.model.length ?? (state.cycling ? 1.78:0.82)))*0.5
                 let lead=state.driving ? state.speed*dot(f,state.direction):dot(f,state.velocity)
                 wish=min(wish,Traffic.following(clearance,lead,car.speed))
             }
@@ -418,6 +420,15 @@ extension Game {
                 if along>0 && along<look+4 && abs(dot(right(f),v))<0.53*(parked.model.width+car.model.width) {
                     let clearance=along-(parked.model.length+car.model.length)*0.5
                     wish=min(wish,Traffic.following(clearance,0,car.speed))
+                }
+            }
+            if let rack=state.cycleObstacle(car.p,look+4) {
+                let v=rack.p-car.p,along=dot(f,v)
+                let across=abs(dot(f,rack.r)),aligned=abs(dot(right(f),rack.r))
+                let width=rack.half.x*aligned+rack.half.y*across
+                if along>0 && abs(dot(right(f),v))<width+car.model.width*0.5 {
+                    let gap=along-car.model.length*0.5-(rack.half.x*across+rack.half.y*aligned)
+                    wish=min(wish,Traffic.following(gap,0,car.speed))
                 }
             }
             let zebra=zebraLimit(car,r)
@@ -465,6 +476,7 @@ extension Game {
             let d=distance_squared(playerP,w.p)
             let running=state.driving && (abs(state.speed)>5 || hornClock>0)
             if running && d<sq(8) {w.panic=2.2}
+            if state.cycling && hornClock>0 && d<sq(11) && dot(w.p-playerP,state.direction)>0 {w.panic=2.1}
             if running && d<sq(1.32) && w.panic>2 && abs(state.speed)>8 {
                 if state.law.grace<=0 {emit("hazard near pedestrian, player \(playerP) ped \(w.p) road \(world.roads[w.ref.id].code) at \(w.s) side \(w.side) actual edge \(world.pedestrianEdge(w.p))")}
                 offences=true
@@ -486,6 +498,7 @@ extension Game {
             let step=road.sample(w.s,reverse:w.ref.reverse,offset:w.side+shift)
             let dest=w.p+unit(step.p-w.p)*min(speed*dt,distance(step.p,w.p))
             var correction=catalog.obstruction(dest,0.29)
+            if let rack=state.cycleObstacle(dest) {correction+=rack.push(dest,radius:0.34)}
             for a in state.parked where abs(a.p.y-dest.y)<5 && abs(a.p.x-dest.x)<4 {correction+=a.box.push(dest,radius:0.34)}
             if length_squared(correction)>0.0001 || world.floorY(dest)<0.5 || world.pedestrianEdge(dest)<0.31 {
                 w.ref=w.ref.flipped;w.s=road.meters-w.s;w.side*=(-1);w.timer=0

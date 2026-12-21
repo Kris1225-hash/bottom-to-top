@@ -146,6 +146,7 @@ struct Run:Codable {
     var pos:V2
     var yaw:Float=0
     var car:Parked?
+    var bike:Bicycle?
     var helm:Helm?
     var leftAtTresco:Bool?
     var seaMiles:Double?
@@ -252,7 +253,7 @@ final class SaveBank {
             guard (3...Run.currentRevision).contains(r.revision),abs(r.pos.x)<50000,abs(r.pos.y)<50000,r.law.level>=0,r.law.level<=3,
                   r.job.map({contracts.indices.contains($0.id)}) ?? true, r.availableStations.contains(r.station),r.validPressing,r.validDarts,
                   r.pin.map({abs($0.x)<50000 && abs($0.y)<50000}) ?? true,
-                  r.validGridArchive,r.vesselOK,r.validSounding,
+                  r.validGridArchive,r.vesselOK,r.validSounding,r.validBike,
                   r.parked.count<4000,r.parked.allSatisfy({abs($0.p.x)<50000 && abs($0.p.y)<50000}) else {
                 throw GameError.message("Incompatible road book")
             }
