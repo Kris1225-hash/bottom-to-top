@@ -18,7 +18,7 @@ out="$work/unpacked/Hard Shoulder FM"
 mkdir -p "$edition"
 codesign --verify --strict "$source_root/$app"
 ditto "$source_root/$app" "$edition/$app"
-cp ATTRIBUTION.md "$edition/"
+cp LICENSE.md ATTRIBUTION.md "$edition/"
 if [[ -f "$guide" ]]; then
     cp FirstDrive.txt "$edition/Start here.txt"
     cp "$guide" "$edition/Road book.pdf"
