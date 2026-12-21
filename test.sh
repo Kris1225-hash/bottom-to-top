@@ -27,6 +27,7 @@ function check_pair {
     (( a+b == 0 ))
 }
 check_pair atlas ./check-world.sh import ./test-art.sh
+check_step arcade ./test-penny.sh
 check_pair jobs ./jobs.sh sailing ./sailing.sh
 check_pair trip ./sim.sh controls ./test-pad.sh
 check_step live Build/Sim live
