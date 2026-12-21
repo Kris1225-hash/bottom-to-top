@@ -365,3 +365,12 @@ Wayfinding and deliveries for the city cycle paths. A pocket of mid-century enam
 | `reelpost` | 500 / 126 | One body at zero. Slim brushed waypost for a shared cycle path. A disc with a readable simplified cream, spoke-free bicycle emblem on petrol and two little reflective bands around the post. One thin rectangular route blade underneath, face at Z 0.078, X ±0.51 and Y 1.47 to 1.717, dark and blank for the engine. Width up to 1.10 m, height up to 2.54 m, depth up to 0.24 m. |
 | `sheffieldrack` | 232 / 76 | One galvanised inverted U stand with round ends and poppy tape on one corner. Single body at zero. Width 0.93, height 0.825 and depth 0.16 m including the two plate feet. Open in the middle, tube radius 0.027 m. |
 | `clubseat` | 350 / 92 | One folding chair with cream or petrol piping and striped canvas back, two crossed folding side legs and a slightly reclined back. Single body at zero. Width 0.56, height 0.94 and depth 0.65 m. Seat surface Y 0.443. Live paint on canvas. It will face the film screen. |
+
+## Milton Keynes • courtyard garden
+
+The film club uses a public square lined by limes and a small volunteer garden. Mid-century mushroom lamps, pearl white opal glass, dark green stems with an occasional warm brass sleeve. The planters have board-marked concrete sides and a low river of lavender with a few bright gold flowers. Use the same cream and teal as the archive shutters. Cues include pressed steel, a radial lip holding the diffuser in place, an aggregate bevel on the edge of the trough. Metres, Blender to BTM, origin centred on the feet, single body each.
+
+| Model | Triangles near / middle | Measurements |
+| --- | --- | --- |
+| `courtlamp` | 580 / 132 | Four metre column, base 0.186 m across, centred stem about 0.085 m diameter. Metal mushroom reflector up to 0.87 m wide. A warm diffuser on the underside at Y 3.64 to 3.84 m with visible lamp material and a thin dark lip. Tiny service door, fastening detail at the foot, 3–8 mm bevels. A festoon wire will meet the stem at Y 3.45 m. |
+| `courtbed` | 1,120 / 224 | Trough up to 2.70 × 1.14 m on X and Z, total height including the plants 1.23 m. About 0.53 m of that is the trough, with two stubby feet and drainage slots. Bevel 25–38 mm. An irregular bed of stiff narrow leaves and flowering spikes. Paint channel varies the flowers. |
