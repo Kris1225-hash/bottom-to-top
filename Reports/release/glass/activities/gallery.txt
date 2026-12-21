@@ -1,0 +1,32 @@
+Bottom to Top • Apple M5 Pro • RT from render true • ray pipeline true
+00-title  1920x1080  Metal RT  228622 tris / 282947 RT tris / 13 BLAS  93.431 ms CPU  107.121 ms GPU  126.5 MiB Metal
+01-on-foot  1920x1080  Metal RT  346028 tris / 280985 RT tris / 13 BLAS  4.383 ms CPU  4.125 ms GPU  126.7 MiB Metal
+02-job  1920x1080  Metal RT  346028 tris / 280985 RT tris / 13 BLAS  4.254 ms CPU  5.871 ms GPU  126.7 MiB Metal
+03-cornwall  1920x1080  Metal RT  423505 tris / 302784 RT tris / 13 BLAS  22.285 ms CPU  6.019 ms GPU  137.2 MiB Metal
+04-shadow-rays-off  1920x1080  Metal RT  423505 tris / 302784 RT tris / 13 BLAS  3.844 ms CPU  2.295 ms GPU  137.2 MiB Metal
+05-shadow-rays-on  1920x1080  Metal RT  423505 tris / 302784 RT tris / 13 BLAS  2.279 ms CPU  4.561 ms GPU  137.2 MiB Metal
+Same camera, frame, geometry, sun and shading. Metal triangle visibility enabled vs skipped: 97376 pixels changed, 96926 darkened (G > 8).
+06-controls  1920x1080  Metal RT  423505 tris / 302784 RT tris / 13 BLAS  2.558 ms CPU  2.467 ms GPU  137.2 MiB Metal
+06-pad  1920x1080  Metal RT  423505 tris / 302784 RT tris / 13 BLAS  5.017 ms CPU  2.294 ms GPU  137.2 MiB Metal
+06-dualsense  1920x1080  Metal RT  423505 tris / 302784 RT tris / 13 BLAS  4.765 ms CPU  2.912 ms GPU  137.2 MiB Metal
+No physical extended controller detected
+07-atlas  1920x1080  Metal RT  423505 tris / 302784 RT tris / 13 BLAS  3.543 ms CPU  10.340 ms GPU  139.2 MiB Metal
+08-pause  1920x1080  Metal RT  423505 tris / 302784 RT tris / 13 BLAS  2.057 ms CPU  2.366 ms GPU  139.2 MiB Metal
+10-h6s  1920x1080  Metal RT  442733 tris / 356166 RT tris / 10 BLAS  35.724 ms CPU  12.005 ms GPU  163.2 MiB Metal
+11-don  1920x1080  Metal RT  353809 tris / 304946 RT tris / 13 BLAS  30.952 ms CPU  9.162 ms GPU  147.3 MiB Metal
+12-pass  1920x1080  Metal RT  306315 tris / 277754 RT tris / 11 BLAS  32.491 ms CPU  10.573 ms GPU  140.1 MiB Metal
+13-kessock  1920x1080  Metal RT  274210 tris / 189563 RT tris / 12 BLAS  41.625 ms CPU  11.606 ms GPU  138.3 MiB Metal
+14-head  1920x1080  Metal RT  276413 tris / 350917 RT tris / 13 BLAS  27.226 ms CPU  13.545 ms GPU  149.0 MiB Metal
+15-h5s  1920x1080  Metal RT  285941 tris / 215088 RT tris / 10 BLAS  16.768 ms CPU  15.754 ms GPU  143.5 MiB Metal
+18-relay  1920x1080  Metal RT  295724 tris / 276711 RT tris / 12 BLAS  10.876 ms CPU  10.714 ms GPU  157.4 MiB Metal
+19-wired  1920x1080  Metal RT  295724 tris / 276711 RT tris / 12 BLAS  0.738 ms CPU  1.779 ms GPU  157.4 MiB Metal
+20-photo  1920x1080  Metal RT  345770 tris / 280727 RT tris / 13 BLAS  20.631 ms CPU  12.382 ms GPU  134.8 MiB Metal
+PASS • photo lens, rain, time, reset and journey isolation
+14-pad-entry  1920x1080  Metal RT  346070 tris / 281027 RT tris / 13 BLAS  0.989 ms CPU  2.403 ms GPU  134.8 MiB Metal
+PASS • simulated pad walk, enter, analogue steer, drive, brake, atlas, photo, touchpad, disconnect, pause and exit
+16-ferry-reflection-off  1920x1080  Metal RT  159405 tris / 101802 RT tris / 13 BLAS  23.660 ms CPU  3.619 ms GPU  102.4 MiB Metal
+16-ferry-reflection-on  1920x1080  Metal RT  159405 tris / 101802 RT tris / 13 BLAS  0.753 ms CPU  3.003 ms GPU  102.4 MiB Metal
+16-ferry • shadow rays active in both frames • only closest-hit reflection rays toggled • 310826 pixels changed >8 in any RGB channel, peak delta 156
+17-wet-road-reflection-off  1920x1080  Metal RT  438604 tris / 474053 RT tris / 13 BLAS  21.456 ms CPU  18.078 ms GPU  177.3 MiB Metal
+17-wet-road-reflection-on  1920x1080  Metal RT  438604 tris / 474053 RT tris / 13 BLAS  0.773 ms CPU  3.221 ms GPU  177.3 MiB Metal
+17-wet-road • shadow rays active in both frames • only closest-hit reflection rays toggled • 368667 pixels changed >8 in any RGB channel, peak delta 88

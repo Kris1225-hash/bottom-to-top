@@ -12,6 +12,8 @@ The [offline source rebuild](source/README.md) matched the complete application,
 
 All [13 test groups](checks/suite.txt) passed. These include [810 job and save checks](checks/jobs.txt), [82 controller checks](checks/controls.txt), [ferry boarding](checks/sailing.txt), [junctions](checks/junctions.txt), [the continuous route simulation](checks/trip.txt) and [27 checks of the glass position](checks/renderer.txt). The [atlas](checks/atlas.txt) measures 44,519 metres on the spine, 150,740 metres of roads in total and 54 detours.
 
+The [28 packaged activity tests](activities/README.md) also passed on the extracted game. They covered 683 labelled views and two separate street lighting masks. The [twelve changes selected for review](activities/helm.jpg) all show the pilot boat. The [offshore replays](launch/README.md#checks-with-spray-at-every-step) matched all four affected first-person views exactly across repeated runs at full cadence.
+
 ## Art comparison
 
 ![The comparison viewer open on wet Truro](viewer.jpg)

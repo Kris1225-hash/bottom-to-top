@@ -1,0 +1,12 @@
+00-brief  1920x1080  Metal RT  310084 tris / 301504 RT tris / 13 BLAS  1.077 ms CPU  2.194 ms GPU  136.5 MiB Metal
+iron-street  1920x1080  Metal RT  383317 tris / 312546 RT tris / 11 BLAS  0.992 ms CPU  2.196 ms GPU  149.8 MiB Metal
+iron-monitor  1920x1080  Metal RT  388618 tris / 310481 RT tris / 11 BLAS  0.579 ms CPU  1.701 ms GPU  149.8 MiB Metal
+iron-take  1920x1080  Metal RT  388618 tris / 310481 RT tris / 11 BLAS  0.800 ms CPU  1.895 ms GPU  149.9 MiB Metal
+Captured iron • £180 bonus at 574
+bronze-street  1920x1080  Metal RT  347944 tris / 379778 RT tris / 11 BLAS  0.838 ms CPU  1.876 ms GPU  160.0 MiB Metal
+bronze-monitor  1920x1080  Metal RT  350064 tris / 378384 RT tris / 11 BLAS  0.701 ms CPU  2.139 ms GPU  160.0 MiB Metal
+bronze-take  1920x1080  Metal RT  350064 tris / 378384 RT tris / 11 BLAS  0.687 ms CPU  1.995 ms GPU  160.1 MiB Metal
+Captured bronze • £360 bonus at 962
+tide-mix  1920x1080  Metal RT  305872 tris / 296027 RT tris / 13 BLAS  1.730 ms CPU  2.596 ms GPU  141.0 MiB Metal
+on-air  1920x1080  Metal RT  305872 tris / 296027 RT tris / 13 BLAS  0.952 ms CPU  2.499 ms GPU  141.0 MiB Metal
+PASS • 1748 simulated DualSense frames • location cuts • desk reached on foot • 2260 paid

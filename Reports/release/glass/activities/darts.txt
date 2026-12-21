@@ -1,0 +1,71 @@
+Apple M5 Pro • Metal RT • Last orders • simulated DualSense • A9 and back
+    0.02  northing 31 km • Inverness • 0 mph • hp 100 • 0 escapes
+    0.02  drive • Kessock Bridge and Ferry Road
+Above budget • step 1 • drive • 249 new tiles • CPU 28.750791680067778 GPU 21.319958323147148 ms
+00-a9  1920x1080  Metal RT  257451 tris / 185168 RT tris / 11 BLAS  0.787 ms CPU  6.248 ms GPU  138.7 MiB Metal
+   30.57  stop • Kessock Bridge and Ferry Road • offset 3.0 m
+Above budget • step 1862 • drive • 0 new tiles • CPU 40.65345833078027 GPU 13.942458317615092 ms
+exited Vesper S
+01-stop  1920x1080  Metal RT  381890 tris / 323806 RT tris / 10 BLAS  0.716 ms CPU  2.161 ms GPU  164.8 MiB Metal
+manual save
+resumed
+02-entrance  1920x1080  Metal RT  463154 tris / 336815 RT tris / 11 BLAS  0.646 ms CPU  5.724 ms GPU  165.2 MiB Metal
+03-room  1920x1080  Metal RT  459169 tris / 336072 RT tris / 11 BLAS  1.089 ms CPU  4.761 ms GPU  165.2 MiB Metal
+04-oche  1920x1080  Metal RT  502799 tris / 336621 RT tris / 11 BLAS  0.965 ms CPU  5.434 ms GPU  165.2 MiB Metal
+05-invite  1920x1080  Metal RT  434312 tris / 334939 RT tris / 11 BLAS  1.312 ms CPU  9.405 ms GPU  165.1 MiB Metal
+free throws
+07-aim  1920x1080  Metal RT  434312 tris / 334939 RT tris / 11 BLAS  0.663 ms CPU  3.705 ms GPU  165.1 MiB Metal
+08-draw  1920x1080  Metal RT  434312 tris / 334939 RT tris / 11 BLAS  1.366 ms CPU  4.835 ms GPU  165.1 MiB Metal
+09-flight  1920x1080  Metal RT  434568 tris / 335195 RT tris / 11 BLAS  0.811 ms CPU  2.593 ms GPU  165.1 MiB Metal
+You • BULL • 50 this visit
+10-hit  1920x1080  Metal RT  434600 tris / 335227 RT tris / 11 BLAS  0.934 ms CPU  4.835 ms GPU  165.1 MiB Metal
+06-bull  1920x1080  Metal RT  434600 tris / 335227 RT tris / 11 BLAS  1.004 ms CPU  7.127 ms GPU  165.1 MiB Metal
+Isla • 301 double out
+07-restart  1920x1080  Metal RT  434312 tris / 334939 RT tris / 11 BLAS  1.050 ms CPU  4.159 ms GPU  165.1 MiB Metal
+You • T20 • 241 left
+12-stepback  1920x1080  Metal RT  437002 tris / 337004 RT tris / 11 BLAS  0.697 ms CPU  4.663 ms GPU  165.1 MiB Metal
+manual save
+You • T20 • 181 left
+resumed
+Restored 0.11666667 s into flight 2 on 241 remaining
+Above budget • step 2954 • flight • 0 new tiles • CPU 22.355541703291237 GPU 5.7619999861344695 ms
+You • T20 • 181 left
+You • T20 • 121 left
+12-maximum  1920x1080  Metal RT  435366 tris / 335993 RT tris / 11 BLAS  0.741 ms CPU  4.809 ms GPU  165.1 MiB Metal
+11-behind  1920x1080  Metal RT  504593 tris / 337862 RT tris / 11 BLAS  0.884 ms CPU  4.145 ms GPU  165.1 MiB Metal
+11-aim  1920x1080  Metal RT  504415 tris / 337684 RT tris / 11 BLAS  0.541 ms CPU  3.092 ms GPU  165.1 MiB Metal
+11-throw  1920x1080  Metal RT  504415 tris / 337684 RT tris / 11 BLAS  0.509 ms CPU  3.292 ms GPU  165.1 MiB Metal
+Isla • 1 • 300 left
+11-isla  1920x1080  Metal RT  504383 tris / 337652 RT tris / 11 BLAS  0.531 ms CPU  3.114 ms GPU  165.1 MiB Metal
+Isla • 20 • 280 left
+Isla • 20 • 260 left
+You • T20 • 61 left
+You • T20 • bust
+13-bust  1920x1080  Metal RT  434888 tris / 335515 RT tris / 11 BLAS  0.499 ms CPU  4.022 ms GPU  165.1 MiB Metal
+Isla • 5 • 255 left
+Isla • 20 • 235 left
+Isla • 20 • 215 left
+You • T20 • 61 left
+You • T15 • 16 left
+14-double  1920x1080  Metal RT  435034 tris / 335661 RT tris / 11 BLAS  0.982 ms CPU  4.164 ms GPU  165.1 MiB Metal
+You • D8 • 0 left
+checked out in 8 • £301
+15-end  1920x1080  Metal RT  434603 tris / 335230 RT tris / 11 BLAS  0.411 ms CPU  3.208 ms GPU  165.1 MiB Metal
+manual save
+resumed
+16-leaving  1920x1080  Metal RT  358983 tris / 337900 RT tris / 11 BLAS  1.322 ms CPU  4.463 ms GPU  165.1 MiB Metal
+entered Vesper S #0
+   43.88  drive • Net loft turn and the A9
+Above budget • step 5162 • drive • 0 new tiles • CPU 25.18570830579847 GPU 5.546708358451724 ms
+Above budget • step 5196 • drive • 0 new tiles • CPU 43.032708344981074 GPU 6.051249976735562 ms
+25-return  1920x1080  Metal RT  490734 tris / 371101 RT tris / 11 BLAS  1.814 ms CPU  4.478 ms GPU  175.3 MiB Metal
+Above budget • step 5360 • drive • 0 new tiles • CPU 28.456749976612628 GPU 15.116875001695007 ms
+Above budget • step 5552 • drive • 0 new tiles • CPU 3.5178333055227995 GPU 19.14937497349456 ms
+Above budget • step 5665 • drive • 0 new tiles • CPU 3.648416663054377 GPU 22.755124955438077 ms
+   83.49  stop • Net loft turn and the A9 • offset 3.0 m
+26-north  1920x1080  Metal RT  524788 tris / 463665 RT tris / 13 BLAS  0.919 ms CPU  4.270 ms GPU  192.5 MiB Metal
+PASS • 7437 ticks • 1136 m • 8 throws • 1 wins • £301 • 0 contacts • 0 pedestrian hazards
+Rendered 7437 timed steps • peak sampled footprint 1040810992 B • final Metal allocation 201883648 B
+Encode CPU • mean 1.067  p50 0.850  p95 2.114  p99 4.401  max 43.033 ms
+GPU • mean 4.806  p50 4.189  p95 9.108  p99 11.368  max 22.755 ms
+Above 16.67 ms on either stage • 8 of 7437 samples • max CPU at step 5196 • max GPU at step 5665
