@@ -449,6 +449,40 @@ extension Jobs {
         let rising=zip(up,up.dropFirst()).allSatisfy {$1==$0 || $1==$0+1}
         let falling=zip(down,down.dropFirst()).allSatisfy {$1<=$0}
         check(rising && falling && (up.last ?? 0)>=3 && down.last==0,"the gears go up one at a time, then back down to neutral")
+
+        // A road dyno holds the wheels at 70 so the ratio change can
+        // be measured without wind, traffic or the road's slope.
+        let cruise=rig.drive(.coupe,lane.at(0),70/2.23694)
+        var box=Automatic()
+        func press(_ pedal:Float,_ ticks:Int,_ brake:Bool=false)->MotorReading {
+            for _ in 0..<ticks {box.step(rig.dt,cruise.state,pedal,brake)}
+            cruise.state.gearbox=box
+            return MotorReading(cruise.state)
+        }
+        let easy=press(0.18,240),tap=press(1,9)
+        check(easy.selection==6 && (2500...3300).contains(easy.rpm) && tap.selection==6,
+              "light throttle holds sixth at 70 mph (\(Int(easy.rpm)) rpm), including a short tap")
+        let kick=press(1,110),stop=press(0,140,true)
+        check(kick.selection==3 && kick.rpm>6100 && stop.selection==kick.selection,
+              "a sustained squeeze kicks down and the brake holds the ratio")
+        cruise.state.speed=0
+        let rest=press(0,90)
+        cruise.state.speed=1.05
+        let launch=press(1,13)
+        check(rest.selection==0 && rest.rpm<900 && launch.selection==1 && launch.rpm>1900,
+              "the clutch takes up at walking speed (\(Int(launch.rpm)) rpm)")
+        var healthy=true
+        for model in Vehicle.allCases {
+            cruise.state.car?.model=model
+            box=Automatic()
+            for t in 0...1440 {
+                let speed=0.95*sin(Float(t)*pi/1440)
+                cruise.state.speed=speed*model.maxSpeed
+                let m=press(t<720 ? 1:0,1,t>=720)
+                if !box.valid || m.rpm>m.limit || m.rpm<640 {healthy=false}
+            }
+        }
+        check(healthy,"all automatic shifts stay within the saved range on all nine cars")
     }
 
     // Hills don't affect cars yet. This is here for when they do.

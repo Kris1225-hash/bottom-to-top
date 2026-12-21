@@ -1,0 +1,7 @@
+ok    the gearbox settles at a steady speed
+ok    the gears go up one at a time, then back down to neutral
+ok    light throttle holds sixth at 70 mph (2847 rpm), including a short tap
+ok    a sustained squeeze kicks down and the brake holds the ratio
+ok    the clutch takes up at walking speed (2200 rpm)
+ok    all automatic shifts stay within the saved range on all nine cars
+ok    grass doesn't stop a car harder than its own brakes (12 m/s² with the throttle down, brakes 17)

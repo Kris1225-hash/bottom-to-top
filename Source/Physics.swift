@@ -87,7 +87,11 @@ extension Game {
         if mode != .street {return}
         if !state.aboard || world.edgeDistance(state.pos)<160 {updateTraffic(dt)}
         if !state.aboard {updateLaw(dt,footTravel:distance(state.pos,before))}
-        if state.driving {state.gearHeld=MotorReading(state).selection}
+        if state.driving {
+            var box=state.gearbox ?? Automatic()
+            box.step(dt,state,throttle,brakeLights)
+            state.gearbox=box
+        }
         updateWildlife(dt)
         if state.projecting || deliveringFilm {tickCinema(dt,input)}
         if mode != .street {return}

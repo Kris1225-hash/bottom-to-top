@@ -10,19 +10,18 @@ struct MotorReading {
     let cylinders:Float
     var indicator:String {selection<0 ? "R":selection==0 ? "N":String(selection)}
     var firing:Float {rpm*cylinders/120}
+    // The last two gears are overdrives. Redline in top would need a
+    // longer road and more power than any of these engines actually has.
+    static let redline:[Float]=[0.207,0.363,0.541,0.766,1.005,1.262]
     static let upshifts:[Float]=[0.203,0.357,0.521,0.692,0.854,1.0]
     static func ratio(_ s:Run)->Float {
         guard let car=s.car else {return 0}
         return sat(abs(s.speed)/(car.model.maxSpeed*(s.tuning>0 ? 1.14:1)))
     }
-    // Keep the higher gear when feathering the throttle. An upshift still
-    // happens at the red line. The previous ratio is a hint, so a crash
-    // can skip back through several gears, even in an older road book.
-    static func forward(_ speed:Float,_ previous:Int?)->Int {
-        let candidate=(upshifts.firstIndex(where:{speed<$0}) ?? 5)+1
-        guard let gear=previous,gear==candidate+1,gear<=6,
-              speed>upshifts[gear-2]*0.93 else {return candidate}
-        return gear
+    static func forward(_ speed:Float,_ load:Float)->Int {
+        let point=mix(0.51,1,ease(0.32,0.91,load))
+        for i in 0..<5 where speed<point*upshifts[i] {return i+1}
+        return 6
     }
     init(_ s:Run) {
         let model=s.car?.model ?? .hatch
@@ -32,11 +31,48 @@ struct MotorReading {
         limit=ceiling[model.rawValue]
         let idle:Float=model == .wren ? 655:model == .truck ? 685:model == .classic ? 740:865
         let speed=Self.ratio(s)
-        let index=Self.forward(speed,s.gearHeld)-1
+        let held=s.gearbox?.gear ?? 0
+        let index=((1...6).contains(held) ? held:Self.forward(speed,1))-1
         let reversing=s.speed < -0.2225
         selection=reversing ? -1:s.mph==0 ? 0:index+1
-        let fraction=reversing ? sat(abs(s.speed)/14.3):speed/Self.upshifts[index]
-        rpm=mix(idle,limit,fraction)
+        let fraction=reversing ? sat(abs(s.speed)/14.3):speed/Self.redline[index]
+        let takeoff=(s.gearbox?.clutch ?? 0)*min(1360,(limit-idle)*0.24)
+        rpm=clamp(fraction*limit,idle+takeoff,limit)
+    }
+}
+
+// A sustained squeeze kicks down. Short keyboard taps to hold speed
+// shouldn't take the car out of overdrive. A brake application inhibits
+// the economy upshift until the driver has finished slowing down.
+struct Automatic:Codable {
+    var gear=0
+    var demand:Float=0,hold:Float=0,clutch:Float=0
+    var valid:Bool {
+        (-1...6).contains(gear) && (0...1).contains(demand) &&
+        (0...1).contains(hold) && (0...1).contains(clutch)
+    }
+    mutating func step(_ dt:Float,_ s:Run,_ pedal:Float,_ brake:Bool) {
+        demand+=min(1,dt*(pedal>demand ? 3.5:2.65))*(pedal-demand)
+        hold=max(0,hold-dt)
+        let speed=MotorReading.ratio(s)
+        let slip=pedal*(1-ease(0.042,0.122,speed))
+        clutch+=min(1,dt*16)*(slip-clutch)
+        if s.mph==0 {gear=0;hold=0;return}
+        if s.speed<0 {gear = -1;hold=0;return}
+        let minimum=MotorReading.forward(speed,1)
+        if gear<minimum {
+            // An impact or a loaded game may have changed speed by several gears.
+            gear=minimum;hold=0.36
+        } else if gear>1 && speed<MotorReading.upshifts[gear-2]*0.32 {
+            gear=max(minimum,gear-1);hold=0.26
+        } else if hold==0 {
+            let target=MotorReading.forward(speed,demand)
+            if target>gear && !brake {gear+=1;hold=0.42}
+            if target<gear && !brake && demand>0.66 &&
+                speed<MotorReading.upshifts[gear-2]*0.93 {
+                gear-=1;hold=0.46
+            }
+        }
     }
 }
 

@@ -482,7 +482,7 @@ final class Game {
             state.job?.flowers?.release()
             transfer=VehicleTransfer(car,dest,state.yaw,false)
             band.left(car.id,listeningIn)
-            state.gearHeld=nil;throttle=0
+            state.gearbox=nil;throttle=0
             state.parked.append(car);state.car=nil
             state.pos=dest;state.velocity = .zero;state.speed=0;state.slide=0;state.steer=0;state.lift=0;state.airborne=0
             emit("exited \(car.model.name)")
@@ -514,7 +514,7 @@ final class Game {
         refresh()
     }
     func enter(_ car:Parked) {
-        state.gearHeld=nil;throttle=0
+        state.gearbox=nil;throttle=0
         transfer=nil;mounting=nil
         state.car=car;state.pos=car.p;state.yaw=car.yaw;state.speed=0;state.slide=0;state.steer=0;state.velocity = .zero
         state.airborne=0;state.lift=0;state.firstCar=true
