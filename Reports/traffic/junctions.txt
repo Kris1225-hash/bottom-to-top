@@ -1,4 +1,5 @@
-Stiles • 440 running jumps from both directions
-1723 junction paths • 36183 poses • greatest endpoint error 0.0 m
-224 real pedestrian crossings • two approaching vans each • minimum 4.14 m human-to-car clearance
-5092 traffic checks • 0 failed
+B3297 • all 8 bodies dry and wet • tightest clearance 1.5710964 m
+Stiles • 438 running jumps from both directions
+1725 junction paths • 36225 poses • greatest endpoint error 0.0 m
+222 real pedestrian crossings • two approaching vans each • minimum 4.14 m human-to-car clearance
+5116 traffic checks • 0 failed

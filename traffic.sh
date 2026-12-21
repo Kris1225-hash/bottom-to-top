@@ -15,6 +15,10 @@ seeds=(93587 33 9492 4583 130 87315 46 8401 10 18 5555 101)
 if [[ " $* " == *' --long '* ]]; then
     for ((n=259; n<=504; n+=7)); do seeds+=($n); done
 fi
+if [[ " $* " == *' --reserve '* ]]; then
+    seeds=()
+    for ((n=9701; n<=10500; n+=17)); do seeds+=($n); done
+fi
 export TRAFFIC_OUT="$folder"
 result=0
 printf '%s\n' $seeds | xargs -P "${JOBS:-4}" -n1 sh -c 'Build/Sim --seed "$1" > "$TRAFFIC_OUT/$1.log" 2>&1' drive || result=1

@@ -101,6 +101,45 @@ enum TrafficTest {
         setup(car(m1,186,0,.truck));g.traffic=[car(m1,115,31,.coupe,1)]
         waitTicks(210)
         expect(g.traffic[0].s>204 && g.state.contacts==0,"passing lane stays clear beside a stopped lorry")
+        // A car drifting towards a lane has to be recognised before
+        // its centre crosses the lane line. Parallel traffic can pass.
+        for ref in [m1,m1.flipped] {
+            let road=w.roads[ref.id]
+            for lane in [0,1] {
+                let place=road.meters*0.5
+                let approaching=car(ref,place-18,30,.coupe,lane)
+                let player=car(ref,place,16,.van,1-lane)
+                setup(player)
+                g.state.speed=16
+                g.traffic=[approaching]
+                g.updateTraffic(dt)
+                expect(!g.traffic[0].braking,"no braking for a parallel driver • \(lane) reversed \(ref.reverse)")
+                g.state.slide=lane==0 ? -2.27:2.27
+                g.updateTraffic(dt)
+                expect(g.traffic[0].braking,"merging car recognised before encroachment • \(lane) reversed \(ref.reverse)")
+                g.state.slide *= -1
+                g.updateTraffic(dt)
+                expect(!g.traffic[0].braking,"brakes released when diverging • \(lane) reversed \(ref.reverse)")
+            }
+        }
+        do {
+            // A late entrant on V6 arrives as the side-road driver has
+            // barely a car length in which to stop. Replay its actual brake.
+            let ref=lane("v5h4e","h4w"),ring=lane("h4w","h4n")
+            let approach=lane("h4s","h4w")
+            let circulating=car(approach,w.roads[approach.id].meters-12,15)
+            setup(circulating)
+            g.state.speed=15
+            var other=car(ref,w.roads[ref.id].meters-10.2,8,.hatch,1)
+            other.turn=g.junction(other,ring)
+            g.traffic=[other]
+            waitTicks(85)
+            expect(g.traffic[0].speed<0.05 && g.traffic[0].yielding,
+                   "braking across a give-way line still yields to the circulating driver")
+            g.state.pos=w.nodes["mkExit"]!
+            waitTicks(105)
+            expect(g.traffic[0].speed>3.5 && !g.traffic[0].yielding,"entry opens again when ring is clear")
+        }
         let primary=lane("carland","bodmin")
         setup(car(primary,180,0))
         g.traffic=[car(primary,216,23)]

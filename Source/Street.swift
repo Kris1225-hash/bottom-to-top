@@ -15,6 +15,7 @@ struct Traffic {
     var time:Float=0
     var stun:Float=0
     var braking=false
+    var yielding=false
     var turn:JunctionTurn?
     var shoulder:Float=0
     var alerted:Float=0
@@ -300,11 +301,22 @@ extension Game {
                 }
             }
             car.shoulder+=clamp(pull-car.shoulder,-dt*0.76,dt*1.83)
+            let wasYielding=car.yielding
+            car.yielding=false
             if let turn=car.turn {
                 let approach=turn.from==car.ref
                 let remaining=approach ? max(0,turn.start-car.s):0
                 wish=min(wish,sqrt(sq(turn.cap)+13*remaining))
-                if approach && turn.yields && gap>turn.hold-0.6 && gap<turn.hold+max(22,sq(car.speed)/17+12) {
+                // A late arrival on the priority road can force a stop a
+                // metre beyond the painted line. Keep braking until clear
+                // even if we rolled past the point where a turn commits.
+                // Slow before the sight line on a blind arm. A new gap
+                // judgement at 5 m/s leaves less than a metre of run-on.
+                if approach && turn.yields && gap>turn.hold-0.6 {
+                    wish=min(wish,sqrt(sq(5.1)+16*max(0,gap-turn.hold-1.5)))
+                }
+                let canWait=gap>turn.hold-0.6 || (wasYielding && gap>max(2.8,turn.hold-3.8))
+                if approach && turn.yields && canWait && gap<turn.hold+max(22,sq(car.speed)/17+12) {
                     let incoming=playerP-turn.node
                     let major=world.priorityRoads[world.head(car.ref)] ?? []
                     let priority=localRoad.id>=0 && (world.roads[localRoad.id].ring || major.contains(localRoad.id))
@@ -328,7 +340,10 @@ extension Game {
                         if distance_squared(other.p,turn.node)<sq(7) {return true}
                         return dot(delta,dir(other.yaw))<1.8 && other.speed>0.6 && length_squared(delta)<sq(max(conflict,other.speed*min(2.43,window)+6))
                     }
-                    if nearPlayer || occupied {wish=min(wish,gap-turn.hold<0.38 ? 0:(gap-turn.hold)*0.91)}
+                    if nearPlayer || occupied {
+                        car.yielding=true
+                        wish=min(wish,gap-turn.hold<0.38 ? 0:(gap-turn.hold)*0.91)
+                    }
                 }
 
             }
@@ -364,8 +379,17 @@ extension Game {
                 let offset=r.style.dual && car.lane==1 ? r.style.width*0.127:r.style.lane
                 let throughTurn=car.turn?.to==car.ref || car.stun>0 || dist<sq(5)
                 let clearBehind=throughTurn && dot(playerP-car.p,f) < -0.14
-                if ahead>0 && !clearBehind && (abs(side+offset)<(state.driving ? 2.25:1.6) || (merging && state.driving && side<0)) {
-                    let lead=dot(localRoad.f,state.driving ? state.direction*state.speed:state.velocity)*forward
+                // On a dual carriageway a driver can be partway through a
+                // lane change long before the cars' widths overlap. Look at
+                // the velocity across the local tangent, including tyre slip.
+                let velocity=state.driving ? state.direction*state.speed+right(state.direction)*state.slide:state.velocity
+                let lead=dot(localRoad.f,velocity)*forward
+                let lateral=dot(right(localRoad.f),velocity)*forward
+                let offsetNow=side+offset
+                let crossingLane=r.style.dual && state.driving && lead>2 && side<0 &&
+                    abs(offsetNow)<4.9 && offsetNow*lateral < -1.85 &&
+                    abs(offsetNow)-abs(lateral)*0.91<2.32
+                if ahead>0 && !clearBehind && (abs(offsetNow)<(state.driving ? 2.25:1.6) || crossingLane || (merging && state.driving && side<0)) {
                     let clear=ahead-(car.model.length+(state.car?.model.length ?? 0.82))*0.5
                     wish=min(wish,Traffic.following(clear,lead,car.speed))
                 }
