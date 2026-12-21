@@ -1,0 +1,58 @@
+Bottom to Top  /  offscreen Metal • Apple M5 Pro • actual GPU timestamps / fixed 60Hz input
+Moving road fixtures • 540 frames per location • first 90 warm-up ticks excluded at each start
+
+Cruise • 1280×720
+  Cornwall coast • GPU mean 0.580 ms, p99 1.169 ms • peak 279633 visible / 0 RT tris
+  Wet Truro • GPU mean 0.683 ms, p99 1.944 ms • peak 343375 visible / 0 RT tris
+  MK at night • GPU mean 1.077 ms, p99 3.190 ms • peak 302880 visible / 0 RT tris
+  Sheffield • GPU mean 0.836 ms, p99 2.749 ms • peak 302215 visible / 0 RT tris
+  Pennine rain • GPU mean 0.881 ms, p99 2.147 ms • peak 296690 visible / 0 RT tris
+  A9 pass • GPU mean 0.970 ms, p99 3.086 ms • peak 245864 visible / 0 RT tris
+  Kessock Bridge • GPU mean 0.809 ms, p99 2.849 ms • peak 206898 visible / 0 RT tris
+  Dunnet cliffs • GPU mean 0.856 ms, p99 2.957 ms • peak 313923 visible / 0 RT tris
+4320 samples • CPU incl update + encode  mean 0.927  p50 0.747  p95 1.833  p99 3.069  max 46.874 ms
+GPU command buffers                mean 0.837  p50 0.766  p95 1.237  p99 2.988  max 9.650 ms
+Serial wall incl GPU wait          mean 2.072  p50 1.696  p95 3.809  p99 5.545  max 50.383 ms
+Frames over 16.667 ms 7 • peak footprint 414467032 B • peak Metal 82542592 B
+
+Touring • 1920×1080
+  Cornwall coast • GPU mean 1.493 ms, p99 3.697 ms • peak 381276 visible / 0 RT tris
+  Wet Truro • GPU mean 1.781 ms, p99 4.443 ms • peak 428024 visible / 0 RT tris
+  MK at night • GPU mean 2.299 ms, p99 5.010 ms • peak 433212 visible / 0 RT tris
+  Sheffield • GPU mean 1.845 ms, p99 4.496 ms • peak 365093 visible / 0 RT tris
+  Pennine rain • GPU mean 1.960 ms, p99 4.686 ms • peak 408687 visible / 0 RT tris
+  A9 pass • GPU mean 1.828 ms, p99 4.540 ms • peak 303622 visible / 0 RT tris
+  Kessock Bridge • GPU mean 1.895 ms, p99 4.653 ms • peak 292057 visible / 0 RT tris
+  Dunnet cliffs • GPU mean 1.745 ms, p99 4.464 ms • peak 384640 visible / 0 RT tris
+4320 samples • CPU incl update + encode  mean 0.772  p50 0.577  p95 1.656  p99 2.539  max 15.329 ms
+GPU command buffers                mean 1.856  p50 1.628  p95 3.772  p99 4.676  max 5.673 ms
+Serial wall incl GPU wait          mean 2.905  p50 2.590  p95 4.873  p99 6.258  max 31.005 ms
+Frames over 16.667 ms 2 • peak footprint 437519368 B • peak Metal 131678208 B
+
+Grand tour • 2560×1440
+  Cornwall coast • GPU mean 3.144 ms, p99 6.074 ms • peak 478237 visible / 0 RT tris
+  Wet Truro • GPU mean 3.917 ms, p99 8.633 ms • peak 524378 visible / 0 RT tris
+  MK at night • GPU mean 4.319 ms, p99 8.128 ms • peak 543403 visible / 0 RT tris
+  Sheffield • GPU mean 3.512 ms, p99 7.299 ms • peak 438123 visible / 0 RT tris
+  Pennine rain • GPU mean 3.200 ms, p99 6.303 ms • peak 499709 visible / 0 RT tris
+  A9 pass • GPU mean 3.011 ms, p99 6.985 ms • peak 385674 visible / 0 RT tris
+  Kessock Bridge • GPU mean 2.796 ms, p99 6.522 ms • peak 420035 visible / 0 RT tris
+  Dunnet cliffs • GPU mean 3.018 ms, p99 7.645 ms • peak 472964 visible / 0 RT tris
+4320 samples • CPU incl update + encode  mean 0.862  p50 0.714  p95 1.762  p99 2.590  max 24.768 ms
+GPU command buffers                mean 3.365  p50 2.909  p95 6.261  p99 7.742  max 20.539 ms
+Serial wall incl GPU wait          mean 4.527  p50 4.064  p95 7.638  p99 9.471  max 57.713 ms
+Frames over 16.667 ms 6 • peak footprint 542344272 B • peak Metal 193757184 B
+
+Metal RT • 1920×1080
+  Cornwall coast • GPU mean 3.595 ms, p99 6.614 ms • peak 411958 visible / 393782 RT tris
+  Wet Truro • GPU mean 5.220 ms, p99 8.997 ms • peak 462645 visible / 490595 RT tris
+  MK at night • GPU mean 4.826 ms, p99 7.929 ms • peak 473595 visible / 365519 RT tris
+  Sheffield • GPU mean 4.386 ms, p99 7.628 ms • peak 387238 visible / 323549 RT tris
+  Pennine rain • GPU mean 5.573 ms, p99 9.898 ms • peak 478374 visible / 447370 RT tris
+  A9 pass • GPU mean 4.147 ms, p99 7.660 ms • peak 333242 visible / 311152 RT tris
+  Kessock Bridge • GPU mean 3.915 ms, p99 6.932 ms • peak 311231 visible / 239637 RT tris
+  Dunnet cliffs • GPU mean 3.203 ms, p99 6.210 ms • peak 387660 visible / 403070 RT tris
+4320 samples • CPU incl update + encode  mean 1.019  p50 0.858  p95 1.832  p99 2.735  max 52.766 ms
+GPU command buffers                mean 4.358  p50 4.010  p95 7.213  p99 8.644  max 10.827 ms
+Serial wall incl GPU wait          mean 5.806  p50 5.424  p95 8.912  p99 10.666  max 78.039 ms
+Frames over 16.667 ms 6 • peak footprint 1066812448 B • peak Metal 200884224 B

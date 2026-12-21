@@ -72,3 +72,41 @@ The upper graph uses medians of one sample a second. The lower graph counts ever
 [Readings around the RT trip](rt/power.txt) and [intermediate readings](rt/power-follow.txt) show changes in aggregate Mac load and swap counters. No thermal warning was reported. These are machine-wide totals. The two drives ran at different times, so the raw number of misses cannot isolate the effect of ray tracing. The [earlier executable](first/README.md) also recorded a stall approaching Perth, along with a repeat of that leg.
 
 Run `python3 Tools/CheckDrive.py Reports/release/touring Reports/release/rt` to audit these results without a GPU. For a new pair of tests, follow the [build and replay instructions](../../README.md#reproduce-the-checks).
+
+## Cost of the art pass
+
+The original is the archived renderer from `95c7d2c` with the added comparison cameras. The previous build is `6066f14`. The final one is `12c8844`. Each signed app ran the same eight moving fixtures at 1920 × 1080 on Metal RT. The first sequence was original, previous, final. The second ran in reverse order. The test rig used default graphics options with both shadows and reflections. [Aggregate load readings](paired-load.txt) include the power mode before the sequence and after each run.
+
+| Version | Mean GPU time across 8,640 samples | GPU p99 per pass | Mean CPU update and encode | Peak footprint | Peak Metal |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Original | 5.118 ms | 12.707 / 13.010 ms | 0.720 ms | 772.8 MiB | 103.3 MiB |
+| Previous | 4.662 ms | 10.384 / 9.092 ms | 1.509 ms | 987.7 MiB | 193.8 MiB |
+| Final | 4.677 ms | 11.090 / 9.371 ms | 1.289 ms | 991.4 MiB | 193.8 MiB |
+
+The [six tours](paired.csv) put the final mean GPU cost within 0.4% of the previous build. The new content uses more CPU time and memory than the pre-art game. Night in Milton Keynes cost 5.93 ms GPU against 4.19 ms originally, and Kessock Bridge took 4.41 ms against 3.74 ms. The night lighting, traffic, terrain and models also changed between these versions. [Local-space acceleration structures](../art/local-rt.md) reduced costs in several other districts.
+
+See the original comparison [outbound](paired-art1.txt) and [in reverse](paired-art2.txt), plus [the previous build](paired1.txt) and [its reverse pass](paired2.txt). Comparing only against the stored [historical run](paired-historical.txt) would show 83.7% higher average GPU time for the final build's first pass. The original executable itself averaged 5.354 ms on this pass with Low Power Mode on, versus 2.653 ms in the historical run. The repeated measurements show how much conditions can vary.
+
+The [extracted archive](archive/metal.txt) also rendered test frames on both Cruise and Metal RT. These small startup frames are a pipeline check and are excluded from the performance samples.
+
+## All four presets
+
+These [moving tests](tour.txt) each ran for 4,320 measured frames, spanning all eight locations. The [summary file](presets.csv) includes CPU and GPU p99 values, peak geometry, memory and time over budget. The [test environment](tour-load.txt) used the same power mode for every run.
+
+| Key and preset | Resolution | Mean CPU / GPU in ms | GPU p99 in ms | Serial p99 in ms | Over 16.67 ms | Peak footprint / Metal in MiB |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 1 Cruise | 1280 × 720 | 0.927 / 0.837 | 2.988 | 5.545 | 7 | 395.3 / 78.7 |
+| 2 Touring | 1920 × 1080 | 0.772 / 1.856 | 4.676 | 6.258 | 2 | 417.3 / 125.6 |
+| 3 Grand tour | 2560 × 1440 | 0.862 / 3.365 | 7.742 | 9.471 | 6 | 517.2 / 184.8 |
+| 4 Metal RT | 1920 × 1080 | 1.019 / 4.358 | 8.644 | 10.666 | 6 | 1,017.4 / 191.6 |
+
+## Window presentation
+
+The two opening runs used a muted 1280 × 720 window, a 1920 × 1080 internal image and a 200 Hz monitor. The game requested 67 Hz to target every third refresh. Each test submitted 1,440 frames. The sample excludes the first 65 and last 18 including the screenshot. Both had 1,356 measured display intervals with zero drops, missing timestamps or reversed timestamps inside the sample.
+
+| Display log | Presented fps | Mean CPU / GPU in ms | Display p50 / p95 / p99 in ms | Longest interval |
+| --- | ---: | ---: | ---: | ---: |
+| [Touring](window/window-1.txt) | 66.60 | 1.379 / 1.684 | 15 / 20 / 25 | 30 ms |
+| [Metal RT](window/window-3.txt) | 66.55 | 1.669 / 2.863 | 15 / 20 / 20 | 35 ms |
+
+[Recounting the presentation intervals](window/measurements.csv) from the raw [Touring](window/display-1.csv) and [Metal RT](window/display-3.csv) timestamps matches the app's averages. At 200 Hz each refresh takes 5 ms. For Touring, 396 intervals lasted 10 ms and 381 lasted 20 ms. Only 540 were the target 15 ms. A good mean rate can still include jitter. These brief measurements cover the opening on foot and the run towards Kynance. The full northbound tests above measure offscreen work.

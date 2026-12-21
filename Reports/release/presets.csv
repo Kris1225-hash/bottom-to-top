@@ -1,0 +1,5 @@
+build,preset,frames,mean_cpu_ms,p99_cpu_ms,mean_gpu_ms,p99_gpu_ms,mean_serial_ms,p99_serial_ms,max_serial_ms,over_60Hz,peak_footprint_MiB,peak_metal_MiB,max_triangles,max_rt_triangles
+Northline,Cruise,4320,0.927,3.069,0.837,2.988,2.072,5.545,50.383,7,395.3,78.7,343375,0
+Northline,Touring,4320,0.772,2.539,1.856,4.676,2.905,6.258,31.005,2,417.3,125.6,433212,0
+Northline,Grand tour,4320,0.862,2.59,3.365,7.742,4.527,9.471,57.713,6,517.2,184.8,543403,0
+Northline,Metal RT,4320,1.019,2.735,4.358,8.644,5.806,10.666,78.039,6,1017.4,191.6,478374,490595
