@@ -101,6 +101,17 @@ class MissionLogs(unittest.TestCase):
 
 
 class MainlandLogs(unittest.TestCase):
+    def test_published_logs_omit_user_directories(self):
+        reports = list((ROOT/'Reports').rglob('drive-*.txt'))
+        self.assertGreaterEqual(len(reports), 4)
+        for report in reports:
+            for line in report.read_text().splitlines():
+                if line.startswith('executable '):
+                    name = line.removeprefix('executable ')
+                    with self.subTest(report=report.relative_to(ROOT)):
+                        self.assertFalse(Path(name).is_absolute(), 'use a bundle-relative name')
+                        self.assertNotIn('..', Path(name).parts)
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)

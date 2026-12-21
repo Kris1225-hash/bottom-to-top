@@ -14,7 +14,9 @@ extension QA {
         let field=part=="wheel" || part=="bells"
         let tester=field ? RoadTest.fieldSession(g,bellsFirst:part=="bells"):RoadTest(g,part:part)
         log("Bottom to Top • packaged input verification • \(part)")
-        log("executable \(Bundle.main.executableURL?.path ?? "unknown")")
+        // The report is shareable. Never embed a user's home directory in it.
+        let binary=Bundle.main.executableURL?.lastPathComponent ?? "unknown"
+        log("executable \(Bundle.main.bundleURL.lastPathComponent)/Contents/MacOS/\(binary)")
         log("Metal \(r.device.name) • \(s.ui.preset.name) • 60 Hz fixed input • render every \(step) simulation frames")
         log("initial \(g.state.pos) • driving \(g.state.driving) • \(g.state.done.count) jobs • profile \(g.saves.dir.lastPathComponent)")
         tester.onEvent={ [weak self] msg in self?.log(msg)}
