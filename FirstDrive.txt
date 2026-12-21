@@ -1,0 +1,55 @@
+BOTTOM TO TOP     /     THE FIRST TEN MINUTES
+The Lizard     •     Truro     •     Milton Keynes     •     Dunnet Head
+
+Open Bottom to Top.app on an Apple silicon Mac with macOS 14 or newer.
+The game runs offline. Road book.pdf has a map, controls, the job list
+and ferry crossings. It opens in Preview and works without the game.
+
+THE FIRST JOB
+
+Choose Start journey. Meet Nel outside the pub at the Lizard and take
+Dead air. Get in the little red Midge GT. Keep left on the A3083. You
+can bring the tape to the slipway or head for the studio on the cliffs.
+Park up, walk over and hand it in.
+
+In Truro, find Finn by the market. Take the ledgers or try the record
+stalls. Lose the patrol before delivering. The back lanes can help.
+Look for a workshop if you dent the Midge.
+
+DUALSENSE
+
+Left stick moves or steers. Right stick looks around.
+Cross talks, accepts or retries. Triangle gets in or out.
+R2 accelerates or sprints. L2 brakes and then reverses.
+Square jumps or pulls the handbrake. Circle looks back or cancels.
+D-pad up opens the atlas. Right changes route. Down changes camera.
+Left changes station. Create opens photo mode. Options pauses.
+Release buttons, sticks and triggers before resuming or reconnecting.
+
+KEYBOARD
+
+W A S D moves or drives. E interacts. F gets in or out.
+Space jumps or pulls the handbrake. C changes the camera.
+M opens the atlas. G changes route. P opens photo mode. Esc pauses.
+K saves. L loads. F8 tests your pad. T changes station. V mutes sound.
+1 Cruise   2 Touring   3 Grand tour   4 Metal RT on supported hardware
+
+GOING NORTH
+
+Use the atlas to find work, a ferry or somewhere to stop. In Milton
+Keynes, follow V6 north through the roundabouts for the M1. At the top
+of Scotland, leave the car and sign the coast book at Dunnet Head.
+You can carry on exploring afterwards.
+
+The roads and timetables are fictional. The mainland drive is continuous.
+Ferries serve selected parts of Northern Ireland, Orkney and Scilly.
+The crossing changes district with a short fade at sea.
+
+The game keeps manual and automatic saves separately. Continue opens the
+most recent readable slot. Load manual save picks your own checkpoint.
+
+~/Library/Application Support/Bottom to Top/Journeys/
+
+This is a locally signed development build. Keep your original save
+folder when moving the app. Source and build instructions are in the
+project folder. Credits are in ATTRIBUTION.md.
