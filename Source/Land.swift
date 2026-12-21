@@ -251,6 +251,9 @@ extension Network {
             let fall=isBridge(p) ? Float(1):ease(3,24,edge)
             ground=mix(ground,mix(-8,ground,cliff),fall)
         }
+        if Scilly.owns(p) && !plotSurvey {
+            ground=IslandStrip.ground(p,ground,edge)
+        }
         if let (ramp,q)=span(p,margin:13),!plotSurvey || ramp.site != "scilly" {
             let mask=(1-ease(5,16,abs(q.x)))*(1-ease(ramp.end-10,ramp.end,q.y))
             ground=mix(ground,min(ground,ramp.height(q.y)-0.45),mask)

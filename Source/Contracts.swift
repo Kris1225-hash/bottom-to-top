@@ -155,6 +155,7 @@ struct Run:Codable {
     var contacts:Int=0
     var deliveries:Int=0
     var ferries:[String]=[]
+    var dispatched:Float?
     var vehicleIDs=[Int]()
     var station:Int=0
     var cut:RadioCut?

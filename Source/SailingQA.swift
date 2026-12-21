@@ -65,6 +65,35 @@ extension QA {
                 try saveLog("crossings.txt")
                 if !success {throw GameError.message(test.issue ?? "crossing failed")}
             }
+            // A separate walk-on ticket. Test the full outward passage,
+            // then the skip action on the way home, through a disk reload.
+            g.event=nil
+            g.fresh();g.automatic=false;g.state.pos=g.catalog.site(d.port).p;g.showIntro=0
+            g.action()
+            guard g.mode == .sailing && !g.state.driving else {throw GameError.message("walk-on refused")}
+            var ticks=0
+            while g.mode == .sailing && ticks<1800 {
+                try autoreleasepool {
+                    g.step(1/60,Control());s.view=s.camera.update(g,1/60)
+                    let key=ticks==254 ? d.id+"-walk-on":""
+                    if !key.isEmpty || ticks%step==0 {_=try frame(key,sync:ticks==0 || !key.isEmpty)}
+                    ticks+=1
+                }
+            }
+            guard g.mode == .street,g.world.district(g.state.pos)?.id==d.id,g.state.car==nil else {
+                throw GameError.message("passenger missed the island")
+            }
+            g.store();g.fresh();g.load()
+            guard g.world.district(g.state.pos)?.id==d.id && g.state.car==nil else {throw GameError.message("foot ticket save")}
+            s.camera.recenter(g);s.view=s.camera.update(g,1/60)
+            try snap(d.id+"-passenger")
+            g.action()
+            guard g.mode == .sailing else {throw GameError.message("no foot passage back")}
+            g.action()
+            guard g.mode == .street,g.world.district(g.state.pos)==nil,g.state.car==nil,g.state.ferries.contains(d.port),
+                  distance(g.state.pos,g.catalog.site(d.port).p)<15 else {throw GameError.message("foot crossing did not return")}
+            log("PASS  \(d.id) walk-on • \(ticks) crossing ticks, island manual save, reload, return skip")
+            try saveLog("crossings.txt")
         }
     }
 }

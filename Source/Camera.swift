@@ -66,6 +66,7 @@ final class Camera {
     func recenter(_ g:Game) {yaw=g.state.yaw;orbit=0;last=nil;lift=0;recent=0}
     @discardableResult func update(_ g:Game,_ dt:Float)->Viewpoint {
         if let trip=g.passage {last=nil;return trip.view}
+        if g.flightView {last=nil;return g.visible.flight.tower}
         if g.crane != nil {
             last=nil
             let floor=g.catalog.kelham.origin
@@ -301,6 +302,7 @@ extension Mesh {
         if g.passage != nil {return}
         equipment(g,eye)
         islandMarket(g,eye)
+        if Scilly.owns(eye) {airTraffic(g,cam)}
         splitClub(g,eye)
         meltShop(g,eye)
         let power=fr.lampPower

@@ -142,6 +142,7 @@ enum Scilly {
             land=join(land,bay(829,410,638,848))
             land=join(land,bay(804,1010,412,412))
             land=join(land,bay(1052,-264,363,334))
+            land=join(land,bay(1097,-427,479,268))
             land=join(land,bay(435,-255,162,372))
             land=join(land,bay(515,-14,211,220))
             land=join(land,bay(662,1141,185,245))
@@ -165,5 +166,40 @@ enum Scilly {
             land=max(land,north,bay(1882,1876,125,133),bay(1910,1450,139,146))
         }
         return land+5.4*sin(q.x*0.052+q.y*0.023)+4.2*sin(q.y*0.069-q.x*0.017)+1.64*cos(q.y*0.138+q.x*0.154)
+    }
+}
+
+// Coordinates in the St Mary's chart. The tarmac and the fence use the
+// same level and extents as the parked, turning and departing aircraft.
+enum IslandStrip {
+    static let h:Float=20.31
+    static let centre=V2(1095,-524)
+    static let limits=OBB(Scilly.centre+centre,V2(632,104))
+    static let outcrop=OBB(Scilly.centre+V2(969,-449),V2(78,59))
+    static let threshold=Scilly.centre+V2(960,-488)
+    static let watch=Scilly.centre+V2(936,-451)
+    static let sock=Scilly.centre+V2(1028,-512)
+    static let spans=[(V2(779,-472),V2(1411,-472)),(V2(1411,-472),V2(1411,-576)),
+                      (V2(1411,-576),V2(779,-576)),(V2(779,-576),V2(779,-472))]
+    static func clear(_ box:OBB)->Bool {
+        guard Scilly.owns(box.p) else {return false}
+        return limits.distanceTo(box.p)<length(box.half)+2 || outcrop.distanceTo(box.p)<length(box.half)
+    }
+    static func ground(_ p:V2,_ original:Float,_ edge:Float)->Float {
+        let gap=limits.distanceTo(p)
+        if gap>48 {return original}
+        // The public room west of the control tower overlooks the apron.
+        let flat=1-ease(4,44,gap)
+        let clear=ease(4,11,edge)
+        return mix(original,h-0.086,flat*clear)
+    }
+    static func fence(_ fn:(V2,V2)->Void){
+        for (a,b) in spans {
+            let cuts=Int(ceil(distance(a,b)/8))
+            for i in 0..<cuts {
+                fn(Scilly.centre+lerp(a,b,Float(i)/Float(cuts)),
+                   Scilly.centre+lerp(a,b,Float(i+1)/Float(cuts)))
+            }
+        }
     }
 }

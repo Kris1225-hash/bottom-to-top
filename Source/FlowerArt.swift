@@ -119,7 +119,9 @@ extension Mesh {
         drawModel(model,at,paint)
         if lod==0 {
             t=at
-            label(east ? "PELISTRY":"HALANGY",V3(-6.75,1.72,3.629),V2(0.97,0.239),0xf5f3d6,0x244f4a)
+            // Mount the enamel sign on the outer edge of the hood.
+            box(V3(-5.85,1.979,4.91),V3(2.67,0.392,0.102),rgb(0x244f4a),.paint)
+            label(east ? "PELISTRY":"HALANGY",V3(-5.85,1.979,4.985),V2(1.91,0.268),0xf5f3d6,0)
         }
         return true
     }

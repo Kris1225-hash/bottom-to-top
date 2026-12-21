@@ -140,6 +140,7 @@ extension Canvas {
             }
         case .play:
             if let lens=g.lens {surveyPanel(g,view,ui,lens)}
+            else if ui.showHUD && g.flightView && g.mode == .street {flightCard(g,ui)}
             else if ui.showHUD && g.mode == .street {street(g,view,ui)}
             if let machine=g.crane,let j=g.state.job {craneBoard(g,view,ui,machine,j)}
             else if let board=g.relay,let j=g.state.job {circuit(board,j,ui)}
@@ -437,6 +438,8 @@ extension Canvas {
             keyName="WASD";prompt="Walk behind the mixing desk"
         } else if !s.driving,let room=g.catalog.studio(s.pos),distance_squared(s.pos,room.outside)<sq(4),(s.job==nil || s.job?.goals.contains(room.id)==true) {
             keyName="WASD";prompt="Enter "+room.name+" to record your own radio track"
+        } else if g.departureInView {
+            prompt=s.flightTime<PostFlight.lift+13 ? "Watch your freight take off":"Watch the return flight"
         } else if let i=g.nearbyHerd,!s.driving || abs(s.speed)<3 {
             if s.driving {keyName="F";prompt="Get out  /  Wildlife photography"}
             else {prompt="Wildlife camera   /   "+SurveyLens.names[i]}

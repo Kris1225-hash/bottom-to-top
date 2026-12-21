@@ -148,6 +148,15 @@ final class Catalog {
         landmarks.append(Landmark(name:"Truro Cathedral",p:close,level:2))
         // Include relocated landmarks for later grass, fences and shrubs.
         for plot in adjusted {reserve(plot)}
+        if w.districts.contains(where:{$0.id=="scilly"}) {
+            reserve(IslandStrip.limits)
+            reserve(IslandStrip.outcrop)
+            addWall(OBB(IslandStrip.watch,V2(8.4,7.4)),10,IslandStrip.h-1)
+            IslandStrip.fence {a,b in
+                let p=(a+b)*0.5
+                addWall(OBB(p,V2(0.19,distance(a,b)+0.04),yawOf(b-a)),2.17,IslandStrip.h-0.2)
+            }
+        }
         protectFoundations()
         for walk in walks {layPath(walk)}
         for lane in driveways {workshopDrive(lane)}
@@ -284,6 +293,7 @@ final class Catalog {
         // parked car or reshuffle a player's saved district.
         if !special && world.span(p,margin:length(body.half)+0.5) != nil {return}
         if !special && driveways.contains(where:{$0.intersects(body)}) {return}
+        if !special && IslandStrip.clear(body) {return}
         if kind == .pier && world.span(p,margin:6) != nil {
             reserve(OBB(p,V2(size.x+5,size.z+5),yaw))
             return

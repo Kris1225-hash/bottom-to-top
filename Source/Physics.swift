@@ -14,6 +14,7 @@ extension Game {
         guard mode == .street else {return}
         let dt=clamp(d,0.001,1/30)
         state.clock+=dt
+        if flightView {trackFlight(input)}
         if var pose=transfer {
             let motion=pose.entering ? abs(state.speed):length(state.velocity)
             let before=pose.age

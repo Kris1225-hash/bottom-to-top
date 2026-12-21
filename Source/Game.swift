@@ -123,6 +123,7 @@ final class Game {
     var hornClock:Float=0
     var herds=DeerGround.all.map(Herd.init)
     var lens:SurveyLens?
+    var flightView=false
     var tireSpin:Float=0
     var routeEnabled=true
     var automatic=true
@@ -157,7 +158,7 @@ final class Game {
         sceneNumber &+= 1
         hornClock=0
         transfer=nil
-        herds=DeerGround.all.map(Herd.init);lens=nil
+        herds=DeerGround.all.map(Herd.init);lens=nil;flightView=false
         gridResult=nil;displayed=nil;passage=nil;crane=nil;relay=nil;desk=nil;recorder=nil;mode = .street;traffic=[];people=[];dust=[]
         goal=nil;nav=NavPath();crowdClock=0;damageClock=0;flash=0;lean=0;pitch=0;brakeLights=false;camShake=0
         closest=nil;nearbyCar=nil;noticeClock=0;lastArea="";jobChoice=0;tireSpin=0
@@ -285,6 +286,7 @@ final class Game {
     }
     func toggleVehicle(){
         guard mode == .street else {return}
+        flightView=false
         if var car=state.car {
             if abs(state.speed)>3 {say("Slow below 7 mph to get out");return}
             if state.trial != nil {fail("You left the timing car");return}
@@ -353,6 +355,8 @@ final class Game {
         }
         refresh()
         if state.trial != nil {return}
+        if flightView {flightView=false;return}
+        if closest==nil && departureInView {flightView=true;sound?(.blip);return}
         if securingFlowers {fastenStrap();return}
         if closest==nil && !state.driving,let i=nearbyHerd {openLens(i);return}
         guard let site=closest else {say("Get closer to a contact");return}
@@ -449,6 +453,10 @@ final class Game {
         complete(j)
     }
     func complete(_ j:ActiveJob){
+        if j.id==FlowerBox.job {
+            state.dispatched=state.clock
+            emit("Flower freight dispatched at St Mary’s")
+        }
         let pay=j.contract.payment+j.bonus
         if !state.done.contains(j.id){state.done.append(j.id)}
         state.deliveries+=1;state.job=nil;state.goal=nil;checkpoint=nil;state.cash+=pay
@@ -498,6 +506,7 @@ final class Game {
         state.cash-=350;state.tuned.append(c.id);sound?(.accept);say("Sport intake fitted  /  −£350")
     }
     func recover(penalty:Bool=true){
+        flightView=false
         let h=world.nearest(state.pos,extended:true)
         guard h.id>=0 else {return}
         if penalty && state.trial != nil {fail("Roadside rescue ends the timed lap");return}

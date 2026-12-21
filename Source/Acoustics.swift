@@ -39,6 +39,7 @@ struct SoundField {
     var surf:Float=0,rain:Float=0
     var sounds=LocalSounds()
     var works=ForgeSound()
+    var plane=Propellers()
     init() {}
     init(_ g:Game,_ view:Viewpoint?) {
         let s=g.state
@@ -46,6 +47,7 @@ struct SoundField {
         if g.passage != nil {surf=0.87;return}
         guard g.desk==nil && g.recorder==nil else {return}
         works=ForgeSound(g,axis)
+        if Scilly.owns(s.pos),s.dispatched != nil {plane=Propellers(g,axis)}
         let inside=MeltShop.inside(s.pos) || g.catalog.studio(s.pos)?.inside(s.pos)==true
         let shelter:Float=inside ? 0.08:s.driving ? 0.68:1
         rain=s.rain*shelter
@@ -102,6 +104,7 @@ struct StreetSound {
     private var surf:Float=0,rain:Float=0,lfo:Float=0
     private var places=PlaceVoice()
     private var works=ForgeVoice()
+    private var plane=TwinVoice()
     mutating func set(_ field:SoundField) {
         let sameA=field.near.key != 0 && field.near.key==a.target.key
         let sameB=field.near.key != 0 && field.near.key==b.target.key
@@ -113,6 +116,7 @@ struct StreetSound {
     mutating func next(_ field:SoundField,_ dt:Float)->V2 {
         let traffic=a.next(dt)+b.next(dt)
         var out=traffic+places.next(dt)+works.next(field.works,dt)
+        out+=plane.next(field.plane,dt)
         surf+=(field.surf-surf)*0.000126
         rain+=(field.rain-rain)*0.00018
         guard surf>0.0001 || rain>0.0001 else {return out}
@@ -290,5 +294,46 @@ private struct ForgeVoice {
         let whine:Float=0.042*sin(tau*phase)+0.014*sin(tau*phase*4)
         let wheel=(whine+0.031*metal)*(motor+lift)
         return (flame+transformer+wheel*V2(1-side,1+side))*bed
+    }
+}
+
+// A two-blade beat and separate firing harmonics for the two piston
+// engines. Use the relative radial speed of the plane and the listener.
+struct Propellers {
+    var pitch:Float=39
+    var gain=V2.zero
+    init(){}
+    init(_ g:Game,_ rightward:V2){
+        let s=g.state,f=s.flight
+        guard f.rpm>0 else {return}
+        let ear=g.flightView ? f.tower.eye:v3(s.pos,g.catalog.contactY(s.pos)+1.59)
+        let rel=f.p-ear
+        let d=length(rel)
+        if d>692 {return}
+        let closing=dot((g.flightView ? .zero:s.driving ? s.direction*s.speed:s.velocity)-dir(f.yaw)*f.speed,unit(xz(rel)))
+        pitch=f.rpm/30*343/(343-clamp(closing,-94,94))
+        let level=(1-ease(287,692,d))*43/max(48,d+23)*(0.053+0.096*f.rpm/2400)*ease(0,845,f.rpm)
+        let pan=dot(rightward,unit(xz(rel)))*0.78
+        gain=V2(1-pan,1+pan)*level
+    }
+}
+private struct TwinVoice {
+    var phase=V2.zero
+    var hz:Float=38
+    var gain=V2.zero
+    mutating func next(_ t:Propellers,_ dt:Float)->V2 {
+        if t.gain == .zero && gain.x+gain.y<0.00001 {return .zero}
+        gain+=(t.gain-gain)*(dt*54)
+        hz+=(t.pitch-hz)*(dt*74)
+        phase+=V2(1,1.009)*hz*dt
+        if phase.x>=2 {phase.x-=2}
+        if phase.y>=2 {phase.y-=2}
+        func blade(_ phase:Float)->Float {
+            let a=phase*tau
+            let pulse=sin(a)+0.45*sin(a*2+0.12)+0.203*sin(a*4+0.38)
+            return pulse+0.42*sin(a*1.5)+0.224*sin(a*3)
+        }
+        let left=blade(phase.x),right=blade(phase.y)
+        return gain*(V2(left,right)*0.16+V2(repeating:(left+right)*0.34))
     }
 }

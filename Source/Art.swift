@@ -142,7 +142,7 @@ struct ArtLibrary {
             (["pillar","bench","bin","shelter","barrow"],2),
             (["ewe","cropping","fivebar","stile","bale"],2),(["stag","hind"],2),
             (["seaarch","seastack","skerry","bluff"],2),
-            (["pilotrib","glasshouse"],3),(["canbuoy","coble","paperwhites"],2),
+            (["pilotrib","glasshouse","postplane"],3),(["canbuoy","coble","paperwhites"],2),
             (["cabin_road","cabin_sport","cabin_classic","cabin_work"],1),
             (["panel_road","panel_sport","panel_classic","panel_work"],1),
             (["seat_road","seat_sport","seat_classic","seat_work"],1),
@@ -180,6 +180,13 @@ struct ArtLibrary {
                 if (key.name=="grip" || key.name.hasPrefix("seat_") || key.name.hasPrefix("panel_")),
                    m.parts.first(where:{$0.name=="body"})?.pivot != .zero {
                     throw GameError.message("Incorrect driver model pivot for \(key.name)")
+                }
+                if key.name=="postplane" {
+                    let joints=Dictionary(uniqueKeysWithValues:m.parts.map{($0.name,$0.pivot)})
+                    guard joints.count==3,joints["body"] == .zero,let l=joints["propL"],let r=joints["propR"],
+                          distance(l,V3(-2.26,2.18,1.86))<0.001,distance(r,V3(2.26,2.18,1.86))<0.001 else {
+                        throw GameError.message("Post plane is missing its twin propellers")
+                    }
                 }
                 if key.name=="pilotrib" {
                     guard m.parts.count==2,m.parts.contains(where:{$0.name=="body" && $0.pivot == .zero}),

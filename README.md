@@ -22,7 +22,7 @@ The arm64 build targets macOS 14 or later. It uses the Swift compiler and SDK in
 
 ## What you can play
 
-The continuous mainland spine runs for **44.52 game km**. Together the roads cover **139.26 km** across 605 connected road segments in three separate land areas. Layout, scale, grade, junction spacing and sightlines are deliberately compressed. The road atlas is an original game map. Use it only in the game.
+The continuous mainland spine runs for **44.52 game km**. Together the roads cover **150.74 km** across 686 road segments in four separate land areas. Layout, scale, grade, junction spacing and sightlines are deliberately compressed. The road atlas is an original game map. Use it only in the game.
 
 | Area | Where to go and what to do |
 | --- | --- |
@@ -32,10 +32,19 @@ The continuous mainland spine runs for **44.52 game km**. Together the roads cov
 | Scotland | Run a quiet forestry delivery around Blair, cross the Highlands and the Kessock-style A9 bridge, then fit a fuse, tune the Brough dial and get the last transmission out from Dunnet Head. |
 | Northern Ireland | The fictional Solway freight service takes you or your vehicle to Belfast. Explore 16.12 km of roads and get the press bundle to Larne by Whitehead or the inland A8. |
 | Orkney | Board at North coast pier for South Ronaldsay. Take the barriers north through Burray to Kirkwall across 9.62 km of roads. Make a choice at the works or the west beach on the valve delivery. |
+| Isles of Scilly | Cross from Penryn to Hugh Town. St Mary’s has 11.48 km of roads and lanes, including the Garrison loop, Peninnis, the northern headlands, two flower farms and a working airfield. |
 
-There are twelve timed jobs with failure and restart conditions, eight vehicle types, traffic, walkers, patrols, workshops and postcard stops. The car models have separate handling, grip, speed and power. A quick getaway still needs a few seconds out of sight. Getting boxed in at low speed risks an arrest. Pull into a workshop when the chase is over. Vehicles you leave in a district stay in the road book.
+There are thirteen timed jobs with failure and restart conditions, eight vehicle types, traffic, walkers, patrols, workshops and postcard stops. The car models have separate handling, grip, speed and power. A quick getaway still needs a few seconds out of sight. Getting boxed in at low speed risks an arrest. Pull into a workshop when the chase is over. Vehicles you leave in a district stay in the road book.
 
-Mainland driving streams continuously. Use **E** at the mainland terminal or follow the marked ramp approach and stop at the yellow boarding line. Loading, ramp closure and unloading are animated once you board. Ferry passages change districts with a brief fade at sea and can be skipped with **E**. Finish or abandon a job and clear your wanted level before boarding. These are two selected coastal areas. The Scilly service is closed. Most UK streets and islands are outside this map. Both radio studios have playable interiors. Most other buildings are exteriors. There is no multiplayer or weapons system.
+Mainland driving streams continuously. Use **E** at the mainland terminal or follow the marked ramp approach and stop at the yellow boarding line. Loading, ramp closure and unloading are animated once you board. Ferry passages change districts with a brief fade at sea and can be skipped with **E**. Finish or abandon a job and clear your wanted level before boarding. Each ferry serves a selected part of a coast or island. Most UK streets and islands are outside this map. Both radio studios have playable interiors. Most other buildings are exteriors. There is no multiplayer or weapons system.
+
+## Petal to the metal
+
+Take a car on the ferry from Penryn, or walk on and use a car from the Strand. Meet Maz on foot at the counter in Hugh Town. The short route leads to Telegraph. Choose Pelistry with **G** or **R3** for a £485 premium. Both growers expect you to get out at the glasshouse.
+
+Carry the crate back to your car. **F** or **Triangle** puts it on a roof carrier. Stay still and tap **E** or **Cross** as the moving line enters each green band. Miss and the cleat sticks briefly. The first strap holds the crate against sideways roll, the second against braking. Leaving the straps loose is quicker. Watch the load indicator on bends, especially on loose ground. The job pays £1,670 plus £6 per remaining point of freshness. A ruined load or an expired clock lets you retry from Hugh Town.
+
+Deliver on foot at St Mary’s Airport. After closing the receipt, press **E** or **Cross** to follow the mail plane from the tower. Move or press the same button to return to the freight counter. The plane keeps flying while you explore. It lands back at the strip after a circuit over the sound. The game flies the plane. The distant outline islands are scenery.
 
 ## Getting in and out
 
@@ -188,6 +197,7 @@ The game scales the internal image to the drawable. Metal RT checks device suppo
 ./run.sh --verify save --quality 1 --trace --out Build/Drive
 ./run.sh --verify resume --quality 1 --trace --out Build/Drive
 ./run.sh --crossings --quality 1 --out Build/Ferries
+./run.sh --flowers --quality 3 --every --out Build/FlowerFlight
 ./run.sh --album --quality 3 --out Build/AlbumProof
 ./run.sh --walking --quality 3 --out Build/HighStreet
 ./run.sh --studio --quality 1 --out Build/StudioRaster
