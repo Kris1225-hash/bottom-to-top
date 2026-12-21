@@ -111,10 +111,12 @@ extension Canvas {
         text(ui.hint("E","A")+(id<0 ? "    Answer":"    Take job"),1384,757,18.5,lemon,.black,.right)
     }
 
-    func airCaption(_ g:Game,_ ui:Panels) {
+    func airCaption(_ g:Game,_ ui:Panels,_ view:Viewpoint) {
         guard let story=g.visible.story,let line=story.nextLine else {return}
         let y:Float=ui.timing ? 53:35
-        let x:Float=488,w:Float=719,h:Float=121
+        // Leave the passenger's face visible when checking the nearside mirror.
+        let passenger=view.seat != nil && g.visible.ride != nil
+        let x:Float=passenger ? 645:488,w:Float=passenger ? 641:719,h:Float=121
         let tint=line.voice=="jo" ? lemon:line.voice=="control" ? skyBlue:mint
         panel(x+3,y+5,w,h,8,0x051018,0.33)
         panel(x,y,w,h,8,tar,0.948)

@@ -29,6 +29,8 @@ function check_pair {
 check_pair atlas ./check-world.sh import ./test-art.sh
 check_pair jobs ./jobs.sh sailing ./sailing.sh
 check_pair trip ./sim.sh controls ./test-pad.sh
+check_step live Build/Sim live
+check_step volunteer Build/Sim lift
 check_step ferry-road Build/Jobs --ferry-traffic
 check_step junctions Build/Sim --junctions
 check_step fifteen Build/Sim --grid
