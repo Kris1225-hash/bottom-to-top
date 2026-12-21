@@ -127,3 +127,62 @@ extension Catalog {
         }
     }
 }
+
+enum ShopWindow {
+    case fruit,shade
+    static func kind(_ lot:Lot)->Self? {
+        guard (lot.kind == .office || lot.kind == .city),
+              Scilly.owns(lot.p) || (lot.p.y<4410 && lot.p.x >= -3500) else {return nil}
+        switch lot.sign {
+        case "GROCER","THE CO-OP","SIX TO TEN":return .fruit
+        case "BAKERY","CAFE","TASTY","COD SHOP","BOOKS","MEWS & CO":return .shade
+        default:return nil
+        }
+    }
+    // Share the bay centres with the building, including odd-width infill
+    // sites. A large site has several fronts but just one named trader.
+    static func bay(_ width:Float)->(Float,Float) {
+        let n=clamp(Int((width/16).rounded()),1,6)
+        let spacing=width/Float(n)
+        let centre=(Float(n/2)+0.5-Float(n)*0.5)*spacing
+        let sx=(spacing-(n>1 ? 0.39:0))/16
+        return (centre-5.30*sx,sx)
+    }
+    static func awningGrade(_ lot:Lot,_ c:Catalog)->Float {
+        let f=dir(lot.yaw),r=right(f)
+        let (x,sx)=bay(lot.size.x)
+        var high=lot.height
+        for i in -8...8 {
+            let at=lot.p+r*(x+2.3*sx*Float(i)/8)
+            for projection:Float in [0.26,1.2,1.59] {
+                high=max(high,c.contactY(at+f*(lot.size.z*0.5+projection)))
+            }
+        }
+        return max(1.02,(2.20+high-lot.height)/2.185)
+    }
+    static func obstacle(_ lot:Lot)->OBB {
+        let (x,scale)=bay(lot.size.x),f=dir(lot.yaw)
+        let foot=lot.p+right(f)*x+f*(lot.size.z/2+0.254)
+        return OBB(foot,V2(scale*4.31,0.552),lot.yaw)
+    }
+    static func title(_ lot:Lot)->String {
+        switch lot.sign {
+        case "GROCER":return ["WEST FRUIT","THE GREENGROCER","PEAR & PIP","TOWN PANTRY"][lot.seed%4]
+        case "THE CO-OP":return "SALT FARM"
+        default:return lot.sign
+        }
+    }
+}
+extension Catalog {
+    func addDisplays() {
+        for key in Array(tiles.keys) {
+            guard let group=tiles[key] else {continue}
+            for (index,l) in group.enumerated() {
+                guard let kind=ShopWindow.kind(l) else {continue}
+                let scale=ShopWindow.awningGrade(l,self)
+                tiles[key]?[index].canopyScale=scale
+                if kind == .fruit {addWall(ShopWindow.obstacle(l),2.68*scale,l.height)}
+            }
+        }
+    }
+}

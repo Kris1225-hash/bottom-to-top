@@ -1,0 +1,25 @@
+PASS • pitch and roll centred on suspension • steered pair • wheel turns with distance
+PASS • 840 solved ankle targets • constant leg lengths and forward knee bend
+PASS • 864 full-body poses • grounded soles and moving bounds
+PASS • 24 vehicle models checked across 3 detail levels
+PASS • three Northline models and 93 ramp positions • vehicle clearance • radar pivot • keel and bow
+PASS • local ray origins and translations at large positive and negative coordinates
+PASS • 230400 cabin stereo samples • SIMD2<Float>(0.011968723, 0.00911398) RMS • wiper reversed pan and stopped on exit
+PASS • 72 right-hand driving poses • 4 wheel pivots • 242 grip and blade poses • matched local and road cameras
+PASS • 2912 points along bumper paths • 0.4099 m minimum clearance • 976 complete courier poses
+PASS • 976 door poses • skin area, closure, both sides, rigid swing and window apertures
+PASS • 17 stocked shop windows and 50 canvas awnings with 2.2001572 m minimum headroom
+PASS • 8 regional masonry assignments, height coordinates and eaves
+PASS • 255722 window triangles have coherent U, V and light addresses
+PASS • 11 regional styles • 15609 buildings across three levels • 5498 fascia checks
+PASS • 149 rock groups • 35.1 m minimum road centre margin • 17.7 m ferry envelope clearance • 925 shore steps • arch 7 × 6 m, both levels
+PASS • 144 Firth cable fixings over three levels • 5 lanterns • 56 open doorway probes and studio glass
+PASS • stereo bearing reverses • 957 Hz peak 0.26063576 • matched carrier cancels beat
+PASS • 38 island asset levels • 2 solid counters • 576000 stereo samples • aircraft Doppler 80.50953 to 78.0337 Hz, peak 0.06961911
+PASS • 48 lintel contacts • 768 hand poses including both faces and midnight • kilometre markers
+PASS • 212400 stereo location frames • aim, gain, pitch, mute and sample-exact restoration
+PASS • 1014800 stereo street frames • 156 → 131 Hz • peak 0.61284566
+PASS • 43 industrial landmarks • 13 turbines • 936 poses • 29 m minimum tip clearance
+PASS • 108 microphone positions at both distances and sites
+PASS • 3 Truro spires at all distances • 144 winding wheel poses
+PASS • 648000 stereo audio frames • kick, snare, bass, keys, mix, silence RMS [0.040466115, 0.013416841, 0.030986654, 0.02183194, 0.05852444, 1.3353821e-16]

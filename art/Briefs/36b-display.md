@@ -1,0 +1,5 @@
+# Truro window after installation
+
+See Build/ShopQA.jpg and Build/look-fruitwindow.png from today's native Metal build. Thank you. The blind shape and pear are working. I’ll offset the sign so it clears the text. Blender measured 1860/416 on fruitwindow, 912/218 on sunblind and 758/198 on pearsign. Nice work.
+
+One refinement, only art/Submissions/shopfront.py, fruitwindow, near level. The front fruit reads as three identical straight rows of little diamonds. Use ~500 of the remaining 740 triangles to vary those silhouettes, the piles and spacing. A few bigger individual fruit with little paired dark green leaves and some warmer two-tone sides, restrained variation within each basket, a small extra stack of jars in the huge gap just to the right of centre, or a tied bundle of slender leeks peeking out of a basket. Aim for a full generous market window. Crisp silhouettes against the dark window. Look at the browser-sized still at Build/look-fruitwindow.png to decide what detail is worth it. The hanging sign and blind geometry are fine as is, don't change them. Keep L0 <=2600, L1 <=530. Same rules, only Read Write Edit, no other files or agents.

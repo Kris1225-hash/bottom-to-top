@@ -79,6 +79,7 @@ struct Lot {
     var seed:Int
     var sign:String=""
     var height:Float=0
+    var canopyScale:Float=0
     var body:OBB {OBB(p,V2(size.x,size.z),yaw)}
 }
 struct Wall {
@@ -214,6 +215,7 @@ final class Catalog {
         paintCrossings()
         timeBeams()
         finishKelham()
+        addDisplays()
     }
     func site(_ id:String)->Site { markers[lookup[id]!] }
     func reserve(_ shape:OBB) {

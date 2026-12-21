@@ -45,6 +45,9 @@ vertex Vary world_vertex(const device Vtx *v [[buffer(0)]], constant Frame &fr [
     // Reserve one normal marker for the wildlife shutter. It is disjoint
     // from normal occlusion (0..32000) and window addresses (<0).
     out.pane=v[id].normal.w==32767 ? half3(0.h,0.h,-half(v[id].color.w)):half3(paneAddress(v[id].normal.w,v[id].color.w));
+    if(out.mat>=33 && out.mat<=38) {
+        out.pane=half3(half(v[id].normal.w)/512.h-2.h,half(v[id].color.w)/12.h,0.h);
+    }
     if(out.mat==22) p=meadowWind(p,float(v[id].color.w)/255.,fr.eyeTime.w);
     out.position=fr.vp*float4(p,1);
     out.world=p;
@@ -427,6 +430,97 @@ float3 roomLight(float3 address,float3 n,float3 d,float daylight,bool office,flo
     return mix(tint*(.25+.75*wall),room,smoothstep(45.,83.,distance));
 }
 
+// Line courses up with the local threshold even on steep streets. Keep
+// the grain in metre space, blend out mortar before it aliases and only
+// evaluate small inclusions at walking distance. The reflected ray uses
+// the same batch height and a broader footprint to filter small details.
+float3 streetWall(float3 base, uint m, float3 p, float3 n, float floorHeight,
+                  float eaves, float dist, float incidence, float wet) {
+    float facing=1.-smoothstep(.36,.82,abs(n.y));
+    if(facing<.001) return base;
+    float2 side=float2(n.z,-n.x)*rsqrt(max(.01,dot(n.xz,n.xz)));
+    float u=dot(p.xz,side);
+    float h=floorHeight;
+    float2 coords=float2(u,h);
+    float distanceToEye=dist/max(.24,incidence);
+    float reveal=1.-smoothstep(23.,77.,distanceToEye);
+    float low=(1.-smoothstep(.02,.92,max(h,0.)));
+    float cornice=1.-smoothstep(.01,.65,abs(eaves-h));
+    float longwave=smoothNoise(coords*float2(.7,.39));
+    float leak=smoothNoise(coords*float2(3.8,.34));
+    float rainwater=smoothstep(.41,.88,leak)*(1.-smoothstep(.17,2.35,h));
+    float shade=1.-.23*low-.16*cornice;
+    float3 tint=base*shade*(.952+.087*longwave);
+    tint*=1.-(.035+.087*wet)*rainwater;
+    tint*=1.-wet*(.051+.12*low);
+    if(reveal>0.) {
+        float fine=1.-smoothstep(5.,25.,distanceToEye);
+        if(m==33 || m==34) {
+            float harl=m==34 ? 1.:0.;
+            float salt=smoothNoise(coords*3.71)-.5;
+            float texture=smoothNoise(coords*13.13)-.5;
+            float dash=(hash2(floor(coords*72.))-.5)*fine;
+            float normalVariation=.045*salt+(.063+.057*harl)*texture+(.073+.153*harl)*dash;
+            float stain=low*smoothstep(.46,.81,leak+.2*salt);
+            tint*=1.+reveal*(normalVariation-.12*stain);
+            tint-=float3(.021,.027,.036)*reveal*stain;
+        } else {
+            bool brick=m==35,granite=m==36,flag=m==38;
+            float2 size=brick ? float2(.25,.092):granite ? float2(.47,.238):
+                        (flag ? float2(.66,.155):float2(.52,.22));
+            float slab=coords.y/size.y;
+            float horizontal=coords.x/size.x;
+            float irregular=brick ? .0:granite ? .094:flag ? .12:.029;
+            float grit=smoothNoise(coords*float2(7.,11.))-.5;
+            slab+=grit*irregular;
+            float row=floor(slab);
+            float lay=hash2(float2(row,.37));
+            horizontal=horizontal*(1.+irregular*(lay-.5)*2.)+row*.5+irregular*lay*5.;
+            horizontal+=irregular*grit;
+            float2 uv=float2(horizontal,slab);
+            float2 face=fract(uv);
+            float2 edge=(.5-abs(face-.5))*size;
+            float haze=distanceToEye*.00061;
+            float grout=brick ? .0049:granite ? .0097:flag ? .009:.007;
+            float joint=1.-smoothstep(max(0.,grout-haze),grout+haze+.001,min(edge.x,edge.y));
+            float lip=smoothstep(.009,.022,face.y*size.y)*(1.-smoothstep(.021,.042,face.y*size.y));
+            float shadeAtTop=1.-smoothstep(.01,.027,(1.-face.y)*size.y);
+            float mixStone=hash2(floor(uv))-.5;
+            float variation=brick ? .208:granite ? .243:flag ? .198:.153;
+            float3 faceTint=tint*(1.+mixStone*variation+grit*.083);
+            faceTint+=mixStone*(brick ? float3(.071,.027,.004):float3(.028,.018,-.024));
+            float3 cement=brick ? base*.57+float3(.213,.189,.153):base*(granite ? .63:.694);
+            float contrast=reveal*(1.-smoothstep(brick ? 14.:31.,brick ? 41.:68.,distanceToEye));
+            faceTint*=1.+contrast*(.068*lip-.092*shadeAtTop);
+            faceTint=mix(faceTint,cement*shade,joint*contrast);
+            float quartz=hash2(floor(coords*88.));
+            faceTint+=fine*((quartz-.5)*.033+(granite && quartz>.942 ? .089:0.));
+            tint=mix(tint,faceTint,reveal);
+        }
+    }
+    return mix(base,tint,facing);
+}
+
+float3 roofSlates(float3 c,float3 p,float3 n,float distanceToEye,float wet) {
+    float horizontal=dot(n.xz,n.xz);
+    if(horizontal<.018 || abs(n.y)<.13) return c;
+    float3 u=float3(n.z,0.,-n.x)*rsqrt(horizontal);
+    float3 v=cross(n,u);
+    if(v.y<0.) v=-v;
+    float2 uv=float2(dot(u,p),dot(v,p))*float2(3.6,4.85);
+    uv.x+=.5*floor(uv.y);
+    float2 pos=fract(uv);
+    float close=1.-smoothstep(18.,61.,distanceToEye);
+    float gap=(1.-smoothstep(.024,.083,min(pos.x,1.-pos.x)))*.104;
+    float lap=(1.-smoothstep(.013,.23,pos.y))*.283;
+    float sunlit=smoothstep(.93,1.,pos.y)*.114;
+    float value=hash2(floor(uv))-.5;
+    float weathering=smoothNoise(uv*.132);
+    c*=.938+.119*weathering;
+    c*=1.+close*(.201*value+sunlit-gap-lap);
+    return c*(1.-wet*.137);
+}
+
 half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,float2 beams,uint occluded) {
     const uint m=in.mat;
     float3 p=in.world,c=float3(in.tint),n=float3(in.normal);
@@ -543,8 +637,10 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
         c*=.92+.12*saturate(n.y)+grain*.037;
         light=light*.81+.13;
     } else if(m==12){
-        float2 a=float2(abs(n.z)>.5?p.x:p.z,p.y)*float2(3.,4.);
-        c*=.87+.16*smoothstep(.0,.21,fract(a.y));
+        c=roofSlates(c,p,n,dist/max(.27,abs(dot(d,n))),wet);
+        shine=.045+.27*wet;
+    } else if(m>=33 && m<=38) {
+        c=streetWall(c,m,p,n,float(in.pane.x),float(in.pane.y),dist,abs(dot(n,d)),wet);
     } else if(m==21 && abs(n.y)<.63){
         float2 a=float2(abs(n.x)>.5?p.z:p.x,p.y)*float2(2.,3.6);
         a.x+=floor(a.y)*.5;
@@ -687,6 +783,11 @@ float3 reflectedHit(const device Vtx *tri, float2 bary, float3 p, float3 directi
     float3 ambient=mix(float3(.25,.32,.43),float3(.72,.78,.85),daylight);
     float3 sun=mix(float3(1.13,1.04,.88),float3(1.45,.88,.49),fr.weather.x);
     float3 albedo=material==3 ? float3(.086,.264,.302):c;
+    if(material>=33 && material<=38) {
+        float height=dot(w,float3(tri[0].normal.w,tri[1].normal.w,tri[2].normal.w))/512.-2.;
+        float range=distance(fr.eyeTime.xyz,p)*1.65+9.;
+        albedo=streetWall(c,material,p,n,height,float(tri[0].color.w)/12.,range,abs(dot(n,direction)),fr.weather.y);
+    }
     bool hasPane=(material==4 || material==13) && tri[0].normal.w<0;
     float3 paneLight=0;
     if(hasPane) {

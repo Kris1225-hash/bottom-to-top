@@ -31,6 +31,15 @@ enum Frontage:String,CaseIterable {
         let ochre=take([0xc87837,0xa94b32,0x944238,0xd89938])
         var paint=ArtPaint(door:ink,slate:slate,trim:light,accent:ochre,rooms:true)
         switch self {
+        case .brick,.forge,.linen:paint.surface = .redBrick
+        case .granite,.harbour:paint.surface = .limewash
+        case .grit:paint.surface = .gritstone
+        case .harl,.croft:paint.surface = .harling
+        case .island:paint.surface = .flagstone
+        case .inn:paint.surface = .limewash
+        case .grid:break
+        }
+        switch self {
         case .granite,.harbour,.inn:
             paint.wall=take([0xbab097,0xb8b2a8,0x9d988a,0xdbd5ba,0xc3ba9e,0x948f86])
             paint.stone=take([0x8a887f,0x8f8d82,0xaaa795,0xb9ad94])
@@ -123,7 +132,7 @@ struct StreetPlan {
         let y=d.y/Float(tiers)
         let minScale:Float=kind == .forge ? 0.72:kind == .grid ? 0.76:0.90
         let maxScale:Float=kind == .forge ? 1.32:kind == .grid ? 1.25:1.13
-        height=base.y*clamp(y/base.y,minScale,maxScale)
+        height=base.y*max(lot.canopyScale,clamp(y/base.y,minScale,maxScale))
     }
     func shape(_ bay:Int,_ level:Int)->(V3,V3) {
         let f=Float(level)
@@ -139,19 +148,41 @@ extension Mesh {
         guard let kind=lot.frontage,let model=ArtLibrary.shared?[kind.rawValue,lod] else {return false}
         let plan=StreetPlan(lot,kind)
         for bay in 0..<plan.bays {
-            let palette=kind.colours(lot,kind == .grid ? 0:bay)
+            var palette=kind.colours(lot,kind == .grid ? 0:bay)
+            palette.eaves=plan.height
             for tier in 0..<plan.tiers {
                 let (offset,scale)=plan.shape(bay,tier)
                 let frame=root.moved(offset)
                 drawModel(model,frame.scaled(scale),palette)
                 if lod<2 && !lot.sign.isEmpty && bay==plan.bays/2 && tier==0 {
+                    if kind == .harbour,let shop=ShopWindow.kind(lot) {
+                        display(shop,lot,frame,scale,palette)
+                    }
                     t=frame
-                    fascia(lot.sign,kind,scale,palette)
+                    fascia(ShopWindow.title(lot),kind,scale,palette)
                 }
             }
         }
         t=root
         return true
+    }
+    private func display(_ shop:ShopWindow,_ lot:Lot,_ frame:Basis,_ size:V3,_ paint:ArtPaint) {
+        guard let book=ArtLibrary.shared else {return}
+        let wall=frame.moved(V3(-5.30*size.x,0,6*size.z))
+        let face=wall.scaled(V3(size.x,size.y,1))
+        var fittings=paint
+        fittings.rooms=false
+        fittings.surface=nil
+        if shop == .fruit {
+            fittings.door=rgb(0x1a5544)
+            fittings.accent=rgb([0x367356,0xa34435,0x275f4e,0x296477][lot.seed%4])
+            if let display=book["fruitwindow",lod] {drawModel(display,face,fittings)}
+            let arm=wall.moved(V3(size.x*5.54,0,0.087))
+            if let sign=book["pearsign",lod] {drawModel(sign,arm,fittings)}
+        } else {
+            fittings.accent=rgb([0xaa3f27,0xab6037,0xc78726,0x19536c,0x276252][lot.seed%5])
+        }
+        if let canvas=book["sunblind",lod] {drawModel(canvas,face,fittings)}
     }
     private func fascia(_ title:String,_ kind:Frontage,_ s:V3,_ palette:ArtPaint) {
         let point:V3,extent:V2

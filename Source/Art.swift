@@ -140,6 +140,7 @@ struct ArtLibrary {
             (["three_spires","wheal"],3),
             (["turnboard","yieldpost","refuge","belisha","waypost"],2),
             (["pillar","bench","bin","shelter","barrow"],2),
+            (["fruitwindow","sunblind","pearsign"],2),
             (["ewe","cropping","fivebar","stile","bale"],2),(["stag","hind"],2),
             (["seaarch","seastack","skerry","bluff"],2),
             (["pilotrib","glasshouse","postplane","cargo_hatch","pontoon","perch","watchhouse","cordyline"],3),(["canbuoy","coble","paperwhites","listener","listening_post","agapanthus","harakeke"],2),
@@ -240,6 +241,8 @@ struct ArtPaint {
     var naturalStone=false
     var beacon=false
     var rooms=false
+    var surface:Paint?
+    var eaves:Float=0
     @inline(__always) func resolve(_ b:ArtBatch)->(V3,Paint) {
         var tint:V3
         switch b.channel {
@@ -259,6 +262,15 @@ struct ArtPaint {
         default:tint=b.color
         }
         var material:Paint=naturalStone && b.material == .stone ? .crag:b.material
+        if let surface {
+            if b.channel==8 && (material == .stone || material == .matte) {
+                material=surface
+            } else if b.channel==9 && material == .stone {
+                material=surface == .flagstone || surface == .gritstone ? surface:.graniteBlock
+            } else if b.channel==12 && material == .matte && surface == .limewash {
+                material = .limewash
+            }
+        }
         if beacon && material == .lamp {material = .belisha}
         if car {
             if material == .window {material = .windscreen}
@@ -341,11 +353,24 @@ extension Mesh {
             let (color,paint)=palette.resolve(batch)
             let proto=Vertex(.zero,up,color,paint.rawValue)
             let glazed=palette.rooms && (paint == .window || paint == .office)
+            let wall=paint.rawValue>=Paint.limewash.rawValue && paint.rawValue<=Paint.flagstone.rawValue
+            let course=wall ? UInt8(clamp(palette.eaves*12,0,255)):0
             for face in batch.faces {
                 let n=unit(nx*face.n.x+ny*face.n.y+nz*face.n.z)*32000
                 var vertex=proto
                 vertex.normal=SIMD4(Int16(n.x),Int16(n.y),Int16(n.z),32000)
                 if glazed {pane(face,root,vertex,paint == .office);continue}
+                if wall {
+                    // Pack height above threshold in an unused component.
+                    // Positive values keep this distinct from window IDs.
+                    vertex.tint.w=course
+                    for q in [face.a,face.b,face.c] {
+                        vertex.pos=root.at(q)
+                        vertex.normal.w=Int16(clamp((vertex.pos.y-root.p.y+2)*512,0,32000))
+                        v.append(vertex)
+                    }
+                    continue
+                }
                 vertex.pos=root.at(face.a);v.append(vertex)
                 vertex.pos=root.at(face.b);v.append(vertex)
                 vertex.pos=root.at(face.c);v.append(vertex)

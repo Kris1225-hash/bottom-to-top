@@ -1,0 +1,10 @@
+# Hanging gardens of Cornwall
+
+The fruit revision is now working, thanks. Build/Market2.jpg for context. New single group. Street flowers for southern markets. Read the last section of art/STYLE.md. Only Read Write Edit, your one file is art/Submissions/townflowers.py, previous Blender adapter. No commands, agents or other files. I'll place these so they don't crowd the sky in the Truro shot.
+
+Three compact displays. Accent slot = engine-set flower colour (red or deep pink). Small cream/blue/yellow blooms and the rest fixed. Restrained beaten enamel and hammered metal. No transparent planes. Face outward the same way as our other props.
+
+1. wallbasket 0/1. A hanging flower basket and black iron wall bracket on a vertical building, generous cascades of ivy and blooms. Wall z=0, root y=0 is ground. Bracket bolts to the wall, projects out +z over the pavement. Position basket about z .60 m, y 2.62 with 3 chains to the hook, wall arm and a little scroll. Lowest leaf y>=2.16, highest metal y<=3.61. Maximum extent z 1.18, abs(x) .59. Choose a visually effective silhouette from the road looking along the wall in +/- x.
+2. townpot 0/1 for pavements, freestanding round or octagonal cast planter, deep green with a worn highlight lip and feet. Tiny gilt studs and trim if helpful. Ground y0 central axis. Buried base to -.08. Metal body diameter about 1m and top y=.65. Abundant flowers and a taller note of upright grass or scarlet sage, plenty of little gaps around the edges. Overall height about 1.34 and diameter up to 1.46m. Think well tended summer planter in a town square.
+3. sillblooms 0/1, just growing greenery and a few bold flower heads, no planter or wall. Fills the existing box on the harbour module of towns.py. Root centred on top of block of soil in that module (1.12 by .14 m) at y=0. Span total width 1.4m, about .36 m high, depth from z=-.12 to z=.31 to allow trailing stems and ivy down over the front of the box. The box itself stays as is. I will do the placement.
+Thanks.

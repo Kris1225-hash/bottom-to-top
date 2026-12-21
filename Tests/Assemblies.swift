@@ -219,6 +219,7 @@ extension Assemblies {
                 }
             }
         }
+        try highStreet(catalog,all,library)
         guard windowFaces>1000 else {throw GameError.message("Missing glazed rooms")}
         print("PASS • \(windowFaces) window triangles have coherent U, V and light addresses")
         print("PASS • \(Frontage.allCases.count) regional styles • \(inspected) buildings across three levels • \(labels) fascia checks")
@@ -360,5 +361,70 @@ extension Assemblies {
             levels.append(rms)
         }
         print("PASS • 648000 stereo audio frames • kick, snare, bass, keys, mix, silence RMS",levels)
+    }
+}
+
+extension Assemblies {
+    static func highStreet(_ c:Catalog,_ all:[Lot],_ book:ArtLibrary)throws {
+        let limits=["fruitwindow":[2600,530],"sunblind":[1150,250],"pearsign":[1050,245]]
+        for (key,tiers) in limits {
+            for (i,limit) in tiers.enumerated() {
+                guard let m=book[key,i],m.triangles<=limit,m.parts.count==1 else {
+                    throw GameError.message("missing/over budget \(key) \(i)")
+                }
+                for batch in m.parts[0].pieces {
+                    for face in batch.faces {
+                        for v in [face.a,face.b,face.c] {
+                            guard v.z >= -0.05 && v.z<1.62 &&
+                                  (key=="fruitwindow" ? abs(v.x)<2.20 && v.z<0.536 && v.y<2.642 :
+                                    key=="sunblind" ? v.y>2.15 && abs(v.x)<2.32 && v.y<2.8:
+                                    abs(v.x)<0.195 && v.y>2.43 && v.y<4) else {
+                                throw GameError.message("unsafe overhang \(key) \(v)")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        var seen=0,goods=0
+        var narrow=Float.infinity
+        for l in all {
+            guard let shop=ShopWindow.kind(l) else {continue}
+            guard l.frontage == .harbour else {throw GameError.message("No aperture \(l.sign) \(l.seed)")}
+            let plan=StreetPlan(l,.harbour)
+            let (offset,scale)=plan.shape(plan.bays/2,0)
+            let f=dir(l.yaw),x=right(f)
+            let front=l.p+x*(offset.x-5.30*scale.x)+f*l.size.z*0.5
+            let cover=ShopWindow.obstacle(l)
+            guard distance(front+f*0.254,cover.p)<0.004 else {throw GameError.message("offset bay \(l.seed)")}
+            guard scale.y<1.34 else {throw GameError.message("oversize shopfront \(l.seed)")}
+            for t in (-24...24).map({Float($0)*2.295/24}) {
+                let p=front+x*scale.x*t+f*1.56
+                let clear=l.height+scale.y*2.185-c.contactY(p)
+                narrow=min(clear,narrow)
+                guard clear>=2.15 else {throw GameError.message("low blind \(l.seed) headroom \(clear)")}
+            }
+            seen+=1
+            if shop == .fruit {
+                guard length(c.obstruction(front+f*0.61,0.37))>0.18 else {throw GameError.message("display collision \(l.seed)")}
+                goods+=1
+            }
+        }
+        guard seen>10,goods>=5 else {throw GameError.message("missing shopfronts")}
+        print("PASS • \(goods) stocked shop windows and \(seen) canvas awnings with \(narrow) m minimum headroom")
+        let regional:[Frontage:Paint]=[.brick:.redBrick,.harbour:.limewash,.grit:.gritstone,
+            .harl:.harling,.croft:.harling,.island:.flagstone,.linen:.redBrick,.granite:.graniteBlock]
+        for (kind,finish) in regional {
+            guard let l=all.first(where:{$0.frontage==kind}) else {throw GameError.message("no \(kind)")}
+            let mesh=Mesh()
+            mesh.lod=0
+            guard mesh.frontage(l,Basis(v3(l.p,l.height),l.yaw)) else {throw GameError.message("build \(kind)")}
+            let vertices=mesh.v.filter{$0.mat==finish.rawValue}
+            guard !vertices.isEmpty,vertices.allSatisfy({q in
+                let h=Float(q.normal.w)/512-2
+                return abs(h-(q.pos.y-l.height))<0.007 && q.tint.w>35
+            }) else {throw GameError.message("course height \(kind) \(finish) \(vertices.count) vertices")}
+        }
+        print("PASS • 8 regional masonry assignments, height coordinates and eaves")
     }
 }
