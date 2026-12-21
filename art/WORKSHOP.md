@@ -68,7 +68,7 @@ Open **Play/Comparisons/Light table.app**. Keep the **streets** and **studies** 
 | Command F | Search by vehicle, location, title or camera ID |
 | Return | Return from search to the picture |
 
-Use the **Streets** and **Studies** buttons to narrow a search. For example, try `truro`, `midge` or `hull`. The viewer has [a compact layout](../Reports/release/viewer/compact.jpg) and uses the existing pictures without changing the files.
+Use the **Streets** and **Studies** buttons to narrow a search. For example, try `truro`, `midge` or `northline`. The viewer has [a compact layout](../Reports/release/viewer/compact.jpg) and uses the existing pictures without changing the files.
 
 To make a viewer from a fresh checkout, first reproduce the matched photographs as described above. Then run these commands. The second one tests the filters, decodes each pair, checks the original 1920 × 1080 crops and saves two [layout samples](../Reports/release/viewer/tests.txt) without presenting a window.
 
