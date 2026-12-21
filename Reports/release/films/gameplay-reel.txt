@@ -1,0 +1,15 @@
+Bottom to Top • native gameplay export • Apple M5 Pro • Metal RT • 60 fps, 60 Hz game ticks • cuts at original speed
+  0.00s    Title   |   source tick 0  |  The Lizard
+  2.40s    Take the tape & get a car   |   source tick 1  |  The Lizard
+ 11.65s    Kynance   |   source tick 1390  |  The Lizard
+ 17.60s    Ledger pursuit   |   source tick 7453  |  Truro
+ 27.45s    Get clear   |   source tick 8439  |  Bodmin
+ 30.20s    Milton Keynes   |   source tick 34501  |  Milton Keynes
+ 38.45s    Steel Valley   |   source tick 47622  |  Sheffield
+ 42.20s    Rain in the Dales   |   source tick 60823  |  The Dales
+ 45.50s    The pass   |   source tick 89181  |  Highland Line
+ 49.85s    Kessock Bridge   |   source tick 102812  |  Inverness
+ 55.70s    North coast fuse   |   source tick 118181  |  John o’ Groats
+ 61.60s    Dunnet Head   |   source tick 124842  |  North Coast
+ 70.72s    Coast book signed   |   source tick 125388  |  North Coast
+Wrote 4387 frames • 3509600 stereo frames • 73.12 s in 76.80 s

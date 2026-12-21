@@ -1,0 +1,14 @@
+Bottom to Top • native gameplay export • Apple M5 Pro • Metal RT • 30 fps, 60 Hz game ticks • cuts at original speed
+  0.00s    Loading lane   |   source tick 685  |  Solway Pier
+  3.57s    Outbound   |   source tick 975  |  Solway Pier
+  6.07s    Deck   |   source tick 1312  |  Solway Pier
+  8.42s    Belfast docks   |   source tick 1834  |  Belfast
+ 11.82s    Carrickfergus   |   source tick 4975  |  Carrickfergus
+ 16.22s    Harbour road   |   source tick 11744  |  Northern Ireland
+ 19.12s    Loading lane   |   source tick 823  |  North Coast
+ 22.68s    Outbound   |   source tick 1093  |  North Coast
+ 25.18s    Deck   |   source tick 1338  |  North Coast
+ 27.53s    St Margaret’s Hope   |   source tick 1792  |  St Margaret’s Hope
+ 30.93s    The barriers   |   source tick 7886  |  Orkney
+ 35.93s    Harbour road   |   source tick 12932  |  St Mary’s
+Wrote 1165 frames • 1864000 stereo frames • 38.83 s in 23.79 s
