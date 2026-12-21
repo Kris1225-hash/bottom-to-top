@@ -20,6 +20,19 @@ extension QA {
             steps+=1
         }
         func tap(_ button:PadButton)throws {try advance(.zero,[button]);try advance()}
+        // A new save has neither bonus station. A desk recording and
+        // the market record unlock independently. Check actual tuning on
+        // each keypress, including the wrap through Radio off.
+        func cycle(_ expected:[Int])throws {
+            for id in expected {
+                s.press("t")
+                guard g.state.station==id else {
+                    throw GameError.message("Radio tuned to \(g.state.station), expected \(id) • mix \(g.state.cut != nil), Flip Side \(g.state.flipUnlocked==true)")
+                }
+            }
+        }
+        g.state.station=0
+        try cycle([1,2,3,0])
         for (k,room) in g.catalog.studios.enumerated() {
             let name=room.id
             let activePad=k==1
@@ -111,8 +124,8 @@ extension QA {
             g.state.cut=nil;g.state.station=0
             s.press("l")
             guard g.state.cut==notes,g.state.station==4,room.inside(g.state.pos) else {throw GameError.message("Resume lost recording")}
-            for _ in 0..<stations.count {s.press("t")}
-            guard g.state.station==4 else {throw GameError.message("Station selection lost track")}
+            try cycle([0,1,2,3,4])
+            guard g.state.cut==notes else {throw GameError.message("Changing station lost the mix")}
             s.camera.yaw=room.yaw-pi/2
             try walk(-6.18,-1.0)
             s.camera.yaw=room.yaw
@@ -121,6 +134,14 @@ extension QA {
             try snap(name+"-exit")
             log("PASS • \(room.name) • walked in and out, 36 gameplay and 18 photo angles, cancel, reject solo, \(activePad ? "pad":"keyboard + mouse") edit, air, save, load and radio cycle")
         }
+        // Model a completed market job on this isolated profile. The
+        // actual award and chase are tested end to end by --market.
+        g.state.flipUnlocked=true
+        try cycle([5,0,1,2,3,4])
+        g.state.cut=nil
+        g.state.station=5
+        try cycle([0,1,2,3,5])
+        log("PASS • station order and wrap checked with neither, either and both bonus stations")
         log("PASS • \(steps) input frames • one £250 payment across the two studios • test profile only")
         try saveLog("studios.txt")
     }
