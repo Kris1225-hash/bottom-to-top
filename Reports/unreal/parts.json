@@ -1,0 +1,110 @@
+[
+  {
+    "file": "hs0_hatch_body.glb",
+    "label": "Midge GT / body",
+    "location": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "yaw": 90,
+    "triangles": 2666,
+    "materials": 17
+  },
+  {
+    "file": "hs0_hatch_frontL.glb",
+    "label": "Midge GT / frontL",
+    "location": [
+      -122.00000286102295,
+      -79.0000021457672,
+      32.00000023841858
+    ],
+    "yaw": 90,
+    "triangles": 340,
+    "materials": 4
+  },
+  {
+    "file": "hs0_hatch_frontR.glb",
+    "label": "Midge GT / frontR",
+    "location": [
+      -122.00000286102295,
+      79.00000214576723,
+      32.00000023841858
+    ],
+    "yaw": 90,
+    "triangles": 340,
+    "materials": 4
+  },
+  {
+    "file": "hs0_hatch_rearL.glb",
+    "label": "Midge GT / rearL",
+    "location": [
+      120.00000476837158,
+      -79.00000214576723,
+      32.00000023841858
+    ],
+    "yaw": 90,
+    "triangles": 340,
+    "materials": 4
+  },
+  {
+    "file": "hs0_hatch_rearR.glb",
+    "label": "Midge GT / rearR",
+    "location": [
+      120.00000476837158,
+      79.0000021457672,
+      32.00000023841858
+    ],
+    "yaw": 90,
+    "triangles": 340,
+    "materials": 4
+  },
+  {
+    "file": "hs1_service_body.glb",
+    "label": "Tin Can / body",
+    "location": [
+      80.0,
+      835.0,
+      0.0
+    ],
+    "yaw": 180,
+    "triangles": 1232,
+    "materials": 27
+  },
+  {
+    "file": "hs2_callbox_body.glb",
+    "label": "Wick line / body",
+    "location": [
+      -404.0,
+      303.0,
+      0.0
+    ],
+    "yaw": 145,
+    "triangles": 476,
+    "materials": 12
+  },
+  {
+    "file": "hs3_wheal_body.glb",
+    "label": "Wheal South / body",
+    "location": [
+      -426.0,
+      2600.0,
+      -15.0
+    ],
+    "yaw": 90,
+    "triangles": 685,
+    "materials": 8
+  },
+  {
+    "file": "hs3_wheal_drum.glb",
+    "label": "Wheal South / drum",
+    "location": [
+      -586.0000023841858,
+      3179.9999237060547,
+      325.00000953674316
+    ],
+    "yaw": 90,
+    "triangles": 284,
+    "materials": 3
+  }
+]

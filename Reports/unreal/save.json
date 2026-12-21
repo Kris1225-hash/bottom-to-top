@@ -1,0 +1,24 @@
+{
+  "mode": "save",
+  "verified_shadow_switch": true,
+  "hardware": {
+    "off": {
+      "RHI": "Metal",
+      "RHIMaxFeatureLevel": "SM6",
+      "GPUDeviceDescription": "Apple M5 Pro"
+    },
+    "on": {
+      "RHI": "Metal",
+      "RHIMaxFeatureLevel": "SM6",
+      "GPUDeviceDescription": "Apple M5 Pro"
+    }
+  },
+  "shadow_passes": {
+    "off": [],
+    "on": [
+      "RayTracedShadow (spp=4) 1014x545",
+      "RayTracedShadow (spp=4) 1014x545",
+      "RayTracedShadow (spp=4) 1014x545"
+    ]
+  }
+}

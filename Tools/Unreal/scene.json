@@ -1,0 +1,6 @@
+[
+  {"label":"Midge GT","pack":"motors.btm","model":"hatch","lod":0,"paint":"ef492d","location_cm":[0,0,1],"yaw":90},
+  {"label":"Tin Can","pack":"stops.btm","model":"service","lod":0,"location_cm":[80,835,0],"yaw":180},
+  {"label":"Wick line","pack":"stops.btm","model":"callbox","lod":0,"location_cm":[-404,303,0],"yaw":145},
+  {"label":"Wheal South","pack":"cornwall.btm","model":"wheal","lod":0,"location_cm":[-426,2600,-15],"yaw":90}
+]
