@@ -6,6 +6,7 @@ Examples from the project root
 """
 import argparse
 import re
+import struct
 import subprocess
 import sys
 import tempfile
@@ -75,7 +76,19 @@ CASES = {
 }
 
 
-def validate(key, text):
+def check_png(path):
+    """Check framing and actual size independently of the app's text record."""
+    with path.open('rb') as f:
+        header = f.read(24)
+        if (header[:16] != b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR' or
+                len(header) != 24 or struct.unpack('>II', header[16:]) != (1920, 1080)):
+            raise ValueError(f'{path.name} • expected a 1920 × 1080 PNG')
+        f.seek(-12, 2)
+        if f.read() != b'\0\0\0\0IEND\xaeB\x60\x82':
+            raise ValueError(f'{path.name} • incomplete PNG')
+
+
+def validate(key, text, directory=None):
     _, options, events = CASES[key]
     def require(ok, message):
         if not ok:
@@ -88,6 +101,13 @@ def validate(key, text):
     captures = re.findall(r'^(.+?)  (\d+x\d+)  (.*?)  \d+ tris / (\d+) RT tris', text, re.M)
     rt = '--quality 3' in options
     require(captures, 'no rendered frames')
+    labels = {row[0] for row in captures}
+    require(len(labels) == len(captures), 'duplicate frame name')
+    if directory is not None:
+        images = {p.stem: p for p in directory.glob('*.png') if p.is_file() and not p.is_symlink()}
+        for name in sorted(labels):
+            require(name in images, f'missing capture {name!r}')
+            check_png(images[name])
     for label, size, preset, rays in captures:
         require(size == '1920x1080', f'unexpected size {size}')
         # Headlamp checks include a single matched Touring control.
@@ -158,7 +178,7 @@ def main():
     for key in keys:
         try:
             text = (args.audit/(key + '.txt')).read_text() if args.audit else run_case(key, app, out)
-            count = validate(key, text)
+            count = validate(key, text, out/key if args.app else None)
             print(f'PASS {key} • {count} labelled frames', flush=True)
             passed += 1
         except (OSError, ValueError) as exc:

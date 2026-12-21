@@ -41,6 +41,25 @@ class MissionLogs(unittest.TestCase):
                 with self.subTest(key=key, issue=label), self.assertRaises(ValueError):
                     CheckStops.validate(key, replacement)
 
+    def test_real_capture_dimensions_and_completion(self):
+        evidence = ROOT/'Evidence'
+        frame = evidence/'Reflections'/'16-ferry-reflection-on.png'
+        CheckStops.check_png(frame)
+        with self.assertRaisesRegex(ValueError, '1920'):
+            CheckStops.check_png(evidence/'first-street-rt.png')
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)/frame.name
+            path.write_bytes(frame.read_bytes()[:-1])
+            with self.assertRaisesRegex(ValueError, 'incomplete PNG'):
+                CheckStops.check_png(path)
+            with self.assertRaisesRegex(ValueError, 'missing capture'):
+                CheckStops.validate('gallery', self.log('gallery'), Path(folder))
+
+    def test_overwritten_frame(self):
+        text = self.log('gallery').replace('01-on-foot  ', '00-title  ')
+        with self.assertRaisesRegex(ValueError, 'duplicate frame'):
+            CheckStops.validate('gallery', text)
+
     def test_a_station_unlock_must_cycle(self):
         for key in ['studios', 'studios-touring']:
             with self.subTest(key=key), self.assertRaises(ValueError):

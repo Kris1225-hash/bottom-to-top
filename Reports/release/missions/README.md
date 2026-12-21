@@ -58,4 +58,4 @@ python3 Tools/CheckStops.py --app "Play/Bottom to Top.app" grid-west grid-east
 python3 Tools/CheckStops.py --app "Build/Bottom to Top.app"
 ```
 
-The program exits with a failure if a process fails, the expected events are absent, a labelled image has the wrong resolution or the ray geometry disagrees with the preset. A failed job followed by an in-game retry is an expected event in several cases.
+The program exits with a failure if a process fails, the expected events are absent, a frame name repeats, a labelled image has the wrong resolution or the ray geometry disagrees with the preset. In a live run it checks for every labelled PNG on disk, reads its dimensions and checks that the final chunk is present. The offline audit uses the text records alone. A failed job followed by an in-game retry is an expected event in several cases.
