@@ -48,7 +48,7 @@ extension Game {
         let foot=car.p+f*(shape.back-0.283)
         let sill=foot+r*(shape.x+0.20)
         let across=max(shape.x+0.57,car.model.width*0.5+0.42)
-        for retreat:Float in [0,0.29,0.53,-0.21] {
+        for retreat:Float in [0.53,0.29,0,-0.21] {
             let landing=foot+r*across-f*retreat
             guard distance_squared(landing,state.pos)>=sq(0.56),
                   abs(catalog.contactY(landing)-catalog.contactY(car.p))<0.30,
@@ -61,7 +61,10 @@ extension Game {
 
     var displacementBlocksEntry:Bool {
         guard let id=state.car?.id else {return false}
-        return displacedDrivers.contains {$0.car.id==id && $0.exitTransfer != nil}
+        // The next body at the right door waits for the previous one to
+        // step back. A blocked pavement must never deadlock the controls.
+        let sameSide=transfer?.side==1
+        return displacedDrivers.contains {$0.car.id==id && ($0.exitTransfer != nil || (sameSide && $0.onFoot<0.54))}
     }
 
     func stepDisplacedDrivers(_ dt:Float) {

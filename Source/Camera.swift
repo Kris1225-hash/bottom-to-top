@@ -434,11 +434,12 @@ extension Mesh {
                 var trim:CarTrim?
                 if close,let panes,let cut=BodySkin.fleet[model.rawValue] {
                     let previous=owner ? g.displacedDrivers.first{$0.car.id==id && $0.exitTransfer != nil}:nil
+                    let between=owner && previous==nil && g.displacementBlocksEntry
                     let change=previous?.exitTransfer ?? g.transfer.flatMap{a in
                         a.car.id==id && a.entering==owner && (owner || (!running && distance_squared(a.car.p,pos)<0.01)) ? a:nil
                     }
                     if change != nil {driverVisible=true}
-                    trim=CarTrim(cut,panes,s,change,owner,running,id,previous?.driverID)
+                    trim=CarTrim(cut,panes,s,between ? nil:change,owner,running && !between,id,previous?.driverID)
                 }
                 motor(model,color,root,detail:close ? 0:d<54 ? 1:2,steer:owner ? s.steer:wheelTurn,spin:owner ? g.tireSpin:travel/0.35,stop:brake,lights:running && dark,time:s.clock,hp:hp,number:id,suspension:movement,cab:trim)
                 if let box=s.job?.flowers,owner || trim?.change?.entering==false {
