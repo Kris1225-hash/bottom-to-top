@@ -91,7 +91,7 @@ struct Wall {
     var shape:OBB
     var maxHeight:Float
     var base:Float
-    var type:Int // 0 building, 1 island, 2 tree, 3 vehicle barrier, 4 equipment, 5 street furniture, 6 household items, 7 Redway, 8 highway sign, 9 Steel Valley
+    var type:Int // 0 building, 1 island, 2 tree, 3 vehicle barrier, 4 equipment, 5 street furniture, 6 household items, 7 Redway, 8 highway sign, 9 Steel Valley, 10 rail boundary
 }
 struct Landmark {
     let name:String

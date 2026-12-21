@@ -198,6 +198,7 @@ struct ArtLibrary {
             (["seaarch","seastack","skerry","bluff"],2),
             (["pilotrib","glasshouse","postplane","cargo_hatch","pontoon","perch","watchhouse","cordyline"],3),(["canbuoy","coble","paperwhites","listener","listening_post","agapanthus","harakeke"],2),
             (["cabin_road","cabin_sport","cabin_classic","cabin_work","cabin_wren"],1),
+            (["pennine"],3),
             (["stand24","flag24","riveroffice"],2),
             (["wrenchair","wrenbench","wrenfare","wrenstow"],1),
             (["panel_road","panel_sport","panel_classic","panel_work"],1),
@@ -224,6 +225,7 @@ struct ArtLibrary {
         return library
     }
     static let streetBudgets:[String:(Int,Int)]=[
+        "stand24":(1850,452),"flag24":(536,144),"riveroffice":(3200,738),
         "kerbspan":(792,220),"routeboard":(540,146),"countyplate":(430,130),"skygantry":(1560,400),
         "maytree":(1080,258),"hebe":(556,96),
         "lanternegress":(448,124),"lightmosaic":(496,144),"railfrieze":(496,144),
@@ -249,6 +251,20 @@ struct ArtLibrary {
                 if (key.name=="grip" || key.name.hasPrefix("seat_") || key.name.hasPrefix("panel_")),
                    m.parts.first(where:{$0.name=="body"})?.pivot != .zero {
                     throw GameError.message("Incorrect driver model pivot for \(key.name)")
+                }
+                if key.name=="pennine" {
+                    var pivots:[String:V3]=["body":.zero]
+                    if key.level<2 {
+                        for x:Float in [-1,1] {for z:Float in [-1,1] {for side:Float in [-1,1] {
+                            let name=(x<0 ? "L":"R")+(z<0 ? "B":"F")+(side<0 ? "b":"f")
+                            pivots[name]=V3(x*1.363,0.925,z*4.02+side*0.32)
+                        }}}
+                    }
+                    guard (0...2).contains(key.level),m.triangles<=[8800,2900,560][key.level],
+                          m.parts.count==pivots.count,Set(m.parts.map(\.name))==Set(pivots.keys),
+                          m.parts.allSatisfy({distance($0.pivot,pivots[$0.name]!)<0.0001}) else {
+                        throw GameError.message("Pennine Rail door pivots or geometry budget")
+                    }
                 }
                 if key.name=="postplane" {
                     let joints=Dictionary(uniqueKeysWithValues:m.parts.map{($0.name,$0.pivot)})
@@ -345,6 +361,7 @@ struct ArtPaint {
     var trim=rgb(0xf4efe2),accent=rgb(0xf4a12c)
     var car=false,lights=false,stop=false
     var clock:Float=0
+    var trainHead=false
     var naturalStone=false
     var portrait=false
     var highland=false
@@ -391,6 +408,7 @@ struct ArtPaint {
             if material == .glow {material = .neon}
             if material == .lit {material = .lightbox}
         }
+        if trainHead && material == .tail {material = .trim}
         if car {
             if material == .window {material = .windscreen}
             if material == .lamp && !lights {material = .trim}

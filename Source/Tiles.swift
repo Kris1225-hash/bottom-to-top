@@ -44,6 +44,7 @@ final class TileBuilder {
                 if medium && placed.onArcade {mesh.arcade(placed)}
             }
         }
+        if SteelEnd.near(tile.mid,Tile.side) {steelEnd()}
         if medium && SteelValley.nearby(tile.mid,Tile.side) {busStands()}
         if let props=atlas.redwayProps[tile] {redwayGarden(props)}
         if tile==Coinage.tile {mesh.coinageHall()}
@@ -90,6 +91,10 @@ final class TileBuilder {
         for j in 0..<steps {for i in 0..<steps {
             let k=j*n+i
             let a=nodes[k],b=nodes[k+n],c=nodes[k+n+1],d=nodes[k+1]
+            // The stone portal spans these three steep quads. The roof,
+            // sides and tunnel lining replace the hillside all the way
+            // to the next row of four metre terrain vertices.
+            if pitch==4 && a.p.x==SteelEnd.mouth-4 && a.p.z>=13960 && a.p.z<13972 {continue}
             mesh.facet(a.p,b.p,c.p,a.color,b.color,c.color,.field)
             mesh.facet(a.p,c.p,d.p,a.color,c.color,d.color,.field)
         }}

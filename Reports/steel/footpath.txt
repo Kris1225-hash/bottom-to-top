@@ -1,0 +1,53 @@
+ok    Append the Wren without changing any other fleet ID
+ok    Depot is clear of both lanes
+ok    Both services share the works and terminus
+ok    Both services share the works and terminus
+ok    Melt Shop door landing clear of furniture and crossings
+ok    Melt Shop continuous footway and room for passengers
+ok    Melt Shop accessible shelter, solid bench and post
+ok    Melt Shop apron under the canopy
+ok    Picture Palace door landing clear of furniture and crossings
+ok    Picture Palace continuous footway and room for passengers
+ok    Picture Palace accessible shelter, solid bench and post
+ok    Picture Palace apron under the canopy
+ok    West Street door landing clear of furniture and crossings
+ok    West Street continuous footway and room for passengers
+ok    West Street accessible shelter, solid bench and post
+ok    West Street apron under the canopy
+ok    Cutlers’ Row door landing clear of furniture and crossings
+ok    Cutlers’ Row continuous footway and room for passengers
+ok    Cutlers’ Row accessible shelter, solid bench and post
+ok    Cutlers’ Row apron under the canopy
+ok    Crown Works door landing clear of furniture and crossings
+ok    Crown Works continuous footway and room for passengers
+ok    Crown Works accessible shelter, solid bench and post
+ok    Crown Works apron under the canopy
+ok    Wicker Arches door landing clear of furniture and crossings
+ok    Wicker Arches continuous footway and room for passengers
+ok    Wicker Arches accessible shelter, solid bench and post
+ok    Wicker Arches apron under the canopy
+ok    Forge Road door landing clear of furniture and crossings
+ok    Forge Road continuous footway and room for passengers
+ok    Forge Road accessible shelter, solid bench and post
+ok    Forge Road apron under the canopy
+ok    Steel End door landing clear of furniture and crossings
+ok    Steel End continuous footway and room for passengers
+ok    Steel End accessible shelter, solid bench and post
+ok    Steel End apron under the canopy
+ok    Move a V17 saved walker out of a flagpole
+ok    Move a V17 driven car outside the time office
+ok    V17 parked bike clears the new bench
+ok    Depot paving above the terrain on cross section -10.45
+ok    Depot paving above the terrain on cross section -8.6
+ok    Depot paving above the terrain on cross section -7.0
+ok    Depot paving above the terrain on cross section -5.5
+ok    Depot paving above the terrain on cross section -3.71
+ok    Saved walker has room at the new depot
+ok    V16 checkpoint retains the player's parked-up car
+ok    Wren migration is idempotent in both save slots
+ok    Approach the Wren at the offside service door
+ok    Approach the Wren through the nearside plug doors
+ok    Wren stationary after boarding, clear of parked cars and pavement
+ok    Exit the Wren onto a clear slab
+ok    Road book restores a driven Wren by ID
+52 bus checks • 0 failed

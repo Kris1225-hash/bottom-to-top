@@ -1,0 +1,1 @@
+Rail • 16 treads • 100 door poses • 504 entrance probes • platform gap 0.046101563 m • approach step 0.091623306 m

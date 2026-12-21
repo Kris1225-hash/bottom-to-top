@@ -51,6 +51,7 @@ struct SteelValley {
     func landscape(_ p:V2,_ original:Float)->Float {
         // The four metre landscape grid can otherwise cut through the
         // office floor. Blend into the hill behind the compound.
+        if SteelEnd.near(p) {return SteelEnd.ground(p,original)}
         if distance_squared(p,bay)<sq(28) {
             let q=abs(depot.local(p)-V2(-6.27,0))
             let d=max(q.x-4.55,q.y-10.6)
@@ -86,6 +87,7 @@ struct SteelValley {
         c.addWall(OBB(d.point(-10.39,0),V2(0.32,20.6),d.yaw),1.22,c.contactY(bay),9)
         c.addWall(OBB(office,V2(3.17,1.9),d.streetYaw),3.62,c.contactY(office),9)
         for s in stops {s.install(c)}
+        SteelEnd.install(c)
     }
 }
 

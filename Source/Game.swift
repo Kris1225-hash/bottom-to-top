@@ -257,6 +257,10 @@ final class Game {
                 catalog.restoreStreetFurniture(&run,type:9)
                 run.revision=18
             }
+            if run.revision==18 {
+                catalog.restoreStreetFurniture(&run,type:10)
+                run.revision=19
+            }
             catalog.fitPlover(&run)
             return run
         }

@@ -151,7 +151,7 @@ struct Law:Codable {
     }
 }
 struct Run:Codable {
-    static let currentRevision=18
+    static let currentRevision=19
     var revision=Run.currentRevision
     var pos:V2
     var yaw:Float=0
@@ -196,6 +196,7 @@ struct Run:Codable {
     var deliveries:Int=0
     var ferries:[String]=[]
     var dispatched:Float?
+    var railAge:Float?
     var vehicleIDs=[Int]()
     var station:Int=0
     var cut:RadioCut?
@@ -271,6 +272,7 @@ final class SaveBank {
             guard (3...Run.currentRevision).contains(r.revision),abs(r.pos.x)<50000,abs(r.pos.y)<50000,r.law.level>=0,r.law.level<=3,
                   r.job.map({contracts.indices.contains($0.id)}) ?? true, r.availableStations.contains(r.station),r.validPressing,r.validDarts,
                   r.pin.map({abs($0.x)<50000 && abs($0.y)<50000}) ?? true,
+                  r.railAge.map({(0...BranchTrain.finish).contains($0)}) ?? true,
                   r.validGridArchive,r.vesselOK,r.validSounding,r.validBike,r.validCinema,
                   r.parked.count<4000,r.parked.allSatisfy({abs($0.p.x)<50000 && abs($0.p.y)<50000}) else {
                 throw GameError.message("Incompatible road book")

@@ -14,6 +14,9 @@ extension Game {
         guard mode == .street else {return}
         let dt=clamp(d,0.001,1/30)
         state.clock+=dt
+        if let age=state.railAge {
+            state.railAge=age+dt>=BranchTrain.finish ? nil:age+dt
+        }
         if flightView {trackFlight(input)}
         if mounting != nil {stepMount(dt)}
         if var pose=transfer {
