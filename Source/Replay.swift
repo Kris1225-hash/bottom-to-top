@@ -582,6 +582,19 @@ final class RoadTest {
                 let gap=along-half
                 let following=max(0,min(sqrt(sq(lead)*0.88+23*max(0,gap-2)),lead+(gap-3.2-max(0,v)*0.46)*0.78))
                 let size:Float=heading>0.82 ? 2.22:2.7
+                // An offside pass can intersect a right turn even when
+                // the leading car has left room near the verge.
+                if !dual,(fleeing || stalled>1.7 || passingRight || overtake>0.4),
+                   along>0,abs(side)<4,let turn=ai.turn,
+                   turn.from.id==lanes.id,turn.yields,!turn.roundabout,
+                   dot(turn.line[0].f,axis)>0.72,dot(turn.line.last!.f,right(axis))>0.45 {
+                    let turnIn=max(0,turn.start-ai.s)/max(2,ai.speed)
+                    let passIn=(along+half+3.2)/max(2,v-lead)
+                    if ai.ref != turn.from || turnIn<passIn {
+                        fast=min(fast,following)
+                        clear=false
+                    }
+                }
                 let merging=closingLane || (ai.turn?.yields==true && nearRoad?.style.dual==true)
                 if merging && ai.ref.id==lanes.id && along>0 && abs(side)<5.7 && heading>0.73 {
                     left=min(left,following)

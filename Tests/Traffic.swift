@@ -417,7 +417,11 @@ enum TrafficTest {
             }
         }
         let s=g.state
-        let complete=driver.finished && driver.reloaded && s.reached && s.escapes>=1 &&
+        // Paired regression for opposite approach speeds at Bodmin.
+        // Patrol contact is recorded separately during the escape.
+        let cleanPass=(seed != 287 && seed != 462) || cars==0
+        if !cleanPass {report("Civilian collision on the Bodmin overtake run")}
+        let complete=cleanPass && driver.finished && driver.reloaded && s.reached && s.escapes>=1 &&
             [0,1,7].allSatisfy{s.done.contains($0)} && distance(s.pos,c.world.nodes["head"]!)<16
         let hp=Int(s.parked.first{$0.id==0}?.hp ?? 0)
         print("\(seed),\(driver.frames),\(cars),\(s.contacts),\(stopped),\(hp),\(s.escapes),\(complete && driver.issue==nil ? "PASS":"FAIL")")

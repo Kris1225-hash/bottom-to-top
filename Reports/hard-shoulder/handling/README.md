@@ -14,3 +14,11 @@ Closing speed and vehicle mass now decide what a traffic impact costs. An overta
 - [Separate traffic seeds](runs.csv) came from `./traffic.sh --long`. All 48 drivers got through the journey in 6,026,735 fixed steps. The logs count 20 contacts including one vehicle impact in seed 287. A pass means the trip finished within the rules. It does not mean the car never touched anything.
 
 These are deterministic driving and simulation tests. The release app's rendered trips, sound tests and display timings have separate reports.
+
+## Follow-up at Bodmin
+
+A civilian was hugging the verge after a horn and had chosen a right turn. The test driver assumed it could pass. It now compares the time to clear the car with the time until that car begins its turn across the overtaking lane. This affects the automated driver only. Real players make their own decision.
+
+[The second 48 runs](right-turn.csv) completed in 6,019,959 steps. The new driver avoided the civilian in seed 287. No car impacts remained. The 19 remaining contacts were with patrol cars during the escape. Seeds 287 and 462 now fail the test on any civilian impact.
+
+[Gearbox tests](shifts.txt) also cover sustained kickdown, rolling away on the clutch, and holding 70 mph without hunting between gears.
