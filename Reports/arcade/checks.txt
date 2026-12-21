@@ -1,0 +1,9 @@
+PASS • V6 arcades • 2883 display triangles in six models • 3 panes, 6 labels • 1312 pavement samples
+ok    V6 stock, bench and fruit barrow leave the entrances and windows clear
+ok    V12 driver and parked vehicle clear the barrow with unrelated bays intact
+ok    V12 checkpoint pedestrian steps out of the barrow onto a valid flagstone
+ok    Current road books do not migrate twice
+ok    V12 driver and parked vehicle clear the bench with unrelated bays intact
+ok    V12 checkpoint pedestrian steps out of the bench onto a valid flagstone
+ok    Current road books do not migrate twice
+458 passed • 0 failed

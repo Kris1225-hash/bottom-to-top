@@ -76,6 +76,7 @@ final class Renderer {
     let glass:MTLRenderPipelineState
     let glassDepth:MTLDepthStencilState
     let windows:[(V2,Batch)]
+    let arcadeLights:(V4,V4,V4)
     let less,greater,always:MTLDepthStencilState
     let builder:RTBuilder
     let stream:WorldStream
@@ -135,6 +136,16 @@ final class Renderer {
             pub.panel(V3(l,0.95,z),V3(r,0.95,z),V3(r,2.45,z),V3(l,2.45,z),rgb(0xd0ecec))
         }
         glazing.append((OldFerry.centre,try require(Batch(d,pub),"Old Ferry glass allocation")))
+        let shops=atlas.tiles.values.flatMap{$0}.flatMap{ArcadeWindow.inLot($0)}
+        func lamp(_ type:ArcadeShop)throws->V4 {
+            try require(shops.first{$0.shop==type},"Missing shop on V6").lamp
+        }
+        arcadeLights=try (lamp(.lastcup),lamp(.freehub),lamp(.secondspin))
+        for display in shops {
+            let pane=Mesh(6)
+            display.glass(pane)
+            glazing.append((xz(display.root.p),try require(Batch(d,pane),"Arcade pane allocation")))
+        }
         windows=glazing
         if canRT && warning.isEmpty {
             do {
@@ -178,6 +189,7 @@ final class Renderer {
         stats.batches=visible.count
         stats.loaded=stream.active;stats.uploaded=stream.uploads
         frame.lightStreet(map.casters)
+        if distance_squared(xz(view.eye),V2(5430,8574))<sq(205) {frame.arcade=arcadeLights}
         let size=MemoryLayout<FrameUniforms>.stride
         var scene:ShadowSet?
         if quality.ray {
@@ -291,6 +303,7 @@ extension Renderer {
         let q=Quality(name:"Mirror",width:mirror.width,height:mirror.height,shadows:quality.shadows,near:125,middle:255,far:390,ray:quality.ray)
         let map=stream.batches(seat.rear,q)
         var rear=FrameUniforms(game,seat.rear,q,Float(mirror.width)/Float(mirror.height))
+        rear.arcade=front.arcade
         rear.lightStreet(map.casters)
         rear.trafficLamps=front.trafficLamps
         rear.beamL=front.beamL;rear.beamR=front.beamR

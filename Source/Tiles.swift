@@ -33,6 +33,7 @@ final class TileBuilder {
                     placed.height=atlas.groundMesh(lot.p,Float(4 << atlas.terrainLOD(tile,lod)))
                 }
                 mesh.decorate(placed)
+                if medium && placed.onArcade {mesh.arcade(placed)}
             }
         }
         if tile==Coinage.tile {mesh.coinageHall()}

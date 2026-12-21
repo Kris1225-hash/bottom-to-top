@@ -16,6 +16,7 @@ struct Frame {
     float4 beamL,beamR,across,rear;
     float4 trafficLamps[12];
     float4 storm; // x is precipitation, independent of water held by the road
+    float4 arcade[3]; // sill XYZ, signed half-span across the window
 };
 struct Vary {
     float4 position [[position]];
@@ -274,6 +275,36 @@ float mixerLamp(float3 v,float3 normal) {
     float l2=max(.025,dot(v,v));
     return (.19+.81*saturate(dot(normal,v)*rsqrt(l2)))/(1.+l2*.54);
 }
+// Three long display lights under the V6 canopies. The diffuse term
+// accounts for the direction of the display case. It lights the stock,
+// inside face of each pier and the short walk to the kerb. Glazing and
+// reflection rays are separate, as are the shadow rays from lamp posts.
+float3 arcadeWash(float3 p,float3 n,float3 c,float3 r,float shine,constant Frame &fr) {
+    if(fr.arcade[0].w==0.)return 0;
+    float3 result=0;
+    for(int i=0;i<3;i++) {
+        float4 lamp=fr.arcade[i];
+        float3 q=p-lamp.xyz;
+        float across=abs(q.z)-abs(lamp.w);
+        float front=q.x*sign(lamp.w);
+        if(across>5. || front < -1.3 || front>10. || q.y>5.2 || q.y<-.56)continue;
+        float3 light=i==0?float3(1.,.682,.398):i==1?float3(.634,.925,.998):float3(1.,.581,.382);
+        float3 v=float3(-q.x,2.62-q.y,-sign(q.z)*max(0.,across+.21));
+        float d2=max(.031,dot(v,v));
+        float3 toSource=v*rsqrt(d2);
+        float shade=(.32+.68*saturate(dot(toSource,n)));
+        float inside=(1.-smoothstep(-.24,.22,across))*(1.-smoothstep(.13,.7,front));
+        float bounce=(1.-smoothstep(2.2,4.,q.y))*(1.-smoothstep(0.,1.6,across));
+        float fade=(1.-smoothstep(21.,86.,d2))*smoothstep(-1.3,-.89,front);
+        float strength=i==1?.618:.932;
+        float power=(.999-.60*fr.sun.w)*strength*fade;
+        float specular=shine*pow(saturate(dot(r,toSource)),42.);
+        float direct=shade*8./(5.+d2);
+        result+=light*power*((direct+.31*inside+.12*bounce)*c+specular*.57);
+    }
+    return result;
+}
+
 float3 boothLighting(float3 p,float3 n,float3 c,float3 shaded,constant Frame &fr) {
     if(fr.studio.w==0.) return shaded;
     float3 r=p-fr.studio.xyz;
@@ -477,7 +508,7 @@ float3 roomLight(float3 address,float3 n,float3 d,float daylight,bool office,flo
     float seed=floor(address.z+.5);
     float id=hash2(float2(seed,seed*.188)+cell);
     float design=hash2(float2(seed*.288+cell.x,cell.y*3.6));
-    float lit=1.-smoothstep(.38,.46,id);
+    float lit=office ? 1.-smoothstep(.48,.59,id) : 1.-smoothstep(.38,.46,id);
     float3 warm=mix(float3(.97,.49,.185),float3(1.,.838,.537),design);
     float3 lamp=office && design>.73 ? float3(.53,.836,.968):warm;
     float night=1.-daylight;
@@ -841,6 +872,7 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
         shaded+=c*(warm+sky+rim*.163)*(.27+.73*daylight);
     }
     shaded=boothLighting(p,n,c,shaded,fr);
+    if(fr.arcade[0].w!=0.)shaded+=arcadeWash(p,n,c,r,shine,fr);
     shaded+=glow;
     if(m==3) {shaded=water(p,d,dist,c,visibility,fr,bounce);c=float3(.099,.22,.28);}
     if(fr.carPos.w>.5) {
@@ -989,6 +1021,7 @@ float3 reflectedHit(const device Vtx *tri, float2 bary, float3 p, float3 directi
     float3 lit=albedo*(ambient*(.78+.22*max(0.,n.y))+sun*(.14+.43*daylight)*max(0.,dot(n,fr.sun.xyz)));
     if(material==6 || material==7 || material==14 || material==18 || (material>=24 && material<=26)) lit+=c*.88;
     if(material==30) lit+=c*(.14+1.62*smoothstep(-.19,.17,sin(fr.eyeTime.w*5.78)));
+    if(fr.arcade[0].w!=0.)lit+=arcadeWash(p,n,albedo,reflect(direction,n),0.,fr);
     if(hasPane) lit+=paneLight;
     else if(material==4) lit+=float3(.98,.554,.193)*(1.-daylight)*.68;
     if(material==4 || material==5 || material==10 || material==27) lit=mix(lit,atmosphere(reflect(direction,n),fr),.16);

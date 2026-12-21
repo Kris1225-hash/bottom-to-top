@@ -221,6 +221,10 @@ final class Game {
                 catalog.restoreWoods(&run)
                 run.revision=12
             }
+            if run.revision==12 {
+                catalog.restoreArcade(&run)
+                run.revision=13
+            }
             return run
         }
         state=upgraded(a.run);checkpoint=a.checkpoint.map(upgraded);resetScene();showIntro=0

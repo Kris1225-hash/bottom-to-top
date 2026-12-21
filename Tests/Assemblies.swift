@@ -819,3 +819,69 @@ extension Assemblies {
         print("PASS • \(doors) service doors and \(panels) rear windows • \(vertices) flagstone vertices on \(paths) terrain samples • max error \(worst) m")
     }
 }
+
+extension Assemblies {
+    static func retail(_ c:Catalog)throws {
+        let library=try ArtLibrary.bundled.get()
+        let arcades=c.tiles.values.flatMap{$0}.filter{$0.onArcade}
+        let windows=arcades.flatMap{ArcadeWindow.inLot($0)}
+        guard arcades.count==2,Set(windows.map(\.shop))==Set(ArcadeShop.allCases),windows.count==3 else {
+            throw GameError.message("V6 needs two arcades and three distinct shop displays")
+        }
+        var flags=0,triangles=0
+        for lot in arcades {
+            let f=dir(lot.yaw)
+            for ix in -20...20 {
+                let p=lot.p+right(f)*(lot.size.x*Float(ix)/40)+f*(lot.size.z*0.5)
+                var previous=c.contactY(p-f)
+                for iz in -4...11 {
+                    let q=p+f*(Float(iz)*0.25)
+                    let y=c.contactY(q)
+                    guard c.paved(q),abs(y-previous)<0.043 else {throw GameError.message("Arcade footway discontinuity \(q) \(y-previous)")}
+                    previous=y;flags+=1
+                }
+            }
+        }
+        for window in windows {
+            let id=window.shop.rawValue,root=window.root
+            let face=Mesh()
+            window.glass(face)
+            let lamp=window.lamp
+            let sill=V3(lamp.x,lamp.y,lamp.z)
+            let z=unit(root.z)
+            guard face.count==6,abs(lamp.w)>2.7,lamp.w*z.x>0,
+                  face.v.allSatisfy({abs(dot($0.pos-sill,z))<0.001 && $0.pos.y>sill.y+0.46}),
+                  root.at(V3(0,2.55,1.44)).y<sill.y+3.2 else {
+                throw GameError.message("Aperture, light or canopy \(id)")
+            }
+            for lod in 0...1 {
+                let budget=window.shop == .freehub ? [1200,148]:[860,136]
+                let model=try require(library[id,lod],"Missing \(id) L\(lod)")
+                let mesh=Mesh()
+                mesh.lod=lod;window.dress(mesh)
+                guard model.parts.count==1,model.triangles<=budget[lod],
+                      mesh.count==model.triangles*3,mesh.labels.count==2,
+                      mesh.labels[0].text==window.shop.title,mesh.labels[1].text==window.shop.line,
+                      mesh.labels.allSatisfy({dot($0.f,z)>0.999 && dot($0.pos-sill,z)>0.05}) else {
+                    throw GameError.message("Display or name above \(id) L\(lod)")
+                }
+                for vertex in mesh.v {
+                    let p=vertex.pos-root.p
+                    let x=dot(p,root.x)/length_squared(root.x),y=p.y/root.y.y
+                    let depth=dot(p,root.z)/length_squared(root.z)
+                    // A clear rectangular pane, allowing for the small
+                    // rounded corners at the inside edge of the frame.
+                    let inside=abs(x)<2.58 && y>0.451 && y<2.129
+                    if depth < -0.001 || depth>1.441 || abs(x)>2.851 || y > 2.551 || y < -0.001 || (inside && depth>1.30) {
+                        throw GameError.message("Display stock in glass or outside frame \(id) \(x),\(y),\(depth)")
+                    }
+                }
+                triangles+=model.triangles
+            }
+            let distant=Mesh()
+            distant.lod=2;window.dress(distant)
+            guard distant.count==0 && distant.labels.isEmpty else {throw GameError.message("Distant shelf \(id)")}
+        }
+        print("PASS • V6 arcades • \(triangles) display triangles in six models • 3 panes, 6 labels • \(flags) pavement samples")
+    }
+}

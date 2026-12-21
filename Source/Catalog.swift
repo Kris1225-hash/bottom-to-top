@@ -81,6 +81,9 @@ struct Lot {
     var height:Float=0
     var canopyScale:Float=0
     var basketLift:Float?
+    var onArcade:Bool {
+        abs(p.y-8574.3)<0.5 && abs(p.x-5430)<20 && (kind == .office || kind == .city)
+    }
     var body:OBB {OBB(p,V2(size.x,size.z),yaw)}
 }
 struct Wall {
@@ -846,26 +849,33 @@ extension Catalog {
         default:return
         }
         let f=dir(lot.yaw),r=right(f)
-        let front=lot.p+f*(lot.size.z*0.5-0.14)
+        // Continue under the display cases to the back of the arcade.
+        // The V6 crossing clips a corner of the walk by the north pier.
+        let inset:Float=lot.onArcade ? lot.size.z*(2.24/14):0.14
+        let front=lot.p+f*(lot.size.z*0.5-inset)
         let centre=world.nearest(front)
         guard centre.id>=0 && centre.edge>2.73 && centre.edge<11.3 &&
                 world.surface(world.roads[centre.id],centre.section).walk &&
                 !LizardYard.contains(front,1) else {return}
         let span=full || lot.kind == .cottage ? lot.size.x+0.26:min(lot.size.x*0.71,6.4)
-        let segments=Int(ceil(span/5.5)),width=span/Float(segments)
+        let segments=Int(ceil(span/(lot.onArcade ? 1.52:5.5))),width=span/Float(segments)
         let ink=lot.p.y<4100 ? [0xb5ad99,0xa9a396,0xc0b8aa]:[0xa69f95,0x979791,0xa1a299]
         let color=ink[lot.seed%ink.count]
         func sample(_ u:Int)->(V3,V3,Float)? {
             let point=front+r*(Float(u)*width-span/2)
-            let hit=world.nearest(point)
+            // At the back of a deep reveal the next cross street can
+            // be nearer. Project from the outer pier to keep the walk
+            // connected to the street that actually serves this entrance.
+            let probe=lot.onArcade ? point+f*inset:point
+            let hit=world.nearest(probe)
             guard hit.id==centre.id,hit.edge>2.69,hit.edge<12 else {return nil}
-            let slope=dot(unit(hit.pos-point),f)
+            let slope=dot(unit(hit.pos-probe),f)
             guard slope>0.91 else {return nil}
-            let stretch=(hit.edge-2.42)/slope
+            let stretch=(hit.edge-2.42)/slope+(lot.onArcade ? inset:0)
             let end=point+f*stretch
             let e=world.nearest(end)
             guard e.id==hit.id,e.edge>=1.96,e.edge<2.61,
-                  world.surface(world.roads[e.id],e.section).walk else {return nil}
+                  lot.onArcade || world.surface(world.roads[e.id],e.section).walk else {return nil}
             let endY=grade(end.y)+0.155+world.roads[e.id].surfaceLift
             let startY=max(lot.height+0.079,grade(point.y)+0.09)
             if abs(endY-startY)>0.13+stretch*0.21 {return nil}
@@ -879,7 +889,7 @@ extension Catalog {
             let mid=xz((b+c)*0.5)
             if world.edgeDistance(mid)<1.92 {continue}
             let patch=Forecourt(a:a,b:b,c:c,d:d,f:f,width:width,left:left,rightDepth:rd,
-                                stone:color,capLeft:k==1,capRight:k==segments)
+                                stone:color,capLeft:k==1,capRight:k==segments,capEnd:lot.onArcade)
             install(patch,tile)
         }
     }

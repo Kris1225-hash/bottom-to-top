@@ -20,6 +20,44 @@ func gridTests(_ c:Catalog,_ check:(Bool,String)->Void)throws {
     check(g.state.parked[68].p==GridCourse.bay && g.state.parked[68].hp==82 && g.state.parked[68].color==0x123456 &&
           g.checkpoint?.parked[68].p==changed.parked[68].p && g.state.revision==Run.currentRevision,"old V6 bay moved, player changes preserved")
     check(c.vehicles.allSatisfy{$0.box.distanceTo(post)>3.5} && length(c.obstruction(post,0.3))>0.3,"arch clears all parked cars, post is solid")
+    let changedStands=c.stands.values.flatMap{$0}.filter{distance_squared($0.p,V2(5430,8574.3))<sq(17)}
+    guard changedStands.count==2,let cart=changedStands.first(where:{$0.kind == .barrow}),
+          let bench=changedStands.first(where:{$0.kind == .bench}) else {
+        check(false,"V6 fixtures on their own sides of the street");return
+    }
+    check(cart.p.x>5430 && cart.p.y>8577 && bench.p.x<5430 && bench.p.y<8566,
+          "V6 stock, bench and fruit barrow leave the entrances and windows clear")
+    for stand in changedStands {
+        let other=stand.kind == .barrow ? bench:cart
+        var old=Run(c)
+        old.revision=12;old.cash=312
+        var driven=old.parked.removeFirst()
+        driven.p=stand.p;driven.hp=58;driven.color=0x4567ab
+        old.car=driven;old.pos=stand.p;old.speed=9
+        old.parked[1].p=other.p
+        var foot=old
+        foot.car=nil;foot.speed=0;foot.parked.append(driven)
+        g.restore(Archive(run:old,checkpoint:foot,saved:Date()))
+        guard let car=g.state.car,let saved=g.checkpoint else {check(false,"V12 archive lost its car");return}
+        let idle=g.state.parked[1]
+        func clear(_ vehicle:Parked)->Bool {
+            let box=vehicle.box
+            return (c.walls[Tile(box.p,32)] ?? []).allSatisfy{$0.shape.penetration(box)<0} &&
+                   changedStands.allSatisfy{$0.body.penetration(box)<0}
+        }
+        check(g.state.revision==Run.currentRevision && car.p==g.state.pos && g.state.speed==0 &&
+            g.state.cash==312 && car.id==driven.id && car.hp==58 && car.color==0x4567ab &&
+            clear(car) && clear(idle) && car.box.penetration(idle.box)<0 && g.state.parked[2].p==old.parked[2].p,
+            "V12 driver and parked vehicle clear the \(stand.kind) with unrelated bays intact")
+        check(saved.revision==Run.currentRevision && !saved.motoring && c.paved(saved.pos) &&
+              distance(stand.p,saved.pos)<2 && length(c.obstruction(saved.pos,0.45))<0.001 &&
+              saved.parked.allSatisfy{$0.box.distanceTo(saved.pos)>0.6} && clear(saved.parked.last!),
+              "V12 checkpoint pedestrian steps out of the \(stand.kind) onto a valid flagstone")
+        let again=Archive(run:g.state,checkpoint:saved,saved:Date())
+        g.restore(again)
+        check(g.state.pos==car.p && g.checkpoint?.pos==saved.pos && g.state.parked[1].p==idle.p,
+              "Current road books do not migrate twice")
+    }
     let original=Run(c)
     let legacy=try JSONEncoder().encode(original)
     let prior=try JSONDecoder().decode(Run.self,from:legacy)

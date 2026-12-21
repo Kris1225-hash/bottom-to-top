@@ -110,13 +110,18 @@ extension Catalog {
             if lot.seed%8==3 || lot.kind == .pub {order.append(.pillar)}
             if lot.seed%2==1 {order.append(.bench)}
             if lot.seed%3==1 {order.append(.bin)}
+            // The parked coupe is directly outside the west entrance.
+            // Keep the central path and both display fronts clear.
+            if lot.onArcade {order=lot.p.x>5430 ? [.barrow]:[.bench]}
             var total=0
             for kind in order where total<2 {
                 let d:Float=kind == .shelter ? 4:kind == .barrow ? min(4.94,hit.edge-1.58):3.33
-                let offset:Float=min(lot.size.x*0.29,lot.size.x/2-kind.size.x/2-0.43)
+                let offset:Float=lot.onArcade ? (kind == .barrow ? 6.5:8.62):
+                    min(lot.size.x*0.29,lot.size.x/2-kind.size.x/2-0.43)
                 guard offset>kind.size.x/2+0.91 else {continue}
                 var side:Float=(lot.seed+total)%2==0 ? 1:-1
-                for _ in 0...1 {
+                if lot.onArcade {side=1}
+                for _ in 0..<(lot.onArcade ? 1:2) {
                     let edge=front+r*offset*side
                     let q=world.nearest(edge)
                     let p=edge+f*(q.edge-d)

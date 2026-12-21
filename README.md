@@ -116,6 +116,10 @@ The eight vehicles use four Blender interiors with different seating positions. 
 
 The [Midge](Reports/cabin/0-seat.jpg), [Vesper](Reports/cabin/1-seat.jpg), [Kestrel](Reports/cabin/5-dash.jpg) and [Atlas](Reports/cabin/7-dash.jpg) show the first interior pass and the revised driver view. For measured runs, see [Touring](Reports/cabin/tour-1.txt) and [Metal RT](Reports/cabin/tour-3.txt). The earlier cabin test drove the [first leg](Reports/cabin/first-save.txt) and [second leg](Reports/cabin/first-resume.txt) before the wing mirrors and hands were added.
 
+## V6 after dark
+
+Look for a pink car south of the H6 roundabout on the V6. Walk along the west arcade to see the coffee machine at [Last Cup](Reports/arcade/shutters-lastcup.jpg) and fifteen sleeves in [Second Spin](Reports/arcade/shutters-secondspin.jpg). Cross to the east arcade for [Freehub](Reports/arcade/shutters-freehub.jpg). These three displays are scenery. Each has solid stock and a separate pane of glass, with a local light to illuminate the stock and pavement. The Metal RT preset traces the glass reflections. The first visit with a pre-arcade road book moves any car or walker caught by the new cart or bench to a clear spot.
+
 ## Grid fifteen
 
 Select *Grid fifteen* in the road atlas under **Jobs**. In Milton Keynes, stop a car under the striped arch on northbound V6 between H7 and H6. Press **E** or **Cross**. Choose a course with **A/D**, the arrows or D-pad left/right. Accept, release the controls, then accelerate on green. Leave **Return to road** alone during a lap. Using it or leaving the car ends the attempt.

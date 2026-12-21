@@ -171,6 +171,37 @@ extension Catalog {
             if abs(car.p.y-Coinage.centre.y)<16 && car.box.penetration(Coinage.floor) > -0.33 {return true}
             return beds.contains(where:{abs($0.p.y-car.p.y)<6 && car.box.penetration($0.body) > -0.07})
         }
+        relocateRoadside(&r,blocked)
+        if !r.motoring {
+            if Coinage.floor.distanceTo(r.pos)<0.80 {
+                r.pos=Coinage.point(0,10.2);r.yaw=Coinage.yaw+pi;r.velocity = .zero
+            } else if beds.contains(where:{distance_squared($0.p,r.pos)<sq(1.12)}) {
+                r.pos+=obstruction(r.pos,0.43)
+            }
+        }
+    }
+    func restoreArcade(_ r:inout Run) {
+        let market=V2(5430,8574.3)
+        var changed=[OBB]()
+        for i in -1...1 {for j in -1...1 {
+            let list=stands[Tile(market).offset(i,j)] ?? []
+            for stand in list where distance_squared(stand.p,market)<sq(17) {changed.append(stand.body)}
+        }}
+        relocateRoadside(&r) { car in
+            distance_squared(car.p,market)<sq(24) && changed.contains{$0.penetration(car.box)>0}
+        }
+        guard !r.motoring,changed.contains(where:{$0.distanceTo(r.pos)<0.39}) else {return}
+        // The footway runs parallel to V6. Try the shortest valid step
+        // first, always checking the player's own parked cars as well.
+        for stride in 1...24 {for direction in 0..<12 {
+            let q=r.pos+dir(tau*Float(direction)/12)*(0.12*Float(stride))
+            if !paved(q) || length_squared(obstruction(q,0.47))>0.00001 {continue}
+            if r.parked.contains(where:{$0.box.distanceTo(q)<0.63}) {continue}
+            r.pos=q;r.velocity = .zero;r.lift=0;r.airborne=0
+            return
+        }}
+    }
+    private func relocateRoadside(_ r:inout Run,_ blocked:(Parked)->Bool) {
         func legal(_ box:OBB,_ key:Int)->Bool {
             if (walls[Tile(box.p,32)] ?? []).contains(where:{$0.shape.penetration(box) > -0.19}) {return false}
             if let player=r.car,player.id != key && player.box.penetration(box) > -0.37 {return false}
@@ -196,12 +227,7 @@ extension Catalog {
         if let car=r.car,blocked(car) {
             let safe=pullOut(car)
             r.car=safe;r.pos=safe.p;r.yaw=safe.yaw;r.speed=0;r.slide=0;r.velocity = .zero
-        } else if !r.motoring {
-            if Coinage.floor.distanceTo(r.pos)<0.80 {
-                r.pos=Coinage.point(0,10.2);r.yaw=Coinage.yaw+pi;r.velocity = .zero
-            } else if beds.contains(where:{distance_squared($0.p,r.pos)<sq(1.12)}) {
-                r.pos+=obstruction(r.pos,0.43)
-            }
+            r.lift=0;r.airborne=0;r.steer=0
         }
         for i in r.parked.indices where blocked(r.parked[i]) {
             let safe=pullOut(r.parked[i])
