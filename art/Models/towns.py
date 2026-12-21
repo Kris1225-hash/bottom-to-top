@@ -3,7 +3,8 @@
 Game axes: +X right, +Y up, +Z towards the street. Origin at the footprint
 centre, pavement at y=0, front wall at z=depth/2, plinth carried down to -1.2.
 Front walls are built as a grid around real openings, so windows and doors sit
-in true reveals. Sides and backs stay flat and cheap.
+in true reveals. Sides stay flat and cheap. Backs are a flat wall dressed by rear():
+a kitchen light, a way out and an upper sash for every home, at the close and middle levels.
 """
 from math import cos, sin, pi, tau
 
@@ -252,6 +253,73 @@ def sidevent(a, lod, sg, x, z, y):
 
 
 # ----------------------------------------------------------------------------
+# toolkit: the rear elevation of a unit (close and middle levels). The back wall itself stays one flat quad at
+# zb; everything here stands off it towards -Z, each layer at its own depth:
+#   head 20 mm · pane and door leaf 40 · fanlight and handle 55 · casing and glazing bars 70 · downpipe 100 ·
+#   rainwater head 140 · sill 160 · step 220 · gutter 240 (only under an eave that overhangs 150 or less)
+# Close: a kitchen light costs 12 quads, an upper sash 13, a door 8 to 13, a pipe 3, a rainwater head 5, a gutter 5,
+# a head 1. Middle: a pane and its sill 2, a door 1 or 2, a pipe 1.
+# ----------------------------------------------------------------------------
+CHARCOAL = (DARK, 'matte')
+
+
+def rwin(x, y0, w, h, kind='sash'):
+    """Rear window centred on x (relative to its unit). 'sash' has a charcoal meeting rail, 'kit' a mullion."""
+    return dict(k=kind, x0=x - w/2, x1=x + w/2, y0=y0, y1=y0 + h)
+
+
+def rdoor(x, y0, w, h, fan=True, step=True):
+    return dict(k='door', x0=x - w/2, x1=x + w/2, y0=y0, y1=y0 + h, fan=fan, step=step)
+
+
+def rear(a, lod, ox, zb, R):
+    FR, SL, DR = R.get('frame', TRIM), R.get('sill', TRIM), R.get('door', DOOR)
+    PK, ST, HD = R.get('pipe', CHARCOAL), R.get('step', STONEWORK), R.get('head')
+    f = 0.07
+    for o in R.get('ops', ()):
+        x0, x1, y0, y1, k = o['x0'] + ox, o['x1'] + ox, o['y0'], o['y1'], o['k']
+        if k == 'door':
+            qb(a, x0, x1, y0, y1, zb - 0.04, *DR)
+            if o['fan']:                                                                   # a high fanlight
+                qb(a, x0 + f + 0.03, x1 - f - 0.03, y1 - f - 0.36, y1 - f - 0.04, zb - 0.055, GLASS, 'window')
+        else:
+            qb(a, x0, x1, y0, y1, zb - 0.04, GLASS, 'window')
+        if lod == 1:
+            if k != 'door':
+                qb(a, x0 - 0.08, x1 + 0.08, y0 - 0.10, y0, zb - 0.07, *SL)
+            continue
+        block(a, x0, x1, y0, y1, zb - f, zb, FR[0], FR[1], skip='fbu')                     # casing: its outer cheeks and top
+        qb(a, x0, x1, y1 - f, y1, zb - f, *FR)                                             # and its face, three members
+        qb(a, x0, x0 + f, y0, y1 - f, zb - f, *FR)
+        qb(a, x1 - f, x1, y0, y1 - f, zb - f, *FR)
+        if HD:
+            qb(a, x0 - 0.12, x1 + 0.12, y1, y1 + 0.20, zb - 0.02, *HD)
+        if k == 'door':
+            qb(a, x0 + f + 0.06, x0 + f + 0.12, y0 + 1.00, y0 + 1.08, zb - 0.055, BRASS, 'metal')
+            if o['step'] and y0 > 0.05:
+                block(a, x0 - 0.10, x1 + 0.10, 0.0, y0, zb - 0.22, zb, ST[0], ST[1], skip='fu')
+            continue
+        if k == 'kit':
+            xm = (x0 + x1) / 2
+            qb(a, xm - 0.025, xm + 0.025, y0, y1 - f, zb - f, *CHARCOAL)
+        else:
+            ym = (y0 + y1) / 2
+            qb(a, x0 + f, x1 - f, ym - 0.025, ym + 0.025, zb - f, *CHARCOAL)
+        block(a, x0 - 0.08, x1 + 0.08, y0 - 0.10, y0, zb - 0.16, zb, SL[0], SL[1], skip='fu' if y0 < 2.5 else 'f')
+    for x, y0, y1, hopper in R.get('pipes', ()):
+        x += ox
+        if lod == 1:
+            qb(a, x - 0.05, x + 0.05, y0, y1, zb - 0.055, *PK)
+            continue
+        block(a, x - 0.05, x + 0.05, y0, y1, zb - 0.10, zb, PK[0], PK[1], skip='fut')
+        if hopper:
+            block(a, x - 0.12, x + 0.12, y1, y1 + 0.20, zb - 0.14, zb, PK[0], PK[1], skip='f')
+    G = R.get('gutter')                                                                    # (x0, x1, top, eave overhang)
+    if G and lod == 0:
+        block(a, G[0] + ox, G[1] + ox, G[2] - 0.10, G[2], zb - G[3] - 0.09, zb - G[3], PK[0], PK[1], skip='f')
+
+
+# ----------------------------------------------------------------------------
 # toolkit: one building unit. Lots are assembled from one or more units side by side.
 # ----------------------------------------------------------------------------
 def unit(a, lod, U):
@@ -278,12 +346,8 @@ def unit(a, lod, U):
             else:
                 fn(a, x, BASE, h, zb, zf, *W)
     qb(a, x0, x1, BASE, h, zb, *U.get('back', W))
-    if lod == 0:
-        n = U.get('backwins', 0)
-        for i in range(n):
-            xc = x0 + (i + 0.5) * w / n
-            qb(a, xc - 0.55, xc + 0.55, h - 2.5, h - 1.1, zb - 0.02, GLASS, 'window')
-            qb(a, xc - 0.65, xc + 0.65, h - 2.62, h - 2.5, zb - 0.03, *TRIM)
+    if lod < 2 and U.get('backwins'):                    # backwins is now the rear elevation: see rear()
+        rear(a, lod, ox, zb, U['backwins'])
     R = U.get('roof')
     top = h
     if R:
@@ -310,7 +374,11 @@ def granite(a, lod):
                op(0.9*m, 0.90, 1.30, 1.50, bars=2, sill=TRIM, head=flat_head()),
                op(-1.6*m, 3.55, 1.10, 1.40, bars=2, sill=TRIM, head=flat_head()),
                op(1.0*m, 3.55, 1.10, 1.40, bars=2, sill=TRIM, head=flat_head())]
-        unit(a, lod, dict(ox=ox, w=6.0, h=h, d=d, wall=wall, ops=ops, backwins=2, sideL=ox < 0, sideR=ox > 0))
+        # rear: yard door, a two-light kitchen window and two upper sashes on granite sills; one pipe on the party line
+        back = dict(sill=STONEWORK, pipes=[(2.95, 0.0, 5.7, False)] if ox < 0 else [],
+                    ops=[rdoor(-1.7*m, 0.15, 0.90, 2.00), rwin(0.9*m, 0.95, 1.30, 1.25, 'kit'),
+                         rwin(-1.5*m, 3.55, 1.00, 1.35), rwin(1.1*m, 3.55, 1.00, 1.35)])
+        unit(a, lod, dict(ox=ox, w=6.0, h=h, d=d, wall=wall, ops=ops, backwins=back, sideL=ox < 0, sideR=ox > 0))
     top = roof(a, 0, 0, 12.0, d, h, 2.3, 'x', lod, gcol=[STONEWORK, WALL])
     for x in (-5.45, 0.0, 5.45):
         chimney(a, x, 0, h + 0.8, top + 1.0, 1.0, 0.7, lod, STONEWORK, 2)
@@ -342,7 +410,11 @@ def harbour(a, lod):
            op(2.65, 0.12, 1.10, 2.35, 'door', fan=True, r=0.55, step=STONEWORK),
            op(-2.2, 3.80, 1.20, 1.50, bars=2, sill=TRIM, head=flat_head()),
            op(1.9, 3.80, 1.20, 1.50, bars=2, sill=TRIM, head=flat_head())]
-    top = unit(a, lod, dict(ox=-3.75, w=8.5, h=6.0, d=d, ops=ops, ground=('accent', 'matte', 2.80), backwins=2,
+    # rear of the shop: stock door, store-room window, two upper sashes, a pipe by the party wall
+    back = dict(pipes=[(4.10, 0.0, 5.9, False)],
+                ops=[rdoor(2.6, 0.15, 1.00, 2.10), rwin(-0.6, 1.00, 1.40, 1.20, 'kit'),
+                     rwin(-2.2, 3.80, 1.10, 1.40), rwin(1.6, 3.80, 1.10, 1.40)])
+    top = unit(a, lod, dict(ox=-3.75, w=8.5, h=6.0, d=d, ops=ops, ground=('accent', 'matte', 2.80), backwins=back,
                             roof=dict(rise=2.2), chimneys=[dict(x=-3.6, sx=1.0, sz=0.7, pots=2)]))
     x0, x1 = -8.0, 0.5
     if lod < 2:
@@ -359,7 +431,11 @@ def harbour(a, lod):
            op(1.0, 0.90, 1.70, 1.60, bars=3, sill=S, head=flat_head(S)),
            op(-2.0, 3.40, 1.10, 1.40, bars=2, sill=S, head=flat_head(S)),
            op(1.2, 3.40, 1.10, 1.40, bars=2, sill=S, head=flat_head(S))]
-    unit(a, lod, dict(ox=4.25, w=7.5, h=5.4, d=d, wall=TRIM, plinth=S, plinth_top=0.5, ops=ops, backwins=2,
+    # rear of the house: granite casings and sills against the pale render
+    back = dict(frame=S, sill=S,
+                ops=[rdoor(-2.2, 0.15, 0.95, 2.05), rwin(0.9, 0.95, 1.40, 1.20, 'kit'),
+                     rwin(-1.8, 3.40, 1.05, 1.30), rwin(1.3, 3.40, 1.05, 1.30)])
+    unit(a, lod, dict(ox=4.25, w=7.5, h=5.4, d=d, wall=TRIM, plinth=S, plinth_top=0.5, ops=ops, backwins=back,
                       roof=dict(rise=2.5), chimneys=[dict(x=3.1, sx=0.9, sz=0.9, pots=3, col=WALL)]))
     if lod < 2:
         # shop end wall: a painted advertisement board with an abstract motif (sun, sail and wave), no lettering
@@ -395,8 +471,12 @@ def inn(a, lod):
     ops = [op(x, 0.80, 2.00, 1.60, bars=4, rows=2, sill=TRIM) for x in (-6.4, -3.3, 3.3, 6.4)]
     ops += [op(0, 0.10, 2.30, 2.50, 'door', r=0.80, reveal=(INK, 'matte'))]
     ops += [op(x, 3.80, 1.15, 1.45, bars=2, sill=TRIM, head=flat_head()) for x in (-6.4, -3.2, 0.0, 3.2, 6.4)]
+    # rear: cellar door, two kitchen windows, a sash to each upper room, cast pipes with rainwater heads at the ends
+    back = dict(pipes=[(-7.9, 0.0, 5.58, True), (7.9, 0.0, 5.58, True)],
+                ops=[rdoor(0.8, 0.15, 1.20, 2.15), rwin(-2.6, 0.95, 1.60, 1.20, 'kit'), rwin(4.2, 0.95, 1.60, 1.20, 'kit')]
+                + [rwin(x, 3.80, 1.10, 1.40) for x in (-6.2, -2.9, 2.9, 6.2)])
     top = unit(a, lod, dict(w=17.0, h=h, d=d, ops=ops, ground=('door', 'matte', 2.78), plinth=STONEWORK, plinth_top=0.30,
-                            backwins=4, roof=dict(rise=2.6, over=0.45),
+                            backwins=back, roof=dict(rise=2.6, over=0.45),
                             chimneys=[dict(x=-7.8, sx=1.3, sz=0.8, pots=3), dict(x=7.8, sx=1.3, sz=0.8, pots=3)]))
     if lod == 2:
         return
@@ -475,7 +555,10 @@ def brick(a, lod):
                 op(c + 0.85, 0.90, 1.30, 1.50, bars=2, sill=buff, head=arch),
                 op(c + 0.85, 3.60, 1.30, 1.40, bars=2, sill=buff, head=arch),
                 op(c - 1.3, 3.75, 0.85, 1.25, sill=buff, head=arch)]
-    top = unit(a, lod, dict(w=14.0, h=h, d=d, wall=BRICK, plinth=(ENGBLUE, 'stone'), plinth_top=0.45, ops=ops, backwins=3,
+    # rear: each house has a level back door with a fanlight, a kitchen window and one upper sash, on buff sills
+    back = dict(sill=buff, ops=[o for c in (-4.667, 0.0, 4.667) for o in (
+        rdoor(c + 1.3, 0.02, 0.90, 2.05, step=False), rwin(c - 0.9, 0.95, 1.20, 1.25, 'kit'), rwin(c - 0.3, 3.60, 1.05, 1.35))])
+    top = unit(a, lod, dict(w=14.0, h=h, d=d, wall=BRICK, plinth=(ENGBLUE, 'stone'), plinth_top=0.45, ops=ops, backwins=back,
                             roof=dict(rise=2.3, ridge=CLAYRIDGE),
                             chimneys=[dict(x=-2.33, sx=1.1, sz=0.7, col=BRICK, cap=buff, pots=3),
                                       dict(x=2.33, sx=1.1, sz=0.7, col=BRICK, cap=buff, pots=3)]))
@@ -503,7 +586,11 @@ def grit(a, lod):
                op(1.2*m, 0.95, 1.25, 1.90, bars=2, sill=dress, head=sur),
                op(-1.7*m, 3.80, 1.10, 1.75, bars=2, sill=dress, head=sur),
                op(1.3*m, 3.80, 1.10, 1.75, bars=2, sill=dress, head=sur)]
-        top = unit(a, lod, dict(ox=ox, w=7.0, h=h, d=d, wall=G, ops=ops, backwins=2, sideL=ox < 0, sideR=ox > 0,
+        # rear gable: door and kitchen below, a sash either side of the flue above, all in dressed stone
+        back = dict(frame=dress, sill=dress, step=dress, pipes=[(3.45, 0.0, 5.9, False)] if ox < 0 else [],
+                    ops=[rdoor(-2.2*m, 0.15, 0.95, 2.10), rwin(1.5*m, 1.00, 1.30, 1.30, 'kit'),
+                         rwin(-1.7, 3.80, 1.00, 1.55), rwin(1.7, 3.80, 1.00, 1.55)])
+        top = unit(a, lod, dict(ox=ox, w=7.0, h=h, d=d, wall=G, ops=ops, backwins=back, sideL=ox < 0, sideR=ox > 0,
                                 roof=dict(rise=2.5, along='z', over=0.12, gov=0.0, gcol=G, coping=(0.34, 'trim', 'stone')),
                                 chimneys=[dict(x=0.0, z=-3.4, y0=h + 1.2, sx=0.9, sz=0.9, col=G, pots=2)]))
         if lod < 2:                                                                        # outer eaves wall
@@ -551,7 +638,12 @@ def harl(a, lod):
                 op(c + 0.9, 0.95, 1.15, 1.45, bars=2, sill=S, reveal=rev),
                 op(c + 0.9, 3.70, 1.15, 1.45, bars=2, sill=S, reveal=rev)]
     rise, over = 2.7, 0.30
-    unit(a, lod, dict(w=14.0, h=h, d=d, ops=ops, backwins=3, roof=dict(rise=rise, over=over),
+    # rear: painted margins as on the front, a plain level door, kitchen and upper sash per house, one painted pipe
+    back = dict(frame=rev, sill=S, pipe=('door', 'matte'), pipes=[(2.33, 0.0, h - 0.1, False)],
+                ops=[o for c in (-4.667, 0.0, 4.667) for o in (
+                    rdoor(c + 1.25, 0.02, 0.90, 2.00, fan=False, step=False), rwin(c - 0.9, 0.95, 1.15, 1.25, 'kit'),
+                    rwin(c - 0.9, 3.70, 1.05, 1.40))])
+    unit(a, lod, dict(w=14.0, h=h, d=d, ops=ops, backwins=back, roof=dict(rise=rise, over=over),
                       chimneys=[dict(x=-6.4, sx=1.0, sz=0.8, col=WALL, cap=S), dict(x=6.4, sx=1.0, sz=0.8, col=WALL, cap=S)]))
     s = d / 2 + over
     e = h + 0.12 - rise * over / s
@@ -580,7 +672,11 @@ def croft(a, lod):
     zf = d / 2
     S = STONEWORK
     ops = [op(-3.2, 0.95, 1.00, 1.10, bars=2, sill=S), op(3.2, 0.95, 1.00, 1.10, bars=2, sill=S)]
-    unit(a, lod, dict(w=11.0, h=h, d=d, ops=ops, backwins=2, roof=dict(rise=2.3, over=0.25),
+    # rear: a painted yard door in the middle, two little two-light windows and two smaller ones, pipes at the corners
+    back = dict(frame=('accent', 'matte'), sill=S, pipes=[(-5.1, 0.0, 3.13, True), (5.1, 0.0, 3.13, True)],
+                ops=[rdoor(0.0, 0.12, 0.95, 1.95), rwin(-2.3, 0.95, 1.00, 1.00, 'kit'), rwin(2.3, 0.95, 1.00, 1.00, 'kit'),
+                     rwin(-4.0, 1.10, 0.60, 0.80), rwin(4.0, 1.10, 0.60, 0.80)])
+    unit(a, lod, dict(w=11.0, h=h, d=d, ops=ops, backwins=back, roof=dict(rise=2.3, over=0.25),
                       chimneys=[dict(x=-4.9, sx=1.0, sz=0.8, col=S, cap=S, pots=1, y1=h + 2.9),
                                 dict(x=4.9, sx=1.0, sz=0.8, col=S, cap=S, pots=1, y1=h + 2.9)]))
     # porch: its gable, above the door, is the blank sign area
@@ -608,8 +704,12 @@ def linen(a, lod):
                op(1.0*m, 1.00, 1.30, 1.75, bars=2, sill=TRIM, head=flat_head()),
                op(-1.9*m, 3.85, 1.15, 1.60, bars=2, sill=TRIM, head=flat_head()),
                op(1.0*m, 3.85, 1.15, 1.60, bars=2, sill=TRIM, head=flat_head())]
+        # rear: white casings on the brick, door with fanlight, kitchen, two tall upper sashes, a pipe on the party line
+        back = dict(pipes=[(3.45, 0.0, 5.8, False)] if ox < 0 else [],
+                    ops=[rdoor(-2.1*m, 0.15, 1.00, 2.15), rwin(0.9*m, 1.00, 1.30, 1.35, 'kit'),
+                         rwin(-1.8*m, 3.85, 1.05, 1.50), rwin(1.0*m, 3.85, 1.05, 1.50)])
         unit(a, lod, dict(ox=ox, w=7.0, h=h, d=d, wall=BRICK, plinth=(INK, 'matte'), plinth_top=0.5, ops=ops,
-                          backwins=2, sideL=ox < 0, sideR=ox > 0))
+                          backwins=back, sideL=ox < 0, sideR=ox > 0))
         if lod == 0:
             x = ox - 2.0*m                                                                # door case: pilasters and hood
             for s in (-1, 1):
@@ -645,7 +745,11 @@ def island(a, lod):
            op(-3.5, 1.05, 0.80, 0.90, sill=sand, head=sur), op(2.3, 1.05, 0.80, 0.90, sill=sand, head=sur),
            op(4.1, 1.05, 0.80, 0.90, sill=sand, head=sur)]
     rise, over = 1.9, 0.15
-    top = unit(a, lod, dict(w=11.0, h=h, d=d, wall=F, ops=ops, backwins=1,
+    # rear: a plain yard door and three small sashes in sandstone margins, a gutter under the short eave, one pipe
+    back = dict(frame=sand, sill=sand, step=sand, head=sand, pipes=[(5.0, 0.0, 3.38, True)], gutter=(-5.3, 5.3, 3.73, over),
+                ops=[rdoor(-0.4, 0.12, 0.95, 1.95, fan=False), rwin(-2.9, 1.05, 0.80, 0.90), rwin(2.2, 1.05, 0.80, 0.90),
+                     rwin(4.0, 1.05, 0.80, 0.90)])
+    top = unit(a, lod, dict(w=11.0, h=h, d=d, wall=F, ops=ops, backwins=back,
                             roof=dict(rise=rise, over=over, gov=0.0, gcol=F, coping=(0.50, 'stone', 'stone')),
                             chimneys=[dict(x=-4.85, sx=1.3, sz=1.0, col=F, cap=sand, pots=1, y1=h + rise + 1.1)]))
     if lod < 2:

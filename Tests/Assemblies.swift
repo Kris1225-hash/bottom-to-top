@@ -747,3 +747,75 @@ extension Assemblies {
         print("PASS • \(sites) matches between terrain triangles and trunk locations • \(counts) rooted meshes • max \(worst) m")
     }
 }
+
+extension Assemblies {
+    static func kitchens(_ c:Catalog)throws {
+        let library=try ArtLibrary.bundled.get()
+        let limits:[Frontage:(Int,Int,[Int])]=[
+            .granite:(2,8,[682,126,52]),.harbour:(2,8,[739,145,56]),.inn:(1,7,[1170,154,40]),
+            .brick:(3,9,[748,102,38]),.grit:(2,8,[684,204,48]),.harl:(3,6,[623,114,36]),
+            .croft:(1,5,[309,93,51]),.linen:(2,8,[784,116,46]),.island:(1,3,[350,100,26])]
+        var panels=0,doors=0
+        var samples=Set<Tile>()
+        let keys=c.tiles.keys.sorted()
+        for kind in Frontage.allCases {
+            var near=[YardDoor]()
+            for lod in 0...2 {
+                guard let model=library[kind.rawValue,lod] else {throw GameError.message("Rear wall missing \(kind)")}
+                guard let (doorCount,windows,was)=limits[kind] else {
+                    guard model.yards.isEmpty else {throw GameError.message("Office or works tagged as a cottage")}
+                    continue
+                }
+                guard model.triangles <= was[lod]+[196,46,0][lod],
+                      model.yards.count==(lod<2 ? doorCount:0) else {
+                    throw GameError.message("Rear doors or budget \(kind) L\(lod) \(model.triangles) triangles \(model.yards)")
+                }
+                if lod==2 {continue}
+                if lod==0 {near=model.yards}
+                for (a,b) in zip(near,model.yards) {
+                    guard abs(a.x-b.x)<0.005,abs(a.width-b.width)<0.02,
+                          abs(a.z+0.5*kind.metres.z)<0.24 else {throw GameError.message("Moving yard door \(kind) \(a) \(b)")}
+                }
+                var paneCount=0
+                for part in model.parts {for b in part.pieces where b.material == .window {
+                    for f in b.faces where f.n.z < -0.999 {
+                        if max(f.a.z,f.b.z,f.c.z)+part.pivot.z < -4.48 {paneCount+=1}
+                    }
+                }}
+                guard paneCount==windows*2 else {throw GameError.message("Back sash \(kind) L\(lod) \(paneCount) triangles")}
+                panels+=windows;doors+=doorCount
+            }
+            guard limits[kind] != nil else {continue}
+            let sites=keys.filter{c.tiles[$0]?.contains(where:{$0.frontage==kind})==true}
+            for j in 0..<min(13,sites.count) {samples.insert(sites[j*sites.count/min(13,sites.count)])}
+        }
+        var vertices=0,paths=0
+        var worst:Float=0
+        for tile in samples.sorted() {
+            for lod in 0...1 {
+                let n=32 >> c.terrainLOD(tile,lod)
+                let pitch=Tile.side/Float(n)
+                var nodes=[TerrainPoint]()
+                for iz in 0...n {for ix in 0...n {
+                    let p=tile.lo+V2(Float(ix),Float(iz))*pitch
+                    nodes.append(TerrainPoint(p:v3(p,c.ground(p,c.world.edgeDistance(p))),color:V3.zero))
+                }}
+                let builder=TileBuilder(c,tile,lod)
+                builder.kitchenPaths(nodes,n)
+                if builder.mesh.count>0 {paths+=1}
+                for v in builder.mesh.v {
+                    let point=xz(v.pos)
+                    guard abs(point-tile.mid).max() <= Tile.side*0.5+0.005,v.mat==Paint.paving.rawValue else {
+                        throw GameError.message("Wrong yard tile or material \(point)")
+                    }
+                    worst=max(worst,abs(v.pos.y-c.groundMesh(point,pitch)-0.023))
+                    vertices+=1
+                }
+            }
+        }
+        guard panels==124,paths>50,vertices>6000,worst<0.006 else {
+            throw GameError.message("Paths on \(paths) samples • \(vertices) vertices • \(worst) m • \(panels) windows")
+        }
+        print("PASS • \(doors) service doors and \(panels) rear windows • \(vertices) flagstone vertices on \(paths) terrain samples • max error \(worst) m")
+    }
+}

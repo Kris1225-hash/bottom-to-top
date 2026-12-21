@@ -1,0 +1,104 @@
+import Foundation
+import simd
+
+struct YardStrip {
+    let p,f:V2
+    let half,depth:Float
+    let color:V3
+    var axis:V2 {right(f)}
+    // Cut each actual terrain triangle by the four edges of the
+    // flagstones. Keep its original heights on steep lanes and at seams.
+    func draw(_ floor:ForestFloor,_ mesh:Mesh,_ offset:Float=0.023) {
+        let extent=abs(axis)*half+abs(f)*depth*0.5
+        let center=p+f*depth*0.5
+        let lo=(center-extent-floor.origin)/floor.pitch
+        let hi=(center+extent-floor.origin)/floor.pitch
+        let n=floor.steps
+        guard lo.max()<Float(n) && hi.min()>0 else {return}
+        let x0=max(0,Int(lo.x)),x1=min(n-1,Int(hi.x))
+        let z0=max(0,Int(lo.y)),z1=min(n-1,Int(hi.y))
+        let crossway=axis
+        func emit(_ a:V3,_ b:V3,_ c:V3) {
+            var poly=[a,b,c]
+            func clip(_ normal:V2,_ limit:Float) {
+                guard var prev=poly.last else {return}
+                var out=[V3]()
+                var h=dot(xz(prev)-p,normal)-limit
+                for q in poly {
+                    let m=dot(xz(q)-p,normal)-limit
+                    if m*h<0 {out.append(lerp(prev,q,h/(h-m)))}
+                    if m<=0 {out.append(q)}
+                    prev=q;h=m
+                }
+                poly=out
+            }
+            clip(f,depth);clip(-f,0);clip(crossway,half);clip(-crossway,half)
+            if poly.count<3 {return}
+            let rise=up*offset
+            for i in 2..<poly.count {
+                let u=poly[0],v=poly[i-1],w=poly[i]
+                if cross(v-u,w-u).y>0.00006 {
+                    mesh.tri(u+rise,v+rise,w+rise,color,.paving)
+                }
+            }
+        }
+        for z in z0...z1 {for x in x0...x1 {
+            let k=z*(n+1)+x
+            let a=floor.nodes[k].p,b=floor.nodes[k+n+1].p,c=floor.nodes[k+n+2].p,d=floor.nodes[k+1].p
+            emit(a,b,c);emit(a,c,d)
+        }}
+    }
+}
+
+extension TileBuilder {
+    func kitchenPaths(_ nodes:[TerrainPoint],_ steps:Int) {
+        guard let library=ArtLibrary.shared else {return}
+        let floor=ForestFloor(nodes,tile,steps)
+        let centre=tile.mid
+        for dz in -1...1 {for dx in -1...1 {
+            guard let lots=atlas.tiles[tile.offset(dx,dz)] else {continue}
+            for lot in lots {
+                if abs(lot.p-centre).max() > 70+length(lot.size)*0.5 {continue}
+                guard let kind=lot.frontage,kind != .grid,kind != .forge,
+                      let model=library[kind.rawValue,0],!model.yards.isEmpty else {continue}
+                let plan=StreetPlan(lot,kind),out = -dir(lot.yaw),rightward=right(out)
+                let edge=lot.p+out*(lot.size.z*0.5)
+                if abs(edge-centre).max()>71+lot.size.x*0.5 {continue}
+                var dice=RNG(lot.seed ^ 312771)
+                let color=kind == .brick || kind == .linen ? rgb(0x9a8377):
+                    kind == .island || kind == .grit ? rgb(0x99896f):rgb(0xa9a496)
+                for bay in 0..<plan.bays {
+                    let (base,scale)=plan.shape(bay,0)
+                    for door in model.yards {
+                        let foot=edge-rightward*(base.x+door.x*scale.x)
+                        let half=clamp(door.width*scale.x*0.73,0.55,0.94)
+                        let end=dice.range(2.25,4.95),tint=color*dice.range(0.86,1.07)
+                        if abs(foot-centre).max()>71 {continue}
+                        var distance:Float=0
+                        for i in 1...5 {
+                            let d=end*Float(i)*0.2
+                            let point=foot+out*d
+                            if w.edgeDistance(point)<3.6 || atlas.paved(point) || inlet(point)<8 || isBridge(point) {break}
+                            if !(atlas.walls[Tile(point,32)] ?? []).allSatisfy({$0.shape.distanceTo(point)>0.24}) {break}
+                            distance=d
+                        }
+                        guard distance>0.55 else {continue}
+                        // A generous pad below the step, a narrower walk
+                        // and a dark stone edging along each side.
+                        YardStrip(p:foot,f:out,half:half+0.24,depth:min(0.89,distance),color:tint).draw(floor,mesh)
+                        if distance>1 {
+                            let start=foot+out*0.89
+                            YardStrip(p:start,f:out,half:half,depth:distance-0.89,color:tint).draw(floor,mesh)
+                            if detail {
+                                for sign:Float in [-1,1] {
+                                    let edge=start+rightward*((half+0.056)*sign)
+                                    YardStrip(p:edge,f:out,half:0.055,depth:distance-0.89,color:tint*0.7).draw(floor,mesh)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }}
+    }
+}

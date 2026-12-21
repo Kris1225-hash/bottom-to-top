@@ -38,6 +38,10 @@ There are fourteen timed jobs with failure and restart conditions, eight vehicle
 
 Mainland driving streams continuously. Use **E** at the mainland terminal or follow the marked ramp approach and stop at the yellow boarding line. Loading, ramp closure and unloading are animated once you board. Ferry passages change districts with a brief fade at sea and can be skipped with **E**. Finish or abandon a job and clear your wanted level before boarding. Each ferry serves a selected part of a coast or island. Most UK streets and islands are outside this map. Both radio studios have playable interiors. Most other buildings are exteriors. There is no multiplayer or weapons system.
 
+## Back lanes
+
+Walk round the back of a terrace when the street lights come on. Nine regional buildings now have kitchen windows, service doors, drainpipes and individual stone paths. The [Cornish terraces at dusk](Reports/backlanes/lamplit-granite.jpg), [Midlands brickwork](Reports/backlanes/kitchen-brick.jpg), [Highland croft](Reports/backlanes/backlane-croft.jpg) and [Orkney cottages](Reports/backlanes/lamplit-island.jpg) use the same architecture on both sides of the building. The paths follow the actual ground triangles. The houses are exteriors and the rooms are a shader effect. See [36 matched views](Reports/backlanes/matched.csv) and [which faces changed](Reports/backlanes/rear.txt).
+
 ## North Kessock
 
 Heading north out of Inverness, take the first left after the bridge. Follow **Ferry Road** downhill past the rail. Park on the seaward side and walk up to [The Old Ferry](Reports/northkessock/ferryinn.jpg) for a view back towards the cable stays. The stone quay runs out at the second red net loft. There is space to turn a lorry there. Give way to the A9 when you come back up. You can set a pin on the quay in the atlas. The old ferry is the inn’s name. There is no ferry service at this stop.

@@ -23,6 +23,7 @@ import simd
         try Assemblies.hinges(c)
         try Assemblies.deer(c)
         try Assemblies.woodGround(c)
+        try Assemblies.kitchens(c)
         try Assemblies.streets(c)
         try Assemblies.coast(c)
         try Assemblies.fishing(c)

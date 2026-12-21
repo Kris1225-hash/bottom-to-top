@@ -42,14 +42,37 @@ struct Plate {
         return [ends[false],ends[true]].compactMap{$0}
     }
 }
+// Identify door leaves from the shipped rear wall itself. The two
+// triangles share X bounds and a threshold, even after Blender repacks
+// the faces. A drainpipe, mullion or the dark end of a sign is too thin.
+struct YardDoor:Hashable {
+    let x,width,sill,z:Float
+    static func find(_ body:ArtPart)->[YardDoor] {
+        var result=Set<YardDoor>()
+        for piece in body.pieces where piece.channel==10 && piece.material == .matte {
+            for f in piece.faces where f.n.z < -0.999 {
+                let lo=simd_min(f.a,simd_min(f.b,f.c))+body.pivot
+                let hi=simd_max(f.a,simd_max(f.b,f.c))+body.pivot
+                let edge=hi-lo
+                guard hi.z < -4.49,edge.z<0.004,lo.y > -0.01,lo.y<0.20,
+                      edge.x>0.74,edge.x<1.32,edge.y>1.9,edge.y<2.3 else {continue}
+                result.insert(YardDoor(x:(lo.x+hi.x)*0.5,width:edge.x,sill:lo.y,z:lo.z))
+            }
+        }
+        return result.sorted{$0.x<$1.x}
+    }
+}
 struct ArtModel {
     let parts:[ArtPart]
     let triangles:Int
     let plates:[Plate]
+    let yards:[YardDoor]
     init(parts:[ArtPart],triangles:Int) {
         self.parts=parts
         self.triangles=triangles
-        plates=parts.first{$0.name=="body"}.map(Plate.locate) ?? []
+        let body=parts.first{$0.name=="body"}
+        plates=body.map(Plate.locate) ?? []
+        yards=body.map(YardDoor.find) ?? []
     }
 }
 struct ArtKey:Hashable {
