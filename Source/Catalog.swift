@@ -48,7 +48,7 @@ struct Site {
     var radius:Float {type.range}
 }
 enum Feature:Int {
-    case cottage,city,mill,office,croft,garage,lighthouse,pub,tower,station,windmill,stone,chimney,castle,silo,pylon,arch,works,warehouse,chapel,bridge,stadium,pier,tree,pine,oak,rock,phone,sculpture,crane,monument,dish,beacon,shed,canopy,cliff,keepTower,bandstand,service
+    case cottage,city,mill,office,croft,garage,lighthouse,pub,tower,station,windmill,stone,chimney,castle,silo,pylon,arch,works,warehouse,chapel,bridge,stadium,pier,tree,pine,oak,rock,phone,sculpture,crane,monument,dish,beacon,shed,canopy,cliff,keepTower,bandstand,service,cathedral,wheal
 }
 struct Lot {
     var kind:Feature
@@ -88,6 +88,10 @@ final class Catalog {
     var vehicles=[Parked]()
     var landmarks=[Landmark]()
     var lanterns=[V3]()
+    var walks=[HeritageWalk]()
+    var bells=[V2]()
+    private(set) var windingHouse=V2.zero
+    static let wheelRate:Float=0.92
     var studios=[BroadcastRoom]()
     var equipment=[Site]()
     var driveways=[ServiceLane]()
@@ -107,9 +111,15 @@ final class Catalog {
         driveways=markers.filter{$0.type == .garage}.map{ServiceLane(w,$0)}
         populate()
         districtMotors()
+        // The cathedral fits an open parcel behind the old terraces.
+        // Reserve it after seeding the town so existing parking survives.
+        let close=V2(326,1548)
+        lot(.cathedral,close,pi+0.2,V3(27,46,49))
+        landmarks.append(Landmark(name:"Truro Cathedral",p:close,level:2))
         // Include relocated landmarks for later grass, fences and shrubs.
         for plot in adjusted {reserve(plot)}
         protectFoundations()
+        for walk in walks {layPath(walk)}
         for lane in driveways {workshopDrive(lane)}
         // Preserve the original reservations so neighbouring lots and
         // parked vehicles remain in the same places in older road books.
@@ -236,10 +246,14 @@ final class Catalog {
         tiles[key,default:[]].append(obj)
         if kind.hasFoundation {gradeSite(obj)}
         if kind == .lighthouse {lanterns.append(LighthousePlan(obj).lantern)}
+        if kind == .cathedral || kind == .keepTower {bells.append(p)}
+        if kind == .wheal {windingHouse=p}
+        if kind == .wheal || kind == .cathedral {walks.append(HeritageWalk(obj,world))}
         if !special || (kind == .station && sign != "TIDE FM") {connectPavement(obj,key)}
         if solid {
             let tree = kind == .tree || kind == .pine || kind == .oak
             if kind == .station {addStudio(obj)}
+            else if kind == .wheal || kind == .cathedral {wallsOfMonument(obj)}
             else if tree {addWall(OBB(p,V2(repeating:0.56)),size.y,h,2)}
             else {addWall(body,size.y,h)}
         }
@@ -300,7 +314,7 @@ final class Catalog {
         post("church",62,12,"Serpentine")
         let (tin,ty)=rs("downs",5,40)
         lot(.chimney,tin,ty,V3(7,29,7))
-        lot(.works,tin+V2(14,1),ty,V3(17,11,11),"WHEAL SOUTH")
+        lot(.wheal,tin+V2(14,1),ty,V3(17,12.5,11),"WHEAL SOUTH")
         let (c,cy)=rs("helstonn",51,-33)
         lot(.chapel,c,cy,V3(13,10,24))
         landmark("St Michael’s",c)
@@ -730,7 +744,7 @@ extension Catalog {
 extension Feature {
     var hasFoundation:Bool {
         switch self {
-        case .cottage,.croft,.office,.city,.pub,.garage,.warehouse,.mill,.works,.station,.lighthouse,.shed,.chapel,.castle,.keepTower,.silo,.stadium:return true
+        case .cottage,.croft,.office,.city,.pub,.garage,.warehouse,.mill,.works,.station,.lighthouse,.shed,.chapel,.castle,.keepTower,.silo,.stadium,.cathedral,.wheal:return true
         default:return false
         }
     }
@@ -933,5 +947,85 @@ struct ServiceLane {
             if abs(dot(delta,axis))>ra+rb+0.25 {return false}
         }
         return true
+    }
+}
+
+// Each approach gives the atlas a point on the carriageway and the walker
+// a continuous strip of paving to the real +Z threshold. No new edges or
+// parking IDs are needed in a saved route.
+struct HeritageWalk {
+    let building:Lot
+    let close:Bool
+    let door,record,kerb:V2
+    var key:String {close ? "bronze":"iron"}
+    var towardsRoad:V2 {unit(kerb-record)}
+    var fromRoad:Float {distance(kerb,record)}
+    init(_ lot:Lot,_ world:Network) {
+        building=lot
+        close=lot.kind == .cathedral
+        let front=dir(lot.yaw)
+        door=lot.p+front*(close ? 24.5:2.66)
+        record=door+front*(close ? 3.0:5.84)
+        let hit=world.nearest(record,extended:true)
+        kerb=record+unit(hit.pos-record)*(hit.edge-1.24)
+    }
+}
+extension Catalog {
+    private func wallsOfMonument(_ lot:Lot) {
+        let f=dir(lot.yaw)
+        func wall(_ lo:Float,_ hi:Float,_ back:Float,_ face:Float,_ height:Float) {
+            let centre=lot.p+right(f)*((lo+hi)*0.5)+f*((back+face)*0.5)
+            addWall(OBB(centre,V2(hi-lo,face-back),lot.yaw),height,lot.height)
+        }
+        if lot.kind == .cathedral {
+            wall(-9.51,9.51,18.42,24.5,32.4)
+            wall(-8.38,8.38,0.45,18.52,19.95)
+            wall(-13.46,13.46,-6.62,0.59,21)
+            wall(-4.51,4.51,-7.52,1.52,46)
+            wall(-7.48,7.48,-17.61,-6.46,20.2)
+            wall(-4.25,4.25,-23.95,-17.55,17.4)
+        } else {
+            wall(-4.73,2.72,-4.55,2.65,12.3)
+            wall(-8.42,-4.57,-4.1,1.13,3.42)
+            wall(2.56,8.34,0,2.62,5.92)
+        }
+    }
+    private func layPath(_ walk:HeritageWalk) {
+        let front=dir(walk.building.yaw)
+        let close=walk.close
+        func paving(_ start:V2,_ end:V2,_ width:Float,_ plaza:Bool) {
+            let f=unit(end-start),len=distance(start,end)
+            reserve(OBB((start+end)*0.5,V2(width+1.35,len+0.5),yawOf(f)))
+            let n=Int(ceil(len/1.12)),spans=Int(ceil(width/1.15))
+            let depth=len/Float(n),stride=width/Float(spans)
+            func column(_ i:Int)->[V3] {
+                let x=Float(i)*stride-width/2
+                return (0...n).map{j in
+                    let p=start+right(f)*x+f*(Float(j)*depth)
+                    for side in [-1,1] {
+                        contourLimit[Tile(p+right(f)*Float(side)*1.5)]=0
+                    }
+                    let edge=world.edgeDistance(p)
+                    let natural=max(ground(p,edge),groundMesh(p))
+                    let kerb=edge<2.7 ? world.contactY(p)+0.014:natural
+                    return v3(p,max(kerb,natural+(plaza ? 0.107:0.065)))
+                }
+            }
+            var previous=column(0)
+            for i in 1...spans {
+                let current=column(i)
+                for j in 0..<n {
+                    let a=previous[j],b=previous[j+1],c=current[j+1],d=current[j]
+                    let edge=i==1 || i==spans
+                    let stone=close ? (edge ? 0x8f8b80:plaza ? 0xaaa59a:0xb8b4a9):(edge ? 0x8f816d:plaza ? 0x9a8e7a:0xb3a185)
+                    let slab=Forecourt(a:a,b:b,c:c,d:d,f:f,width:stride,left:depth,rightDepth:depth,stone:stone,
+                                        capLeft:i==1,capRight:i==spans,capEnd:j==n-1)
+                    install(slab,Tile(xz((a+c)*0.5)))
+                }
+                previous=current
+            }
+        }
+        paving(walk.record,walk.kerb,close ? 2.85:2.32,false)
+        paving(walk.door-front*0.17,walk.record+front*(close ? 2.5:2.05),close ? 21.08:17.25,true)
     }
 }

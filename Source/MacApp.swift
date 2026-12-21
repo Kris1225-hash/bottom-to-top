@@ -213,7 +213,7 @@ final class MacGame:NSObject,NSApplicationDelegate,NSWindowDelegate,MTKViewDeleg
                 session.pollPad(window.isKeyWindow ? PadSample.read():nil,delta)
                 session.update(first ? 0.016667:delta)
             }
-            audio.update(session.game,session.ui)
+            audio.update(session.game,session.ui,session.view)
             let (gpu,error)=timing.latest()
             if !error.isEmpty {throw GameError.message(error)}
             if submitted%20==0 {

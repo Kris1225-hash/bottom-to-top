@@ -157,6 +157,30 @@ import simd
             }
         }
         precondition(paving>500)
+        precondition(catalog.walks.count==2)
+        var paths=0
+        for walk in catalog.walks {
+            var topRise:Float=0,gap:Float=10
+            for offset:Float in [-0.65,0,0.65] {
+                let f=walk.towardsRoad
+                var last:Float?
+                let samples=Int(walk.fromRoad*8)
+                for step in 0...samples {
+                    let p=lerp(walk.record,walk.kerb,Float(step)/Float(samples))+right(f)*offset
+                    let y=catalog.contactY(p)
+                    if !catalog.paved(p) || length_squared(catalog.countryCollision(p,0.39))>0 ||
+                        length_squared(catalog.obstruction(p,0.39))>0 || catalog.vehicles.contains(where:{$0.box.distanceTo(p)<0.4}) {
+                        print("Access obstructed",p,walk.key,step);exit(1)
+                    }
+                    gap=min(gap,y-catalog.groundMesh(p))
+                    if let last {topRise=max(topRise,abs(y-last))}
+                    last=y;paths+=1
+                }
+            }
+            print("Walk to \(walk.key) • \(walk.fromRoad) m • max rise \(topRise) • minimum clearance \(gap)")
+            if gap<0.004 || topRise>0.245 {print("Paving geometry needs adjustment");exit(1)}
+        }
+        print(paths,"footpath probes from pavement to recording point")
         let tide=catalog.studios.first{$0.id=="tideStudio"}!
         var stoneChecks=0,margin=Float.greatestFiniteMagnitude,worst=V2.zero
         for x in -76...51 {for z in 46...158 {

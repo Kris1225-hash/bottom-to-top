@@ -9,6 +9,12 @@ extension Mesh {
                            slate:rgb(0x536977),trim:rgb(0xf4efe2),accent:rgb(0xd8422a))
         let model:String,scale:V3
         switch lot.kind {
+        case .cathedral:
+            model="three_spires"
+            scale=V3(repeating:1)
+        case .wheal:
+            model="wheal"
+            scale=V3(repeating:1)
         case .windmill:
             model="turbine"
             scale=V3(repeating:lot.size.y/53)
@@ -38,6 +44,12 @@ extension Mesh {
         default:return false
         }
         if let art=ArtLibrary.shared?[model,lod] {
+            if lot.kind == .wheal && lod<2 {
+                t=root
+                box(V3(-2.5,2.2,2.551),V3(3.41,0.70,0.094),rgb(0x21433e),.metal)
+                label(lot.sign,V3(-2.5,2.2,2.62),V2(3.11,0.38),0xffe9bb)
+                t = .identity
+            }
             let base=root.scaled(scale)
             for part in art.parts {
                 if part.name=="rotor" {
@@ -46,6 +58,9 @@ extension Mesh {
                     let spin=TurningPart(part:part,base:base,paint:paint,turnsPerHour:0,
                                          radiansPerSecond:rpm*tau/60,phase:dice.f()*tau)
                     fittings.append(spin)
+                } else if part.name=="drum" {
+                    fittings.append(TurningPart(part:part,base:base,paint:paint,turnsPerHour:0,
+                                                radiansPerSecond:Catalog.wheelRate,phase:0))
                 } else {
                     drawPart(part,base.moved(part.pivot),paint)
                 }

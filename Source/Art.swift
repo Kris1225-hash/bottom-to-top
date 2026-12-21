@@ -137,6 +137,7 @@ struct ArtLibrary {
             (["lizard","dunnet","tide","firth"],3),
             (["chapel","service"],3),(["callbox","tape","relay","postcard"],2),
             (["belfry","stronghold"],3),(["megalith","lintel","endpost","grazer"],2),
+            (["three_spires","wheal"],3),
             (["turnboard","yieldpost","refuge","belisha","waypost"],2),
             (["pillar","bench","bin","shelter","barrow"],2),
             (["ewe","cropping","fivebar","stile","bale"],2),

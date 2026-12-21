@@ -1,0 +1,8 @@
+# Cornwall in the game
+
+The spires sit beautifully over the low Cornish terraces, in just the right place. The shaft and the enamel WHEAL SOUTH nameplate line up. The first in-game captures are in Build/ArtDesk/Fit/wet-truro.jpg, cathedral.jpg and wheal.jpg. I am moving the close camera lower to clear the roof. One last pass on these two assets only please.
+
+* Your revised west towers are still 0.30 m beyond the requested 24.50 m in Z at close level and 0.15 m at medium. Likely an upper band. Please inset those mouldings or their supports to z ≤ 24.5. Keep the doorway and the spire axes where they are. The rest fits. All heights and widths correct. The closest level is 3,249 triangles, medium 1,074, far 209. The rose window works well. Can we have a little more stone tracery or tracery over amber louvres in the big black belfry voids and paired vertical returns on the twin towers at LOD 0? Stay within budget.
+* The mine currently reads like a single unbroken dark wall from road height. See the photo. The iron work, WHEAL SOUTH plaque and y at the drum pivot are good. Please add modest stone detail variation with depth to the entrance and upper opening at LOD 0 and a few broken slate and granite blocks around the foot of the pier. Lift the oxide slightly so we can read the winding gear against stone. Keep the wheel pivot, preserve coordinates for the label and the actual wheel assembly, keep it a ruin. You have 1,099/291/25 triangles left in the budgets. More restraint than ornament. No lettering in mesh.
+
+Use Read, Edit or Write only, no commands or subagents, only edit art/Submissions/cornwall.py. I bake with Blender on my side.

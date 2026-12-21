@@ -6,6 +6,11 @@ import simd
         do {try run()} catch {print(error);exit(1)}
     }
     static func run()throws{
+        if CommandLine.arguments.contains("--audio") {
+            try Assemblies.radio()
+            try Assemblies.acoustics(Catalog(Network()))
+            return
+        }
         try Assemblies.check()
         for p in [V3(4167.3174,59.902092,17349.502),V3(-15431,5.93,35750),V3(1411.54,9.51,36313.90),V3(16,-48,0)] {
             let local=Batch.anchor(p)
@@ -17,7 +22,9 @@ import simd
         try Assemblies.streets(c)
         try Assemblies.coast(c)
         try Assemblies.monuments(c)
+        try Assemblies.acoustics(c)
         try Assemblies.industrial(c)
+        try Assemblies.cornwall(c)
         try Assemblies.radio()
         let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/TestSaves")))
         let r=try Renderer(c)

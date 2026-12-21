@@ -117,3 +117,71 @@ extension Assemblies {
         print("PASS • \(plants) industrial landmarks • \(turbines) turbines • \(sweeps) poses • \(Int(clearance)) m minimum tip clearance")
     }
 }
+
+extension Assemblies {
+    static func cornwall(_ catalog:Catalog)throws {
+        typealias Triangle=Canopies.Triangle
+        let sites=catalog.tiles.values.flatMap{$0}
+        let library=try ArtLibrary.bundled.get()
+        var sweeps=0
+        for (kind,id,limits) in [(Feature.cathedral,"three_spires",[4150,1250,300]),(.wheal,"wheal",[1900,720,210])] {
+            let rows=sites.filter{$0.kind==kind}
+            guard let lot=rows.first,rows.count==1 else {throw GameError.message("Missing or duplicate \(id)")}
+            let base=Basis(v3(lot.p,lot.height),lot.yaw)
+            var axis:V3?
+            for level in 0...2 {
+                let m=Mesh()
+                m.lod=level
+                m.decorate(lot)
+                guard let model=library[id,level],model.triangles<=limits[level],m.count>0,
+                      m.fittings.count==(kind == .wheal ? 1:0) else {
+                    throw GameError.message("Wrong assembly or budget at \(id) LOD \(level)")
+                }
+                let points=model.parts.flatMap{part in
+                    part.pieces.flatMap{$0.faces}.flatMap{[$0.a+part.pivot,$0.b+part.pivot,$0.c+part.pivot]}
+                }
+                let extents=points.reduce(V3.zero){simd_max($0,abs($1))}
+                let margin=lot.size*V3(0.5,1,0.5)-extents
+                guard margin.min() > -0.06,margin.y<1.2,points.contains(where:{$0.y < -0.73}) else {
+                    throw GameError.message("Footings or envelope for \(id) LOD \(level) · \(margin)")
+                }
+                if kind == .cathedral {
+                    let peaks=points.filter{$0.y>27}
+                    guard peaks.contains(where:{$0.y>43 && abs($0.x)<1 && abs($0.z+3)<5}),
+                          peaks.contains(where:{$0.z>12 && $0.x>2}),peaks.contains(where:{$0.z>12 && $0.x < -2})
+                    else {throw GameError.message("Lost a Truro spire at LOD \(level)")}
+                    continue
+                }
+                guard let drum=m.fittings.first,drum.part.name=="drum",drum.radiansPerSecond>0,
+                      distance(axis ?? drum.part.pivot,drum.part.pivot)<0.002 else {
+                    throw GameError.message("Drum axle shifted between meshes")
+                }
+                axis=drum.part.pivot
+                let hub=base.at(drum.part.pivot)
+                let faces=drum.part.pieces.flatMap{$0.faces}
+                let rim=faces.flatMap{[$0.a,$0.b,$0.c]}.filter{length(V2($0.x,$0.y))>0.68}
+                guard !rim.isEmpty else {throw GameError.message("Winding wheel lost its rim")}
+                let fixed=stride(from:0,to:m.count,by:3).map{Triangle(m.v[$0].pos,m.v[$0+1].pos,m.v[$0+2].pos)}
+                let nearby=fixed.filter{t in t.vertices.contains(where:{distance_squared(hub,$0)<sq(5)})}
+                guard nearby.contains(where:{$0.intersects(hub-base.z*1.4,hub+base.z*0.9)}) else {
+                    throw GameError.message("Missing axle at \(level)")
+                }
+                for k in 0..<48 {
+                    let pose=drum.pose(12,tau*Float(k)/(48*drum.radiansPerSecond))
+                    guard distance(pose.p,hub)<0.002 && distance(pose.z,base.z)<0.001 else {
+                        throw GameError.message("Wobble on winding axle")
+                    }
+                    for point in Set(rim) {
+                        let p=pose.at(point)
+                        guard p.y>lot.height && abs(dot(p-base.p,base.x))<=lot.size.x/2+0.04,
+                              !nearby.contains(where:{$0.intersects(p-base.z*0.009,p+base.z*0.009)}) else {
+                            throw GameError.message("Winding gear fouls the frame at \(point) LOD \(level) pose \(k)")
+                        }
+                    }
+                    sweeps+=1
+                }
+            }
+        }
+        print("PASS • 3 Truro spires at all distances • \(sweeps) winding wheel poses")
+    }
+}

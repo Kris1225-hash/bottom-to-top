@@ -17,10 +17,12 @@ struct Mix {
     var station:Int=0
     var recording=RadioCut()
     var monitoring=false
+    var field=SoundField()
     var cue:Sound?
     init(){}
-    init(_ g:Game,_ ui:Panels) {
+    init(_ g:Game,_ ui:Panels,_ view:Viewpoint?=nil) {
         let s=g.state
+        if ui.audio {field=SoundField(g,view)}
         let moving=ui.page == .play && g.mode == .street
         running=ui.audio ? (moving ? 1:0.32):0
         engine=s.driving ? 1:0
@@ -60,6 +62,7 @@ final class Synth {
     var low:Float=0,mid:Float=0
     var beat:Float=0,bass:Float=0,pad:Float=0,fifth:Float=0,arp:Float=0
     private var groove=Groove()
+    private var street=StreetSound()
     var cueTime:Float=99,cue=Sound.blip
     var cuePhase:Float=0,beepPhase:Float=0
     let scales:[[Float]]=[[110,87.307,130.813,98],[82.407,110,97.999,73.416],[73.416,92.499,82.407,110]]
@@ -67,6 +70,7 @@ final class Synth {
     let melodies:[Float]=[1,1.1892,1.4983,2,2.3784,2,1.4983,1.3348]
     func set(_ m:Mix){
         if m.station==4 && (station != 4 || m.monitoring != mix.monitoring) {groove=Groove()}
+        street.set(m.field)
         mix=m
         if let note=m.cue {cue=note;cueTime=0;cuePhase=0}
         if station != m.station {station=m.station;radio=0;beat=0}
@@ -146,7 +150,7 @@ final class Synth {
             a+=radio*(lowNote*0.064+chord*0.020+lead+rhythm)
             stereo=radio*(0.012*modulation*chord+lead*0.24)
         }
-        return V2(a-stereo,a+stereo)*gain
+        return (V2(a-stereo,a+stereo)+street.next(mix.field,dt))*gain
     }
 }
 final class AudioBus {
@@ -180,9 +184,9 @@ final class AudioBus {
         okay=true
     }
     func notify(_ cue:Sound) {guardLock.lock();pending.cue=cue;guardLock.unlock()}
-    func update(_ g:Game,_ ui:Panels) {
+    func update(_ g:Game,_ ui:Panels,_ view:Viewpoint) {
         guard okay else {return}
-        var m=Mix(g,ui)
+        var m=Mix(g,ui,view)
         guardLock.lock();m.cue=pending.cue;pending=m;guardLock.unlock()
     }
     func end(){engine.stop();okay=false}

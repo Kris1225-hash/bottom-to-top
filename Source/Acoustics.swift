@@ -1,0 +1,198 @@
+import Foundation
+import simd
+
+// The listener rides with the player. Only the stereo axis follows the
+// camera, so an orbit or a glance back cannot shift an engine's pitch.
+struct PassingCar {
+    var key:UInt64=0
+    var pitch:Float=62
+    var body:Float=0
+    var spray:Float=0
+    var side:Float=0
+    var weight:Float {body+spray*0.25}
+    init() {}
+    init(_ car:Traffic,_ s:Run,_ axis:V2) {
+        let delta=car.p-s.pos
+        let separation=length(delta)
+        guard separation<74 else {return}
+        let toward=delta/max(0.25,separation)
+        let velocity=s.driving ? s.direction*s.speed+right(s.direction)*s.slide:s.velocity
+        let listener=343+dot(toward,velocity)
+        let source=343+dot(toward,dir(car.yaw))*car.speed
+        let bend=clamp(listener/max(200,source),0.64,1.62)
+        let motion=ease(0.6,27,car.speed)
+        let range=(1-ease(44,74,separation))/sqrt(1+sq(separation/6.75))
+        let level=range*(s.driving ? 0.61:1)
+        // These two per-driver values survive lane and junction changes.
+        key=1+(UInt64(car.wanted.bitPattern)<<24)+UInt64(car.color & 0xffffff)
+        side=dot(toward,axis)*0.84
+        pitch=(42+min(car.speed,42)*2.43)*car.model.tone*bend
+        body=level*(0.014+0.025*motion)*(car.model == .truck ? 1.26:1)
+        spray=level*ease(1.1,22,car.speed)*(0.084+s.wet*0.092)
+    }
+}
+
+// Two independent passing engines, rain on the road and breaking surf.
+// Nothing in this block runs on the real-time audio thread.
+struct SoundField {
+    var near=PassingCar(),far=PassingCar()
+    var surf:Float=0,rain:Float=0
+    var sounds=LocalSounds()
+    init() {}
+    init(_ g:Game,_ view:Viewpoint?) {
+        let s=g.state
+        let axis=view.map{unit(xz($0.horizontal))} ?? right(s.direction)
+        if g.passage != nil {surf=0.87;return}
+        guard g.desk==nil else {return}
+        let inside=g.catalog.studio(s.pos)?.inside(s.pos)==true
+        let shelter:Float=inside ? 0.08:s.driving ? 0.68:1
+        rain=s.wet*shelter
+        surf=(1-ease(13,125,inlet(s.pos)))*shelter
+        sounds=LocalSounds(g,axis,shelter)
+        guard !inside else {return}
+        for car in g.traffic {
+            if distance_squared(s.pos,car.p)>=sq(74) {continue}
+            let voice=PassingCar(car,s,axis)
+            if voice.weight>near.weight {far=near;near=voice}
+            else if voice.weight>far.weight {far=voice}
+        }
+    }
+}
+
+// Smooth the oscillator, gain and pan independently. Swapping distance
+// order must never restart either car or pitch-bend one into the other.
+private struct PassingVoice {
+    var target=PassingCar()
+    var pitch:Float=60,phase:Float=0
+    var body:Float=0,spray:Float=0,side:Float=0
+    var low:Float=0,high:Float=0
+    var random:UInt32=0
+    mutating func aim(_ car:PassingCar) {
+        if car.key != target.key && car.key != 0 && body<0.0002 {
+            pitch=car.pitch;side=car.side
+        }
+        target=car
+    }
+    mutating func next(_ dt:Float)->V2 {
+        if target.key==0 && body<0.00001 && spray<0.00003 {return .zero}
+        body+=(target.body-body)*0.00112
+        spray+=(target.spray-spray)*0.00113
+        if target.key != 0 {
+            pitch+=(target.pitch-pitch)*0.002
+            side+=(target.side-side)*0.00148
+        }
+        random=random &* 1664525 &+ 1013904223
+        let white=Float(random>>9)*(1/4194304)-1
+        low+=(white-low)*0.058
+        high+=(white-high)*0.36
+        phase+=pitch*dt
+        if phase>=1 {phase-=1}
+        let piston=sin(tau*phase)+0.41*sin(2*tau*phase)+0.23*sin(3*tau*phase+low*0.3)
+        let tone=piston*body+(high-low)*spray
+        return V2(tone*(1-side),tone*(1+side))
+    }
+}
+
+struct StreetSound {
+    private var a=PassingVoice(random:6137),b=PassingVoice(random:18467)
+    private var sky=V2.zero,water=V2.zero,foam=V2.zero
+    private var seed:UInt32=995431
+    private var surf:Float=0,rain:Float=0,lfo:Float=0
+    private var places=PlaceVoice()
+    mutating func set(_ field:SoundField) {
+        let sameA=field.near.key != 0 && field.near.key==a.target.key
+        let sameB=field.near.key != 0 && field.near.key==b.target.key
+        if sameB || (!sameA && field.far.key != 0 && a.target.key==field.far.key) {
+            a.aim(field.far);b.aim(field.near)
+        } else {a.aim(field.near);b.aim(field.far)}
+        places.set(field.sounds)
+    }
+    mutating func next(_ field:SoundField,_ dt:Float)->V2 {
+        let traffic=a.next(dt)+b.next(dt)
+        var out=traffic+places.next(dt)
+        surf+=(field.surf-surf)*0.000126
+        rain+=(field.rain-rain)*0.00018
+        guard surf>0.0001 || rain>0.0001 else {return out}
+        seed=seed &* 1664525 &+ 1013904223
+        let left=Float(seed>>9)*(1/4194304)-1
+        seed=seed &* 1664525 &+ 1013904223
+        let white=V2(left,Float(seed>>9)*(1/4194304)-1)
+        sky+=(white-sky)*0.43
+        water+=(white-water)*0.023
+        foam+=(white-foam)*0.15
+        lfo+=dt*0.112
+        if lfo>1 {lfo-=1}
+        let cycle=V2(sin(lfo*tau),sin(lfo*tau-0.57))*0.5+0.5
+        let tide=cycle*cycle
+        out+=((0.046+0.052*tide)*water+0.024*tide*(foam-water))*surf
+        out+=((sky-water)*0.026+(white-sky)*0.011)*rain
+        return out
+    }
+}
+
+// The wheel cadence follows the same shaft angle the GPU sees. The
+// clock towers strike their quarters in local game time. Store event
+// counters in the frame snapshot, never in a mutable audio callback.
+struct LocalSounds {
+    var bells=V2.zero,iron=V2.zero
+    var quarter=0,tooth=0
+    init() {}
+    init(_ g:Game,_ axis:V2,_ shelter:Float) {
+        let s=g.state
+        func level(_ p:V2,_ distance:Float,_ inner:Float)->V2 {
+            let delta=p-s.pos
+            if length_squared(delta)>sq(distance) {return .zero}
+            let pan=dot(axis,unit(delta))*0.71
+            let volume=(1-ease(inner,distance,length(delta)))*shelter
+            return V2(1-pan,1+pan)*volume
+        }
+        for p in g.catalog.bells {bells+=level(p,164,22)}
+        iron=level(g.catalog.windingHouse,69,13)
+        tooth=Int(s.clock*Catalog.wheelRate*(8/tau))
+        quarter=Int(s.hours*4)%96
+    }
+}
+
+private struct PlaceVoice {
+    private var last=LocalSounds()
+    private var bellGain=V2.zero,gearGain=V2.zero
+    private var started=false
+    private var decay:Float=0,metal:Float=0
+    private var bell=V4.zero,anvil=V2.zero
+    private var hz:Float=228
+    private var rattle:UInt32=1904
+    mutating func set(_ sounds:LocalSounds) {
+        if started && sounds.quarter != last.quarter && sounds.bells.max()>0 {
+            hz=(sounds.quarter&3)==0 ? 195.998:293.665
+            decay=1;bell = .zero
+        }
+        if started && sounds.tooth != last.tooth && sounds.iron.max()>0 {
+            metal=1;anvil = .zero
+        }
+        started=true;last=sounds
+    }
+    mutating func next(_ dt:Float)->V2 {
+        var out=V2.zero
+        if decay>0.001 {
+            bellGain+=(last.bells-bellGain)*0.00176
+            bell+=V4(0.501,1,1.197,2.029)*(hz*dt)
+            bell-=floor(bell)
+            let spectrum=sin(bell*tau)
+            let tone=dot(spectrum,V4(0.37,0.64,0.34*decay,0.39*decay))
+            out+=bellGain*(tone*decay*0.058)
+            decay*=1-1.15*dt
+        }
+        if last.iron.max()>0 || metal>0.001 || gearGain.max()>0.0001 {
+            gearGain+=(last.iron-gearGain)*0.001
+            rattle=rattle &* 1664525 &+ 1013904223
+            let noise=Float(rattle>>9)*(1/4194304)-1
+            anvil+=V2(112.2,734.6)*dt
+            anvil-=floor(anvil)
+            let ring=sin(anvil*tau)
+            let clack=(ring.x*0.69+ring.y*0.28+noise*metal*0.63)*metal
+            out+=gearGain*(clack*0.065+ring.x*0.007)
+            metal*=1-12.8*dt
+        }
+        return out
+    }
+}
