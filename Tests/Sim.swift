@@ -55,6 +55,8 @@ import simd
             }
         }
         print("end • \(test.frames) simulation frames, max path deviation \(test.maxDeviation), \(g.state.miles) miles, deliveries \(g.state.done), escapes \(g.state.escapes), contacts \(g.state.contacts), runtime \(-start.timeIntervalSinceNow)s")
+        if part=="live" && (!test.reloaded || !g.state.reached || g.state.story?.ending != .collect) {exit(1)}
+        if part=="lift" && (!test.reloaded || g.state.lifts?.home != [0] || g.state.ride != nil) {exit(1)}
         if session && (!g.state.done.contains(10) || !test.reloaded || g.state.cut?.field != true) {exit(1)}
         if test.issue != nil || !test.finished || (part=="full" && (!test.reloaded || !g.state.reached || g.state.done.count<3 || g.state.escapes<1)){exit(1)}
     }

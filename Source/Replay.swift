@@ -100,7 +100,7 @@ struct Trail {
     }
 }
 enum DriveAction {
-    case walk(V2,Float),car,action,tie(Int),keys([String]),hoist(Bool),drive(Trail),hold(Float),save,load,waitForGuard
+    case walk(V2,Float),car,action,pips(Bool),tie(Int),keys([String]),hoist(Bool),drive(Trail),hold(Float),save,load,waitForGuard
 }
 final class RoadTest {
     var actions=[DriveAction]()
@@ -146,12 +146,41 @@ final class RoadTest {
         }
         func visit(_ id:String,accept:Bool){
             actions += [.car];walk(id);actions += [.action,.hold(0.48)]
+            if id=="broadcast" && part=="live" {actions += [.keys(["up"])]}
             if accept {actions += [.action]}
             else {actions += [.action]}
             actions += [.walk(V2(repeating:.infinity),2.8),.car]
         }
         let truro=main("truron",80),bodmin=main("tamar",38),mk=main("h8n",55)
         let halfway=main("leeds",44), late=main("wick",28)
+        if part=="lift" {
+            // Roll in from the left lane, pulling onto the existing apron
+            // over the last 17 metres. No on-foot, car or passenger staging.
+            func apron(_ name:String,_ id:String,_ from:Float,_ to:Float) {
+                var t=Trail(name,27)
+                t.follow(w,from,to-17)
+                let gate=c.site(id).p,f=w.sample(w.main,to).f
+                t.append(gate-f*4);t.append(gate+f*2.4)
+                trip(t)
+            }
+            let pickup=main("downs",60),breakAt=main("tamar",90),drop=main("exetern",151)
+            actions += [.walk(c.vehicles[0].p,2.75),.car,.hold(0.5)]
+            apron("Town to Tin Can","shop0",15,pickup)
+            actions += [.pips(false)]
+            var tripOut=Trail("Through Truro with Maz",27)
+            let gate=c.site("shop0").p,f=w.sample(w.main,pickup).f
+            tripOut.append(gate-f*2.3);tripOut.append(gate+f*4)
+            tripOut.follow(w,pickup+19,breakAt)
+            trip(tripOut)
+            actions += [.save,.load]
+            apron("Red Soil   /   Exeter","shop1",breakAt,drop)
+            actions += [.pips(true),.hold(1.8)]
+            return
+        }
+        if part=="live" {
+            walk("call/lizard")
+            actions += [.action,.hold(0.6),.action,.hold(0.4)]
+        }
         if part != "resume" {
             walk("reel")
             actions += [.action,.hold(0.86),.action,.walk(c.vehicles[0].p,2.75),.car,.hold(0.5)]
@@ -242,6 +271,17 @@ final class RoadTest {
             g.action()
             if g.mode==mode && g.state.job?.stage==old && g.state.job?.bits==oldBits && shift==g.state.shift && g.mode == .street {stop("interaction failed: "+g.notice,g)}
             advance(g)
+        case .pips(let home):
+            input.brake=true
+            if elapsedAction>15 {stop("passenger did not finish • "+g.notice,g);return input}
+            if elapsedAction>0.45 && point==0 {point=1;input.horn=true}
+            else if elapsedAction>1.28 && point==1 {point=2;input.horn=true}
+            else if point==2 {
+                if (home && g.state.lifts?.home.contains(0)==true) || (!home && g.state.ride?.phase == .travelling) {
+                    note(home ? "Maz is home":"Maz buckled in")
+                    advance(g)
+                }
+            }
         case .tie(let count):
             if (g.state.job?.flowers?.straps ?? -1)>=count {advance(g);return input}
             if elapsedAction>4 {stop("could not secure flowers",g);return input}
@@ -260,6 +300,7 @@ final class RoadTest {
             if point<keys.count && i>=point {
                 switch g.mode {
                 case .brief(BusShift.job):g.chooseService()
+                case .brief(7):g.replyBy(keys[point]=="up" ? -1:1)
                 case .relay:g.relayInput(keys[point])
                 case .field:g.fieldInput(keys[point])
                 case .desk:g.deskInput(keys[point])
