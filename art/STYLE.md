@@ -374,3 +374,15 @@ The film club uses a public square lined by limes and a small volunteer garden. 
 | --- | --- | --- |
 | `courtlamp` | 580 / 132 | Four metre column, base 0.186 m across, centred stem about 0.085 m diameter. Metal mushroom reflector up to 0.87 m wide. A warm diffuser on the underside at Y 3.64 to 3.84 m with visible lamp material and a thin dark lip. Tiny service door, fastening detail at the foot, 3–8 mm bevels. A festoon wire will meet the stem at Y 3.45 m. |
 | `courtbed` | 1,120 / 224 | Trough up to 2.70 × 1.14 m on X and Z, total height including the plants 1.23 m. About 0.53 m of that is the trough, with two stubby feet and drainage slots. Bevel 25–38 mm. An irregular bed of stiff narrow leaves and flowering spikes. Paint channel varies the flowers. |
+
+## Milton Keynes • city arts trail
+
+For the blank service walls of the grid. The plan has ground level at Y 0 and an uninterrupted wall to Y 3. An extra 0.59 m above that is available where a picture needs it. All three panels lie against Z 0 and face +Z, with up to 0.09 m of relief. Use real thickness, crisp corners on steel and chamfered sills. Origin is the bottom centre on the facade. The rear face, embedded against the wall, is not seen. Single body, close and middle Blender to BTM. Keep everything in X ±4.8 m. Ground outside can fall to Y −0.42. A sill or base meets the wall there. Keep any door at least two metres tall.
+
+| Model | Triangles near / middle | Measurements |
+| --- | --- | --- |
+| `lanternegress` | 448 / 124 | Service lobby with glazed double doors and push bars, charcoal laminated mullions, fluted spandrel panels and clerestory above, two brass wall lights. Window glass uses office. Door and trim live. Width 8.8 m, top Y 2.98. |
+| `lightmosaic` | 496 / 144 | A commissioned mid-century enamel mural on separate dark backing, X ±4.76 m and Y 0.37 to 3.46. Broken suns and sea foam, a tiny red fishing boat with a lifebuoy following the lighthouse beam against teal waves. Cream, poppy, indigo and brass. Make it read beautifully from 10 m. |
+| `railfrieze` | 496 / 144 | Same envelope as the mural, using a different scheme. Three sweeping viaduct arches with a streamlined midnight express, yellow square lights, rich blue headland, pale moon and sparks. Dark teal, midnight, vermilion, amber, sea salt. |
+
+The picture panels are hung across the path from each other. They each tell a very short story from one of the projected shorts. Layer pieces carefully with at least 3 mm separation. No lettering.
