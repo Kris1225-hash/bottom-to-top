@@ -1,0 +1,21 @@
+PASS • 3003 points on Coinage Market portals, 22725 vertices at four stalls, clear access and platter
+name,matched_camera_time_weather_clock,width,height
+alleyshop,true,1920,1080
+coinage,true,1920,1080
+coinage-aisle,true,1920,1080
+coinage-dusk,true,1920,1080
+coinage-lane,true,1920,1080
+coinage-night,true,1920,1080
+escapement,true,1920,1080
+greengrocer,true,1920,1080
+market-day,true,1920,1080
+marketclock,true,1920,1080
+marketdoor,true,1920,1080
+markettruss,true,1920,1080
+pasties,true,1920,1080
+posies,true,1920,1080
+record-deck,true,1920,1080
+recordfair,true,1920,1080
+traders,true,1920,1080
+truro-walk,true,1920,1080
+wet-truro,true,1920,1080

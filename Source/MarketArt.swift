@@ -13,6 +13,32 @@ extension Mesh {
         if lod<2 {
             label("COINAGE  MARKET",V3(0,5.07,7.975),V2(5.27,0.49),0x163b3d,0)
             let iron=rgb(0x195155),gold=rgb(0xd5b15f)
+            // Near-entrance lanterns stand off the stone far enough to
+            // cast across the name tablet and light the outer threshold.
+            for side:Float in [-1,1] {
+                t=root.moved(V3(side*4.68,3.46,7.88))
+                beam(.zero,V3(0,0,0.64),0.05,iron,.metal)
+                beam(V3(0,-0.34,0),V3(0,0,0.49),0.042,iron,.metal)
+                cylinder(V3(0,0.071,0.55),0.10,0.11,iron,6,.metal,top:0.178)
+                cylinder(V3(0,0.345,0.55),0.142,0.44,rgb(0xffdd99),6,.lit,top:0.204)
+                cylinder(V3(0,0.646,0.55),0.254,0.192,iron,6,.metal,top:0.082)
+                cylinder(V3(0,0.766,0.55),0.045,0.086,gold,6,.metal)
+                if lod==0 {
+                    lamps.append(t.at(V3(0,0.258,0.58)))
+                    for i in 0..<6 {
+                        let k=dir(Float(i)*tau/6)
+                        let socket=V3(0,0,0.55)
+                        beam(socket+v3(k*0.15,0.122),socket+v3(k*0.214,0.568),0.024,iron,.metal)
+                    }
+                }
+            }
+            t=root.moved(V3(0,2.11,-7.404))
+            box(.zero,V3(5.85,0.946,0.144),iron,.paint)
+            box(V3(0,0.41,0.083),V3(5.72,0.041,0.024),gold,.metal)
+            box(V3(0,-0.41,0.083),V3(5.72,0.041,0.024),gold,.metal)
+            label("TRURO   /   1894",V3(0,0,0.098),V2(4.78,0.452),0xffdf9a,0)
+            for trader in Trader.allCases {stallArt(trader)}
+            if lod==0 {marketFlags(root)}
             for q in Coinage.posts {
                 t=root.moved(V3(q.x,0,q.y))
                 cylinder(V3(0,0.391,0),0.079,0.80,iron,8,.paint,top:0.068)
@@ -40,6 +66,87 @@ extension Mesh {
         }
         t=clock.moved(V3(0,6.75,8.044),0,-pi/2)
         cylinder(.zero,0.047,0.026,rgb(0xd3ab46),9,.metal)
+        if distance_squared(eye,Coinage.centre)<sq(42) {
+            for stall in Trader.allCases {
+                let at=stall.seller
+                let n=stall.style.person
+                let scale=0.948+Float(n%6)*0.022
+                let looking=distance_squared(g.visible.pos,at)<sq(15)
+                let glance=looking ? clamp(angle(yawOf(g.visible.pos-at)-stall.yaw),-0.56,0.56):0.32*sin(hours*6+Float(n))
+                human(v3(at,Coinage.level+0.015),stall.yaw,0.3*Float(n),0,n,scale,detail:distance_squared(eye,at)<sq(17),time:g.visible.clock+Float(n),glance:glance)
+            }
+            let stall=Trader.recordfair
+            let deck=Basis(v3(stall.point(1.12,0),Coinage.level+1.096),stall.yaw)
+            t=deck
+            cylinder(.zero,0.228,0.022,rgb(0xb8b5a5),24,.metal)
+            t=t.moved(V3(0,0.019,0),g.visible.clock*tau*0.55555)
+            cylinder(.zero,0.212,0.011,rgb(0x171927),28,.matte)
+            cylinder(up*0.009,0.069,0.007,rgb(0xe78c2a),20,.paint)
+            box(V3(-0.013,0.016,0.034),V3(0.060,0.004,0.017),rgb(0xa4284f),.paint)
+            cylinder(up*0.020,0.007,0.023,rgb(0xddd2aa),8,.metal)
+            if distance_squared(eye,stall.origin)<sq(11) {
+                let r:Float=0.181-0.027*(g.visible.clock/18).truncatingRemainder(dividingBy:1)
+                cartridge(deck,PickupArm.angle(r),0)
+            }
+        }
         t = .identity
+    }
+}
+
+extension Trader {
+    var style:(person:Int,tint:Int) {
+        switch self {
+        case .recordfair:return (9,0x225265)
+        case .escapement:return (48,0x8e382a)
+        case .pasties:return (26,0x9c4e2a)
+        case .posies:return (43,0x16685f)
+        }
+    }
+}
+extension Mesh {
+    func cartridge(_ deck:Basis,_ angle:Float,_ lift:Float) {
+        t=deck.moved(v3(PickupArm.pivot,0.054),angle,lift*0.146)
+        let steel=rgb(0xc6c8bf)
+        let head=V3(0,0,PickupArm.reach)
+        let back=V3(0,0,-0.061)
+        beam(back,head,0.014,steel,.metal)
+        beam(back,back-V3(0,0,0.033),0.036,rgb(0x3b4749),.metal)
+        cylinder(V3(0,-0.005,0),0.019,0.018,steel,9,.metal)
+        box(head,V3(0.028,0.022,0.060),rgb(0x322e34),.matte)
+        box(head+V3(0,-0.015,0.005),V3(0.022,0.010,0.024),rgb(0xff7334),.paint)
+        beam(head-up*0.02,head-up*0.029,0.003,steel,.metal)
+    }
+    func stallArt(_ stall:Trader) {
+        guard let model=ArtLibrary.shared?[stall.rawValue,lod] else {return}
+        t=Basis(v3(stall.origin,Coinage.level+0.011),stall.yaw)
+        drawModel(model,t,ArtPaint(accent:rgb(stall.style.tint)))
+        label(stall.name,V3(0,2.36,0.383),V2(2.31,0.225),0xffedd6,0)
+        if lod==0 {
+            for x:Float in [-0.98,0.98] {
+                box(V3(x,2.158,0.28),V3(0.22,0.035,0.15),rgb(0x2a2f31),.metal)
+                box(V3(x,2.131,0.285),V3(0.19,0.032,0.11),rgb(0xffd178),.lit)
+            }
+        }
+    }
+    // Hand-cut triangular bunting hung from alternate iron trusses.
+    func marketFlags(_ centre:Basis) {
+        let colours=[0xbd4633,0xffdda4,0x267379,0xc78134,0x318896,0xf7e1b5]
+        t=centre
+        for j in 0..<2 {
+            let z:Float=j==0 ? -4.6:4.6
+            func tie(_ i:Int)->V3 {
+                let f=Float(i)/32
+                return V3(-7+14*f,5.05-1.03*f*(4-4*f),z)
+            }
+            for i in 0..<32 {
+                let a=tie(i),b=tie(i+1)
+                beam(a,b,0.014,rgb(0x5b392b))
+                let apex=(a+b)*0.5+V3(0.015,-0.48,0.117*cos(Float(i)*2.18))
+                let l=t.at(lerp(a,b,0.12)),r=t.at(lerp(a,b,0.88)),h=t.at(apex)
+                let mid=(r+l)*0.5+V3(0.028,0,0.041)
+                let ink=rgb(colours[(i+3*j)%colours.count])
+                tri(l,mid,h,ink);tri(mid,r,h,ink*0.85)
+            }
+        }
     }
 }

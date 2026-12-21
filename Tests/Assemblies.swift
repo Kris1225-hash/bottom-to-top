@@ -413,6 +413,7 @@ extension Assemblies {
         guard seen>10,goods>=5 else {throw GameError.message("missing shopfronts")}
         print("PASS • \(goods) stocked shop windows and \(seen) canvas awnings with \(narrow) m minimum headroom")
         try townBeds(c,all,book)
+        try marketArt(c,book)
         let regional:[Frontage:Paint]=[.brick:.redBrick,.harbour:.limewash,.grit:.gritstone,
             .harl:.harling,.croft:.harling,.island:.flagstone,.linen:.redBrick,.granite:.graniteBlock]
         for (kind,finish) in regional {
@@ -481,5 +482,64 @@ extension Assemblies {
         }
         guard pots.count>=48 && baskets>52 else {throw GameError.message("missing town flowers")}
         print("PASS • \(pots.count) flower tubs with clear passing space • \(baskets) wall baskets with \(clear) m minimum clearance")
+    }
+    static func marketArt(_ c:Catalog,_ book:ArtLibrary)throws {
+        let levels=["coinage":[7400,1780,380],"recordfair":[3000,550],"escapement":[3000,550],
+                    "posies":[2200,450],"pasties":[2200,450]]
+        // Probe inside each portal too. A single triangle covering the
+        // opening could have all its vertices safely on either jamb.
+        for i in 100...209 {
+            let r=Float(i)/1000
+            let tip=PickupArm.contact(PickupArm.angle(r))
+            guard abs(length(tip)-r)<0.00001,tip.x>0,tip.y>0 else {throw GameError.message("bad tracking geometry")}
+        }
+        var openings=0,checkCount=0
+        for (name,tiers) in levels {
+            for (lod,budget) in tiers.enumerated() {
+                guard let model=book[name,lod],model.triangles<=budget,model.parts.count==1 else {
+                    throw GameError.message("Missing or over budget \(name) \(lod)")
+                }
+                for part in model.parts[0].pieces {
+                    for face in part.faces {
+                        var vv=[face.a,face.b,face.c]
+                        if name=="coinage" {
+                            vv += [(face.a+face.b)/2,(face.a+face.c)/2,(face.b+face.c)/2,(face.a+face.b+face.c)/3]
+                        }
+                        for v in vv {
+                            if name=="coinage" {
+                                if v.y>2.729 || v.y<=0.001 {continue}
+                                guard min(abs(abs(v.x)-7.3),abs(abs(v.z)-7.70))<0.365,
+                                      !(abs(v.x)<3.111 && v.z>7.30),abs(v.z)>=1.61 else {
+                                    throw GameError.message("blocked Coinage Market arch at \(v) in level \(lod)")
+                                }
+                                openings+=1
+                            } else {
+                                guard abs(v.x)<=1.921,abs(v.z)<=0.561,v.y>=(-0.025),v.y<2.67 else {
+                                    throw GameError.message("\(name) outside counter at \(v)")
+                                }
+                                if name=="recordfair" && length(xz(v)-V2(1.12,0))<0.235 && v.y>1.086 && v.y<1.89 {
+                                    throw GameError.message("Turntable obstructed by \(v)")
+                                }
+                                checkCount+=1
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        let mesh=Mesh()
+        for lod in 0...2 {
+            mesh.lod=lod;mesh.reset();mesh.coinageHall()
+            guard mesh.labels.count==(lod==2 ? 0:6),mesh.v.allSatisfy({distance_squared(xz($0.pos),Coinage.centre)<sq(14)}) else {
+                throw GameError.message("displaced market mesh \(lod)")
+            }
+        }
+        for stall in Trader.allCases {
+            guard stall.atCounter(stall.approach),!stall.atCounter(stall.seller),
+                  length(c.obstruction(stall.approach,0.4))<0.001,length(c.obstruction(stall.origin,0.4))>0.80 else {
+                throw GameError.message("bad counter \(stall)")
+            }
+        }
+        print("PASS • \(openings) points on Coinage Market portals, \(checkCount) vertices at four stalls, clear access and platter")
     }
 }

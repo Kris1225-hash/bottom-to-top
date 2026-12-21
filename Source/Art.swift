@@ -137,7 +137,7 @@ struct ArtLibrary {
             (["lizard","dunnet","tide","firth"],3),
             (["chapel","service"],3),(["callbox","tape","relay","postcard","fieldkit"],2),
             (["belfry","stronghold"],3),(["megalith","lintel","endpost","grazer"],2),
-            (["three_spires","wheal","coinage"],3),
+            (["three_spires","wheal","coinage"],3),(["recordfair","escapement","pasties","posies"],2),
             (["turnboard","yieldpost","refuge","belisha","waypost"],2),
             (["pillar","bench","bin","shelter","barrow"],2),
             (["fruitwindow","sunblind","pearsign","sillblooms","wallbasket","townpot"],2),

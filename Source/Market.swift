@@ -41,6 +41,13 @@ enum Coinage {
         }
         for post in posts {c.addWall(OBB(point(post.x,post.y),V2(repeating:0.20)),0.89,level,5)}
         pave(c)
+        for stall in Trader.allCases {
+            c.addWall(stall.counter,1.26,level,5)
+            c.addWall(OBB(stall.seller,V2(repeating:0.47)),1.72,level,5)
+            for x:Float in [-1.26,1.26] {
+                c.addWall(OBB(stall.point(x,stall == .recordfair ? -0.495:0.31),V2(repeating:0.07)),2.51,level)
+            }
+        }
     }
     private static func pave(_ c:Catalog) {
         let w=c.world
@@ -80,4 +87,51 @@ enum Coinage {
             }
         }
     }
+}
+
+enum Trader:String,CaseIterable {
+    case recordfair,escapement,pasties,posies
+    var name:String {
+        switch self {
+        case .recordfair:return "FLIP SIDE"
+        case .escapement:return "VOSS & SON"
+        case .pasties:return "PENPOL PASTIES"
+        case .posies:return "FLORA ON THE FAL"
+        }
+    }
+    var position:V2 {
+        switch self {
+        case .recordfair:return V2(4.38,4.22)
+        case .escapement:return V2(-4.38,-4.22)
+        case .pasties:return V2(4.38,-4.22)
+        case .posies:return V2(-4.38,4.22)
+        }
+    }
+    var origin:V2 {Coinage.point(position.x,position.y)}
+    var yaw:Float {position.x>0 ? 0:pi}
+    var counter:OBB {OBB(origin,V2(3.84,1.12),yaw)}
+    var seller:V2 {point(0,-1.057)}
+    func point(_ x:Float,_ z:Float)->V2 {
+        let f=dir(yaw)
+        return origin+right(f)*x+f*z
+    }
+    var approach:V2 {point(0,1.52)}
+    func atCounter(_ p:V2)->Bool {
+        let q=counter.local(p)
+        return abs(q.x)<2.04 && q.y>0.53 && q.y<2.46
+    }
+}
+
+// Ground-plane measurements of the Flip Side deck in metres, relative to
+// its spindle. Find the intersection of the tonearm and groove circles.
+enum PickupArm {
+    static let pivot=V2(0.38,-0.17)
+    static let reach:Float=0.335
+    static let rest:Float = -0.092
+    static func angle(_ radius:Float)->Float {
+        let d=length(pivot)
+        let x=(sq(d)+sq(reach)-sq(radius))/(2*d*reach)
+        return yawOf(-pivot)+acos(clamp(x,-1,1))
+    }
+    static func contact(_ angle:Float)->V2 {pivot+dir(angle)*reach}
 }

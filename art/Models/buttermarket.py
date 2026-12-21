@@ -7,7 +7,7 @@ walls     outer faces x +-7.50, z +-7.90; 0.40 thick, inner faces x +-7.10, z +-
 front     open entry, jambs x +-3.12, segmental arch springing y 3.25, crown y 4.00, true reveal 0.40 deep
 sides     open archway each, z -1.62..+1.62, springing y 3.25, crown y 3.65, true reveals
 back      solid wall with a round window in the gable; bracketed gallery inside, floor y 2.95..3.07, z -7.5..-6.5
-roof      ridge y 8.5 along Z (slate top 8.66), overhang 0.32; glazed strips in both slopes; ridge monitor to y 9.56,
+roof      ridge y 8.5 along Z (slate top 8.66), overhang 0.32; glazed strips in both slopes; ridge monitor to y 9.50,
           finials to y 10.25
 PLATE     blank pale tablet over the entrance: centre (0, 5.07, 7.96), 5.80 wide x 0.64 high, flat, facing +Z
 CLOCK     dial centre (0, 6.75, 7.98), radius 0.62, facing +Z, twelve hour marks, no hands
@@ -324,7 +324,7 @@ def roof(a, lod):
             out(a, [(h*mw, yb, s*mz), (0.0, RIDGE + 0.10, s*mz), (0.0, ya - 0.1, s*mz), (h*mw, yt, s*mz)], mc, *VENT)
         t = [(s*1.28, yt - 0.02, -mz - 0.2), (s*1.28, yt - 0.02, mz + 0.2), (0.0, ya, mz + 0.2), (0.0, ya, -mz - 0.2)]
         b = [(p[0], p[1] - 0.06, p[2]) for p in t]
-        out(a, [(p[0], p[1] + 0.0, p[2]) for p in t], add(mc, Y, 0.3), *SLATE)
+        out(a, t, add(mc, Y, 0.3), *SLATE)
         if not far:
             out(a, b, add(mc, Y, 0.9), *TEAL)
             out(a, [t[0], t[1], b[1], b[0]], mc, *TEAL)
@@ -362,10 +362,8 @@ def structure(a, lod):
             xa, xb = sorted((s*XI, s*(XI - 0.22)))
             box(a, xa, xb, 3.95, 4.15, z - 0.17, z + 0.17, TEAL, skip='X' if s > 0 else 'x')               # capital, above head height
             arc(a, (s*4.72, 4.10, z), (s, 0.0, 0.0), Y, 2.30, 0.04, 8, 4, TEAL, 0.0, 1.40)                  # curved spandrel
-            arc(a, (s*6.38, 5.42, z), (s, 0.0, 0.0), Y, 0.30, 0.025, 8, 3, TEAL)                            # ring in the spandrel
-            a.box((s*5.12, 6.33, z), (0.34, 0.26, 0.05), 0x1F5A5E, 'paint')                                 # riveted gusset
-            for dx, dy in ((-0.10, -0.07), (0.10, -0.07), (-0.10, 0.07), (0.10, 0.07)):
-                a.box((s*5.12 + dx, 6.33 + dy, z), (0.035, 0.035, 0.075), 0xC9A24A, 'metal')                # rivet heads through the plate
+            arc(a, (s*6.86, 5.37, z), (s, 0.0, 0.0), Y, 0.16, 0.022, 8, 3, TEAL)                            # ring between spandrel, wall and rafter
+            a.box((s*5.12, 6.33, z), (0.34, 0.26, 0.05), 0x1F5A5E, 'paint')                                 # gusset plate where they meet
         if near:
             a.tube((-5.0, 6.36, z), (5.0, 6.36, z), 0.02, 0x1F5A5E, 'paint', sides=4, cap=False)             # tie rod
             a.tube((0.0, 6.36, z), (0.0, 8.30, z), 0.02, 0x1F5A5E, 'paint', sides=4, cap=False)              # king rod
@@ -404,7 +402,7 @@ def gallery(a, lod):
     for i in range(8):
         x = -7.0 + 2.0*i
         box(a, x - 0.045, x + 0.045, 3.07, 4.05, -6.585, -6.495, TEAL, skip='yY')               # newels
-        a.beam((x, 2.76, -7.46), (x, 2.95, -6.72), 0.05, 0x1F5A5E, 'paint', depth=0.05)          # raking bracket under the floor
+        a.beam((x, 2.79, -7.46), (x, 2.95, -6.72), 0.05, 0x1F5A5E, 'paint', depth=0.05)          # raking bracket under the floor, all above y 2.73
     for i in range(41):
         x = -7.0 + 0.35*i
         if i % 40 and abs((x + 7.0) % 2.0) > 0.05 and abs((x + 7.0) % 2.0 - 2.0) > 0.05:
