@@ -1,0 +1,3 @@
+# Spring garden
+
+The train and lighthouse are hanging across from each other, see Build/TrailSheets.jpg for the ride and Build/MembersStudy.jpg for the audience. Thank you for the revised sun. Use the latest two entries under spring along the redways in art/STYLE.md to make a visually rich garden group in art/Submissions/spring.py. It will anchor the wide stretches of bare grass behind offices and alongside the new paths. I will lay out the gardens, map the colour channels and check sight lines in Metal. Two LODs each, one body at zero. Read Write Edit only. No agents, no runtime edits and please leave the other submissions as they are.

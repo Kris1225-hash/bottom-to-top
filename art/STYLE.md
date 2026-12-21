@@ -386,3 +386,14 @@ For the blank service walls of the grid. The plan has ground level at Y 0 and an
 | `railfrieze` | 496 / 144 | Same envelope as the mural, using a different scheme. Three sweeping viaduct arches with a streamlined midnight express, yellow square lights, rich blue headland, pale moon and sparks. Dark teal, midnight, vermilion, amber, sea salt. |
 
 The picture panels are hung across the path from each other. They each tell a very short story from one of the projected shorts. Layer pieces carefully with at least 3 mm separation. No lettering.
+
+## Milton Keynes • spring along the redways
+
+Plant a few small gardens on the office side of the redway, interrupting the long green verges. Set in late spring, apple white, shell pink, brass, fresh greens and the copper tips of the previous year's growth. Use the layered silhouettes from the existing woodland, open enough to see the layers in the sun. One small island of planting should feel tended. Resist a row of identical bushes. Metres, Blender to BTM as above. Ground-centred single body at zero per model. No textures or cards. Ground may slope 4 cm across a metre.
+
+| Model | Triangles near / middle | Measurements |
+| --- | --- | --- |
+| `maytree` | 1,080 / 258 | A young ornamental crab apple in blossom, a charcoal forked trunk with a few short shoots, varied spread of irregular upward branches, light green leaf and clusters of warm pink-white buds. Leave negative space between sprays and enough green to read as a tree. Live paint on some blossom. Y −0.18 to 4.75 m. One roughly 0.17 m diameter trunk to Y 1.48 m, flaring from Y 0.22 down, no substantial branch or leaf out beyond 0.25 m below Y 2.1. Crown radius ≤2.24 m. |
+| `hebe` | 556 / 96 | Soft, shallow ribbon of three overlapping shrubs in dark garden loam. Ends fray into individual leaf tips and a few flower spikes. Viewed from all sides. Vary the lime and bronze tips with the accent channel. Ground envelope 3.26 m wide × 1.07 m deep × 0.79 m high. Soil edge from Y −0.14 to 0.046. Ground-facing soil bevel 40 mm at top. |
+
+Use these just for the film club quarter. No containers, pots or decorative fences. A branch should be at least the thickness of a finger. Keep borders clear of both murals.
