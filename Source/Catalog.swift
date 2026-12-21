@@ -75,6 +75,8 @@ final class Catalog {
     let world:Network
     var tiles=[Tile:[Lot]]()
     var aprons=[Tile:[Forecourt]]()
+    var zebras=[Int:Zebra]()
+    var zebraTiles=[Tile:[Zebra]]()
     var stands=[Tile:[StreetStand]]()
     let pastures=PastureCache()
     private var walkSurfaces=[Tile:[Forecourt]]()
@@ -143,6 +145,7 @@ final class Catalog {
             addWall(OBB(span.center(Linkspan.toe+0.03),V2(8.26,0.14),yawOf(span.bow)),0.32,Linkspan.deck)
         }
         dressStreets()
+        paintCrossings()
     }
     func site(_ id:String)->Site { markers[lookup[id]!] }
     func reserve(_ shape:OBB) {

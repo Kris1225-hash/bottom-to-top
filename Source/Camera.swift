@@ -302,7 +302,7 @@ extension Mesh {
                 let attention=ped.panic>0 ? 1:ease(0.52,0.93,glancePeriod)
                 glance=clamp(turn,-0.68,0.68)*interest*attention
             }
-            human(v3(ped.p,g.catalog.contactY(ped.p)+0.006),ped.yaw,ped.phase,ped.panic>0 ? 4.4:ped.timer<0 ? 0:ped.pace,ped.clothing,ped.height,detail:d<sq(28),time:s.clock,glance:glance)
+            human(v3(ped.p,g.catalog.contactY(ped.p)+0.006),ped.yaw,ped.phase,ped.strideSpeed,ped.clothing,ped.height,detail:d<sq(28),time:s.clock,glance:glance)
         }
         if let player=s.car {drawCar(player.model,s.pos,s.yaw,player.color,player.id,true,g.brakeLights,player.hp)}
         else if distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.contactY(s.pos))>2.24 {human(v3(s.pos,g.catalog.contactY(s.pos)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock)}

@@ -26,6 +26,29 @@ enum TrafficTest {
         func waitTicks(_ count:Int) {
             for _ in 0..<count {g.updateTraffic(dt)}
         }
+        // A late merger and the circulating car can disagree on order
+        // in world space for the final metre of the turn. They must clear.
+        do {
+            let ref=lane("penrithw","penrithn")
+            let leader=car(ref,3.11,0),follow=car(ref,2.86,0)
+            setup(leader)
+            g.state.pos+=V2(88,-88)
+            g.traffic=[leader,follow]
+            g.traffic[0].p=follow.p
+            g.traffic[1].p=leader.p
+            waitTicks(255)
+            expect(g.traffic.allSatisfy{$0.speed>2},"arc order breaks a contested merge deadlock")
+        }
+        do {
+            let ref=lane("surf2","surf3")
+            let player=car(ref,2,0)
+            setup(player)
+            var other=car(ref,1.2,0)
+            other.p=player.p+dir(player.yaw)*2.6
+            g.traffic=[other]
+            waitTicks(195)
+            expect(g.traffic[0].speed>1,"recover after contact from behind on a turn")
+        }
         let m1=lane("northampton","watford"),curve=lane("gleneagles","perths")
         for ref in [m1,m1.flipped,curve,curve.flipped] {
             let road=w.roads[ref.id]
@@ -140,6 +163,7 @@ enum TrafficTest {
             }
         }
         print("\(junctions) junction paths • \(samples) poses • greatest endpoint error \(maxOffset) m")
+        zebras(c,expect)
         print("\(checks) traffic checks • \(failed) failed")
         if failed != 0 {exit(1)}
     }
@@ -153,12 +177,31 @@ enum TrafficTest {
         g.step(1/60,Control())
         let driver=RoadTest(g)
         var cars=0,stopped=0
-        g.event={text in if text.hasPrefix("car conflict") {cars+=1}}
+        let verbose=CommandLine.arguments.contains("--details")
+        func report(_ text:String) {
+            if verbose {print(String(format:"%08.2f",driver.elapsed),text)}
+        }
+        driver.onEvent={report($0)}
+        g.event={text in
+            if text.hasPrefix("car conflict") {cars+=1}
+            report(text)
+        }
         while !driver.finished && driver.issue==nil && driver.frames<210000 {
             let input=driver.tick(g)
             if driver.finished || driver.issue != nil {break}
             g.step(1/60,input)
             if g.state.driving && abs(g.state.speed)<0.4 {stopped+=1}
+            if verbose && driver.frames%15==0 && g.state.driving {
+                let p=g.state.pos,hit=g.world.nearest(p)
+                let visible=g.traffic.filter{distance($0.p,p)<55}.map{ ai in
+                    let r=c.world.roads[ai.ref.id]
+                    let turn=ai.turn.map{c.world.tail($0.from)+"-"+c.world.head($0.from)+"-"+c.world.head($0.to)+($0.yields ? "Y":"")} ?? ""
+                    return String(format:"%@ %@ %.0fº l%d %.1f m/s @%.1f (%.1f, %.1f) wait %.1f",c.world.tail(ai.ref),turn,ai.yaw*180/pi,ai.lane,ai.speed,r.meters-ai.s,ai.p.x,ai.p.y,ai.wait)
+                }
+                let walkers=g.people.filter{$0.kerb != nil && distance($0.p,p)<50}.map{String(format:"ped %d (%.1f %.1f) d%.1f wait %.1f",$0.ref.id,$0.p.x,$0.p.y,distance($0.p,p),$0.kerb?.wait ?? 0)}
+                let zebra=c.zebras[hit.id].map{String(format:"z%d %.1f %.1f %@",$0.id,$0.p.x,$0.p.y,g.claimed($0) ? "CLAIM":"")} ?? ""
+                report(String(format:"%.2f %.2f %.1f m/s %.1f gas %.2f side %d cops ",p.x,p.y,g.state.speed,input.gas,hit.side,g.state.law.cops.count)+zebra+" "+(walkers+visible).joined(separator:" | "))
+            }
         }
         let s=g.state
         let complete=driver.finished && driver.reloaded && s.reached && s.escapes>=1 &&

@@ -383,6 +383,17 @@ final class RoadTest {
                 input.gas = -1;input.steer = -sign(err)*0.82;return input
             }
             if point+10<path.count && abs(err)>0.9 {speed=max(speed,3.7)}
+            if let crossing=g.catalog.zebras[lanes.id],let road=nearRoad {
+                let sense:Float=dot(lanes.f,currentAxis)>0 ? 1:-1
+                let distance=(crossing.s-lanes.along)*sense
+                if distance>2 && distance<max(49,v*v/19+20) && g.claimed(crossing) {
+                    // A waiting walker can step out from either footway. Use
+                    // the same stop line as civilian drivers, including on bends.
+                    let stop=max(0,distance-Zebra.stop-(g.state.car?.model.length ?? 4)*0.5-0.94)
+                    speed=min(speed,stop<0.52 ? 0:min(1.45*stop,sqrt(17*stop)))
+                    if distance<min(road.meters,48) {stalled=0}
+                }
+            }
             if point+8>=path.count {speed=min(speed,max(0,(remain-1.85)*1.85))}
             if point+4>=path.count && remain<4.6 {speed=0;input.steer=0}
             if v>speed+0.46 {input.gas = -1}

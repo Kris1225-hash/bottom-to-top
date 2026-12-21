@@ -1,0 +1,4 @@
+Stiles • 440 running jumps from both directions
+1723 junction paths • 36183 poses • greatest endpoint error 0.0 m
+224 real pedestrian crossings • two approaching vans each • minimum 4.14 m human-to-car clearance
+5084 traffic checks • 0 failed

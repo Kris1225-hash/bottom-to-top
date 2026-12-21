@@ -137,6 +137,7 @@ struct ArtLibrary {
             (["lizard","dunnet","tide","firth"],3),
             (["chapel","service"],3),(["callbox","tape","relay","postcard"],2),
             (["belfry","stronghold"],3),(["megalith","lintel","endpost","grazer"],2),
+            (["turnboard","yieldpost","refuge","belisha","waypost"],2),
             (["pillar","bench","bin","shelter","barrow"],2),
             (["ewe","cropping","fivebar","stile","bale"],2),
             (["turbine","mast","receiver","dockcrane","stack","cooling","grain"],3),
@@ -193,6 +194,7 @@ struct ArtPaint {
     var car=false,lights=false,stop=false
     var clock:Float=0
     var naturalStone=false
+    var beacon=false
     @inline(__always) func resolve(_ b:ArtBatch)->(V3,Paint) {
         var tint:V3
         switch b.channel {
@@ -212,6 +214,7 @@ struct ArtPaint {
         default:tint=b.color
         }
         var material:Paint=naturalStone && b.material == .stone ? .crag:b.material
+        if beacon && material == .lamp {material = .belisha}
         if car {
             if material == .window {material = .windscreen}
             if material == .lamp && !lights {material = .trim}

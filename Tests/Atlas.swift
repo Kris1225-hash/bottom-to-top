@@ -25,6 +25,34 @@ import simd
             }
         }
         let catalog=Catalog(w)
+        let sites=catalog.zebras.values.sorted{$0.id<$1.id}
+        let byTown=Dictionary(grouping:sites,by:{$0.town})
+        precondition(sites.count>=100 && byTown.count>=50)
+        if CommandLine.arguments.contains("--road-furniture") {
+            for road in w.roads.prefix(5) {
+                for i in stride(from:0,to:road.points.count-1,by:5) {
+                    let a=road.points[i],q=w.surface(road,i)
+                    if q.intersection || q.urban {continue}
+                    let p=a.p-right(a.f)*(road.style.width*0.5+0.76)
+                    print("Reflector",p,yawOf(a.f)+pi)
+                }
+            }
+        }
+        print("Zebra crossings",sites.count,"in",byTown.count,"towns",byTown.keys.sorted())
+        for z in sites {
+            let road=w.roads[z.id]
+            for sign:Float in [-1,1] {
+                let lamp=z.beacon(sign)
+                precondition(length(catalog.obstruction(lamp,0.23))>0.1 && w.edgeDistance(lamp)>0.31)
+                let waiting=z.point(sign*(z.half+0.85))
+                precondition(z.contains(z.point(sign*z.half)) && !z.contains(lamp))
+                precondition(length(catalog.obstruction(waiting,0.4))==0)
+                let reverse=sign<0
+                precondition(distance(road.sample(z.at(road,reverse),reverse:reverse).p,z.p)<0.005)
+            }
+            precondition(catalog.vehicles.allSatisfy{!z.blocks($0)})
+            if z.town=="Truro" || z.town=="Helston" || z.town=="Milton Keynes" {print("Zebra",road.code,z.id,z.town,z.p,yawOf(z.f),z.s)}
+        }
         print("lots",catalog.tiles.values.reduce(0){$0+$1.count},"parked",catalog.vehicles.count,"sites",catalog.markers.count)
         // Use the actual collision footprints, including oriented lots on
         // neighbouring tiles. A roof beam spanning two stones is intentional.

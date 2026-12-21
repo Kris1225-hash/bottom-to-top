@@ -341,6 +341,9 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
         float2 b=fract(a);
         float mortar=(b.x<.04 || b.y<.072) ? .144:0.;
         c*=.92+.14*hash2(floor(a))-mortar*(1.-smoothstep(14.,47.,dist));
+    } else if(m==30) {
+        float pulse=smoothstep(-.19,.17,sin(fr.eyeTime.w*5.78));
+        glow+=c*(.14+1.62*pulse);
     } else if(m==6 || m==7 || m==14 || m==18 || m==24 || m==25 || m==26) {
         glow=c*(m==6?.84:m==24?1.51:m==7?.66:.44);
     }
@@ -449,6 +452,7 @@ float3 reflectedHit(const device Vtx *tri, float2 bary, float3 p, float3 directi
     }
     float3 lit=albedo*(ambient*(.78+.22*max(0.,n.y))+sun*(.14+.43*daylight)*max(0.,dot(n,fr.sun.xyz)));
     if(material==6 || material==7 || material==14 || material==18 || (material>=24 && material<=26)) lit+=c*.88;
+    if(material==30) lit+=c*(.14+1.62*smoothstep(-.19,.17,sin(fr.eyeTime.w*5.78)));
     if(material==4) lit+=float3(.98,.554,.193)*(1.-daylight)*.68;
     if(material==4 || material==5 || material==10 || material==27) lit=mix(lit,atmosphere(reflect(direction,n),fr),.16);
     return saturate(lit);

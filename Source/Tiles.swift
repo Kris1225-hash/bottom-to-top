@@ -22,7 +22,7 @@ final class TileBuilder {
     }
     func build()->Mesh {
         landscape()
-        if medium {pavement();links();lizardYards();shopPaving()}
+        if medium {pavement();stripes();links();lizardYards();shopPaving()}
         if let lots=atlas.tiles[tile] {
             for lot in lots {
                 if !medium && lot.size.y<11 && lot.kind != .chapel && lot.kind != .garage && lot.kind != .station {continue}
@@ -126,6 +126,7 @@ final class TileBuilder {
             let bridge=section.bridge,urban=section.urban,h=section.lift
             let segment=b.s-a.s
             let intersection=section.intersection
+            let crossing=atlas.zebras[road.id].map{abs($0.s-(a.s+b.s)*0.5)<Zebra.zone+1} ?? false
             func strip(_ left:Float,_ right:Float,_ lift:Float,_ tint:V3,_ mat:Paint,_ lower:Float=0,_ upper:Float=1) {
                 let start=lerp(a.p,b.p,lower),end=lerp(a.p,b.p,upper)
                 let s=lerp(r0,r1,lower),e=lerp(r0,r1,upper)
@@ -144,7 +145,7 @@ final class TileBuilder {
             }
             for side:Float in [-1,1] {
                 let edge=half*side
-                if !intersection {
+                if !intersection && !crossing {
                     if !road.ring || side<0 {
                         strip(edge-side*0.36,edge-side*0.22,0.018,urban ? line:white,.mark)
                         if urban && detail {strip(edge-side*0.59,edge-side*0.49,0.02,line,.mark)}
@@ -177,12 +178,14 @@ final class TileBuilder {
                 if !detail || intersection || road.ring {continue}
                 if i%5==0 && !urban {
                     let p=w.asphalt(a.p+r0*(edge+side*0.76))
-                    mesh.t=Basis(p,yawOf(a.f))
-                    mesh.box(V3(0,0.4,0),V3(0.14,1.15,0.13),white,.matte)
-                    mesh.box(V3(0,0.75,0),V3(0.15,0.31,0.14),rgb(0x20262a))
-                    mesh.box(V3(0,0.78,0),V3(0.11,0.14,0.15),side<0 ? rgb(0xeb3e26):white,.tail)
+                    if !LizardYard.contains(xz(p),2.8),!atlas.driveway(xz(p)),
+                       !atlas.paved(xz(p)),let marker=ArtLibrary.shared?["waypost",0] {
+                        let root=Basis(v3(xz(p),atlas.contactY(xz(p))),yawOf(a.f)+(side<0 ? pi:0))
+                        mesh.drawModel(marker,root,ArtPaint())
+                    }
                 }
                 if urban && i%6==3 && !bridge {
+                    if let zebra=atlas.zebras[road.id],abs(zebra.s-a.s)<5.2 {continue}
                     let p=w.asphalt(a.p+r0*(edge+side*1.49))
                     mesh.t=Basis(p,yawOf(a.f))
                     let pole=rgb(0x334047)
@@ -194,7 +197,7 @@ final class TileBuilder {
                     mesh.box(V3(-side*1.45,y-0.11,0),V3(0.73,0.05,0.26),rgb(0xffda91),.lamp)
                 }
             }
-            if !intersection && !road.ring {
+            if !intersection && !road.ring && !crossing {
                 if style.dual {
                     strip(-0.43,0.43,0.018,rgb(0xa9a498),.stone)
                     if style == .motorway {
@@ -207,7 +210,7 @@ final class TileBuilder {
                     if solid || i%2==0 {strip(-0.087,0.087,0.021,white,.mark,solid ? 0:0.04,solid ? 1:0.81)}
                 }
             }
-            if detail && !intersection && !road.ring && i%2==0 {
+            if detail && !intersection && !road.ring && !crossing && i%2==0 {
                 let p=w.asphalt(a.p,0.03)
                 mesh.t=Basis(p,yawOf(a.f))
                 mesh.box(.zero,V3(0.13,0.035,0.12),white,.lit)
@@ -225,17 +228,12 @@ final class TileBuilder {
                 mesh.t=Basis(p,yawOf(a.f),atan(gradeSlope(p.z)))
                 mesh.cylinder(.zero,half+0.18,0.08,roadCol,16,.road)
             }
-            if detail && (i==3 || i==road.points.count-5) && road.meters>55 && !road.ring {
+            if (i==3 || i==road.points.count-5) && road.meters>55 && !road.ring {
                 let junction=i==3 ? road.a:road.b
-                let multi=(w.links[junction]?.count ?? 0)>2
-                if multi || (w.links[junction] ?? []).contains(where:{w.roads[$0.id].ring}) {
-                    for j in 0...5 {
-                        let rev:Float=i==3 ? 1:-1
-                        let step=half/6
-                        strip(Float(j)*step*rev,(Float(j)+0.65)*step*rev,0.029,white,.mark,0.05,0.14)
-                        strip(Float(j)*step*rev,(Float(j)+0.65)*step*rev,0.029,white,.mark,0.2,0.27)
-                    }
-                }
+                let arms=w.links[junction] ?? []
+                let ring=arms.contains{w.roads[$0.id].ring}
+                let sideRoad = !road.trunk && arms.count>2 && arms.contains{w.roads[$0.id].trunk}
+                if ring || sideRoad {giveWay(road,i==3,ring)}
             }
             if detail && !road.ring && !intersection && !urban && !bridge && segment>1 && !LizardYard.contains(mid,6) {
                 let seed=Float((i/12+road.id*17)%7)
@@ -246,11 +244,7 @@ final class TileBuilder {
                 guard atlas.vergeClear(xz(pa),xz(pb)) else {continue}
                 if seed<3 && style != .motorway {
                     let stone=a.p.y>13000 || a.p.y<2930
-                    let color=stone ? rgb(0x868273):rgb(0x547333)
-                    mesh.segment(pa,pb,stone ? 0.55:1.35,color,stone ? .stone:.leaf,stone ? 1.07:1.58)
-                    if stone {
-                        mesh.segment(pa+up*0.56,pb+up*0.56,0.59,rgb(0xa3a08a),.stone,0.15)
-                    }
+                    boundary(xz(pa),xz(pb),stone,road.id*163+seg.index)
                 } else if seed<5 {
                     mesh.segment(pa-up*0.5,pa+up*0.92,0.13,rgb(0x77583b))
                     for h:Float in [0.31,0.74] {mesh.segment(pa+up*h,pb+up*h,0.074,rgb(0x997854),.matte,0.11)}
@@ -331,15 +325,9 @@ final class TileBuilder {
                 let a=Float(i)*tau/8
                 mesh.t=root.moved(v3(dir(a)*(r-2.2)),a)
                 mesh.crown(V3(0,0.92,0),V3(1.23,0.9,1.19),rgb(0x719343),6)
-                if i%2==0 {
-                    mesh.box(V3(0,1.29,1.56),V3(3.9,1.05,0.1),rgb(0x172732))
-                    for x:Float in [-1.38,-0.48,0.42,1.32] {
-                        mesh.beam(V3(x-0.2,0.87,1.64),V3(x+0.2,1.3,1.64),0.13,rgb(0xfff6db),.mark)
-                        mesh.beam(V3(x+0.2,1.3,1.64),V3(x-0.2,1.71,1.64),0.13,rgb(0xfff6db),.mark)
-                    }
-                    mesh.cylinder(V3(0,1.22,1.57),0.08,2.43,rgb(0x68747c),6)
-                    mesh.box(V3(0,2.46,1.6),V3(1.09,1.05,0.11),rgb(0x1568b5))
-                    mesh.label("←",V3(0,2.46,1.68),V2(0.85,0.83))
+                if i%2==0,let board=ArtLibrary.shared?["turnboard",lod] {
+                    let face=mesh.t.moved(V3(0,0.42,1.32))
+                    mesh.drawModel(board,face,ArtPaint())
                 }
             }
         }

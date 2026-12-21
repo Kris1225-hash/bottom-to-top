@@ -58,7 +58,7 @@ Press **O** or choose **Postcards** in the pause menu. Each empty slot has a [lo
 
 * **Left and right** or **L1 and R1** browse. Up and down skip a row. Click any numbered slot to go straight there.
 * **Return** or **Cross** flips a collected card. On a missing card it sets a waypoint when you have no active job.
-* **J** or **Square** selects the next missing print. Use **M** or the touchpad to open its location in the atlas. From the Cards tab press **O** or **L3** to open the selected print.
+* **J** or **Square** selects the next missing print. Use **M**, View or the touchpad to open its location in the atlas. From the Cards tab press **O** or **L3** to open the selected print.
 * **Esc** or **Circle** goes back.
 
 ## Controls
@@ -82,6 +82,8 @@ Press **O** or choose **Postcards** in the pause menu. Each empty slot has a [lo
 | Photo mode, capture, hide guide | P, Return, H. Drag to orbit and scroll to zoom. Q and E change the lens, T moves the sun, R cycles rain and 0 resets. These changes stay in photo mode. |
 | Radio and mute | T and V |
 | Timing overlay and graphics preset | I and 1–4 |
+
+At a zebra crossing, walk up to the striped edge and wait for traffic in both directions to stop. Away from a crossing, drivers react to a person in their lane. A pursuit or horn can send pedestrians running. Anything left in the road can obstruct a crossing. The painted lines, traffic rules and distances are designed for this game.
 
 The game reads extended controllers through GameController. Prompts adapt to the most recent input. **Tab** or **Square** (X on Xbox) switches the Controls page between keyboard and controller. Press **F8** or **fn F8** for a live input test. Hold Options or Menu, or press Return, to continue.
 
@@ -128,6 +130,7 @@ The game scales the internal image to the drawable. Metal RT checks device suppo
 ./run.sh --verify resume --quality 1 --trace --out Build/Drive
 ./run.sh --crossings --quality 1 --out Build/Ferries
 ./run.sh --album --quality 3 --out Build/AlbumProof
+./run.sh --walking --quality 3 --out Build/HighStreet
 ./run.sh --studio --quality 1 --out Build/StudioRaster
 ./run.sh --studio --quality 3 --out Build/StudioRT
 ./run.sh --bench --tour --frames 540 --out Build/Tour

@@ -163,6 +163,8 @@ struct Walker {
     var panic:Float=0
     var side:Float
     var height:Float
+    var kerb:Kerb?
+    var nextCross:Float=0
 }
 extension Game {
     func carSample(_ ref:LaneRef,_ along:Float,_ lane:Int=0)->RoadSample {
@@ -313,8 +315,15 @@ extension Game {
             let merging=r.style.dual && gap<max(52,car.speed*3.6) && car.turn.map{!world.roads[$0.to.id].style.dual}==true
             for other in traffic.indices where idx != other {
                 let b=traffic[other]
-                if car.ref==b.ref && (!r.style.dual || b.lane==car.lane || merging) && car.s<b.s && b.s-car.s<look {
-                    wish=min(wish,Traffic.following(b.s-car.s-(car.model.length+b.model.length)*0.5,b.speed,car.speed))
+                // After merging onto a shared lane, the arc distance
+                // determines who leads. A turning car can still be pointing
+                // across the other car's nose. Two projections can then
+                // disagree and leave both drivers waiting for one another.
+                if car.ref==b.ref && (!r.style.dual || b.lane==car.lane || merging) {
+                    let ahead=b.s-car.s
+                    if (ahead>0 || (ahead==0 && other<idx)) && ahead<look {
+                        wish=min(wish,Traffic.following(ahead-(car.model.length+b.model.length)*0.5,b.speed,car.speed))
+                    }
                     continue
                 }
                 if r.ring && !world.roads[b.ref.id].ring && (b.turn?.yields==true || dot(f,dir(b.yaw))<0.8) {continue}
@@ -332,7 +341,9 @@ extension Game {
                 let ahead=(car.ref.reverse ? r.meters-localRoad.along:localRoad.along)-car.s
                 let side=localRoad.side*forward+car.shoulder
                 let offset=r.style.dual && car.lane==1 ? r.style.width*0.127:r.style.lane
-                if ahead>0 && (abs(side+offset)<(state.driving ? 2.25:1.6) || (merging && state.driving && side<0)) {
+                let throughTurn=car.turn?.to==car.ref || car.stun>0 || dist<sq(5)
+                let clearBehind=throughTurn && dot(playerP-car.p,f) < -0.14
+                if ahead>0 && !clearBehind && (abs(side+offset)<(state.driving ? 2.25:1.6) || (merging && state.driving && side<0)) {
                     let lead=dot(localRoad.f,state.driving ? state.direction*state.speed:state.velocity)*forward
                     let clear=ahead-(car.model.length+(state.car?.model.length ?? 0.82))*0.5
                     wish=min(wish,Traffic.following(clear,lead,car.speed))
@@ -352,8 +363,10 @@ extension Game {
                     wish=min(wish,Traffic.following(clearance,0,car.speed))
                 }
             }
+            let zebra=zebraLimit(car,r)
+            if let zebra {wish=min(wish,zebra)}
             if car.stun>0 {wish=0}
-            car.braking=car.speed>wish+1
+            car.braking=car.speed>wish+1 || (zebra != nil && wish<0.5)
             car.speed+=clamp(wish-car.speed,-dt*14,dt*4.1)
             car.wait=car.speed<0.25 ? car.wait+dt:0
             car.time+=dt
@@ -400,7 +413,8 @@ extension Game {
                 let escape=unit(w.p-playerP)
                 w.p+=escape*1.4
             }
-            let speed:Float=w.panic>0 ? 4.4:w.timer<0 ? 0:w.pace
+            if visitZebra(&w,dt) {people[idx]=w;continue}
+            let speed=w.strideSpeed
             if w.timer < -2.5 {w.timer=walkers.range(4,13)}
             let road=world.roads[w.ref.id]
             w.s+=speed*dt

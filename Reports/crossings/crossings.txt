@@ -1,0 +1,15 @@
+zebra-night-64  1920x1080  Metal RT  270627 tris / 192851 RT tris / 11 BLAS  0.433 ms CPU  3.267 ms GPU  117.2 MiB Metal
+zebra-night-210  1920x1080  Metal RT  270627 tris / 192851 RT tris / 11 BLAS  0.295 ms CPU  3.094 ms GPU  117.2 MiB Metal
+zebra-night-360  1920x1080  Metal RT  241191 tris / 238076 RT tris / 13 BLAS  0.342 ms CPU  3.084 ms GPU  121.0 MiB Metal
+zebra-night-452  1920x1080  Metal RT  223605 tris / 238076 RT tris / 13 BLAS  0.344 ms CPU  3.158 ms GPU  121.0 MiB Metal
+zebra-night-537  1920x1080  Metal RT  241517 tris / 234260 RT tris / 13 BLAS  0.284 ms CPU  3.127 ms GPU  121.0 MiB Metal
+zebra-night-630  1920x1080  Metal RT  241517 tris / 234260 RT tris / 13 BLAS  0.469 ms CPU  3.203 ms GPU  121.0 MiB Metal
+night • stepped 810 frames • pedestrian wait 46 ticks • both cars stopped 337 ticks • clearance 3.05 m • crossed true • traffic resumed true
+zebra-day-64  1920x1080  Metal RT  240813 tris / 191880 RT tris / 11 BLAS  0.287 ms CPU  3.201 ms GPU  121.0 MiB Metal
+zebra-day-210  1920x1080  Metal RT  245967 tris / 214404 RT tris / 12 BLAS  0.275 ms CPU  3.127 ms GPU  121.0 MiB Metal
+zebra-day-360  1920x1080  Metal RT  259028 tris / 234301 RT tris / 13 BLAS  0.279 ms CPU  3.120 ms GPU  121.0 MiB Metal
+zebra-day-452  1920x1080  Metal RT  268135 tris / 234301 RT tris / 13 BLAS  0.289 ms CPU  3.195 ms GPU  121.0 MiB Metal
+zebra-day-537  1920x1080  Metal RT  241254 tris / 233421 RT tris / 13 BLAS  0.322 ms CPU  3.193 ms GPU  121.0 MiB Metal
+zebra-day-630  1920x1080  Metal RT  245070 tris / 237237 RT tris / 13 BLAS  0.318 ms CPU  3.038 ms GPU  121.1 MiB Metal
+day • stepped 660 frames • pedestrian wait 0 ticks • both cars stopped 277 ticks • clearance 3.26 m • crossed true • traffic resumed true
+PASS • daytime courier controls and automatic night pedestrian • both lanes stop and restart

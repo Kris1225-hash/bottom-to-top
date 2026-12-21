@@ -54,6 +54,7 @@ Count rendered triangles, including caps. Boxes normally cost 12, a capped cylin
 | Terrace, croft or shop per lot | 450–1,050 | 120–290 | 35–85 |
 | Larger town or office block | 600–1,450 | 140–370 | 50–115 |
 | Walk-up street prop | 350–1,350 | 90–285 | cull |
+| Traffic board, bollard or beacon | 90–360 | 24–100 | cull |
 | Sheep, per grazing pose | 300–410 | 70–96 | cull |
 | Gate, bale or stile | 135–300 | 40–110 | cull |
 | Roadside tree | 135–280 | 40–78 | 18–32 |
