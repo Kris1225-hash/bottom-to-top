@@ -93,10 +93,11 @@ struct BodySkin {
             for face in group.faces {
                 original+=Self.area(face)
                 var intact=[ArtFace](),rightSide=[ArtFace]()
-                if vehicle != .truck && !clear && abs(face.n.y)>0.80 {
+                if vehicle != .truck && vehicle != .wren && !clear && abs(face.n.y)>0.80 {
                     Self.trim(face,cushion,&waste,&intact)
                 } else {intact.append(face)}
-                for p in intact {Self.trim(p,clipLeft,&a,&rightSide)}
+                if vehicle == .wren {rightSide=intact} // the saloon has separate leaves
+                else {for p in intact {Self.trim(p,clipLeft,&a,&rightSide)}}
                 for p in rightSide {Self.trim(p,clipRight,&b,&c)}
             }
             for f in waste {removed+=Self.area(f)}
@@ -116,6 +117,25 @@ struct BodySkin {
     }
 }
 
+// Plug doors move outside the skin before the two leaves slide apart.
+// The opening stays put in sprung-body space as the bus settles on its tyres.
+enum WrenDoor {
+    static let entrance=V3(-1.154,0.329,2.597)
+    static let stroke:Float=0.485
+    static func offset(_ fore:Bool,_ t:Float)->V3 {
+        V3(-0.076*ease(0,0.27,t),0,(fore ? stroke:-stroke)*ease(0.206,1,t))
+    }
+    static func draw(_ part:ArtPart,_ body:Basis,_ phase:Float,_ paint:ArtPaint,_ solid:Mesh,_ glass:Mesh?) {
+        let frame=body.moved(part.pivot+offset(part.name=="entryFore",phase))
+        guard let glass else {solid.drawPart(part,frame,paint);return}
+        func group(_ clear:Bool)->ArtPart {
+            ArtPart(name:part.name,pivot:part.pivot,pieces:part.pieces.filter{($0.material == .window)==clear})
+        }
+        solid.drawPart(group(false),frame,paint)
+        glass.drawPart(group(true),frame,paint)
+    }
+}
+
 struct CarTrim {
     let skin:BodySkin
     let glass:Mesh
@@ -129,8 +149,10 @@ struct CarTrim {
         person=state.pos;heading=state.yaw;time=state.clock;steer=state.steer
     }
     var shape:DoorShape {skin.shape}
+    var service:String {"24  STEEL END"}
+    var entry:Float {guard let change,change.sliding else {return 0};return sat(change.angle/1.128)}
     func door(_ root:Basis,_ side:Float)->Basis {
-        guard let c=change,c.side==side,c.angle>0 else {return root}
+        guard let c=change,!c.sliding,c.side==side,c.angle>0 else {return root}
         return shape.leaf(root,side,c.angle)
     }
     func assemble(_ mesh:Mesh,_ rig:Chassis,_ tint:ArtPaint) {
@@ -147,11 +169,24 @@ struct CarTrim {
         // Fill the volume left after removing the concealed solid deck.
         mesh.t=root
         let span=d.kneeRoom-rear
-        mesh.box(V3(0,d.deck-0.042,(rear+d.kneeRoom)*0.5),V3(2*d.x-0.19,0.083,span),ink,.rubber)
-        mesh.box(V3(0,(d.deck+d.belt)*0.5,rear),V3(2*d.x-0.178,d.belt-d.deck,0.055),ink)
-        mesh.box(V3(0,(d.deck+padY)*0.5,d.kneeRoom),V3(2*d.x-0.17,padY-d.deck,0.055),ink)
-        mesh.box(V3(0,padY-0.083,d.kneeRoom-0.12),V3(2*d.x-0.22,0.177,0.32),trim)
-        mesh.box(V3(0,h.y-0.071,h.z+0.211),V3(0.184,0.26,0.55),ink)
+        if d.vehicle == .wren {
+            // Raised driver's plinth and modesty panel. The left half
+            // stays at saloon level all the way up to the entrance.
+            let width:Float=1.008
+            mesh.box(V3(h.x,0.428,centre),V3(width,0.210,1.194),ink,.rubber)
+            mesh.box(V3(h.x,0.714,h.z),V3(0.357,0.365,0.406),trim)
+            mesh.box(V3(h.x,0.965,1.912),V3(width,0.873,0.054),rgb(0x134851))
+            mesh.box(V3(h.x,1.42,1.912),V3(width,0.044,0.06),rgb(0xf9ae33))
+            mesh.box(V3(h.x,0.831,3.206),V3(width,0.642,0.339),ink)
+            mesh.box(V3(h.x,1.151,3.191),V3(width,0.18,0.54),trim)
+            mesh.box(V3(h.x,1.297,3.073),V3(0.472,0.135,0.316),ink)
+        } else {
+            mesh.box(V3(0,d.deck-0.042,(rear+d.kneeRoom)*0.5),V3(2*d.x-0.19,0.083,span),ink,.rubber)
+            mesh.box(V3(0,(d.deck+d.belt)*0.5,rear),V3(2*d.x-0.178,d.belt-d.deck,0.055),ink)
+            mesh.box(V3(0,(d.deck+padY)*0.5,d.kneeRoom),V3(2*d.x-0.17,padY-d.deck,0.055),ink)
+            mesh.box(V3(0,padY-0.083,d.kneeRoom-0.12),V3(2*d.x-0.22,0.177,0.32),trim)
+            mesh.box(V3(0,h.y-0.071,h.z+0.211),V3(0.184,0.26,0.55),ink)
+        }
         if !d.tall {
             // Dark parcel shelf stops sunlight from turning the back of
             // the cabin into an extension of the bonnet.
@@ -180,6 +215,7 @@ struct CarTrim {
             if i%4==2 {mesh.beam(rim(i),steering,0.036,trim)}
         }
         for side:Float in [-1,1] {
+            if d.vehicle == .wren && side<0 {continue}
             let frame=door(root,side)
             mesh.drawPart(side<0 ? skin.left:skin.right,frame,tint)
             glass.drawPart(side<0 ? skin.upperL:skin.upperR,frame,tint)
@@ -227,7 +263,7 @@ struct CarTrim {
                 mesh.box(a+V3(0,0.117,-0.015),V3(0.018,0.011,0.008),rgb(0xaab6b7),.metal)
                 mesh.box(V3(side*(d.x-0.067),padY+0.003,centre),V3(0.077,0.032,d.swing),rubber,.rubber)
                 let post=V3(side*(d.x-0.086),d.belt,z)
-                let topX:Float=d.vehicle == .truck ? 1.074:d.vehicle == .van ? 0.847:d.x-0.252
+                let topX:Float=d.vehicle == .wren ? 1.081:d.vehicle == .truck ? 1.074:d.vehicle == .van ? 0.847:d.x-0.252
                 let corner=V3(side*topX,d.roof,z)
                 mesh.beam(post,corner,0.035,rubber,.rubber)
                 let front=V3(corner.x,d.roof,d.top)
@@ -306,8 +342,9 @@ extension CarTrim {
             mesh.pose(model,basis,phase,rate,0,palette,time)
             return
         }
-        let crouch=ease(0.206,0.51,a)-ease(0.624,0.883,a)
-        let inSeat=ease(0.37,0.704,a)
+        let boarding=change?.sliding ?? false
+        let crouch=boarding ? 0:ease(0.206,0.51,a)-ease(0.624,0.883,a)
+        let inSeat=boarding ? ease(0.637,0.894,a):ease(0.37,0.704,a)
         let fit=min(1,(d.roof+0.019-d.hip.y)/0.928)
         let scale=heroScale*mix(1,fit,ease(0.292,0.564,a))
         let contact=change.map{$0.entering ? $0.person:person} ?? person
@@ -327,11 +364,22 @@ extension CarTrim {
         let atSill=V3(side*(d.x+0.166),max(0.703+rise,seat.y+0.08),d.back+0.116)
         let byDoor=lerp(reach,atSill,ease(0.286,0.455,a))
         let first=V3(seat.x*side,seat.y,seat.z)
-        let seated=lerp(first,seat,ease(0.626,0.918,a))
-        let hip=lerp(byDoor,seated,ease(0.431,0.678,a))
+        let seated=boarding ? seat:lerp(first,seat,ease(0.626,0.918,a))
+        var hip=lerp(byDoor,seated,ease(0.431,0.678,a))
         let inspect=localHeading+angle(-side*0.595-localHeading)*ease(0,0.247,a)
         let spin=angle(inspect)+angle(side*0.81-inspect)*ease(0.23,0.52,a)
-        let yaw=angle(spin)*(1-ease(0.512,0.802,a))
+        var yaw=angle(spin)*(1-ease(0.512,0.802,a))
+        if boarding {
+            // Step through the nearside entrance, cross the platform
+            // and turn forwards onto the driver's raised seat.
+            let threshold=V3(-1.702,upright.y,2.597)
+            let wait=lerp(upright,threshold,ease(0,0.198,a))
+            let platform=V3(-0.348,upright.y+0.329,2.597)
+            let cross=lerp(wait,platform,ease(0.227,0.585,a))
+            let rise=V3(0.141,0.078,-0.038)*sin(pi*inSeat)
+            hip=lerp(cross,seat,inSeat)+rise
+            yaw=(localHeading+angle(pi*0.5-localHeading)*ease(0,0.221,a))*(1-ease(0.535,0.747,a))
+        }
         let feet=Basis(hip,yaw)
         let back=(d.vehicle == .classic || d.vehicle == .coupe) ? Float(0.157):0.081
         let tuck:Float=d.tall ? 0.525:0.878
@@ -354,14 +402,21 @@ extension CarTrim {
             let lower=length(shin.pivot-shoe.pivot)*scale
             let joint=feet.at((femur.pivot-up*0.91)*scale)
             let leading=sign != side
-            let swing=leading ? ease(0.258,0.545,a):ease(0.486,0.762,a)
+            let swing=boarding ? ease(leading ? 0.562:0.66,leading ? 0.804:0.937,a)
+                :leading ? ease(0.258,0.545,a):ease(0.486,0.762,a)
             let lift=sin(pi*swing)
             let goal=V3(seated.x+sign*0.123,d.deck+0.13*scale,min(d.hinge-0.086,seated.z+0.513))
             let stride=sign<0 ? ease(0.031,0.206,a):ease(0.122,0.293,a)
             let footBase=lerp(upright,waiting,stride)
             let level=V3(footBase.x,0.131*scale+sin(pi*stride)*0.083,footBase.z)+feet.x*sign*0.108
             var planted=level
-            if d.tall,let board=leading ? d.steps(side).first:d.steps(side).last {
+            if boarding {
+                let step=leading ? ease(0.217,0.46,a):ease(0.351,0.612,a)
+                let enter=V3(-1.71,0.131*scale,2.597-sign*0.103)
+                let stance=V3(leading ? -0.374:-0.694,0.329+0.131*scale,enter.z)
+                let offset=lerp(level,enter,ease(0,0.205,a))
+                planted=lerp(offset,stance,step)+up*(sin(pi*step)*0.227)
+            } else if d.tall,let board=leading ? d.steps(side).first:d.steps(side).last {
                 let climbing=leading ? ease(0.062,0.249,a):ease(0.226,0.422,a)
                 let ankle=board+V3(0,0.131*scale,-0.025)
                 planted=lerp(level,ankle,climbing)+up*(sin(pi*climbing)*0.11)
@@ -379,8 +434,11 @@ extension CarTrim {
             let pull=V3(side*(d.x-0.135),d.belt-0.13,d.back+d.swing*0.69)
             let outside=V3(side*(d.x+0.022),d.belt-0.112,d.back+0.173)
             let handle=open.at(lerp(outside,pull,ease(0.216,0.5,a)))
-            var hand=lerp(hanging,palm,ease(0.36,0.74,a))
-            if sign==side {
+            var hand=lerp(hanging,palm,boarding ? ease(0.659,0.894,a):ease(0.36,0.74,a))
+            if boarding {
+                let lift=ease(0.17,0.34,a)-ease(0.54,0.72,a)
+                hand+=feet.z*0.213*lift+up*0.115*lift
+            } else if sign==side {
                 let grasp=ease(0,0.127,a)*(1-ease(0.86,0.992,a))
                 hand=lerp(hand,handle,grasp)
             } else {
@@ -399,6 +457,7 @@ extension DoorShape {
         switch vehicle {
         case .truck:return [V3(1.405*side,0.424,1.654),V3(1.309*side,1.047,1.834)]
         case .van:return [V3(1.075*side,0.248,0.474)]
+        case .wren:return [V3(1.251*side,0.248,1.885)]
         default:return []
         }
     }

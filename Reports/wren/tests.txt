@@ -1,0 +1,30 @@
+PASS import
+PASS atlas
+PASS sailing
+PASS jobs
+PASS controls
+PASS trip
+PASS ferry-road
+PASS junctions
+PASS fifteen
+PASS wheel
+PASS bells
+PASS renderer-build
+PASS renderer
+All requested checks passed. Logs in Build/Trial
+ok    Append the Wren without changing any other fleet ID
+ok    Depot is clear of both lanes
+ok    Saved walker has room at the new depot
+ok    V16 checkpoint retains the player's parked-up car
+ok    Wren migration is idempotent in both save slots
+ok    Approach the Wren at the offside service door
+ok    Approach the Wren through the nearside plug doors
+ok    Wren stationary after boarding, clear of parked cars and pavement
+ok    Exit the Wren onto a clear slab
+ok    Road book restores a driven Wren by ID
+604 passed • 0 failed
+  Wren 24 • 4552 triangles • 2 plates
+Cabin signs • 45 approaches • 73125 samples • shortest 95% clear run at road speed 0.9230769 s • 0 short
+  Wren 24 • skin 140.15503 m² • crown cut 0.0000 m² • partition error 0.000031 m² • left 0.00 right 1.84 side glass 1.23
+PASS art/Packs/wren.btm 0
+PASS art/Packs/wren.btm 1

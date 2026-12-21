@@ -23,7 +23,8 @@ extension Assemblies {
             func total(_ part:ArtPart)->Float {part.pieces.flatMap{$0.faces}.reduce(0){$0+BodySkin.area($1)}}
             let left=total(skin.left),rightPanel=total(skin.right),side=total(skin.upperR)
             print(String(format:"  %@ • skin %.5f m² • crown cut %.4f m² • partition error %.6f m² • left %.2f right %.2f side glass %.2f",car.name,skin.originalArea,skin.cutArea,area,left,rightPanel,side))
-            guard area<0.001 && left>0.275 && rightPanel>0.275 && side>0.065 && total(skin.upperL)>0.065 && total(skin.glass)>0.4 else {
+            let passengerDoor=car == .wren ? left==0 && total(skin.upperL)==0:left>0.275 && total(skin.upperL)>0.065
+            guard area<0.001 && passengerDoor && rightPanel>0.275 && side>0.065 && total(skin.glass)>0.4 else {
                 throw GameError.message(car.name+" panel coverage")
             }
             for sign:Float in [-1,1] {
@@ -64,9 +65,13 @@ extension Assemblies {
                     let hingeError=distance(leaf.at(h),base.at(h))
                     let distanceError=abs(distance(leaf.at(handle),base.at(h))-length(handle-h))
                     let gap=dot(leaf.at(handle)-base.at(handle),base.x)*sign
-                    guard hingeError<0.00001,distanceError<0.00001,gap>=(-0.00001),
-                          n != 60 || gap>d.swing*0.57,
-                          n != 0 || distance(leaf.at(handle),base.at(handle))<0.00001 else {
+                    if car == .wren && sign<0 {
+                        let r=WrenDoor.offset(true,a/1.128)
+                        let l=WrenDoor.offset(false,a/1.128)
+                        guard r.z == -l.z,r.x==l.x,r.z>=0,r.x<=0 else {throw GameError.message("Asymmetric slide")}
+                    } else if !(hingeError<0.00001 && distanceError<0.00001 && gap>=(-0.00001) &&
+                          (n != 60 || gap>d.swing*0.57) &&
+                          (n != 0 || distance(leaf.at(handle),base.at(handle))<0.00001)) {
                         throw GameError.message(car.name+" hinge moved or opened inwards")
                     }
                     turns+=1

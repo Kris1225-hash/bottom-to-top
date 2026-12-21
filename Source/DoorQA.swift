@@ -88,14 +88,14 @@ extension QA {
                     if live {s.view=s.camera.viewpoint}
                     let t=g.transfer?.seated ?? 1
                     for j in [19,34,47,61,83] where t*100>=Float(j) && stages.insert(j).inserted {
-                        if sign>0 || j==47 {
+                        if sign>0 || j==47 || v == .wren {
                             try save(dir+"-"+String(j))
                             try verify(r.carPanes.count>0,"no glass")
                         }
                         if j==34 {try mark(true)}
                     }
                     if let movie,sign>0 {try autoreleasepool {try movie.push(self)}}
-                    if n>200 {throw GameError.message("Seat timeout")}
+                    if n>Int(ceil((1.47+2.25)*60))+3 {throw GameError.message("Seat timeout")}
                 }
                 try verify(g.transfer==nil && g.state.driving,"door failed to close")
                 if sign>0 {

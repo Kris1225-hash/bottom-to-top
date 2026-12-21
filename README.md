@@ -34,7 +34,7 @@ The continuous mainland spine runs for **44.52 game km**. Together the roads cov
 | Orkney | Board at North coast pier for South Ronaldsay. Take the barriers north through Burray to Kirkwall across 9.62 km of roads. Make a choice at the works or the west beach on the valve delivery. |
 | Isles of Scilly | Cross from Penryn to Hugh Town. St Mary’s has 11.48 km of roads and lanes, including the Garrison loop, Peninnis, the northern headlands, two flower farms and a working airfield. Pilot the launch to Tresco and walk to the old lifeboat station. |
 
-There are fifteen timed jobs with failure and restart conditions, eight vehicle types, traffic, walkers, patrols, workshops and postcard stops. The car models have separate handling, grip, speed and power. A quick getaway still needs a few seconds out of sight. Getting boxed in at low speed risks an arrest. Pull into a workshop when the chase is over. Vehicles you leave in a district stay in the road book.
+There are fifteen timed jobs with failure and restart conditions, nine vehicle types, traffic, walkers, patrols, workshops and postcard stops. The car models have separate handling, grip, speed and power. A quick getaway still needs a few seconds out of sight. Getting boxed in at low speed risks an arrest. Pull into a workshop when the chase is over. Vehicles you leave in a district stay in the road book.
 
 Mainland driving streams continuously. Use **E** at the mainland terminal or follow the marked ramp approach and stop at the yellow boarding line. Loading, ramp closure and unloading are animated once you board. Ferry passages change districts with a brief fade at sea and can be skipped with **E**. Finish or abandon a job and clear your wanted level before boarding. Each ferry serves a selected part of a coast or island. Most UK streets and islands are outside this map. Both radio studios have playable interiors. Most other buildings are exteriors. There is no multiplayer or weapons system.
 
@@ -124,7 +124,7 @@ The door motion is visual. The seat change happens when the key press succeeds. 
 
 While driving, press **C** or **D-pad down** to cycle through chase, wide, bonnet and driver views. The original starting view is unchanged. In the seat, look down with the right stick or mouse to see the radio. Release the stick to look ahead again. Hold **X** on the keyboard or **Circle** on DualSense for a full rear check.
 
-The eight vehicles use four Blender interiors with different seating positions. The analogue needles, digital speed, virtual six-speed gearbox, engine sound, paint stripe and radio respond to play. The centre and wing mirrors use live raster cameras on every preset. Look sideways to check the lane alongside. The courier's hands follow the steering wheel through the turn. The road ahead uses your selected renderer. Rain builds up on the windscreen between passes of the wiper blades. Switch the camera back to chase to hear the difference between open street noise and the sound through the windows.
+The nine vehicles use four Blender interiors with different seating positions. The analogue needles, digital speed, virtual six-speed gearbox, engine sound, paint stripe and radio respond to play. The centre and wing mirrors use live raster cameras on every preset. Look sideways to check the lane alongside. The courier's hands follow the steering wheel through the turn. The road ahead uses your selected renderer. Rain builds up on the windscreen between passes of the wiper blades. Switch the camera back to chase to hear the difference between open street noise and the sound through the windows.
 
 The [Midge](Reports/cabin/0-seat.jpg), [Vesper](Reports/cabin/1-seat.jpg), [Kestrel](Reports/cabin/5-dash.jpg) and [Atlas](Reports/cabin/7-dash.jpg) show the first interior pass and the revised driver view. For measured runs, see [Touring](Reports/cabin/tour-1.txt) and [Metal RT](Reports/cabin/tour-3.txt). The earlier cabin test drove the [first leg](Reports/cabin/first-save.txt) and [second leg](Reports/cabin/first-resume.txt) before the wing mirrors and hands were added.
 
@@ -168,6 +168,10 @@ Select *Grid fifteen* in the road atlas under **Jobs**. In Milton Keynes, stop a
 * Drive through the yellow beams clockwise. The next exit and road name are under the clock. H6 is the crossover, so it counts only on the way out. After all 15 gates, drive through the arch heading north. If you miss a beam, rejoin on the approach side.
 * The mint car shows Kit’s run, then your personal best on that course. It has no collision. A negative split means you are ahead. You can save and resume mid-lap. **Retry** brings the car back to V6 and keeps your course selection.
 * Finish in under 7 minutes 30 seconds for £1,350. Gold adds £950, silver adds £450, and a new personal best adds £150. The first clean finish on each course sets a personal best, even if Kit wins.
+
+## Steel Valley
+
+Find the [Wren 24](Reports/wren/README.md) at the River Street depot in Sheffield, on the north side of the road just west of the melt shop. Approach the passenger side to watch both glass doors open. The driver's side has its own hinged door. Press **F** or **Triangle** to drive. Both doors work when you get out, depending on which side has space. If you park it somewhere else, the road book remembers.
 
 ## Hot metal
 

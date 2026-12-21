@@ -1,0 +1,15 @@
+name,matched_camera_time_weather_clock,width,height
+wren-aisle,true,1920,1080
+wren-approach,true,1920,1080
+wren-blind,true,1920,1080
+wren-distance,true,1920,1080
+wren-distant,true,1920,1080
+wren-driver,true,1920,1080
+wren-interior,true,1920,1080
+wren-kerb,true,1920,1080
+wren-night,true,1920,1080
+wren-offside,true,1920,1080
+wren-overhead,true,1920,1080
+wren-rain,true,1920,1080
+wren-tail,true,1920,1080
+wren-wheels,true,1920,1080

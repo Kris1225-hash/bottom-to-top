@@ -41,19 +41,20 @@ extension Vehicle {
         case .classic:return "classic"
         case .patrol:return "patrol"
         case .truck:return "truck"
+        case .wren:return "wren"
         }
     }
     // Fixed exhibition plates for hero cars. Other parked and passing
     // vehicles carry a persistent fleet number, independent of position.
     func plate(_ number:Int)->String {
-        if number<=7 {return registration}
-        let prefix=["BT","MR","KM","NH","TX","KR","BL","TR"][rawValue]
-        let suffix=["TOP","SKY","VAN","RLY","CAB","SUN","LUE","BOX"][rawValue]
+        if number<=7 || self == .wren {return registration}
+        let prefix=["BT","MR","KM","NH","TX","KR","BL","TR","SV"][rawValue]
+        let suffix=["TOP","SKY","VAN","RLY","CAB","SUN","LUE","BOX","WRE"][rawValue]
         let digits=String(number%1000)
         return prefix+" "+String(repeating:"0",count:3-digits.count)+digits+" "+suffix
     }
     var registration:String {
-        ["BT 06 TOP","MR 52 SKY","KM 83 VAN","NH 19 RX","TX 67 CAB","KR 71 SUN","BL 06 LUE","TR 52 UK"][rawValue]
+        ["BT 06 TOP","MR 52 SKY","KM 83 VAN","NH 19 RX","TX 67 CAB","KR 71 SUN","BL 06 LUE","TR 52 UK","SV 24 WRE"][rawValue]
     }
 }
 extension Mesh {
@@ -62,11 +63,18 @@ extension Mesh {
             switch part.name {
             case "frontL","frontR":drawPart(part,rig.wheel(part.pivot,front:true),tint)
             case "rearL","rearR":drawPart(part,rig.wheel(part.pivot,front:false),tint)
+            case "entryFore","entryAft":WrenDoor.draw(part,rig.shell,cab?.entry ?? 0,tint,self,cab?.glass)
             case "body":
                 if let cab {cab.assemble(self,rig,tint)}
                 else {drawPart(part,rig.shell.moved(part.pivot),tint)}
             default:drawPart(part,rig.shell.moved(part.pivot),tint)
             }
+        }
+        if vehicle == .wren && detail<2 {
+            t=rig.shell
+            let service=cab?.service ?? "24  STEEL END"
+            label(service,V3(0,2.58,3.528),V2(1.63,0.287),0xffb437,0)
+            label(service,V3(0,2.58,-3.680),V2(1.29,0.237),0xffb437,0,back:true)
         }
         if detail==0 {
             t=rig.shell
@@ -86,6 +94,7 @@ extension Mesh {
             switch vehicle {
             case .rally:sideMark("19",V3(0.869,0.69,-0.10),V2(0.37,0.26),0x17273c)
             case .van:sideMark("PARCEL 83",V3(0.935,1.94,-0.185),V2(0.80,0.23),0x152937)
+            case .wren:sideMark("STEEL VALLEY",V3(1.159,0.863,-1.175),V2(0.971,0.149),0x12383b)
             case .truck:sideMark("ATLAS",V3(1.158,2.665,-0.51),V2(1.30,0.40),0x173349)
             case .patrol:label("POLICE",V3(0,0.50,-2.35),V2(0.68,0.113),0xf3f3db,0,back:true)
             case .taxi:

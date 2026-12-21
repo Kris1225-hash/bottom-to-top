@@ -402,7 +402,7 @@ extension Mesh {
             let root=Chassis.frame(g.catalog,pos,yaw,model,owner || d<42)
             let movement=owner ? V2(g.pitch,g.lean):.zero
             if !owner || cam.seat==nil {
-                let close=owner || d<15
+                let close=owner || d<(model == .wren ? 31:15)
                 var trim:CarTrim?
                 if close,let panes,let cut=BodySkin.fleet[model.rawValue] {
                     let change=g.transfer.flatMap{a in

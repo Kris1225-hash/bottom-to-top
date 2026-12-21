@@ -8,7 +8,8 @@ struct KerbWalk {
     let leg,total,seconds:Float
     init(_ vehicle:Vehicle,_ contact:V2,_ side:Float) {
         let d=DoorShape(vehicle)
-        let wait=V2(side*(d.x+0.556),d.back-0.175)
+        let entry=vehicle == .wren && side<0
+        let wait=V2(side*(d.x+0.556),entry ? 2.597:d.back-0.175)
         let turn=side*contact.x<vehicle.width*0.5+0.282 && abs(contact.y)>vehicle.length*0.5
         let corner=turn ? V2(wait.x,contact.y):contact
         let first=distance(contact,corner),dist=first+distance(corner,wait)
@@ -35,7 +36,15 @@ struct VehicleTransfer {
     let entering:Bool
     let walk:KerbWalk
     var age:Float=0
-    var swingTime:Float {car.model == .truck ? 1.29:car.model == .van ? 1.07:0.935}
+    var sliding:Bool {car.model == .wren && side<0}
+    var swingTime:Float {
+        switch car.model {
+        case .wren:return sliding ? 2.25:1.19
+        case .truck:return 1.29
+        case .van:return 1.07
+        default:return 0.935
+        }
+    }
     var duration:Float {swingTime+walk.seconds}
     var time:Float {sat(age/duration)}
     var seated:Float {sat(((entering ? age:duration-age)-walk.seconds)/swingTime)}
@@ -43,10 +52,11 @@ struct VehicleTransfer {
     var metres:Float {walk.total*sat((entering ? age:duration-age)/max(0.001,walk.seconds))}
     var angle:Float {
         let t=seated
+        if sliding {return (ease(0.036,0.26,t)-ease(0.687,0.929,t))*1.128}
         return (ease(0.086,0.326,t)-ease(0.68,0.98,t))*1.128
     }
-    var opening:Float {entering ? walk.seconds+swingTime*0.086:swingTime*0.02}
-    var shutting:Float {entering ? duration-swingTime*0.043:swingTime*0.895}
+    var opening:Float {entering ? walk.seconds+swingTime*(sliding ? 0.036:0.086):swingTime*(sliding ? 0.071:0.02)}
+    var shutting:Float {entering ? duration-swingTime*(sliding ? 0.086:0.043):swingTime*(sliding ? 0.946:0.895)}
     init(_ vehicle:Parked,_ feet:V2,_ facing:Float,_ boarding:Bool) {
         car=vehicle;person=feet;yaw=facing;entering=boarding
         let f=dir(vehicle.yaw),r=right(f)
@@ -238,6 +248,10 @@ final class Game {
             if run.revision==15 {
                 catalog.restoreStreetFurniture(&run,type:8)
                 run.revision=16
+            }
+            if run.revision==16 {
+                catalog.addWren(&run)
+                run.revision=17
             }
             catalog.fitPlover(&run)
             return run
@@ -630,5 +644,28 @@ final class Game {
         if penalty && state.job != nil {state.job?.time-=8}
         if penalty {say(state.job == nil ? "Back on the road":"Roadside rescue  /  −8 seconds")}
         refresh();emit("roadside recovery")
+    }
+}
+
+extension Catalog {
+    // Register the extra vehicle once in a pre-depot road book. Avoid
+    // moving a saved pedestrian or a custom car left in the new space.
+    func addWren(_ run:inout Run) {
+        guard var bus=vehicles.first(where:{$0.model == .wren}),run.car?.id != bus.id,
+              !run.parked.contains(where:{$0.id==bus.id}) else {return}
+        let others=run.parked+(run.car.map{[$0]} ?? [])
+        let bike=run.plover.box
+        for side:Float in [-4.575,-7.816] {
+            for shift:Float in [0,-5.25,5.25] {
+                bus.p=steel.depot.point(side,shift)
+                let box=bus.box
+                guard run.motoring || box.distanceTo(run.pos)>0.93,
+                      (bike?.penetration(box) ?? -1) < -0.42,
+                      !others.contains(where:{abs($0.p.y-bus.p.y)<10 && $0.box.penetration(box) > -0.53}),
+                      (walls[Tile(bus.p,32)] ?? []).allSatisfy({$0.shape.penetration(box) < -0.34}) else {continue}
+                run.parked.append(bus)
+                return
+            }
+        }
     }
 }

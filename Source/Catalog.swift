@@ -2,19 +2,19 @@ import Foundation
 import simd
 
 enum Vehicle:Int,CaseIterable,Codable {
-    case hatch, coupe, van, rally, taxi, classic, patrol, truck
-    var name:String {["Midge GT","Vesper S","Parcel 83","Marten RX","Harbour Cab","Kestrel ’71","Division 6","Atlas Freight"][rawValue]}
-    var detail:String {["FRONT DRIVE • HATCH","REAR DRIVE • SPORT","DIESEL • COURIER","ALL WHEEL • RALLY","HYBRID • CAB","REAR DRIVE • CLASSIC","INTERCEPTOR","HAULAGE"][rawValue]}
-    var maxSpeed:Float {[43,66,36,55,44,52,59,31][rawValue]}
-    var power:Float {[10.7,16.9,7.2,14,9.6,12.2,15.4,5.6][rawValue]}
-    var grip:Float {[1.06,1.13,0.85,1.22,1,0.89,1.12,0.78][rawValue]}
-    var turn:Float {[1.1,0.96,0.85,1.12,1,0.92,1,0.74][rawValue]}
-    var mass:Float {[1,1.25,1.9,1.3,1.48,1.6,1.53,2.6][rawValue]}
-    var width:Float {[1.85,2.02,2.08,1.96,1.93,2.02,1.97,2.34][rawValue]}
-    var length:Float {[3.94,4.6,5.35,4.22,4.68,4.92,4.75,7.2][rawValue]}
-    var height:Float {[1.57,1.27,2.45,1.52,1.69,1.42,1.54,3.22][rawValue]}
-    var tone:Float {[1.03,1.24,0.76,1.16,0.92,0.8,1.07,0.62][rawValue]}
-    var paint:Int {[0xef492d,0xffb526,0xe9dfbd,0x38a7bc,0x20333c,0x7bb48d,0xe5edf0,0xc54938][rawValue]}
+    case hatch, coupe, van, rally, taxi, classic, patrol, truck, wren
+    var name:String {["Midge GT","Vesper S","Parcel 83","Marten RX","Harbour Cab","Kestrel ’71","Division 6","Atlas Freight","Wren 24"][rawValue]}
+    var detail:String {["FRONT DRIVE • HATCH","REAR DRIVE • SPORT","DIESEL • COURIER","ALL WHEEL • RALLY","HYBRID • CAB","REAR DRIVE • CLASSIC","INTERCEPTOR","HAULAGE","LOW ENTRY • MIDIBUS"][rawValue]}
+    var maxSpeed:Float {[43,66,36,55,44,52,59,31,26][rawValue]}
+    var power:Float {[10.7,16.9,7.2,14,9.6,12.2,15.4,5.6,5.1][rawValue]}
+    var grip:Float {[1.06,1.13,0.85,1.22,1,0.89,1.12,0.78,0.91][rawValue]}
+    var turn:Float {[1.1,0.96,0.85,1.12,1,0.92,1,0.74,0.81][rawValue]}
+    var mass:Float {[1,1.25,1.9,1.3,1.48,1.6,1.53,2.6,2.54][rawValue]}
+    var width:Float {[1.85,2.02,2.08,1.96,1.93,2.02,1.97,2.34,2.36][rawValue]}
+    var length:Float {[3.94,4.6,5.35,4.22,4.68,4.92,4.75,7.2,7.36][rawValue]}
+    var height:Float {[1.57,1.27,2.45,1.52,1.69,1.42,1.54,3.22,3.155][rawValue]}
+    var tone:Float {[1.03,1.24,0.76,1.16,0.92,0.8,1.07,0.62,0.67][rawValue]}
+    var paint:Int {[0xef492d,0xffb526,0xe9dfbd,0x38a7bc,0x20333c,0x7bb48d,0xe5edf0,0xc54938,0xf9ae33][rawValue]}
 }
 // All dimensions are measured on the near Blender body. Hinge, leading
 // rake and latch line differ even on vehicles that share seat furniture.
@@ -22,7 +22,7 @@ struct DoorShape {
     let vehicle:Vehicle
     let x,back,hinge,top,sill,belt,roof:Float
     var swing:Float {hinge-back}
-    var tall:Bool {vehicle == .van || vehicle == .truck}
+    var tall:Bool {vehicle == .van || vehicle == .truck || vehicle == .wren}
     init(_ v:Vehicle) {
         vehicle=v
         switch v {
@@ -34,6 +34,7 @@ struct DoorShape {
         case .classic:(x,back,hinge,top,sill,belt,roof)=(0.895,-0.790,0.157,-0.349,0.309,0.853,1.269)
         case .patrol:(x,back,hinge,top,sill,belt,roof)=(0.918,-0.280,0.818,0.363,0.284,0.868,1.298)
         case .truck:(x,back,hinge,top,sill,belt,roof)=(1.14,2.025,3.017,3.017,1.206,1.843,2.586)
+        case .wren:(x,back,hinge,top,sill,belt,roof)=(1.154,1.959,3.031,3.031,0.510,1.176,2.322)
         }
     }
 }
@@ -111,6 +112,7 @@ final class Catalog {
     var redwayWalks=[Redway.Walk]()
     var gardenRoutes=[Redway.GardenRoute]()
     var roadGuide=RoadGuide()
+    let steel:SteelValley
     let pastures=PastureCache()
     private var walkSurfaces=[Tile:[Forecourt]]()
     private var terraces=[Tile:[SiteLevel]]()
@@ -143,7 +145,7 @@ final class Catalog {
     private var occupied=[Tile:[OBB]]()
     private var sequence=200
     init(_ w:Network) {
-        world=w
+        world=w;steel=SteelValley(w)
         configure()
         offshore()
         let before=sequence
@@ -242,6 +244,8 @@ final class Catalog {
             reserve(board.footprint)
             for foot in board.obstacles {addWall(foot,board.height+1.4,board.root.y-1.4,8)}
         }
+        // Append after creating every legacy parking space and sign.
+        steel.install(self)
     }
     func site(_ id:String)->Site { markers[lookup[id]!] }
     func reserve(_ shape:OBB) {

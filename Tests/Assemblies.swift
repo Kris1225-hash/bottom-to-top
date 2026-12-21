@@ -72,12 +72,34 @@ enum Assemblies {
             for level in 0...2 {
                 guard let model=library[car.asset,level] else {throw GameError.message("Missing car "+car.name)}
                 let id=car.name+" L"+String(level)
-                let limits=[Vehicle.rally,.classic,.coupe,.hatch].contains(car) ? [5500,1150,200]:[5800,1300,230]
+                let limits=car == .wren ? [6800,1550,264]:
+                    [Vehicle.rally,.classic,.coupe,.hatch].contains(car) ? [5500,1150,200]:[5800,1300,230]
                 guard model.triangles<=limits[level] else {throw GameError.message(id+" triangle budget exceeded")}
                 let names=Set(model.parts.map{$0.name})
                 if level<2 {
                     try expect(names.isSuperset(of:["body","frontL","frontR","rearL","rearR"]),id+" missing joints")
-                    for part in model.parts where part.name != "body" {
+                    if car == .wren {
+                        try WheelWells.check(model)
+                        try expect(names.count==7 && names.contains("entryFore") && names.contains("entryAft"),id+" plug door parts")
+                        for name in ["entryFore","entryAft"] {
+                            let leaf=model[joint:name],fore=name=="entryFore"
+                            let seal=V3(-1.154,0.329,fore ? 3.155:2.039)
+                            try expect(distance(leaf.pivot,seal)<0.002,id+" sliding door origin")
+                            let verts=leaf.pieces.flatMap{$0.faces}.flatMap{[$0.a,$0.b,$0.c]}
+                            try expect(!verts.isEmpty && verts.allSatisfy{abs($0.x)<0.069 && abs($0.z)<0.57},id+" leaf dimensions")
+                            if level==0 {try expect(leaf.pieces.contains(where:{$0.material == .window}),id+" glazed entrance")}
+                            try expect(WrenDoor.offset(fore,0) == .zero,id+" closed leaves")
+                            for step in 0...64 {
+                                let move=WrenDoor.offset(fore,Float(step)/64)
+                                try expect(move.x<=0 && (fore ? move.z>=0:move.z<=0),id+" slide direction")
+                                if abs(move.z)>0.005 {try expect(move.x < -0.068,id+" floor track clearance")}
+                            }
+                            let opened=seal+WrenDoor.offset(fore,1)
+                            let gap=verts.map{abs($0.z+opened.z-WrenDoor.entrance.z)}.min() ?? 0
+                            try expect(gap>0.461,id+" passable doorway")
+                        }
+                    }
+                    for part in model.parts where part.name != "body" && !part.name.hasPrefix("entry") {
                         let pivot=part.pivot
                         try expect((pivot.x<0) == part.name.hasSuffix("L"),id+" mirrored axles")
                         try expect((pivot.z>0) == part.name.hasPrefix("front"),id+" front and back")

@@ -66,7 +66,7 @@ extension QA {
             car(RoadSample(p:p+f*8,f:f,s:0),.classic)
             try shot("towns",file,w.groundPoint(p,2.6),w.groundPoint(p+f*19,3.1),0.89)
         }
-        for v in Vehicle.allCases {
+        for v in Vehicle.allCases.prefix(8) {
             setup(15.21)
             let m=w.place("lizard",36,-1.54),base=w.groundPoint(m.p)
             car(m,v)
@@ -77,6 +77,33 @@ extension QA {
             for (side,point) in [("front",front),("rear",rear)] {
                 try shot("cars","car-\(v.rawValue)-\(side)",point,base+up*v.height*0.48,0.61)
             }
+        }
+        // The Wren first appeared after the original eight. Use the
+        // other large commercial as a scale reference on older builds.
+        if wanted.contains("wren") || wanted.contains(where:{$0.hasPrefix("wren-")}) {
+            let street=w.roads.first{$0.a=="work0" && $0.b=="don"}!
+            let m=street.sample(71.4,offset:-3.445)
+            let basis=Basis(w.groundPoint(m.p),yawOf(m.f))
+            func fleet(_ key:String,_ eye:V3,_ target:V3,_ lens:Float,_ hour:Float=15.5,_ rain:Float=0)throws {
+                setup(hour,rain)
+                car(m,Vehicle(rawValue:8) ?? .truck)
+                g.state.steer = -0.115
+                try shot("wren","wren-"+key,basis.at(eye),basis.at(target),lens)
+            }
+            try fleet("approach",V3(-5.9,2.7,7.4),V3(0,1.43,0.256),0.538)
+            try fleet("tail",V3(4.93,2.1,-7.83),V3(0,1.55,-0.404),0.559)
+            try fleet("kerb",V3(-8.6,1.74,1.781),V3(0,1.4,0),0.59,12.9)
+            try fleet("offside",V3(8.392,1.461,-0.4),V3(0,1.52,0),0.587)
+            try fleet("rain",V3(-4.18,1.53,10.68),V3(0,1.55,0),0.49,18.07,0.83)
+            try fleet("blind",V3(0.86,1.88,8.23),V3(0,2.07,3.3),0.518,20.4,0.42)
+            try fleet("interior",V3(-0.12,1.818,2.86),V3(-0.118,1.31,-0.35),1.229)
+            try fleet("wheels",V3(-3.034,0.644,-1.193),V3(-0.968,0.644,-2.089),0.731)
+            try fleet("night",V3(-4.241,2.327,-9.106),V3(0,1.585,-0.481),0.523,22.65,0.54)
+            try fleet("distance",V3(4.151,1.83,29),V3(0,1.58,0),0.185)
+            try fleet("distant",V3(6.2,2.16,56),V3(0,1.65,0),0.135)
+            try fleet("driver",V3(2.145,2.023,2.21),V3(0.47,1.54,2.55),0.976)
+            try fleet("overhead",V3(-5.2,8.8,4.2),V3(0,0.861,0),0.611)
+            try fleet("aisle",V3(0,2.08,-3.29),V3(0,1.355,2.734),1.187,11.43,0.1)
         }
         setup(14.81)
         let home=V2(-3.54,17.3)
@@ -414,6 +441,16 @@ extension QA {
             try vista("mast-sheffield-e-back",V3(4933.096,21.577,13244.261),V3(4941.531,24.677,13246.842),0.786,13.48,0)
             try vista("mast-sheffield-e-foot",V3(4946.39,19.757,13240.067),V3(4941.235,22.087,13245.107),1.304,13.48,0.156)
             try vista("mast-v7h7-s",V3(5665.046,16.446,8328),V3(5665.14,19.736,8344),0.72,14.1,0)
+            try vista("depot-east",V3(4641,19.31,13548),V3(4631,17.369,13553.5),0.633,15.32,0)
+            try vista("depot-river",V3(4626,17.9,13543.3),V3(4631.93,17.56,13553.8),0.598,12.45,0)
+            try vista("depot-kerb",V3(4640,18.46,13560.2),V3(4631.2,17.58,13553.9),0.562,17.05,0)
+            try vista("depot-forecourt",V3(4622,18.73,13546.2),V3(4631.2,17.7,13554),0.531,19.23,0.51)
+            try vista("depot-map",V3(4632,33.41,13542),V3(4631,16.47,13555),0.812,12.07,0)
+            try vista("depot-route",V3(4634,18.14,13549.44),V3(4633,18.12,13553),0.729,15.32,0)
+            try vista("depot-dark",V3(4638,18.16,13548.18),V3(4632,17.93,13553.5),0.697,21.5,0.89)
+            try vista("end-shed",V3(4798,27.26,13942.11),V3(4773,26.5,13953),0.873,12.51,0)
+            try vista("end-plan",V3(4810,70.26,13950),V3(4769,24.5,13942),1.192,12.51,0)
+            try vista("end-street",V3(4783,25.9,13945.4),V3(4778,26.45,13959),1.003,16.3,0)
             try vista("kessock-west",V3(783,16,31341),V3(611,10,31548),0.62,11.27)
             try vista("bankview",V3(706,58,31445),V3(627,6,31534),0.85,16.05)
             try vista("shore-end",V3(544,6.4,31519.7),V3(614,5.67,31530),0.465,15.52)
@@ -617,7 +654,7 @@ extension QA {
             let depth:[Float]=[-0.141,-0.207,0.899,-0.088,0.073,-0.45,-0.062,2.402]
             let latch:[Float]=[-0.327,-0.418,0.523,-0.343,-0.17,-0.79,-0.28,2.025]
             let names=["midge","vesper","parcel","marten","harbour-cab","kestrel","division","atlas"]
-            for v in Vehicle.allCases {
+            for v in Vehicle.allCases.prefix(8) {
                 let i=v.rawValue
                 let door=names[i]+"-boarding",seat=names[i]+"-driver"
                 guard wanted.contains("studies") || wanted.contains(door) || wanted.contains(seat) else {continue}

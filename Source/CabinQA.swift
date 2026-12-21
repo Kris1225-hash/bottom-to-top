@@ -54,7 +54,7 @@ extension QA {
             (.hatch,"truron",56,16.94,0.94),(.coupe,"h6s",-51,22.67,0.22),
             (.van,"leicester",-88,11.6,0),(.rally,"inverness",100,10.53,0),
             (.taxi,"h5s",-21,21.72,0.57),(.classic,"don",-101,16.35,0),
-            (.patrol,"pitlochry",-45,15.25,0.73),(.truck,"glen",255,8.13,0)]
+            (.patrol,"pitlochry",-45,15.25,0.73),(.truck,"glen",255,8.13,0),(.wren,"don",73,17.43,0.54)]
         s.photoRequested=true
         func point(_ index:Int,_ yaw:Float=0,_ lift:Float=0){
             s.camera.recenter(g);s.camera.cam=index
@@ -133,7 +133,7 @@ extension QA {
         guard s.view.seat != nil else {throw GameError.message("pad release rear")}
         pad([.down]);pad([])
         guard s.camera.cam==0,s.view.seat==nil else {throw GameError.message("pad cycle back")}
-        log("PASS • eight driving positions, bonnet comparison, mirror and D-pad cycle")
+        log("PASS • \(stages.count) driving positions, bonnet comparison, mirror and D-pad cycle")
         try saveLog("cabins.txt")
     }
 }

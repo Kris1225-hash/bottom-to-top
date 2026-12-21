@@ -25,12 +25,13 @@ extension Vehicle {
         switch self {
         case .coupe,.rally:return "cabin_sport"
         case .classic:return "cabin_classic"
-        case .truck,.van:return "cabin_work"
+        case .truck,.van,.wren:return "cabin_work"
         default:return "cabin_road"
         }
     }
     var eye:V3 {
         // In the commercial vehicles the cab sits above the front axle.
+        if self == .wren {return V3(0.546,1.803,2.391)}
         let x=width*0.195
         let heights:[Float]=[1.258,1.046,1.829,1.241,1.312,1.131,1.174,2.393]
         let seat:[Float]=[-0.173,-0.239,0.867,-0.120,0.041,-0.482,-0.094,2.37]
@@ -120,11 +121,11 @@ struct MotorReading {
     static let upshifts:[Float]=[0.203,0.357,0.521,0.692,0.854,1.0]
     init(_ s:Run) {
         let model=s.car?.model ?? .hatch
-        let ceiling:[Float]=[6450,7580,4240,7210,5310,5630,6620,3330]
-        let count:[Float]=[4,6,4,4,4,8,6,6]
+        let ceiling:[Float]=[6450,7580,4240,7210,5310,5630,6620,3330,2980]
+        let count:[Float]=[4,6,4,4,4,8,6,6,6]
         cylinders=count[model.rawValue]
         limit=ceiling[model.rawValue]
-        let idle:Float=model == .truck ? 685:model == .classic ? 740:865
+        let idle:Float=model == .wren ? 655:model == .truck ? 685:model == .classic ? 740:865
         let speed=DrivingSeat.ratio(s)
         let index=Self.upshifts.firstIndex(where:{speed<$0}) ?? 5
         let reversing=s.speed < -0.2225
@@ -202,7 +203,7 @@ extension Mesh {
     }
     private func bonnet(_ seat:DrivingSeat,_ color:V3) {
         let vehicle=seat.model
-        guard vehicle != .truck else {return}
+        guard vehicle != .truck && vehicle != .wren else {return}
         // Match the nose length, shoulder lines and current respray.
         let sports=vehicle == .coupe || vehicle == .rally
         let left = -seat.model.eye.x
