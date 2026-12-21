@@ -48,7 +48,31 @@ float contact(depth2d<float> t,float2 uv,float2 inv,float dist) {
     }
     return 1.-occ*.067;
 }
-fragment half4 gradeFS(PostVertex in [[stage_in]],texture2d<half> scene [[texture(0)]],depth2d<float> depth [[texture(1)]],constant float4 &cfg [[buffer(0)]]) {
+// Four linear samples cover a full 4x4 footprint, before downsampling.
+// Gate each independently so bright lettering survives subpixel movement.
+fragment half4 brightPass(PostVertex in [[stage_in]],texture2d<half> tex [[texture(0)]]) {
+    float2 inv=1./float2(tex.get_width(),tex.get_height());
+    float3 value=0.;
+    for(int y=-1;y<=1;y+=2) for(int x=-1;x<=1;x+=2) {
+        float3 rgb=float3(tex.sample(linearClamp,in.uv+inv*float2(x,y)).rgb);
+        float peak=max(rgb.x,max(rgb.y,rgb.z));
+        value+=rgb*smoothstep(.61,.96,peak)*smoothstep(.18,.68,luma(rgb)+.12*peak);
+    }
+    return half4(half3(value*.25),1);
+}
+fragment half4 scatterPass(PostVertex in [[stage_in]],texture2d<half> tex [[texture(0)]]) {
+    float2 inv=1./float2(tex.get_width(),tex.get_height());
+    half3 c=0;
+    for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++) {
+        half weight=half((2-abs(x))*(2-abs(y)))/16.h;
+        c+=tex.sample(linearClamp,in.uv+float2(x,y)*inv*1.5).rgb*weight;
+    }
+    return half4(c,1);
+}
+fragment half4 gradeFS(PostVertex in [[stage_in]],texture2d<half> scene [[texture(0)]],
+                       depth2d<float> depth [[texture(1)]],texture2d<half> hot [[texture(2)]],
+                       texture2d<half> mid [[texture(3)]],texture2d<half> wide [[texture(4)]],
+                       constant float4 &cfg [[buffer(0)]]) {
     float2 uv=in.uv;
     float2 inv=1./float2(scene.get_width(),scene.get_height());
     float3 c=filtered(scene,uv,inv);
@@ -61,6 +85,16 @@ fragment half4 gradeFS(PostVertex in [[stage_in]],texture2d<half> scene [[textur
         light+=max(float3(0.),p-.86)*smoothstep(.69,.97,max(p.x,max(p.y,p.z)));
     }
     c+=light*.115;
+    if(cfg.w>0.) {
+        float3 glow=float3(wide.sample(linearClamp,uv).rgb)*.57;
+        glow+=float3(mid.sample(linearClamp,uv).rgb)*.44;
+        float2 k=inv*3.2;
+        float3 nearGlow=float3(hot.sample(linearClamp,uv+float2(k.x,0.)).rgb+
+                         hot.sample(linearClamp,uv-float2(k.x,0.)).rgb+
+                         hot.sample(linearClamp,uv+float2(0.,k.y)).rgb+
+                         hot.sample(linearClamp,uv-float2(0.,k.y)).rgb)*.061;
+        c+=(glow+nearGlow)*cfg.w*saturate(1.-c);
+    }
     float2 q=2.*uv-1.;
     float vignette=1.-.094*pow(saturate(dot(q,q)*.61),1.68);
     c*=vignette;

@@ -54,14 +54,38 @@ struct Options {
                 else {throw GameError.message("Missing or damaged postcard \(key)")}
             }
             print("Verified \(library.keys.count) model levels and \(keys.count) postcard prints")
+            if options.has("--metal") {
+                let catalog=Catalog(Network())
+                let bank=SaveBank(Bundle.main.bundleURL.deletingLastPathComponent().appendingPathComponent("Preflight"))
+                let session=try Session(catalog,bank)
+                let renderer=session.composer.renderer
+                let rt=renderer.device.supportsRaytracing && renderer.device.supportsRaytracingFromRender
+                guard !rt || (renderer.ray != nil && renderer.glassRay != nil) else {
+                    throw GameError.message("Staged Metal RT pipeline failed. "+renderer.warning)
+                }
+                session.game.automatic=false
+                session.start()
+                session.game.state.hours=22
+                for quality in (rt ? [0,3]:[0]) {
+                    let cb=try require(renderer.queue.makeCommandBuffer(),"No validation command buffer")
+                    session.ui.quality=quality
+                    try session.draw(cb,0,sync:true,forceWidth:640,forceHeight:360)
+                    try finish(cb)
+                    guard renderer.stats.triangles>0,quality != 3 || renderer.stats.rtTriangles>0 else {
+                        throw GameError.message("Empty test render for "+session.ui.preset.name)
+                    }
+                    print("Verified staged \(session.ui.preset.name) frame • \(renderer.stats.triangles) triangles")
+                }
+            }
             return
         }
-        let testing=["--weather","--field","--walking","--headlamps","--album","--studio","--controller-check","--smoke","--lookbook","--benchmark-window","--gallery","--crossings","--verify","--bench","--clip","--audit","--record"].contains(where:options.has)
+        let testing=["--streetlights","--weather","--field","--walking","--headlamps","--album","--studio","--controller-check","--smoke","--lookbook","--benchmark-window","--gallery","--crossings","--verify","--bench","--clip","--audit","--record"].contains(where:options.has)
         if testing {try FileManager.default.createDirectory(at:options.out,withIntermediateDirectories:true)}
         let bank=SaveBank(testing ? options.out.appendingPathComponent("TestProfile"):nil)
         let c=Catalog(Network()),session=try Session(c,bank)
         let r=session.composer.renderer
         if !r.warning.isEmpty {print(r.warning)}
+        if options.has("--streetlights") {try QA(session,options).streetlights();return}
         if options.has("--weather") {try QA(session,options).showers();return}
         if options.has("--field") {try QA(session,options).fieldRecording();return}
         if options.has("--walking") {try QA(session,options).crossingProof();return}

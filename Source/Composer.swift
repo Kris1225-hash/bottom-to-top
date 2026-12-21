@@ -5,6 +5,7 @@ import simd
 
 final class Composer {
     let renderer:Renderer
+    let bloom:NightBloom
     let d:MTLDevice
     let letterpress:Letterpress
     let signs,hud:Canvas
@@ -43,6 +44,7 @@ final class Composer {
         let r=try Renderer(atlas);renderer=r
         d=r.device
         let l=try library(d,"Finish.metal")
+        bloom=try NightBloom(d,l)
         letterpress=try Letterpress(d,r.queue)
         signs=Canvas(letterpress);hud=Canvas(letterpress)
         typePS=try pipeline(d,l,"inkVS","inkFS",depth:false,blend:true)
@@ -76,6 +78,7 @@ final class Composer {
             sign.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:signs.v.count)
             sign.endEncoding()
         }
+        let diffusion=try bloom.build(cb,color,game.visible)
         hud.clear()
         overlay?(hud)
         let paper=picture(hud.printName)
@@ -92,10 +95,11 @@ final class Composer {
         final.setRenderPipelineState(postPS)
         final.setFragmentTexture(color,index:0)
         final.setFragmentTexture(renderer.depth,index:1)
+        bloom.bind(final,color,diffusion)
         let p=xz(cam.eye)
         let room=game.catalog.studio(p)
         let sheltered=room.map{$0.inside(p) && cam.eye.y < $0.level+4.10} ?? false
-        var cfg=V4(game.visible.clock,sheltered ? 0:game.visible.rain,game.flash,0)
+        var cfg=V4(game.visible.clock,sheltered ? 0:game.visible.rain,game.flash,diffusion)
         final.setFragmentBytes(&cfg,length:MemoryLayout<V4>.stride,index:0)
         final.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3)
         if let text=hudRing.upload(d,slot,hud.v) {

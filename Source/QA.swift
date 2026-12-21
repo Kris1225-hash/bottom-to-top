@@ -13,16 +13,16 @@ final class QA {
         s=session;opt=o;out=o.out;s.game.automatic=false
         // Controlled stills and short, independently posed scenes.
         // Continuous drives and the window benchmark use moving fronts.
-        if ["--lookbook","--gallery","--tour","--studio","--walking","--headlamps","--field","--album"].contains(where:o.has) {
+        if ["--lookbook","--gallery","--tour","--studio","--walking","--streetlights","--headlamps","--field","--album"].contains(where:o.has) {
             s.game.weather = .staged
         }
     }
     func log(_ msg:String){logText+=msg+"\n";print(msg);fflush(stdout)}
     func saveLog(_ path:String)throws{try logText.write(to:out.appendingPathComponent(path),atomically:true,encoding:.utf8)}
-    func frame(_ key:String="",sync:Bool=false,disableRT:Bool=false,save:Bool=true,skipBounce:Bool=false,omitLampShadows:Int=0)throws->(Double,Double){
+    func frame(_ key:String="",sync:Bool=false,disableRT:Bool=false,save:Bool=true,skipBounce:Bool=false,omitLampShadows:Int=0,omitStreet:Bool=false)throws->(Double,Double){
         let cb=try require(r.queue.makeCommandBuffer(),"no command buffer")
         let start=ProcessInfo.processInfo.systemUptime
-        let flags=(disableRT ? 1:0) | (skipBounce ? 2:0) | ((omitLampShadows & 3)<<2)
+        let flags=(disableRT ? 1:0) | (skipBounce ? 2:0) | ((omitLampShadows & 3)<<2) | (omitStreet ? 16:0)
         try s.draw(cb,0,sync:sync,forceWidth:Int(opt.read("--width")),forceHeight:Int(opt.read("--height")),test:Float(flags))
         let cpu=(ProcessInfo.processInfo.systemUptime-start)*1000
         try finish(cb)

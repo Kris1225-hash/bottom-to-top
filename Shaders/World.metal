@@ -279,7 +279,7 @@ float3 wetNormal(float3 p,float3 n,float dist,constant Frame &fr) {
     return normalize(n+float3(q.x,0.,q.y)*(ring*coverage*.108/max(d,.01)));
 }
 
-half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,float2 beams) {
+half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,float2 beams,uint occluded) {
     const uint m=in.mat;
     float3 p=in.world,c=float3(in.tint),n=float3(in.normal);
     float3 d=p-fr.eyeTime.xyz;
@@ -411,8 +411,8 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
     if((fr.trafficLamps[2].w>0. || fr.rear.w>0.) && dist<94.) {
         shaded+=trafficLight(p,n,r,shine,c,fr);
     }
-    // Short-range unshadowed fill from the bulbs attached to streamed
-    // lamp posts. Uniform positions match their physical fixtures.
+    // Streamed fixtures have a warm cone. The ray pipeline checks each
+    // relevant bulb from the visible surface with a finite shadow segment.
     if(fr.lamps[0].w>0. && dist<155.) {
         float pool=0.;
         for(int i=0;i<12;i++) {
@@ -426,7 +426,9 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
                 float att=(1.-smoothstep(112.,345.,d2))*source.w*spot;
                 float diffuse=max(0.,dot(n,toLamp));
                 float specular=pow(saturate(dot(toLamp,r)),36.)*shine;
-                pool+=att*(diffuse*(66./(90.+d2))+specular*.8);
+                float contribution=att*(diffuse*(75./(89.+d2))+specular*.8);
+                if(occluded & (1u<<i)) contribution*=mix(.085,1.,smoothstep(70.,91.,dist));
+                pool+=contribution;
             }
         }
         shaded+=float3(1.,.692,.385)*pool*(.315+c*.69);
@@ -453,7 +455,7 @@ fragment half4 raster_fragment(Vary in [[stage_in]],constant Frame &fr [[buffer(
     float3 n=float3(in.normal);
     float shade=mappedShadow(in.world,n,fr,sh);
     if(dot(n,in.world-fr.eyeTime.xyz)>0.) n=-n;
-    return shadeSurface(in,fr,shade,float4(0.),headlamps(in.world,n,fr));
+    return shadeSurface(in,fr,shade,float4(0.),headlamps(in.world,n,fr),0u);
 }
 // Single sheet, two-sided, with no depth writes or shadow occlusion.
 half4 glazing(Vary in,constant Frame &fr,float4 bounce) {
@@ -577,7 +579,27 @@ fragment half4 ray_fragment(Vary in [[stage_in]], constant Frame &fr [[buffer(1)
             if(occlusion.intersect(segment,scene,0xff).type==intersection_type::triangle) beams[lamp]=0.;
         }
     }
-    return shadeSurface(in,fr,visibility,bounce,beams);
+    // The raster path and RT path share all the light arithmetic.
+    // Only the latter can supply this bit mask of occluded emitters.
+    uint mask=0;
+    if(fr.lamps[0].w>0. && dist<91. && (uint(fr.weather.w)&16u)==0u) {
+        intersector<triangle_data,instancing> street;
+        street.assume_geometry_type(geometry_type::triangle);
+        street.accept_any_intersection(true);
+        float3 origin=in.world+n*(.013+.00009*dist);
+        for(int i=0;i<12;i++) {
+            const float4 source=fr.lamps[i];
+            if(source.w==0.)break;
+            float3 delta=source.xyz-origin;
+            float d2=dot(delta,delta);
+            if(d2>.09 && d2<345. && delta.y>0. && delta.y*delta.y>.0484*d2 && dot(delta,n)>.0) {
+                float reach=sqrt(d2);
+                ray segment(origin,delta/reach,.004,reach-.10);
+                if(street.intersect(segment,scene,0xff).type==intersection_type::triangle) mask|=1u<<i;
+            }
+        }
+    }
+    return shadeSurface(in,fr,visibility,bounce,beams,mask);
 }
 #endif
 
