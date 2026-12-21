@@ -248,3 +248,15 @@ Use the colours, wear and bevels from the room. Local +Z points to the customer.
 | Open walnut dart cabinet | 1.62 × 1.08 × 0.17 | 680 / 122 |
 
 Cabinet pivot is centre back and fixture pivot is centre of the top rose. The engine draws the dartboard and score. All pieces on one body each.
+
+### Ferry memorabilia
+
+Use a small amount of local maritime history to break up the blank wall above the wainscot. Timber and brass with blue-black sea chart ink, one broad band of faded orange, warm cream lettering, green and ivory glass. A framed 3D relief should hold up when viewed down the wall. Plaques and framed studies have a centre-back pivot with Z increasing into the room. The dart is in metres at true scale and points along +Z, its origin at the tip. The moving dart needs an identifiable silhouette at arm’s length. An exposed brass barrel, dark nickel shaft and folded flights with contrasting edges are readable at speed.
+
+| Object | Near / mid triangles |
+| --- | --- |
+| Framed ferry half-model | 1,200 / 220 |
+| Timber ship’s wheel and brass hub | 920 / 146 |
+| Framed timetable with engine-supplied lettering | 350 / 76 |
+| Turned bar stool | 480 / 104 |
+| Brass dart and two crossing flights | 390 / 84 |

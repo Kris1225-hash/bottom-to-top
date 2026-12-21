@@ -19,6 +19,7 @@ extension TileBuilder {
             m.drawModel(model,frame,paint)
             m.t=frame
             if plot.inn && medium {
+                if detail {m.publicHouse();m.t=frame}
                 m.label("THE   OLD   FERRY",V3(0,3.21,4.60),V2(4.68,0.62),0xffe3a2,0)
                 for s:Float in [-1,1] {
                     m.box(V3(s*3,2.55,4.404),V3(0.14,0.22,0.08),warm,.lamp)

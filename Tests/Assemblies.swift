@@ -256,6 +256,23 @@ extension Assemblies {
             }
             return false
         }
+        for (name,count,lo,hi) in [("publicbar",3400,480,V3(2.68,2.56,1.225)),("snug",1450,264,V3(1.66,1.375,0.94)),
+                                   ("greenlamp",440,84,V3(0.29,0.48,0.29)),("dartcase",680,122,V3(0.81,0.54,0.17))] {
+            for lod in 0...1 {
+                let recipe=try require(library[name,lod],"No pub fixture")
+                let points=faces(name,lod).flatMap{[$0.a,$0.b,$0.c]}
+                try check(recipe.parts.count==1 && recipe.triangles<=(lod==0 ? count:lo),name+" budget")
+                try check(points.allSatisfy{(abs($0)-hi).max()<0.002},name+" dimensions")
+                if name=="greenlamp" {try check(points.allSatisfy{$0.y<=0.001},"lamp above ceiling")}
+                if name=="publicbar" {try check(points.allSatisfy{abs($0.x)>0.45 || $0.z>0.24 || $0.z < -0.66 || $0.y>2.09},"room for publican")}
+            }
+        }
+        let cabinet=OldFerry.cabinet
+        let face=OldFerry.target
+        try check(abs(distance(face.p,cabinet.p)-0.119)<0.002,"board depth")
+        try check(dot(face.x,cabinet.x) < -0.996,"score slates orientation")
+        try check(abs(distance(OldFerry.point(OldFerry.line,OldFerry.boardZ),xz(face.p))-2.37)<0.003,"throw distance")
+        print("PASS • public bar, booth, lamp and dart cabinet, all levels • 2.37 m oche")
         let inn=faces("ferryinn",0)
         var ports=0
         for x:Float in [-0.77,-0.62,-0.24,0.13,0.52,0.83] {

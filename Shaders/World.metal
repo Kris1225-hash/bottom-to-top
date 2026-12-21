@@ -286,9 +286,9 @@ float3 boothLighting(float3 p,float3 n,float3 c,float3 shaded,constant Frame &fr
         if(abs(q.x)>6.84 || abs(q.z)>4.04 || q.y<-.027 || q.y>2.99) return shaded;
         float3 norm=float3(dot(n.xz,east),n.y,dot(n.xz,front));
         float warm=mixerLamp(float3(-3.33,2.45,-.16)-q,norm);
-        warm+=.91*mixerLamp(float3(-4.84,2.45,2.46)-q,norm);
+        warm+=.91*mixerLamp(float3(-5.441,2.45,2.46)-q,norm);
         warm+=.80*mixerLamp(float3(2.94,2.45,1.76)-q,norm);
-        float taps=mixerLamp(float3(clamp(q.x,-5.74,-1.1),2.19,-3.02)-q,norm);
+        float taps=mixerLamp(float3(clamp(q.x,-5.77,-1.22),2.12,-3.69)-q,norm);
         float oche=mixerLamp(float3(5.89,2.47,-1.45)-q,norm);
         float3 light=float3(1.22,.76,.338)*warm+float3(.92,.58,.28)*taps;
         light+=float3(1.29,1.02,.61)*oche;
