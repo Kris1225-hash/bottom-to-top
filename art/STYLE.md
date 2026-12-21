@@ -176,3 +176,7 @@ A repurposed island lifeboat house on pale granite footings, salt-white render #
 ## Coastal listening post
 
 Two related instruments share a desaturated teal chassis #36655C, ivory Bakelite #E8DFC4, mustard hardware #EBAC32 and dark blue-grey joins #1C3546. Round the cases and build recessed glass panels with visible rims. The shore console is repurposed marine equipment on a weathered pine bench. Allow 3,400 / 670 triangles. The smaller remote hydrophone is a squat yellow float with a deep instrument keel, dark rub rail, greenish receiver and protective hoop. Budget 1,520 / 330 triangles. Waterline origin for float, ground for bench, front faces +Z. Same Blender adapter.
+
+## Atlantic gardens
+
+Use island greens distinct from moorland. Stiff sage and olive leaves #73945E, #466F49 with sunlit tips #9EB16A, dark folded bases #334B36. Papery apricot bark and brown stem skirts. Warm granite walls with silvery lichen. Broken groups of blue-violet agapanthus on strong stems, #6478B6 and #8D9ED5. Clump origins below the centre of the root ball, ground at zero. A wind-blown cabbage tree gets 1,180 / 310 / 86 triangles. A clump of flowers gets 440 / 94. A fan of New Zealand flax gets 260 / 64. Use solid, two-sided leaves with folds and preserve gaps in each canopy. Same adapter and axes.

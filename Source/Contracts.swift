@@ -115,11 +115,14 @@ struct Law:Codable {
     var rewardable:Bool=false
 }
 struct Run:Codable {
-    static let currentRevision=7
+    static let currentRevision=8
     var revision=Run.currentRevision
     var pos:V2
     var yaw:Float=0
     var car:Parked?
+    var helm:Helm?
+    var leftAtTresco:Bool?
+    var seaMiles:Double?
     var parked:[Parked]
     var speed:Float=0
     var slide:Float=0
@@ -166,7 +169,7 @@ struct Run:Codable {
     var driving:Bool {car != nil}
     var mph:Int {Int(abs(speed)*2.236936+0.5)}
     var direction:V2 {dir(yaw)}
-    var integrity:Float {car?.hp ?? 100}
+    var integrity:Float {helm?.hull ?? car?.hp ?? 100}
     init(_ c:Catalog){pos=c.start;parked=c.vehicles}
 }
 struct Archive:Codable {
@@ -214,7 +217,7 @@ final class SaveBank {
             guard (3...Run.currentRevision).contains(r.revision),abs(r.pos.x)<50000,abs(r.pos.y)<50000,r.law.level>=0,r.law.level<=3,
                   r.job.map({contracts.indices.contains($0.id)}) ?? true, (0...3).contains(r.station) || (r.station==4 && r.cut != nil),
                   r.pin.map({abs($0.x)<50000 && abs($0.y)<50000}) ?? true,
-                  r.validGridArchive,
+                  r.validGridArchive,r.vesselOK,
                   r.parked.count<4000,r.parked.allSatisfy({abs($0.p.x)<50000 && abs($0.p.y)<50000}) else {
                 throw GameError.message("Incompatible road book")
             }

@@ -73,6 +73,8 @@ enum SoundWatch {
     static let room=OBB(centre,V2(9,12),pi)
     static let cabinet=centre+V2(0,2.77)
     static let controls=cabinet-V2(0,1.56)
+    static let east=Scilly.centre+V2(121,561)
+    static let west=Scilly.centre+V2(-548,626)
     static func inside(_ p:V2)->Bool {
         abs(p.x-centre.x)<4.45 && abs(p.y-centre.y)<6.09
     }

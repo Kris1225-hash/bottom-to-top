@@ -207,10 +207,11 @@ final class Game {
                 run.parked+=catalog.vehicles.filter{Scilly.owns($0.p) && !known.contains($0.id) && run.car?.id != $0.id}
                 run.revision=7
             }
+            if run.revision==7 {run.revision=8}
             return run
         }
         state=upgraded(a.run);checkpoint=a.checkpoint.map(upgraded);resetScene();showIntro=0
-        say("Back on the road");emit("resumed")
+        say(state.aboard ? "Back at the helm":"Back on the road");emit("resumed")
     }
     func load(){
         do {restore(try saves.load())} catch {say("No readable manual save")}
@@ -228,6 +229,7 @@ final class Game {
         let p=state.pos
         var best:Float=100, carBest:Float=25
         closest=nil;nearbyCar=nil
+        if state.aboard {goal=nil;return}
         if let lap=state.trial {
             goal=catalog.course(lap.east).gates[min(GridCourse.count,lap.marks.count)]
             return
@@ -288,6 +290,8 @@ final class Game {
     func toggleVehicle(){
         guard mode == .street else {return}
         flightView=false
+        if state.aboard {moor();return}
+        if let j=landing {boardLaunch(j);return}
         if var car=state.car {
             if abs(state.speed)>3 {say("Slow below 7 mph to get out");return}
             if state.trial != nil {fail("You left the timing car");return}
@@ -355,6 +359,7 @@ final class Game {
         case .street:break
         }
         refresh()
+        if state.aboard {moor();return}
         if state.trial != nil {return}
         if flightView {flightView=false;return}
         if closest==nil && departureInView {flightView=true;sound?(.blip);return}
@@ -508,6 +513,7 @@ final class Game {
     }
     func recover(penalty:Bool=true){
         flightView=false
+        if state.aboard || (state.leftAtTresco == true && SoundWatch.onIsland(state.pos)) {lifeboat(penalty);return}
         let h=world.nearest(state.pos,extended:true)
         guard h.id>=0 else {return}
         if penalty && state.trial != nil {fail("Roadside rescue ends the timed lap");return}

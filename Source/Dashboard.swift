@@ -180,7 +180,7 @@ extension Canvas {
         let s=g.state,w=g.world
         let base=V2(158,742),radius:Float=112
         let f=unit(xz(view.forward)),r=right(f)
-        let scale:Float=s.driving ? mix(1.23,0.67,sat(abs(s.speed)/35)):2.54
+        let scale:Float=s.aboard ? mix(1.58,0.43,ease(1,18,abs(s.speed))):s.driving ? mix(1.23,0.67,sat(abs(s.speed)/35)):2.54
         func map(_ p:V2)->V2 {
             let d=p-s.pos
             return base+V2(dot(d,r),-dot(d,f))*scale
@@ -214,7 +214,10 @@ extension Canvas {
                 }
             }
         }}
-        if g.routeEnabled && g.goal != nil {
+        if s.pos.y<3600 {
+            chartDocks(g,base,scale,map)
+        }
+        if g.routeEnabled && g.goal != nil && !s.aboard && !SoundWatch.onIsland(s.pos) {
             var prev=map(s.pos)
             for p in g.nav.points.prefix(130) {
                 let next=map(p)
@@ -265,7 +268,7 @@ extension Canvas {
         ring(base,radius+0.9,2.6,parchment,0.72,97)
         let north=base+V2(-f.x,-f.y)*111
         disc(north,12,tar);text("N",north.x,north.y-5.6,11,parchment,.black,.center)
-        if s.driving {
+        if s.motoring {
             let q=sat(s.integrity/100)
             arc(base,117.5,5,pi*0.24,pi*0.76,0x202e38)
             arc(base,117.5,5,pi*0.24,pi*(0.24+q*0.52),q<0.3 ? coral:mint)
@@ -276,6 +279,7 @@ extension Canvas {
         let w=g.world
         fade(0,0,1600,182,0x091624,0.32,0)
         fade(0,644,1600,256,0x051420,0,0.39)
+        if s.aboard {boatHUD(g,view,ui);return}
         let tags=s.job?.goals.map{g.objective($0)} ?? (g.goal.map{[$0]} ?? [])
         let studio=g.catalog.studio(s.pos)
         let inside=studio?.inside(s.pos)==true
@@ -416,7 +420,9 @@ extension Canvas {
             text(ui.hint("SHIFT","RB") + "   "+pace+"      "+ui.hint("M","↑")+"   Map",1432,830,13,parchment,.bold,.center)
         }
         var prompt="",keyName="E"
-        if g.securingFlowers {
+        if let pier=g.landing {
+            keyName="F";prompt="Board pilot boat  /  "+pier.title
+        } else if g.securingFlowers {
             prompt="Tighten a strap in the green band"
         } else if let m=g.closest {
             if s.driving && m.type != .port && m.type != .garage && m.type != .record && m.type != .sprint && m.id != "buyer" {keyName="F";prompt="Get out  /  "+m.title}

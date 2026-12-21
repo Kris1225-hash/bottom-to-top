@@ -34,25 +34,26 @@ extension Game {
         showIntro-=dt;noticeClock-=dt;regionClock-=dt;saveClock+=dt
         flash=max(0,flash-dt*2.8);damageClock-=dt;camShake=max(0,camShake-dt*2.4);hornClock-=dt
         let before=state.pos
-        if state.trial?.waiting == true {
+        if state.aboard {pilot(dt,input)}
+        else if state.trial?.waiting == true {
             state.speed=0;state.slide=0;brakeLights=true
         } else if state.driving {drive(dt,input)}
         else {walk(dt,input)}
         let moved=distance(before,state.pos)
         if state.driving && moved<6 {state.miles+=Double(moved)*0.000621371}
-        if !state.driving && moved<1 {state.foot+=moved}
+        if !state.motoring && moved<1 {state.foot+=moved}
         if state.pos.x > -3500 {state.maxZ=max(state.maxZ,state.pos.y)}
-        state.record=max(state.record,abs(state.speed))
+        if state.driving {state.record=max(state.record,abs(state.speed))}
         if input.horn && hornClock<0 {hornClock=0.55;sound?(.beep)}
-        if floorHazard(state.pos) {
+        if !state.aboard && floorHazard(state.pos) {
             state.pos=before
             if state.driving {state.speed *= -0.18;state.slide=0;impact(4,"Waterline")}
             else {state.velocity = .zero}
             if noticeClock<0 {say(Headland.reach(before)>0.25 ? "Cliff edge • turn back":"Too deep • turn back")}
         }
         if mode != .street {return}
-        updateTraffic(dt)
-        updateLaw(dt)
+        if !state.aboard || world.edgeDistance(state.pos)<160 {updateTraffic(dt)}
+        if !state.aboard {updateLaw(dt)}
         updateWildlife(dt)
         if state.trial != nil {updateGrid(dt,before)}
         else {updateJob(dt)}
@@ -72,7 +73,7 @@ extension Game {
         refresh()
         if let lap=state.trial {guideLap(lap,dt)}
         else if let target=goal,routeEnabled {nav.update(world,state.pos,target.interaction,target.id,dt)}
-        let area=world.area(state.pos)
+        let area=state.aboard ? SailingGround.zone(state.pos):world.area(state.pos)
         if area != lastArea {lastArea=area;regionClock=3.7}
         if state.pos.x > -3500 && state.pos.y>36290 && !state.arrival {
             state.arrival=true;emit("reached north coast")

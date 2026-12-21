@@ -44,9 +44,20 @@ Take a car on the ferry from Penryn, or walk on and use a car from the Strand. M
 
 [Carry the crate](Reports/isles/09-petals.jpg) back to your car. **F** or **Triangle** puts it on a roof carrier. Stay still and tap **E** or **Cross** as the moving line enters each green band. Miss and the cleat sticks briefly. The first strap holds the crate against sideways roll, the second against braking. Leaving the straps loose is quicker. Watch the load indicator on bends, especially on loose ground. The job pays £1,670 plus £6 per remaining point of freshness. A ruined load or an expired clock lets you retry from Hugh Town.
 
-Deliver on foot at St Mary’s Airport. After closing the receipt, press **E** or **Cross** to follow the mail plane from the tower. Move or press the same button to return to the freight counter. The [plane](Reports/isles/20-takeoff.jpg) keeps flying while you explore. It lands back at the strip after a circuit over the sound. The game flies the plane. The distant outline islands are scenery.
+Deliver on foot at St Mary’s Airport. After closing the receipt, press **E** or **Cross** to follow the mail plane from the tower. Move or press the same button to return to the freight counter. The [plane](Reports/isles/20-takeoff.jpg) keeps flying while you explore. It lands back at the strip after a circuit over the sound. The game flies the plane. A second landing on Tresco is reachable in the pilot boat. The other distant island outlines are scenery.
 
 The [Pelistry playtest](Reports/isles/flower-flight.txt) rendered every tick of the delivery and full flight on the Metal RT preset. The [crossing log](Reports/isles/crossings.txt) covers both delivery routes and foot travel on all three ferry lines.
+
+## Inshore launches
+
+Leave the car and walk down either Scilly ferry lane, at Penryn or Hugh Town. Turn at the yellow **Pilot Boat** sign. Follow the [footbridge](Reports/pilot/01-gangway.jpg) to the lower wooden pontoon. Press **F** or **Triangle** to cast off. The floating launch is separate from your parked car. The two coastal play areas are linked by ferry.
+
+* Use **W / S** or **R2 / L2** for power and reverse, **A / D** or the left stick to steer. The stern drifts around a bend. **Space / Square** slows you to a stop. **C** or D-pad down changes between the stern, high chase and helm views.
+* At Penryn, follow the marked channel past the ferry. Follow the Lizard’s coast west to find [the sea arch](Reports/pilot/20-duck.jpg). Watch for submerged rocks. You can pass through the centre.
+* From Hugh Town, the second pontoon is on Tresco. Stop alongside it facing either way, below four knots, and press **F / Triangle** to step ashore. The launch stays where you leave it. The pier leads to an old lifeboat house. There are no drivable roads on this island.
+* Save and load as on the road. **R** calls the coastguard for a tow back to Penryn or Hugh Town for up to £45. A coastguard course correction turns you inshore near the outer limit.
+
+The [Penryn run](Reports/pilot/penryn.txt) used the signed executable for 14,279 input and render steps including a manual save and reload, both passages under the rock bridge and the return walk. [Hull and boarding checks](Reports/pilot/input.txt) also cover all three landings.
 
 ## Getting in and out
 
@@ -200,6 +211,7 @@ The game scales the internal image to the drawable. Metal RT checks device suppo
 ./run.sh --verify resume --quality 1 --trace --out Build/Drive
 ./run.sh --crossings --quality 1 --out Build/Ferries
 ./run.sh --flowers --quality 3 --every --out Build/FlowerFlight
+./run.sh --pilot --quality 3 --every --out Build/PilotBoat
 ./run.sh --album --quality 3 --out Build/AlbumProof
 ./run.sh --walking --quality 3 --out Build/HighStreet
 ./run.sh --studio --quality 1 --out Build/StudioRaster

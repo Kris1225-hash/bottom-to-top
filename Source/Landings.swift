@@ -94,6 +94,15 @@ extension Mesh {
     func harbourLife(_ g:Game,_ eye:V2) {
         guard !g.world.landings.isEmpty,let library=ArtLibrary.shared else {return}
         let s=g.visible,time=s.clock
+        if Scilly.owns(eye) {
+            for p in [SoundWatch.east,SoundWatch.west] {
+                let d=distance_squared(p,eye)
+                guard d<sq(280),let m=library["listener",d<sq(72) ? 0:1] else {continue}
+                let pose=SeaPose(p,0.12*sin(time),time,s.wet,0,0,1.48)
+                let lens=sin(time*6)>0.14 ? rgb(0x4bffb4):rgb(0x163835)
+                drawModel(m,pose.root,ArtPaint(paint:rgb(0xf8b526),trim:rgb(0xf5edcf),accent:lens))
+            }
+        }
         for m in SeaMark.fixtures {
             let d=distance_squared(m.p,eye)
             if d>sq(345) {continue}
@@ -118,7 +127,7 @@ extension Mesh {
                 }
             }
         }
-        for j in g.world.landings where distance_squared(j.boat,eye)<sq(244) {
+        for j in g.world.landings where s.vesselAt(j.port) && distance_squared(j.boat,eye)<sq(244) {
             let d=distance_squared(eye,j.boat)
             let pose=SeaPose(j.boat,yawOf(j.ahead),time,s.wet)
             launch(pose.root,0,j.port == .penryn ? 0xe55d29:0xdf5424,d<sq(57) ? 0:d<sq(139) ? 1:2)
@@ -156,6 +165,9 @@ extension TileBuilder {
         if medium {mesh.label("SOUND  WATCH",V3(0,5.015,6.28),V2(3.94,0.64),0xffe89f,0x173b53)}
         mesh.box(V3(0,-0.157,7.19),V3(12.42,0.286,2.51),rgb(0x92958a),.paving)
         if !medium {mesh.t = .identity;return}
+        if let desk=library["listening_post",min(1,lod)] {
+            mesh.drawModel(desk,Basis(v3(SoundWatch.cabinet,SoundWatch.level),pi),ArtPaint())
+        }
         // Hand-laid slipway and old launch tracks, following the rising
         // ground all the way from the last iron rail to the boathouse.
         var prev:[V3]?
@@ -205,5 +217,53 @@ extension TileBuilder {
         }
         mesh.lamps.append(origin.at(V3(0,3.38,-1.24)))
         mesh.t = .identity
+    }
+}
+
+extension Run {
+    var vesselPose:Basis {
+        let planing=ease(1,12,abs(speed))
+        let turn=(helm?.turn ?? 0)*planing
+        return SeaPose(pos,yaw,clock,wet,speed>0 ? planing:0,turn).root
+    }
+}
+extension Mesh {
+    func pilotLaunch(_ s:Run) {
+        let craft=s.vesselPose
+        launch(craft,s.steer,s.launchTint,0)
+        let deck=craft.moved(V3(0,0.338,-0.53))
+        human(deck.p,s.yaw,0,0,0,1,hero:true,time:s.clock,deck:deck,glance:s.steer*0.21,helm:s.steer)
+        t = .identity
+    }
+}
+extension Camera {
+    func launchView(_ g:Game,_ s:Run)->Viewpoint {
+        let root=s.vesselPose
+        if cam==2 && !back {
+            let eye=root.at(V3(0,1.956,-0.275))
+            let ahead=dir(s.yaw+clamp(orbit,-1.25,1.25))
+            let vector=v3(ahead,clamp(lift,-0.4,0.5)-0.128+root.z.y*0.52)
+            return Viewpoint(eye:eye,target:eye+vector*8,fov:1.17,bank:root.x.y*0.63)
+        }
+        let f=dir(yaw+orbit+(back ? pi:0))
+        let extra=clamp(lift,-0.25,0.89)
+        let speed=ease(2,21,abs(s.speed))
+        let range:Float=(cam==1 ? 14.91:9.75)+speed*1.31
+        let high:Float=cam==1 ? 7.85:3.87
+        let origin=v3(s.pos,1.93)
+        var eye=v3(s.pos-f*(range*cos(extra)),max(1.11,high+sin(extra)*range-speed*0.36))
+        for i in 1...17 {
+            let k=Float(i)/17,point=lerp(origin,eye,k)
+            let p=xz(point)
+            if g.world.terrain(p)>point.y-0.48 || g.world.linkspans.contains(where:{link in
+                let q=link.coordinates(p)
+                return abs(q.y)<18.8 && abs(q.x)<5.97 && point.y<11.7
+            }) {
+                eye=lerp(origin,eye,max(0.24,k-0.08));break
+            }
+        }
+        let target=v3(s.pos+f*(cam==1 ? 5.8:4.95),1.28)
+        let bank=root.x.y*0.24
+        return Viewpoint(eye:eye,target:target,fov:0.96+speed*0.09,bank:bank)
     }
 }

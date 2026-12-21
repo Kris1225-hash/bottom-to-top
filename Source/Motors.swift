@@ -8,7 +8,7 @@ extension Mesh {
         let tint=ArtPaint(paint:rgb(color)*(hp<30 ? 0.78:1),car:true,lights:lights,stop:stop,clock:time)
         bodywork(model,asset,rig,tint,detail,number,cab)
     }
-    func human(_ p:V3,_ yaw:Float,_ phase:Float,_ pace:Float,_ skin:Int,_ scale:Float=1,hero:Bool=false,jump:Float=0,detail:Bool=true,time:Float=0,deck:Basis?=nil,glance:Float=0,carry:FlowerBox?=nil) {
+    func human(_ p:V3,_ yaw:Float,_ phase:Float,_ pace:Float,_ skin:Int,_ scale:Float=1,hero:Bool=false,jump:Float=0,detail:Bool=true,time:Float=0,deck:Basis?=nil,glance:Float=0,carry:FlowerBox?=nil,helm:Float?=nil) {
         let tan=rgb([0xa86844,0x844a32,0xe2a276,0xb87d55,0x683727,0xe1b38e][skin%6])
         let hair=rgb([0x211e26,0x3f2b27,0x7a4830,0xc28a4e,0x201e24][skin%5])
         let jacket=hero ? rgb(0xf9a32b):rgb([0x91403e,0x266971,0x456394,0x28384a,0xe6993e,0x735078,0xe4d1a7,0x517b3c,0x424155][skin%9])
@@ -18,6 +18,6 @@ extension Mesh {
         let accent=hero ? rgb(0x288c85):rgb([0xf8bb44,0x95483e,0x398d8a,0x83bdb8,0xf1d5a8][(skin/4)%5])
         let palette=ArtPaint(skin:tan,hair:hair,coat:jacket,trousers:denim,accent:accent)
         let origin=(deck ?? Basis(p,yaw)).scaled(V3(repeating:scale))
-        pose(actor,origin,phase,pace,jump,palette,time,glance,carry)
+        pose(actor,origin,phase,pace,jump,palette,time,glance,carry,helm)
     }
 }

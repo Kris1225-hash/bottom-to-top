@@ -48,7 +48,7 @@ final class Camera {
     var photoRain:Float?
     func startPhoto(_ g:Game) {
         photoYaw=yaw+pi
-        photoDist=g.state.driving ? max(6.5,(g.state.car?.model.length ?? 4)*1.65):4.6
+        photoDist=g.state.aboard ? 8.7:g.state.driving ? max(6.5,(g.state.car?.model.length ?? 4)*1.65):4.6
         photoLift=0.22
         photoHour=nil;photoRain=nil;photoLens=0.83
     }
@@ -81,9 +81,9 @@ final class Camera {
             let target=root.at(tape.iron ? V3(-0.47,1.89,0):V3(-1.54,3.34,0))
             return Viewpoint(eye:eye,target:target,fov:tape.iron ? 1.09:1.31)
         }
-        let s=g.visible,p=s.pos,drive=s.driving
+        let s=g.visible,p=s.pos,drive=s.motoring
         let jump=last==nil || distance_squared(last ?? p,p)>sq(32)
-        let base=g.catalog.contactY(p)
+        let base=s.aboard ? 0:g.catalog.contactY(p)
         if jump {smoothed=base;yaw=s.yaw}
         smoothed=mix(smoothed,base,1-exp(-dt*15))
         last=p
@@ -93,6 +93,10 @@ final class Camera {
             if recent<0 {orbit*=exp(-dt*4);lift*=exp(-dt*3)}
             let direction=s.yaw+atan2(s.slide*0.29,max(7,speed))
             yaw=angle(yaw+angle(direction-yaw)*(1-exp(-dt*(7.1+sat(speed/25)*2.4))))
+        }
+        if s.aboard {
+            viewpoint=launchView(g,s)
+            return viewpoint
         }
         let entering=g.transfer
         if let change=entering {
@@ -157,7 +161,7 @@ final class Camera {
         return viewpoint
     }
     func orbitView(_ g:Game)->Viewpoint {
-        let p=v3(g.state.pos,g.catalog.contactY(g.state.pos)+(g.state.car.map{max(0.72,$0.model.height*0.54)} ?? 1.07+g.state.lift))
+        let p=v3(g.state.pos,g.state.aboard ? 1.12:g.catalog.contactY(g.state.pos)+(g.state.car.map{max(0.72,$0.model.height*0.54)} ?? 1.07+g.state.lift))
         let f=dir(photoYaw)
         var eye=p+v3(f*photoDist*cos(photoLift),photoDist*sin(photoLift))
         if MeltShop.inside(g.state.pos) {
@@ -276,6 +280,12 @@ struct FrameUniforms {
             wake=V4(trip.boat.x,trip.boat.y,motion.x,motion.y)
             car.w=0
         }
+        if let h=s.helm {
+            let motion=unit(s.direction*s.speed+right(s.direction)*s.slide)*ease(0.48,12,abs(s.speed))
+            wake=V4(s.pos.x,s.pos.y,motion.x,motion.y)
+            storm.y=h.turn/max(5.2,abs(s.speed))
+            storm.z=1
+        }
         if daylight<0.96 {
             for source in g.catalog.lanterns {
                 let d=distance(source,view.eye)
@@ -367,7 +377,8 @@ extension Mesh {
             }
             human(v3(ped.p,g.catalog.contactY(ped.p)+0.006),ped.yaw,ped.phase,ped.strideSpeed,ped.clothing,ped.height,detail:d<sq(28),time:s.clock,glance:glance)
         }
-        if let player=s.car {drawCar(player.model,s.pos,s.yaw,player.color,player.id,true,g.brakeLights,player.hp)}
+        if s.aboard {pilotLaunch(s)}
+        else if let player=s.car {drawCar(player.model,s.pos,s.yaw,player.color,player.id,true,g.brakeLights,player.hp)}
         else if g.recorder==nil && g.lens==nil && !driverVisible && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.contactY(s.pos))>2.24) {human(v3(s.pos,g.catalog.contactY(s.pos)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock,carry:s.job?.flowers)}
         t = .identity
         for d in g.dust {crown(d.p,V3(repeating:d.size*min(1,d.life*4)),d.color,4,.matte)}

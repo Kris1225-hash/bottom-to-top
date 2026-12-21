@@ -7,7 +7,7 @@ extension Assemblies {
         var levels=0
         let limits:[String:[Int]]=["glasshouse":[3200,680,140],"paperwhites":[2300,400],"postplane":[5500,1100,230],
             "watchhouse":[5200,1250,260],"perch":[1600,394,86],"pontoon":[2200,490,92],
-            "cargo_hatch":[3100,680,116],"pilotrib":[4200,960,192],"coble":[2000,440],"canbuoy":[620,112]]
+            "listening_post":[3400,670],"listener":[1520,330],"cargo_hatch":[3100,680,116],"pilotrib":[4200,960,192],"coble":[2000,440],"canbuoy":[620,112]]
         for (name,budgets) in limits {
             for (lod,cap) in budgets.enumerated() {
                 guard let model=book[name,lod],model.triangles<=cap else {throw GameError.message("Island asset \(name) L\(lod) missing or over budget")}

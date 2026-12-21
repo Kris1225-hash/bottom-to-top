@@ -179,7 +179,26 @@ float foamTrail(float2 position,float wave,constant Frame &fr) {
     float2 dir=motion/speed;
     float2 q=position-fr.wake.xy;
     float behind=-dot(q,dir);
-    float side=abs(dot(q,float2(dir.y,-dir.x)));
+    float lateral=dot(q,float2(dir.y,-dir.x));
+    float side=abs(lateral);
+    if(fr.storm.z>.5) {
+        // Curved planing wake. The ridges originate just inside the
+        // inflated collar and the outboard leaves a narrow central wash.
+        if(behind< -3.4 || behind>39. || side>23.) return 0.;
+        float aft=max(behind-1.,0.);
+        float turn=clamp(fr.storm.y,-.092,.092);
+        side=abs(lateral-turn*aft*aft*.375/(1.+aft*.042));
+        float boil=smoothNoise(position*1.84+dir*fr.eyeTime.w*2.4);
+        float ripple=smoothNoise(float2(side*1.9,behind*.93-fr.eyeTime.w*4.));
+        float chop=(boil-.5)*.49+(wave-.57)*.4;
+        float ridge=1.24+behind*.292+chop;
+        float fade=1.-smoothstep(5.,36.,behind);
+        float width=.27+.043*aft;
+        float outer=(1.-smoothstep(.021,width,abs(side-ridge)))*smoothstep(-3.3,-1.55,behind);
+        float wash=(1.-smoothstep(.04,.78+aft*.093,side+chop))*smoothstep(2.36,3.82,behind);
+        float curl=1.-smoothstep(.01,width*1.16,abs(side-ridge+.65+.052*aft));
+        return speed*fade*saturate((outer+wash*.92+curl*.41*smoothstep(-1.,2.,behind))*(.25+.64*boil+.74*ripple));
+    }
     if(behind< -15. || behind>83. || side>33.) return 0.;
     float time=fr.eyeTime.w;
     float2 along=float2(side,behind);

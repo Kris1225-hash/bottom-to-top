@@ -66,6 +66,14 @@ struct Mix {
             wind*=0.08
         }
         horn=moving && g.hornClock>0.21 ? 1:0
+        if let helm=s.helm {
+            let power=sat(abs(s.speed)/21.5)
+            engine=1;gear=0;speed=power
+            pitch=41+helm.revs*41+power*113
+            strain=0.17+0.64*helm.revs;resonance=0.53
+            wind=0.71+power*0.34;step=0;slip=0
+        }
+        if SoundWatch.inside(s.pos) {wind*=0.12}
         if let trip=g.passage {
             engine=1;wind=0.92;pitch=39;strain=0.72;step=0;slip=0;speed=0.27
             running=ui.audio ? 0.92:0;horn=trip.elapsed<0.79 ? 1:0

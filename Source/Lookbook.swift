@@ -110,6 +110,8 @@ extension QA {
                 g.state.pos=xz(eye)+unit(xz(eye-target))*4.5
                 try shot("studies",name,eye,target,lens)
             }
+            try vista("receiver",V3(-22492.87,8.83,2325.94),V3(-22494,8.38,2328.77),0.725,14.1)
+            try vista("listener",V3(-22081.77,1.12,1644.9),V3(-22079,1.17,1641),0.72,15.6)
             try vista("watch-house",V3(-22501.75,11.18,2307),V3(-22494,11.85,2325.4),0.686,15.27)
             try vista("watch-hall",V3(-22493.62,8.91,2318.1),V3(-22494,9.96,2327),0.875,15.14)
             try vista("pilot-bow",V3(-22173.45,1.52,1187.53),V3(-22178.23,0.99,1181),0.605,15.3)

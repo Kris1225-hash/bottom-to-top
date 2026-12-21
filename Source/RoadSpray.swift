@@ -38,6 +38,7 @@ final class RoadSpray {
         if !particles.isEmpty {
             particles.removeAll {s.clock-$0.start.w >= $0.velocity.w}
         }
+        if s.aboard {bowSpray(s,tick,delta)}
         guard s.wet>0.095 else {return}
         let eye=xz(view.eye)
         let wet=ease(0.095,0.8,s.wet)
@@ -93,5 +94,37 @@ final class RoadSpray {
         if let car=s.car {tyres(car.model,s.pos,s.yaw,s.speed,g.brakeLights,true)}
         for car in s.law.cops {tyres(.patrol,car.p,car.yaw,car.speed,false,false)}
         for car in g.traffic {tyres(car.model,car.p,car.yaw,car.speed,car.braking,false)}
+    }
+}
+
+extension RoadSpray {
+    // The bow sheets stay at their birth position after a turn. Port
+    // and starboard spray use separate velocities and noise phases.
+    private func bowSpray(_ s:Run,_ tick:Int,_ delta:Int) {
+        let force=ease(2.1,19.2,s.speed)
+        guard force>0.005 else {return}
+        let f=s.direction,r=right(f)
+        for j in 0..<delta {
+            var rng=RNG(tick-j+193027)
+            let age=Float(j)/60
+            let p=s.pos-(f*s.speed+r*s.slide)*age
+            for sign:Float in [-1,1] {
+                let side=sign*r
+                let pressure=force*(1+clamp(s.slide*sign*0.11,-0.39,0.46))
+                for k in 0..<Int(5+pressure*7) {
+                    if particles.count>=Self.limit {return}
+                    let crest=k%4==0
+                    let bow=rng.range(-0.42,2.16)
+                    let source=p+f*bow+side*(1.225-0.084*max(0,bow))
+                    let horizontal=f*s.speed*rng.range(0.11,0.36)+side*(pressure*rng.range(1.31,4.56))
+                    let rise=rng.range(1.25,4.59)*(0.36+0.64*pressure)
+                    let life=min(0.91,rise*0.206+0.043)
+                    let size=crest ? rng.range(0.137,0.484):rng.range(-0.027,-0.009)
+                    let opacity=pressure*(crest ? 0.36:0.78)
+                    particles.append(SprayParticle(start:V4(v3(source,0.089),s.clock-age),
+                        velocity:V4(v3(horizontal,rise),life),detail:V4(size,opacity,rng.f(),0)))
+                }
+            }
+        }
     }
 }

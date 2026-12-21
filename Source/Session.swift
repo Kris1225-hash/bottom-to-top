@@ -104,7 +104,7 @@ final class Session {
         else {game.fresh()}
         show(.play)
         game.refresh()
-        lastDriving=game.state.driving
+        lastDriving=game.state.motoring
         camera.recenter(game);view=camera.update(game,1/60)
         game.step(1/60,Control())
         ui.showHUD=true
@@ -285,10 +285,15 @@ final class Session {
             case "e","return":
                 g.action()
                 if g.mode != .street || g.lens != nil {held.removeAll();jump=false;lastPose=nil;time=0}
-            case "f":g.toggleVehicle()
+            case "f":
+                let afloat=g.state.aboard
+                g.toggleVehicle()
+                if g.state.aboard != afloat {camera.cam=0;camera.recenter(g);lastPose=nil}
             case "c":
                 camera.cam=(camera.cam+1)%(g.state.driving ? 4:3)
-                if g.state.driving {
+                if g.state.aboard {
+                    camera.recenter(g);g.say(["Stern","High chase","At the helm"][camera.cam],1.25)
+                } else if g.state.driving {
                     camera.recenter(g)
                     g.say(["Chase","Wide chase","Bonnet","Right-hand drive"][camera.cam],1.25)
                 }
@@ -319,7 +324,7 @@ final class Session {
         case .atlas:ui.pan+=V2(-x,y)/(ui.zoom*0.54)
         case .play:
             if game.lens != nil {game.lens?.aim(V2(x,-y)*0.00178)}
-            else {camera.spin(x*0.006,y*0.004,game.state.driving)}
+            else {camera.spin(x*0.006,y*0.004,game.state.motoring)}
         default:break
         }
     }
@@ -337,7 +342,7 @@ final class Session {
     func interpolate(_ elapsed:Double) {
         let g=game
         g.displayed=nil
-        if let lastPose,lastPose.car?.id==g.state.car?.id && distance_squared(lastPose.pos,g.state.pos)<2.89 {
+        if let lastPose,lastPose.car?.id==g.state.car?.id && lastPose.aboard==g.state.aboard && distance_squared(lastPose.pos,g.state.pos)<2.89 {
             let ratio=sat(Float(elapsed*60))
             var drawing=g.state
             drawing.pos=lerp(lastPose.pos,g.state.pos,ratio)
@@ -382,7 +387,7 @@ final class Session {
                 if g.passage==nil {lastPose=nil;camera.recenter(g);time=0}
                 view=camera.update(g,dt)
             } else if g.mode == .street {
-                let driving=g.state.driving
+                let driving=g.state.motoring
                 if driving != lastDriving {
                     camera.recenter(g);lastDriving=driving
                 }
