@@ -1,0 +1,107 @@
+Hard Shoulder FM • staged collision course • Apple M5 Pro • Metal RT
+PASS • Midge GT enters for inspection
+hatch-factory  1920x1080  Metal RT  17346 tris / 17274 RT tris / 2 BLAS  23.761 ms CPU  21.243 ms GPU  130.6 MiB Metal
+PASS • one frontal parked vehicle collision
+PASS • stop without second charge
+PASS • reload restores impact direction and wheels
+PASS • return to Tin Can
+hatch-impact  1920x1080  Metal RT  17898 tris / 17826 RT tris / 2 BLAS  1.186 ms CPU  3.993 ms GPU  130.6 MiB Metal
+PASS • 118353 changed green pixels over eight after impact
+hatch-quote  1920x1080  Metal RT  17898 tris / 17826 RT tris / 2 BLAS  0.424 ms CPU  6.425 ms GPU  130.7 MiB Metal
+PASS • paid work clears damage and retains wheel choice
+hatch-repaired  1920x1080  Metal RT  17346 tris / 17274 RT tris / 2 BLAS  0.286 ms CPU  5.568 ms GPU  130.7 MiB Metal
+PASS • repaired frame equals original
+PASS • rear corner and right door isolated
+hatch-quarter  1920x1080  Metal RT  17878 tris / 17806 RT tris / 2 BLAS  0.903 ms CPU  3.999 ms GPU  130.7 MiB Metal
+PASS • Vesper S enters for inspection
+coupe-factory  1920x1080  Metal RT  17518 tris / 17452 RT tris / 2 BLAS  0.427 ms CPU  5.405 ms GPU  130.7 MiB Metal
+PASS • one frontal parked vehicle collision
+PASS • stop without second charge
+PASS • reload restores impact direction and wheels
+PASS • return to Tin Can
+coupe-impact  1920x1080  Metal RT  18026 tris / 17960 RT tris / 2 BLAS  0.807 ms CPU  5.353 ms GPU  130.7 MiB Metal
+PASS • 84999 changed green pixels over eight after impact
+coupe-quote  1920x1080  Metal RT  18026 tris / 17960 RT tris / 2 BLAS  0.319 ms CPU  5.501 ms GPU  130.7 MiB Metal
+PASS • paid work clears damage and retains wheel choice
+coupe-repaired  1920x1080  Metal RT  17518 tris / 17452 RT tris / 2 BLAS  0.247 ms CPU  5.702 ms GPU  130.7 MiB Metal
+PASS • repaired frame equals original
+PASS • Parcel 83 enters for inspection
+van-factory  1920x1080  Metal RT  17042 tris / 16962 RT tris / 2 BLAS  0.282 ms CPU  5.490 ms GPU  130.7 MiB Metal
+PASS • one frontal parked vehicle collision
+PASS • stop without second charge
+PASS • reload restores impact direction and wheels
+PASS • return to Tin Can
+van-impact  1920x1080  Metal RT  17630 tris / 17550 RT tris / 2 BLAS  0.774 ms CPU  4.930 ms GPU  130.7 MiB Metal
+PASS • 97900 changed green pixels over eight after impact
+PASS • paid work clears damage and retains wheel choice
+van-repaired  1920x1080  Metal RT  17042 tris / 16962 RT tris / 2 BLAS  0.288 ms CPU  6.337 ms GPU  130.7 MiB Metal
+PASS • repaired frame equals original
+PASS • Marten RX enters for inspection
+rally-factory  1920x1080  Metal RT  17624 tris / 17556 RT tris / 2 BLAS  0.299 ms CPU  4.762 ms GPU  130.7 MiB Metal
+PASS • one frontal parked vehicle collision
+PASS • stop without second charge
+PASS • reload restores impact direction and wheels
+PASS • return to Tin Can
+rally-impact  1920x1080  Metal RT  18188 tris / 18120 RT tris / 2 BLAS  0.872 ms CPU  4.737 ms GPU  130.7 MiB Metal
+PASS • 114661 changed green pixels over eight after impact
+PASS • paid work clears damage and retains wheel choice
+rally-repaired  1920x1080  Metal RT  17624 tris / 17556 RT tris / 2 BLAS  0.270 ms CPU  4.406 ms GPU  130.7 MiB Metal
+PASS • repaired frame equals original
+PASS • Harbour Cab enters for inspection
+taxi-factory  1920x1080  Metal RT  17290 tris / 17222 RT tris / 2 BLAS  0.282 ms CPU  6.210 ms GPU  130.7 MiB Metal
+PASS • one frontal parked vehicle collision
+PASS • stop without second charge
+PASS • reload restores impact direction and wheels
+PASS • return to Tin Can
+taxi-impact  1920x1080  Metal RT  17838 tris / 17770 RT tris / 2 BLAS  0.817 ms CPU  5.377 ms GPU  130.7 MiB Metal
+PASS • 76166 changed green pixels over eight after impact
+PASS • paid work clears damage and retains wheel choice
+taxi-repaired  1920x1080  Metal RT  17290 tris / 17222 RT tris / 2 BLAS  0.303 ms CPU  6.822 ms GPU  130.7 MiB Metal
+PASS • repaired frame equals original
+PASS • Kestrel ’71 enters for inspection
+classic-factory  1920x1080  Metal RT  17734 tris / 17672 RT tris / 2 BLAS  0.303 ms CPU  4.439 ms GPU  130.7 MiB Metal
+PASS • one frontal parked vehicle collision
+PASS • stop without second charge
+PASS • reload restores impact direction and wheels
+PASS • return to Tin Can
+classic-impact  1920x1080  Metal RT  18258 tris / 18196 RT tris / 2 BLAS  0.860 ms CPU  4.452 ms GPU  130.7 MiB Metal
+PASS • 78603 changed green pixels over eight after impact
+PASS • paid work clears damage and retains wheel choice
+classic-repaired  1920x1080  Metal RT  17734 tris / 17672 RT tris / 2 BLAS  0.299 ms CPU  5.552 ms GPU  130.7 MiB Metal
+PASS • repaired frame equals original
+PASS • rear corner and right door isolated
+classic-quarter  1920x1080  Metal RT  18130 tris / 18068 RT tris / 2 BLAS  0.883 ms CPU  5.795 ms GPU  130.7 MiB Metal
+PASS • Division 6 enters for inspection
+patrol-factory  1920x1080  Metal RT  17294 tris / 17228 RT tris / 2 BLAS  0.276 ms CPU  6.368 ms GPU  130.7 MiB Metal
+PASS • one frontal parked vehicle collision
+PASS • stop without second charge
+PASS • reload restores impact direction and wheels
+PASS • return to Tin Can
+patrol-impact  1920x1080  Metal RT  17830 tris / 17764 RT tris / 2 BLAS  0.813 ms CPU  5.515 ms GPU  130.7 MiB Metal
+PASS • 88347 changed green pixels over eight after impact
+PASS • paid work clears damage and retains wheel choice
+patrol-repaired  1920x1080  Metal RT  17294 tris / 17228 RT tris / 2 BLAS  0.266 ms CPU  5.811 ms GPU  130.7 MiB Metal
+PASS • repaired frame equals original
+PASS • Atlas Freight enters for inspection
+truck-factory  1920x1080  Metal RT  16476 tris / 16346 RT tris / 2 BLAS  0.275 ms CPU  5.275 ms GPU  130.7 MiB Metal
+PASS • one frontal parked vehicle collision
+PASS • stop without second charge
+PASS • reload restores impact direction and wheels
+PASS • return to Tin Can
+truck-impact  1920x1080  Metal RT  16768 tris / 16638 RT tris / 2 BLAS  0.665 ms CPU  4.264 ms GPU  130.7 MiB Metal
+PASS • 25992 changed green pixels over eight after impact
+PASS • paid work clears damage and retains wheel choice
+truck-repaired  1920x1080  Metal RT  16476 tris / 16346 RT tris / 2 BLAS  0.266 ms CPU  5.685 ms GPU  130.7 MiB Metal
+PASS • repaired frame equals original
+PASS • Wren 24 enters for inspection
+wren-factory  1920x1080  Metal RT  18520 tris / 18488 RT tris / 2 BLAS  0.368 ms CPU  5.593 ms GPU  130.7 MiB Metal
+PASS • one frontal parked vehicle collision
+PASS • stop without second charge
+PASS • reload restores impact direction and wheels
+PASS • return to Tin Can
+wren-impact  1920x1080  Metal RT  18551 tris / 18517 RT tris / 2 BLAS  0.539 ms CPU  4.883 ms GPU  130.7 MiB Metal
+PASS • 45784 changed green pixels over eight after impact
+PASS • paid work clears damage and retains wheel choice
+wren-repaired  1920x1080  Metal RT  18520 tris / 18488 RT tris / 2 BLAS  0.293 ms CPU  5.271 ms GPU  130.7 MiB Metal
+PASS • repaired frame equals original
+PASS • 9 parked vehicle impacts, repair bills and matched pairs

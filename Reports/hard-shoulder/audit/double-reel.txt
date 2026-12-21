@@ -1,0 +1,29 @@
+Double parked • Bicester start • Apple M5 Pro • Metal RT
+60 Hz gameplay • 30 fps • cuts at original speed • some exterior cameras
+  0.00s   Bev • the pitch  |  tick 1
+  5.37s   Bicester • on foot  |  tick 323
+  6.25s   At a distance  |  tick 376
+ 12.25s   BT 06 TOP  |  tick 1097
+ 14.62s   Vane Recovery  |  tick 1239
+ 17.45s   Yard entrance  |  tick 3321
+ 23.27s   On foot • port side  |  tick 3670
+ 23.30s   On foot • port side  |  tick 3672
+ 26.23s   The carbon copy • 1  |  tick 3848
+ 29.13s   The carbon copy • 2  |  tick 4022
+ 32.02s   The carbon copy • 3  |  tick 4195
+ 34.92s   The carbon copy • 4  |  tick 4369
+ 37.83s   The carbon copy • 5  |  tick 4544
+ 40.73s   Take the car  |  tick 4718
+ 40.77s   Two catches  |  tick 4720
+ 45.02s   The skids  |  tick 4975
+ 48.13s   Clear  |  tick 5162
+ 49.10s   Take the wheel  |  tick 5220
+ 49.98s   Duplicate vehicle  |  tick 5273
+ 57.22s   Behind the wheel  |  tick 5707
+ 60.50s   Duplicate vehicle  |  tick 5904
+ 66.98s   Via Saxon  |  tick 9608
+ 74.53s   The handover  |  tick 13149
+ 78.42s   The handover  |  tick 13382
+ 78.45s   Bev • the keys  |  tick 13384
+ 82.43s   Breakers 105.8 • line two  |  tick 13623
+PASS • 13623 input ticks • 2 saves reloaded • 0 contacts • £2650 • 2846 video frames • 4552800 stereo samples per channel

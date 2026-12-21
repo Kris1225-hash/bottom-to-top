@@ -1,0 +1,12 @@
+Hard Shoulder FM • The north coast • Apple M5 Pro • Metal RT
+Book 1398.00 36317.00   ground 36.88   waterline 98.1 metres
+01-approach  1920x1080  Metal RT  351782 tris / 424324 RT tris / 13 BLAS  28.884 ms CPU  85.750 ms GPU  162.8 MiB Metal
+02-parking  1920x1080  Metal RT  301989 tris / 350066 RT tris / 12 BLAS  2.333 ms CPU  2.630 ms GPU  167.1 MiB Metal
+03-keeper  1920x1080  Metal RT  281973 tris / 350066 RT tris / 12 BLAS  0.408 ms CPU  1.693 ms GPU  167.1 MiB Metal
+04-book  1920x1080  Metal RT  249161 tris / 338154 RT tris / 12 BLAS  0.467 ms CPU  2.235 ms GPU  168.1 MiB Metal
+05-back  1920x1080  Metal RT  541350 tris / 340362 RT tris / 13 BLAS  0.403 ms CPU  4.486 ms GPU  168.2 MiB Metal
+06-sunset  1920x1080  Metal RT  272815 tris / 327658 RT tris / 11 BLAS  2.325 ms CPU  6.539 ms GPU  169.1 MiB Metal
+07-night  1920x1080  Metal RT  272815 tris / 327658 RT tris / 11 BLAS  0.414 ms CPU  5.125 ms GPU  169.1 MiB Metal
+08-south  1920x1080  Metal RT  450857 tris / 339594 RT tris / 13 BLAS  0.377 ms CPU  8.076 ms GPU  169.1 MiB Metal
+09-north  1920x1080  Metal RT  291307 tris / 333412 RT tris / 11 BLAS  0.364 ms CPU  2.968 ms GPU  169.1 MiB Metal
+PASS • nine matched headland views

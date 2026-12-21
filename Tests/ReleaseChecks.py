@@ -22,7 +22,11 @@ import CheckStops
 
 class MissionLogs(unittest.TestCase):
     def log(self, key):
-        root=REPORTS/'missions' if key in CheckStops.ORIGINAL else ROOT/'Reports'/'hard-shoulder'/'missions'
+        if key in CheckStops.ORIGINAL:
+            root = REPORTS/'missions'
+        else:
+            collection = 'audit' if key in CheckStops.STILL_FRAMES or key in CheckStops.REELS else 'missions'
+            root = ROOT/'Reports'/'hard-shoulder'/collection
         return (root/(key + '.txt')).read_text()
 
     def test_every_activity(self):
@@ -33,10 +37,12 @@ class MissionLogs(unittest.TestCase):
     def test_broken_or_incomplete(self):
         for key, (_, _, required) in CheckStops.CASES.items():
             text = self.log(key)
+            wrong_view = (text.replace('Metal RT', 'Touring', 1) if key in CheckStops.REELS
+                          else text.replace('1920x1080', '1280x720', 1))
             for label, replacement in [
                 ('unfinished', text.split('PASS')[0]),
                 ('event', text.replace(required[0], 'omitted')),
-                ('preset', text.replace('1920x1080', '1280x720', 1)),
+                ('view', wrong_view),
                 ('aborted', text + '\nFAIL • interrupted\n')
             ]:
                 with self.subTest(key=key, issue=label), self.assertRaises(ValueError):
@@ -88,6 +94,48 @@ class MissionLogs(unittest.TestCase):
             for broken in [incomplete, text.replace(check, 'omitted', 1)]:
                 with self.subTest(key=key), self.assertRaises(ValueError):
                     CheckStops.validate(key, broken)
+
+    def test_staged_frame_coverage(self):
+        for key, frame in [('blues', '08-mirror'), ('double', 'Dispatch-insert-3'),
+                           ('double', 'Midge-12-stock'), ('home', '08b-pentland'),
+                           ('headland', '07-night'), ('panels', 'classic-quarter')]:
+            text = self.log(key)
+            self.assertIn(frame + '  ', text)
+            with self.subTest(key=key, frame=frame), self.assertRaisesRegex(ValueError, 'named captures'):
+                CheckStops.validate(key, text.replace(frame + '  ', 'other  ', 1))
+
+    def test_staged_pass_labels(self):
+        for key, original, altered in [
+            ('blues', 'PASS • ten matched views', 'Plan • ten matched views\nPASS • another scene'),
+            ('double', '2 saves reloaded', '1 saves reloaded'),
+            ('double', 'evaded after ', 'failed after '),
+            ('home', 'PASS • the lamp returns', 'Failed • the lamp returns'),
+            ('headland', 'PASS • nine matched headland views', 'PASS • nine matched headland views skipped'),
+            ('panels', 'PASS • stop without second charge', 'Skipped • stop without second charge'),
+        ]:
+            text = self.log(key)
+            self.assertIn(original, text)
+            with self.subTest(key=key, original=original), self.assertRaises(ValueError):
+                CheckStops.validate(key, text.replace(original, altered, 1))
+
+    def test_reel_cut_and_frame_coverage(self):
+        for key, original, altered in [
+            ('double-reel', 'The carbon copy • 4', 'The carbon copy • 3'),
+            ('double-reel', '2846 video frames', '2845 video frames'),
+            ('double-reel', '4552800 stereo samples', '1 stereo samples'),
+            ('home-reel', 'A9 • across the water', 'Northbound'),
+            ('home-reel', '5110 frames', '5109 frames'),
+        ]:
+            text = self.log(key)
+            self.assertIn(original, text)
+            with self.subTest(key=key, original=original), self.assertRaises(ValueError):
+                CheckStops.validate(key, text.replace(original, altered, 1))
+
+    def test_reel_media_is_required_when_requested(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for key in CheckStops.REELS:
+                with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'missing clip'):
+                    CheckStops.validate(key, self.log(key), Path(folder))
 
     def test_other_route_is_not_a_substitute(self):
         for a, b in [('wicker', 'bus-cabin'), ('grid-west', 'grid-east'),

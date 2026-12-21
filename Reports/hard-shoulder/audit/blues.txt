@@ -1,0 +1,13 @@
+Hard Shoulder FM • patrol visibility • Apple M5 Pro • Metal RT
+Fixed wet Truro, daylight and night • one or two units • rear and forward views
+01-truro  1920x1080  Metal RT  422764 tris / 475702 RT tris / 13 BLAS  21.663 ms CPU  20.969 ms GPU  178.0 MiB Metal
+02-dash  1920x1080  Metal RT  1266310 tris / 471666 RT tris / 13 BLAS  1.292 ms CPU  6.039 ms GPU  179.0 MiB Metal
+03-grille  1920x1080  Metal RT  423618 tris / 481949 RT tris / 13 BLAS  0.798 ms CPU  2.818 ms GPU  181.7 MiB Metal
+04-side  1920x1080  Metal RT  439573 tris / 482048 RT tris / 13 BLAS  0.620 ms CPU  3.000 ms GPU  181.8 MiB Metal
+05-tail  1920x1080  Metal RT  505028 tris / 483925 RT tris / 13 BLAS  0.648 ms CPU  3.761 ms GPU  181.8 MiB Metal
+06-wet  1920x1080  Metal RT  428360 tris / 482048 RT tris / 13 BLAS  0.683 ms CPU  4.906 ms GPU  182.7 MiB Metal
+07-oncoming  1920x1080  Metal RT  422764 tris / 475702 RT tris / 13 BLAS  0.585 ms CPU  3.846 ms GPU  182.7 MiB Metal
+08-mirror  1920x1080  Metal RT  1289200 tris / 479230 RT tris / 13 BLAS  1.491 ms CPU  4.216 ms GPU  182.7 MiB Metal
+09-gap  1920x1080  Metal RT  430394 tris / 483266 RT tris / 13 BLAS  1.004 ms CPU  6.370 ms GPU  182.7 MiB Metal
+10-box  1920x1080  Metal RT  436773 tris / 489579 RT tris / 13 BLAS  1.404 ms CPU  6.752 ms GPU  186.3 MiB Metal
+PASS • ten matched views

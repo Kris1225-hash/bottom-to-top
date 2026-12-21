@@ -1,0 +1,55 @@
+Hard Shoulder FM • Double parked • Apple M5 Pro • Metal RT
+Local start at Bicester • 60 Hz • both branches from the same car and crossing
+Dispatch-01-brief  1920x1080  Metal RT  236781 tris / 253313 RT tris / 11 BLAS  16.271 ms CPU  16.927 ms GPU  132.6 MiB Metal
+  26   started Double parked
+  79   entered Midge GT #0
+  79   following Vane’s carrier
+Dispatch-02-tail  1920x1080  Metal RT  278046 tris / 260267 RT tris / 11 BLAS  3.289 ms CPU  2.668 ms GPU  140.0 MiB Metal
+Dispatch-03-plates  1920x1080  Metal RT  238306 tris / 256590 RT tris / 12 BLAS  6.161 ms CPU  5.655 ms GPU  144.4 MiB Metal
+Dispatch-04-cab  1920x1080  Metal RT  357225 tris / 261359 RT tris / 13 BLAS  0.747 ms CPU  3.587 ms GPU  144.7 MiB Metal
+  3373   followed Vane to the yard
+  3375   exited Midge GT
+Dispatch-05-switch  1920x1080  Metal RT  313178 tris / 263589 RT tris / 13 BLAS  9.615 ms CPU  9.279 ms GPU  136.5 MiB Metal
+Dispatch-06-box  1920x1080  Metal RT  276920 tris / 256818 RT tris / 13 BLAS  0.763 ms CPU  4.161 ms GPU  136.5 MiB Metal
+  3376   manual save
+  3377   resumed
+Dispatch-insert-0  1920x1080  Metal RT  288947 tris / 251231 RT tris / 13 BLAS  1.371 ms CPU  3.405 ms GPU  137.1 MiB Metal
+Dispatch-insert-1  1920x1080  Metal RT  282475 tris / 251609 RT tris / 13 BLAS  0.655 ms CPU  6.800 ms GPU  137.1 MiB Metal
+Dispatch-insert-2  1920x1080  Metal RT  282475 tris / 251609 RT tris / 13 BLAS  0.644 ms CPU  6.148 ms GPU  137.1 MiB Metal
+Dispatch-insert-3  1920x1080  Metal RT  298882 tris / 251231 RT tris / 13 BLAS  0.645 ms CPU  3.220 ms GPU  137.1 MiB Metal
+Dispatch-insert-4  1920x1080  Metal RT  288947 tris / 251231 RT tris / 13 BLAS  0.667 ms CPU  3.201 ms GPU  137.1 MiB Metal
+Dispatch-07-slip  1920x1080  Metal RT  302776 tris / 251097 RT tris / 13 BLAS  0.674 ms CPU  3.011 ms GPU  137.1 MiB Metal
+  4687   entered Midge GT #0
+  8927   exited Midge GT
+  8929   delivered Double parked +£1750
+Dispatch-09-bev  1920x1080  Metal RT  242312 tris / 176409 RT tris / 11 BLAS  8.406 ms CPU  13.976 ms GPU  136.8 MiB Metal
+PASS • Dispatch • 8968 ticks • 1 saves reloaded • pursuit level 0 • 0 contacts • longest step 2.48 m • +£1750
+  27   started Double parked
+  80   entered Midge GT #0
+  80   following Vane’s carrier
+  3374   followed Vane to the yard
+  3376   exited Midge GT
+  3377   manual save
+  3378   resumed
+  4497   manual save
+  4498   resumed
+Midge-01-catch  1920x1080  Metal RT  324689 tris / 256365 RT tris / 13 BLAS  9.784 ms CPU  16.400 ms GPU  138.2 MiB Metal
+Midge-10-office  1920x1080  Metal RT  302478 tris / 249455 RT tris / 13 BLAS  0.605 ms CPU  2.246 ms GPU  138.2 MiB Metal
+Midge-11-counter  1920x1080  Metal RT  267448 tris / 248345 RT tris / 13 BLAS  0.547 ms CPU  2.629 ms GPU  138.2 MiB Metal
+Midge-12-stock  1920x1080  Metal RT  320777 tris / 248995 RT tris / 13 BLAS  0.552 ms CPU  2.512 ms GPU  138.2 MiB Metal
+Midge-02-lower  1920x1080  Metal RT  325731 tris / 257407 RT tris / 13 BLAS  0.783 ms CPU  3.947 ms GPU  138.2 MiB Metal
+Midge-03-skids  1920x1080  Metal RT  332146 tris / 256983 RT tris / 13 BLAS  0.669 ms CPU  3.685 ms GPU  138.2 MiB Metal
+Midge-04-unhook  1920x1080  Metal RT  333574 tris / 265188 RT tris / 13 BLAS  0.973 ms CPU  3.745 ms GPU  138.2 MiB Metal
+  4924   duplicate on the ground
+Midge-05-ready  1920x1080  Metal RT  329474 tris / 255157 RT tris / 13 BLAS  0.735 ms CPU  4.353 ms GPU  138.2 MiB Metal
+  4977   wanted 1: Duplicate vehicle
+  4977   entered Midge GT #9601
+Midge-06-chase  1920x1080  Metal RT  325224 tris / 177145 RT tris / 10 BLAS  3.832 ms CPU  10.430 ms GPU  142.3 MiB Metal
+  5844   evaded after 14s
+Midge-07-diversion  1920x1080  Metal RT  270353 tris / 220743 RT tris / 13 BLAS  9.523 ms CPU  13.279 ms GPU  133.9 MiB Metal
+  13086   exited Midge GT
+Midge-08-handover  1920x1080  Metal RT  246648 tris / 180937 RT tris / 11 BLAS  9.045 ms CPU  13.703 ms GPU  138.3 MiB Metal
+  13088   delivered Double parked +£2650
+Midge-09-bev  1920x1080  Metal RT  236124 tris / 170485 RT tris / 11 BLAS  0.395 ms CPU  2.326 ms GPU  138.3 MiB Metal
+PASS • Midge • 13127 ticks • 2 saves reloaded • pursuit level 1 • 0 contacts • longest step 2.49 m • +£2650
+PASS • both outcomes • no edits to player or vehicle positions after the Bicester fixture

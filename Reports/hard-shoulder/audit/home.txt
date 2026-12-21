@@ -1,0 +1,26 @@
+Hard Shoulder FM • The small light • staged arrivals and virtual controller input
+01-park  1920x1080  Metal RT  287139 tris / 350066 RT tris / 12 BLAS  16.981 ms CPU  19.615 ms GPU  149.6 MiB Metal
+PASS • first horn is a request
+02-another  1920x1080  Metal RT  287139 tris / 350066 RT tris / 12 BLAS  0.575 ms CPU  2.265 ms GPU  149.6 MiB Metal
+PASS • left shoulder and stick click ring the same bell
+03-pips  1920x1080  Metal RT  384408 tris / 336173 RT tris / 13 BLAS  0.382 ms CPU  2.335 ms GPU  150.7 MiB Metal
+PASS • the bulb goes out after four pairs
+04-off  1920x1080  Metal RT  384792 tris / 336363 RT tris / 13 BLAS  0.341 ms CPU  2.819 ms GPU  150.7 MiB Metal
+PASS • the lamp returns
+05-on  1920x1080  Metal RT  385972 tris / 337543 RT tris / 13 BLAS  0.362 ms CPU  2.146 ms GPU  150.7 MiB Metal
+PASS • Mags answers on the live cut
+06-home  1920x1080  Metal RT  295870 tris / 358731 RT tris / 12 BLAS  0.866 ms CPU  2.263 ms GPU  153.1 MiB Metal
+07-walk  1920x1080  Metal RT  247713 tris / 332048 RT tris / 12 BLAS  0.343 ms CPU  2.164 ms GPU  153.1 MiB Metal
+PASS • sign on foot by the light
+08-signed  1920x1080  Metal RT  335354 tris / 333758 RT tris / 12 BLAS  0.367 ms CPU  3.392 ms GPU  153.6 MiB Metal
+08b-pentland  1920x1080  Metal RT  335742 tris / 327306 RT tris / 11 BLAS  0.340 ms CPU  9.701 ms GPU  153.6 MiB Metal
+PASS • the walkers’ horn works from the signed book
+09-walkers  1920x1080  Metal RT  351384 tris / 334298 RT tris / 13 BLAS  0.400 ms CPU  3.361 ms GPU  153.6 MiB Metal
+PASS • an extra pip ends the shot
+PASS • no job required to reach the coast
+10-free  1920x1080  Metal RT  335354 tris / 333758 RT tris / 12 BLAS  0.313 ms CPU  2.774 ms GPU  153.6 MiB Metal
+PASS • keyboard horn with no lifts
+11-empty  1920x1080  Metal RT  351576 tris / 334488 RT tris / 13 BLAS  0.306 ms CPU  6.603 ms GPU  153.6 MiB Metal
+PASS • action can sign while the light is off
+PASS • free roam after signing
+12-road  1920x1080  Metal RT  247713 tris / 332048 RT tris / 12 BLAS  0.520 ms CPU  5.507 ms GPU  153.6 MiB Metal

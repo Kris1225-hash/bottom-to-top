@@ -1,0 +1,16 @@
+The small light • Apple M5 Pro • Metal RT • 60 Hz drive • 60 fps, real time cuts
+  0.00s    The Lizard • tick 1 • The Lizard
+  3.10s    Maz • Tin Can • tick 2917 • Wendron
+  9.53s    Maz • the passenger seat • tick 3412 • Helston
+ 12.92s    City of roundabouts • tick 40719 • Milton Keynes
+ 15.15s    City of roundabouts • tick 41250 • Milton Keynes
+ 15.97s    City of roundabouts • tick 41310 • Milton Keynes
+ 21.42s    Kit • Milton Keynes • tick 44701 • Milton Keynes
+ 26.97s    Sal • the first bus • tick 52784 • The M1
+ 31.83s    Northbound • tick 60790 • Barnsley
+ 34.68s    North of the border • tick 80029 • Gretna
+ 37.85s    Ray • Glasgow • tick 85964 • Glasgow
+ 43.37s    Joss • Aviemore • tick 112104 • Aviemore
+ 52.07s    A9 • across the water • tick 119563 • Inverness
+ 56.92s    The last traveller • tick 141398 • North Coast
+PASS • 142772 source ticks, 2 saves and 2 reloads, five clean lifts, zero contacts, signed on foot • 5110 frames
