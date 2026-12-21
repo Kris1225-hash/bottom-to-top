@@ -1,0 +1,2 @@
+PASS • 66 studios • 221 models • 476 detail levels • 287557 triangles across all levels
+All runtime packs and CSV files match both fresh exports byte for byte.

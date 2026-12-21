@@ -1,0 +1,7 @@
+name,matched_camera_time_weather_clock,width,height
+northline-stem,true,1920,1080
+northline-port,true,1920,1080
+northline-starboard,true,1920,1080
+ferry,true,1920,1080
+stern,true,1920,1080
+car-ramp,true,1920,1080

@@ -1,0 +1,71 @@
+Bottom to Top • packaged input verification • save
+executable Play/Bottom to Top.app/Contents/MacOS/BottomToTop
+Metal Apple M5 Pro • Metal RT • 60 Hz fixed input • render every 1 simulation frames
+initial SIMD2<Float>(-7.9, 8.0) • driving false • 0 jobs • profile TestProfile
+00-lizard  1920x1080  Metal RT  346028 tris / 280985 RT tris / 13 BLAS  59.680 ms CPU  127.570 ms GPU  126.4 MiB Metal
+    1.37  started Dead air
+    1.90  entered Midge GT #0
+    2.42  drive • Kynance tape run
+01-tape  1920x1080  Metal RT  335371 tris / 277252 RT tris / 11 BLAS  0.418 ms CPU  1.994 ms GPU  131.7 MiB Metal
+   25.52  stop • Kynance tape run • offset 2.8 m
+   25.53  exited Midge GT
+   26.77  delivered Dead air +£480
+   28.35  entered Midge GT #0
+   28.37  drive • Churchtown & Helston
+02-kynance  1920x1080  Metal RT  382265 tris / 336730 RT tris / 13 BLAS  0.675 ms CPU  2.118 ms GPU  154.5 MiB Metal
+   86.55  northing 1 km • Helston • 56 mph • hp 100 • 0 escapes
+  121.38  stop • Churchtown & Helston • offset 2.8 m
+  121.39  exited Midge GT
+  123.81  wanted 1: Ledger alarm
+  123.81  started Borrowed time
+  124.23  entered Midge GT #0
+  124.25  drive • Ledger pursuit
+03-wanted  1920x1080  Metal RT  433846 tris / 489470 RT tris / 13 BLAS  0.529 ms CPU  4.207 ms GPU  185.7 MiB Metal
+04-chase  1920x1080  Metal RT  355305 tris / 338767 RT tris / 11 BLAS  0.239 ms CPU  2.580 ms GPU  181.8 MiB Metal
+  140.66  evaded after 16s
+  157.11  northing 2 km • Bodmin Moor • 48 mph • hp 100 • 1 escapes
+05-moor  1920x1080  Metal RT  404545 tris / 337530 RT tris / 11 BLAS  0.293 ms CPU  3.670 ms GPU  172.8 MiB Metal
+  186.57  stop • Ledger pursuit • offset 2.9 m
+  186.58  exited Midge GT
+  188.56  delivered Borrowed time +£1250
+  189.65  entered Midge GT #0
+  189.66  drive • Over the moor to Milton Keynes
+  224.66  northing 3 km • Exeter • 56 mph • hp 100 • 1 escapes
+  300.20  northing 4 km • Dartmoor • 51 mph • hp 100 • 1 escapes
+06-stones  1920x1080  Metal RT  245804 tris / 235046 RT tris / 12 BLAS  0.302 ms CPU  2.471 ms GPU  137.9 MiB Metal
+  400.31  northing 5 km • Amesbury • 79 mph • hp 100 • 1 escapes
+  440.07  northing 6 km • Salisbury Plain • 51 mph • hp 100 • 1 escapes
+  506.27  northing 7 km • Vale of White Horse • 49 mph • hp 100 • 1 escapes
+  565.61  northing 8 km • Milton Keynes • 43 mph • hp 100 • 1 escapes
+07-mk  1920x1080  Metal RT  306451 tris / 172341 RT tris / 10 BLAS  0.476 ms CPU  3.836 ms GPU  137.5 MiB Metal
+  590.78  stop • Over the moor to Milton Keynes • offset 2.6 m
+  590.80  drive • V6 roundabouts to Leeds
+08-grid  1920x1080  Metal RT  391935 tris / 383847 RT tris / 12 BLAS  0.689 ms CPU  3.862 ms GPU  171.1 MiB Metal
+  637.19  northing 9 km • Milton Keynes • 20 mph • hp 100 • 1 escapes
+  677.65  northing 10 km • Northampton • 79 mph • hp 100 • 1 escapes
+  708.05  northing 11 km • Leicester • 79 mph • hp 100 • 1 escapes
+  736.63  northing 12 km • Nottingham • 79 mph • hp 100 • 1 escapes
+  770.39  northing 13 km • Steel Valley • 59 mph • hp 100 • 1 escapes
+09-sheffield  1920x1080  Metal RT  354638 tris / 305455 RT tris / 13 BLAS  0.302 ms CPU  4.512 ms GPU  154.7 MiB Metal
+  847.89  northing 14 km • Sheffield • 32 mph • hp 100 • 1 escapes
+  888.74  northing 15 km • Leeds • 79 mph • hp 100 • 1 escapes
+10-leeds  1920x1080  Metal RT  281984 tris / 238847 RT tris / 12 BLAS  0.449 ms CPU  3.682 ms GPU  142.7 MiB Metal
+  899.21  stop • V6 roundabouts to Leeds • offset 2.8 m
+  899.22  manual save
+  899.24  resumed
+simulated 53965 ticks / 899.2 s • 53965 rendered • wall 219.97 s
+max movement per tick 2.6321568 m incl. enter/exit • contacts 0 • jobs [0, 1] • escapes 1
+position SIMD2<Float>(4905.8594, 15311.745) • miles 11.7791 • on foot 54 m • loaded true • coast false
+generated 6344 tiles with 10 workers • missing-centre frames 0 • mesh peak 76662720 bytes
+CPU simulation + commands incl streaming mean 0.430  p50 0.406  p95 0.681  p99 0.836  max 59.706 ms
+GPU command buffers mean 3.393  p50 3.283  p95 5.100  p99 5.881  max 127.570 ms
+CPU or GPU over 16.67 ms • 1 of 53965 • 0 after first 90 renders • excludes image writes and presentation
+peak phys_footprint 1020658744 bytes • peak Metal allocation 196640768 bytes
+Timing includes replay, command allocation, commit and wait. No PNG writes or presentation.
+Main thread CPU incl. submit + wait  mean 0.440  p50 0.417  p95 0.693  p99 0.838  max 25.675 ms
+Wall through simulation + encode    mean 0.432  p50 0.408  p95 0.684  p99 0.838  max 59.740 ms
+Wall for command buffer commit      mean 0.003  p50 0.002  p95 0.005  p99 0.008  max 0.046 ms
+Wall for command buffer completion  mean 3.622  p50 3.498  p95 5.354  p99 6.178  max 137.389 ms
+Serial elapsed incl. submit + wait  mean 4.057  p50 3.899  p95 5.863  p99 6.777  max 197.141 ms
+Serial over 16.67 ms • 1 total • 0 after 90
+PASS

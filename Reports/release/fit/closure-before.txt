@@ -1,0 +1,1 @@
+FAIL • message("Stem closure L0 at -0.073, 3.611 • outside 15.2 inside 15.2")
