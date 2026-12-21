@@ -35,8 +35,11 @@ struct Getaway:Codable {
     var changedReport:Float=0
     var sweep=[V2]()
     var kite:Kite?
+    var pursuitPace:Float?
+    static let paceWindow:Float=2.25
 
     var hint:String {
+        if (pursuitPace ?? 0)>0.12 {return "Slow down • patrol calling for backup"}
         if kite?.onBeam==true {return "In the beam • get under cover"}
         if blockWarning>0 {return "Marked car blocking the lane ahead"}
         if changedReport>0 && contact == .sighted {return "Radio update • "+reported.description}

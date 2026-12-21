@@ -1,0 +1,16 @@
+Hard Shoulder FM • Open channel • Apple M5 Pro • Metal RT
+Newport to the M1 • initial traffic car at rest • T, F, steering, accelerator, horn and brake • 60 Hz
+ 1.27s  NETTLE  /  Somebody’s had their car taken. They were in it.
+ 6.65s  BURDOCK  /  It’s a Vesper S. Somebody got that in the divorce.
+ 7.90s  NETTLE  /  That’s three of you. Mind each other.
+12.67s  KITE  /  Kite, overhead. No heat from Thistle’s car.
+16.50s  BURDOCK  /  He’s got a good coat on.
+23.77s  KITE  /  No sign of them. Forty-one sheds, though.
+27.47s  NETTLE  /  I’ve put sheds.
+34.05s  NETTLE  /  All done, Thistle?
+36.62s  THISTLE  /  (two clicks)
+39.18s  DANDELION  /  Does he ever actually talk?
+42.17s  BURDOCK  /  He used to sing.
+2780 ticks • 1917 m • displaced 1 • heat 3 • roadblock true • Kite 877 ticks • 1 escapes • 0 contacts • burdock, dandelion, kite, nettle, thistle
+2856 frames at 60 fps • 48 kHz stereo
+PASS • continuous pursuit and first after-hours conversation

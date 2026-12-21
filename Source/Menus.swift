@@ -166,6 +166,17 @@ extension Canvas {
         text(kicker,442,y+42,13,color,.black,.left,1,1.47)
         text(title.uppercased(),419,y+88,46,parchment,.black,.left,1,-0.97,0.1,735)
         paragraph(detail,423,y+174,18,736,parchment)
+        if (g.mode == .busted || g.mode == .failed("Caught by the patrol")) && g.listeningIn && !g.band.arrest.isEmpty {
+            let lines=g.band.arrest
+            let top=y+height+16,high=24+Float(lines.count)*44
+            panel(382,top,836,high,14,tar,0.97)
+            for (i,line) in lines.enumerated() {
+                let at=top+13+Float(i)*44
+                airPortrait(line.voice,404,at,38)
+                text(line.name,458,at+12,12.5,skyBlue,.black,.left,1,1.25,0,134)
+                text(line.words,598,at+10,16.5,parchment,.bold,.left,1,0,0,590)
+            }
+        }
         box(422,y+height-87,751,1.3,0x435155)
         text(footer,423,y+height-54,17,lemon,.bold,.left,1,0,0,748)
     }

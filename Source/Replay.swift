@@ -851,9 +851,48 @@ extension RoadTest {
     static func kelhamRun(_ g:Game,_ precise:Bool,_ west:Bool)->[DriveAction] {
         let w=g.world,c=g.catalog
         func main(_ key:String,_ offset:Float=0)->Float {w.place(key,offset).s}
+        func link(_ from:String,_ to:String)->LaneRef {
+            w.links[from]!.first {w.head($0)==to}!
+        }
+        func station(_ ref:LaneRef,_ point:V2)->Float {
+            let along=w.nearest(point).along
+            return ref.reverse ? w.roads[ref.id].meters-along:along
+        }
+        func road(_ ref:LaneRef)->Route {
+            var route=Route()
+            route.add(ref,w.roads[ref.id])
+            return route
+        }
+        func join(_ from:LaneRef,_ to:LaneRef,_ model:Vehicle)->JunctionTurn {
+            let p=g.carSample(from,0)
+            return g.junction(Traffic(ref:from,s:0,speed:0,wanted:1,p:p.p,yaw:yawOf(p.f),
+                                      model:model,color:0,lane:0),to)
+        }
+        func curve(_ trail:inout Trail,_ turn:JunctionTurn,_ outward:Float=0) {
+            for pose in turn.line {
+                let clear=outward*sin(pi*pose.s/turn.length)
+                trail.append(pose.p+right(pose.f)*clear)
+            }
+        }
+        func settle(_ trail:inout Trail,_ turn:JunctionTurn) {
+            let road=w.roads[turn.to.id]
+            let length:Float=42
+            let count=Int(ceil(length-turn.finish))
+            for i in 1...count {
+                let along=mix(turn.finish,length,Float(i)/Float(count))
+                let p=g.carSample(turn.to,along)
+                trail.append(p.p,road.style.width*0.217*ease(22,length,along))
+            }
+            trail.follow(w,w.mainStarts[turn.to.id]!+length,main("leeds",81))
+        }
+        let street=link("don","work0")
+        let north=w.main.lanes[w.main.index(main("don",1))]
+        let arrival=w.main.lanes[w.main.index(main("don",-1))]
+        let intoRiver=join(arrival,street,.hatch)
         var t=Trail("River Street",19)
-        t.follow(w,main("sheffieldn",66),main("don"))
-        t.roads(w,["don","work0"])
+        t.follow(w,main("sheffieldn",66),main("don")-w.roads[arrival.id].meters+intoRiver.start)
+        curve(&t,intoRiver)
+        t.route(w,road(street),intoRiver.finish,w.roads[street.id].meters)
         // Pull off River Street. Leaving the Midge in the westbound lane
         // creates a queue between the yard and the short way up West St.
         t.append(V2(4693,13541));t.append(V2(4689,13547));t.append(V2(4689,13555));t.plan()
@@ -862,14 +901,42 @@ extension RoadTest {
         t=Trail(west ? "West Street / A629":"A61 / M1",49)
         t.append(c.vehicles[c.theftID].p)
         if west {
-            t.append(V2(4728,13548));t.append(V2(4734,13546));t.append(V2(4735,13541))
-            t.append(V2(4730,13537))
+            let exit=station(street,V2(4727,13537))
+            let kerb=g.carSample(street,exit).p
+            let rack=c.vehicles[c.theftID].p
+            let radius=(rack.y-kerb.y)*0.5
+            let centre=V2(kerb.x,(rack.y+kerb.y)*0.5)
+            t.append(V2(centre.x,rack.y))
+            for i in 1...20 {
+                t.append(centre-right(dir(pi*(0.5+Float(i)/20)))*radius)
+            }
             let ridge=w.branches.first{$0.first=="mill3" && $0.last=="barnsley"}!
-            t.roads(w,["work0","mill2"]+ridge)
-            t.follow(w,main("barnsley"),main("leeds",81))
+            let names=["don","work0","mill2"]+ridge
+            var branch=Route()
+            for (from,to) in zip(names,names.dropFirst()) {
+                let ref=link(from,to)
+                branch.add(ref,w.roads[ref.id])
+            }
+            let junction=branch.lanes.firstIndex{w.head($0)==ridge.first}!
+            let ontoA629=join(branch.lanes[junction],branch.lanes[junction+1],.classic)
+            t.route(w,branch,exit,branch.starts[junction]+ontoA629.start)
+            curve(&t,ontoA629)
+            let last=branch.lanes.last!
+            let ontoM1=join(last,w.main.lanes[w.main.index(main("barnsley",1))],.classic)
+            t.route(w,branch,branch.starts[junction+1]+ontoA629.finish,branch.starts.last!+ontoM1.start)
+            curve(&t,ontoM1)
+            settle(&t,ontoM1)
         } else {
-            t.append(V2(4745,13538));t.append(V2(4840,13531))
-            t.follow(w,main("don"),main("leeds",81))
+            let intoA61=join(street.flipped,north,.classic)
+            let start=station(street.flipped,V2(4745,13538))
+            t.route(w,road(street.flipped),start,intoA61.start)
+            curve(&t,intoA61,0.85)
+            let before=w.main.lanes[w.main.index(main("steel",-1))]
+            let after=w.main.lanes[w.main.index(main("steel",1))]
+            let ontoM1=join(before,after,.classic)
+            t.follow(w,main("don",intoA61.finish),main("steel")-w.roads[before.id].meters+ontoM1.start)
+            curve(&t,ontoM1)
+            settle(&t,ontoM1)
         }
         t.append(c.site("buyer").p);t.plan()
         if west {

@@ -414,6 +414,7 @@ final class Session {
             case "t":
                 let available=g.state.availableStations
                 g.state.station=available.first(where:{$0>g.state.station}) ?? 0
+                g.band.tune(g)
                 g.say(stations[g.state.station]);g.sound?(.blip)
             case "p":camera.startPhoto(g);ui.photoGuide=true;show(.photo)
             case "h":ui.showHUD.toggle()
@@ -533,6 +534,7 @@ final class Session {
                 input.run=held.contains("shift") || pad.run
                 input.boost=held.contains("shift") || pad.sprint
                 input.camera=camera.yaw
+                g.showBand=ui.showHUD
                 let usingDeck=g.state.atDeck || g.state.projecting
                 time+=Double(dt)
                 while time>=1.0/60 {

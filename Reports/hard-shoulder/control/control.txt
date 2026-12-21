@@ -1,0 +1,28 @@
+Hard Shoulder FM • Open channel • Apple M5 Pro • Metal RT
+Newport to the M1 • initial traffic car at rest • T, F, steering, accelerator, horn and brake • 60 Hz
+ 0.00s  NETTLE  /  Somebody’s had their car taken. They were in it.
+01-away  1920x1080  Metal RT  269365 tris / 254145 RT tris / 13 BLAS  20.765 ms CPU  19.853 ms GPU  135.7 MiB Metal
+02-doors  1920x1080  Metal RT  270960 tris / 255740 RT tris / 13 BLAS  1.007 ms CPU  2.959 ms GPU  135.7 MiB Metal
+03-back  1920x1080  Metal RT  288703 tris / 249271 RT tris / 12 BLAS  3.342 ms CPU  5.516 ms GPU  141.2 MiB Metal
+04-backup  1920x1080  Metal RT  255632 tris / 272353 RT tris / 13 BLAS  2.863 ms CPU  4.099 ms GPU  145.3 MiB Metal
+ 5.38s  BURDOCK  /  It’s a Vesper S. Somebody got that in the divorce.
+ 6.63s  NETTLE  /  That’s three of you. Mind each other.
+05-thistle  1920x1080  Metal RT  276588 tris / 227549 RT tris / 12 BLAS  4.036 ms CPU  4.785 ms GPU  147.9 MiB Metal
+06-gap  1920x1080  Metal RT  728841 tris / 256580 RT tris / 12 BLAS  4.006 ms CPU  4.593 ms GPU  141.8 MiB Metal
+11.40s  KITE  /  Kite, overhead. No heat from Thistle’s car.
+07-kite  1920x1080  Metal RT  296545 tris / 218946 RT tris / 11 BLAS  4.386 ms CPU  4.109 ms GPU  140.1 MiB Metal
+15.23s  BURDOCK  /  He’s got a good coat on.
+08-wrong-car  1920x1080  Metal RT  251898 tris / 252030 RT tris / 12 BLAS  6.087 ms CPU  8.137 ms GPU  141.6 MiB Metal
+22.50s  KITE  /  No sign of them. Forty-one sheds, though.
+09-sheds  1920x1080  Metal RT  227205 tris / 247426 RT tris / 12 BLAS  10.454 ms CPU  9.605 ms GPU  143.7 MiB Metal
+26.20s  NETTLE  /  I’ve put sheds.
+10-nettle  1920x1080  Metal RT  256538 tris / 244667 RT tris / 12 BLAS  8.659 ms CPU  6.580 ms GPU  141.9 MiB Metal
+32.78s  NETTLE  /  All done, Thistle?
+35.35s  THISTLE  /  (two clicks)
+11-clicks  1920x1080  Metal RT  272242 tris / 273278 RT tris / 13 BLAS  8.318 ms CPU  8.042 ms GPU  142.7 MiB Metal
+37.92s  DANDELION  /  Does he ever actually talk?
+12-dandelion  1920x1080  Metal RT  290709 tris / 260966 RT tris / 12 BLAS  4.013 ms CPU  4.270 ms GPU  140.9 MiB Metal
+40.90s  BURDOCK  /  He used to sing.
+13-burdock  1920x1080  Metal RT  257173 tris / 237560 RT tris / 12 BLAS  3.648 ms CPU  3.996 ms GPU  141.4 MiB Metal
+2780 ticks • 1917 m • displaced 1 • heat 3 • roadblock true • Kite 877 ticks • 1 escapes • 0 contacts • burdock, dandelion, kite, nettle, thistle
+PASS • continuous pursuit and first after-hours conversation

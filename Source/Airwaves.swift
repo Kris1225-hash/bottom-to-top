@@ -6,7 +6,7 @@ struct TapeCut:Codable,Equatable {
     let lines:[AirLine]
     var valid:Bool {
         !title.isEmpty && title.utf8.count<=140 && (1...6).contains(lines.count) &&
-        lines.allSatisfy{AirLine.cast.contains($0.voice) && !$0.words.isEmpty && $0.words.utf8.count<=360}
+        lines.allSatisfy{AirLine.cast.contains($0.voice) && $0.validUnit && !$0.words.isEmpty && $0.words.utf8.count<=360}
     }
 }
 
@@ -46,7 +46,7 @@ struct AirStory:Codable {
     var valid:Bool {
         nextLink.map{$0.isFinite && $0>=0} != false && tape.count<=96 && tape.allSatisfy(\.valid) && heard.count<=160 &&
         heard.allSatisfy{$0.utf8.count<80} && pips>=0 && pips<=1_000_000 &&
-        queue.count<=10 && queue.allSatisfy{AirLine.cast.contains($0.voice) && $0.words.utf8.count<=360} &&
+        queue.count<=10 && queue.allSatisfy{AirLine.cast.contains($0.voice) && $0.validUnit && $0.words.utf8.count<=360} &&
         (0...8).contains(remaining) && (queue.isEmpty == (remaining==0)) &&
         editions.count<=3 && Set(editions).count==editions.count && ending.map{editions.contains($0)} != false
     }
@@ -210,7 +210,7 @@ extension Game {
                 onceOnAir("bevHot","Blackbird Salvage",AirLine("bev","You can leave it round a corner and walk away. Come back for it when the street cools off."))
             }
         }
-        if let pursuit=state.law.getaway,pursuit.blockWarning>0 {
+        if !listeningIn,let pursuit=state.law.getaway,pursuit.blockWarning>0 {
             onceOnAir("block","Control",AirLine("control","Unit three in position. One lane blocked. Watch for a change of vehicle."))
         }
         if state.station==7 {broadcastFromYard()}
@@ -227,6 +227,7 @@ extension Game {
             if pipGap>0 && hornClock>=0.54 {
                 pipGap=0
                 if signalLift() {pipHeld=input.horn;return}
+                if listeningIn && band.send(.pips,self,state.law) {pipHeld=input.horn;return}
                 let n=state.story?.pips ?? 0
                 let response=[
                     AirLine("nel","Two pips received. That’s one home safe. Who else is still on the road?"),

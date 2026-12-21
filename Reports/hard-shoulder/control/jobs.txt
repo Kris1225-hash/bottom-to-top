@@ -1,0 +1,55 @@
+ok    Control • unseen ordinary-job car switch leaves the scanner report alone
+ok    Control • the zero-reserve fixture is still visibly in the cone
+ok    Control • exhausting the hold is not leaving the beam
+ok    Control • after using all three seconds Jo can still drive out of the light
+ok    Control • two pips while patrol chatter is on air reach Control
+ok    Control • witnessed high speed gives a warning before third unit
+ok    Control • no escalation after sight is lost
+ok    Control • braking cancels a call for backup
+ok    Control • story job keeps its own wanted level
+ok    Control • occupied Vesper, motorway backup, real roadblock and Kite
+ok    Control • no contact driving straight through Newport’s three-star search
+ok    Control • all five speakers and the first late conversation in one drive
+ok    crawl contact removes inward speed and keeps sliding velocity
+ok    crawl contact separates the bodies
+ok    a genuine crash still stops, separates and damages the car
+ok    four seconds of throttle against the block do not generate new impacts
+ok    rear patrol starts braking beyond the old 27m range
+ok    patrol stops behind a stationary driver in its lane
+ok    a car in the adjacent lane does not trigger rear-bumper braking
+ok    Control • 193 original exchanges across 26 events fit the tape box
+ok    Control • reused ids always refer to the same text and gates
+ok    Control • 3764 reproducible exchanges respect active units and fill both inserts
+ok    Control • no receiver work or new save data on other stations
+ok    Control • caption preference suppresses incoming calls
+ok    Control • hidden HUD cannot mark unheard calls as heard
+ok    Control • story keeps the floor during a pursuit
+ok    Control • unimportant chatter cannot interrupt an arrest warning
+ok    Control • retuning clears the speaker immediately
+ok    Control • escape 1 ends the live pursuit
+ok    Control • one after-hours scene per release 1
+ok    Control • escape 2 ends the live pursuit
+ok    Control • one after-hours scene per release 2
+ok    Control • escape 3 ends the live pursuit
+ok    Control • one after-hours scene per release 3
+ok    Control • escape 4 ends the live pursuit
+ok    Control • one after-hours scene per release 4
+ok    Control • escape 5 ends the live pursuit
+ok    Control • one after-hours scene per release 5
+ok    Control • escape 6 ends the live pursuit
+ok    Control • one after-hours scene per release 6
+ok    Control • playback carries the clicks, the cry and both pairs of notes
+ok    Control • a full ride book earns Joss’s ferry interlude before the song
+ok    Control • the horn gets an answer after Thistle sings
+ok    Control • the reply is archived once, regular traffic stays off the tape
+ok    Control • cold reload remembers the programme without a phantom transmission
+ok    Control • a first line does not consume an episode
+ok    Control • an interrupted story resumes from its first line after save and retune
+ok    Control • unknown dispatch ids rejected
+ok    Control • impossible episode order rejected
+ok    Control • reported theft heard from Nettle
+ok    Control • no location or vehicle leaks after a hidden switch
+ok    Control • arrest gets a full exchange with no successful escape reward
+ok    Control • long road books keep bounded dispatch history
+ok    a parked van blocking the waiting passenger rejects the pickup
+1472 passed • 0 failed

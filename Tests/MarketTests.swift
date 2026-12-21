@@ -125,11 +125,11 @@ extension Jobs {
         g.state.pos=c.site("safe").p;g.action()
         check(g.state.job != nil,"lock-up refuses the hot record")
         g.state.law=Law();g.action()
-        check(g.mode == .summary(1,2200) && g.state.cash==2550 && g.state.station==5 && g.state.availableStations==[0,1,2,3,5],"market payout and station unlock, leaving the studio slot alone")
+        check(g.mode == .summary(1,2200) && g.state.cash==2550 && g.state.station==5 && g.state.availableStations==[0,1,2,3,5,8],"market payout and station unlock, leaving the studio slot alone")
         g.action();g.state.cut=RadioCut()
         try bank.save(g.state,g.checkpoint)
         let earned=try bank.load().run
-        check(earned.station==5 && earned.availableStations==Array(0...5),"radio unlock survives a save alongside a custom mix")
+        check(earned.station==5 && earned.availableStations==Array(0...5)+[8],"radio unlock survives a save alongside a custom mix")
         let paid=g.state.cash
         approach(.recordfair)
         check(g.state.practice != nil && g.state.job==nil && g.state.atDeck,"practice deck available in free roam")

@@ -32,7 +32,7 @@ extension QA {
             }
         }
         g.state.station=0
-        try cycle([1,2,3,0])
+        try cycle([1,2,3,8,0])
         for (k,room) in g.catalog.studios.enumerated() {
             let name=room.id
             let activePad=k==1
@@ -124,7 +124,7 @@ extension QA {
             g.state.cut=nil;g.state.station=0
             s.press("l")
             guard g.state.cut==notes,g.state.station==4,room.inside(g.state.pos) else {throw GameError.message("Resume lost recording")}
-            try cycle([0,1,2,3,4])
+            try cycle([8,0,1,2,3,4])
             guard g.state.cut==notes else {throw GameError.message("Changing station lost the mix")}
             s.camera.yaw=room.yaw-pi/2
             try walk(-6.18,-1.0)
@@ -137,10 +137,10 @@ extension QA {
         // Model a completed market job on this isolated profile. The
         // actual award and chase are tested end to end by --market.
         g.state.flipUnlocked=true
-        try cycle([5,0,1,2,3,4])
+        try cycle([5,8,0,1,2,3,4])
         g.state.cut=nil
         g.state.station=5
-        try cycle([0,1,2,3,5])
+        try cycle([8,0,1,2,3,5])
         log("PASS • station order and wrap checked with neither, either and both bonus stations")
         log("PASS • \(steps) input frames • one £250 payment across the two studios • test profile only")
         try saveLog("studios.txt")

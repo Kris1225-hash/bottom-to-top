@@ -247,13 +247,46 @@ extension Game {
         state.pos+=push
         let normal=unit(push)
         if state.driving {
-            let closing=max(0,-dot(state.direction*state.speed,normal))
+            let forward=state.direction,lateral=right(forward)
+            let closing=max(0,-dot(forward*state.speed,normal))
             if closing>2 {
+                if listeningIn {band.send(.joHitsBlock,self,state.law)}
                 impact(min(24,closing*0.67),"Roadblock contact",from:-normal)
-                state.speed*=1-0.95*abs(dot(state.direction,normal))
+                state.speed*=1-0.95*abs(dot(forward,normal))
+            } else {
+                // Resting against a blocker still constrains velocity.
+                // Let the car slide along the bumper without repeatedly
+                // accelerating into it until the impact threshold is met.
+                let inward=max(0,-dot(forward*state.speed+lateral*state.slide,normal))
+                state.speed+=inward*dot(forward,normal)
+                state.slide+=inward*dot(lateral,normal)
             }
         } else {
             state.velocity-=normal*min(0,dot(state.velocity,normal))
         }
+    }
+}
+
+// An observed burst of speed can bring the helicopter without a collision.
+// Let the first car pull away, give Jo a visible warning and cancel
+// it immediately if the patrol loses sight or the driver slows down.
+extension Game {
+    func paceBackup(_ law:inout Law,_ dt:Float)->Bool {
+        guard law.level==2,law.getaway != nil else {return false}
+        guard law.seen,!law.cops.isEmpty,law.elapsed>=2.6,state.job==nil,state.driving,
+              state.blackbird?.order==nil,state.speed>27 else {
+            if law.getaway?.pursuitPace != nil {law.getaway?.pursuitPace=nil}
+            return false
+        }
+        let hit=world.nearest(state.pos)
+        let limit=hit.id>=0 ? world.roads[hit.id].style.limit:19
+        guard state.speed>max(27,limit+10) else {
+            law.getaway?.pursuitPace=nil
+            return false
+        }
+        let time=(law.getaway?.pursuitPace ?? 0)+dt
+        if time>=Getaway.paceWindow {law.getaway?.pursuitPace=nil;return true}
+        law.getaway?.pursuitPace=time
+        return false
     }
 }

@@ -117,6 +117,8 @@ final class Game {
     var noticeClock:Float=0
     var lawNotice=""
     var outbound:Kite?
+    var band=PoliceBand()
+    var showBand=true
     var flash:Float=0
     var damageClock:Float=0
     var saveClock:Float=0
@@ -179,7 +181,7 @@ final class Game {
     // Camera-side transient effects must never survive a load or retry.
     private(set) var sceneNumber:UInt=0
     func resetScene(){
-        outbound=nil
+        outbound=nil;band=PoliceBand()
         liftFarewell=nil;workshop=Workshop()
         displacedDrivers.removeAll(keepingCapacity:true)
         sceneNumber &+= 1
@@ -478,6 +480,7 @@ final class Game {
             guard let dest else {say("Both doors blocked");return}
             state.job?.flowers?.release()
             transfer=VehicleTransfer(car,dest,state.yaw,false)
+            band.left(car.id,listeningIn)
             state.parked.append(car);state.car=nil
             state.pos=dest;state.velocity = .zero;state.speed=0;state.slide=0;state.steer=0;state.lift=0;state.airborne=0
             emit("exited \(car.model.name)")

@@ -600,6 +600,7 @@ extension Game {
         if offences && state.law.grace<=0 {wanted(min(3,state.law.level+1),"Dangerous driving")}
     }
     func wanted(_ level:Int,_ why:String) {
+        if state.law.level==0 && (listeningIn || state.policeLog != nil) {band.start(self,why)}
         let escalation=state.law.level==0 || level>state.law.level
         if state.job==nil || state.tow?.step == .deliver {
             // A fresh incident (including theft from a driver) identifies the
@@ -610,8 +611,10 @@ extension Game {
             state.law.getaway?.sweep=[]
         }
         state.law.level=max(level,state.law.level)
+        if state.law.level==3 {state.law.getaway?.pursuitPace=nil}
         state.law.cold=0;state.law.grace=6;state.law.seen=true
         state.law.rewardable=true
+        state.law.descriptionAtReport=PatrolSubject(state)
         state.law.sighting(state.pos,state.yaw,state.speed)
         if escalation {
             state.law.spawn=0;state.law.elapsed=0;state.law.arrest=0
@@ -650,6 +653,7 @@ extension Game {
         if visible {
             // Foot pace is for the arrest threshold. The vehicle lead
             // calculation would aim through the runner when cornering.
+            law.descriptionAtReport=PatrolSubject(state)
             law.sighting(p,state.yaw,state.speed)
             if law.getaway==nil && state.job==nil {law.getaway=Getaway(reported:PatrolSubject(state))}
         }
@@ -708,14 +712,18 @@ extension Game {
             if !visible && distance_squared(v,goal)<sq(2.8) {desired=0}
             // At the back bumper, match the subject instead of repeatedly
             // accelerating into it. The other unit can move up the flank.
-            if visible,let model=state.car?.model,range<27,dot(dir(unitCar.yaw),f)>0.73 {
-                let d=p-v
-                let along=dot(f,d)
-                if along>0 && abs(dot(right(f),d))<2.35 {
-                    let gap=along-(model.length+Vehicle.patrol.length)*0.5
-                    let follow=max(0,state.speed)
+            if visible,let model=state.car?.model,dot(dir(unitCar.yaw),f)>0.73 {
+                let d=p-v,along=dot(f,d)
+                let follow=max(0,state.speed)
+                let half=(model.length+Vehicle.patrol.length)*0.5
+                let braking:Float=2*13.2
+                // A fast approach needs more than the ordinary following
+                // range when the subject has already stopped.
+                let reach=max(27,(sq(unitCar.speed)-sq(follow))/braking+half+2)
+                if range<reach && along>0 && abs(dot(right(f),d))<2.35 {
+                    let gap=along-half
                     let closing=max(0,gap-0.42-min(0.65,follow*0.05))
-                    let safe=sqrt(sq(follow)+2*13.2*closing)
+                    let safe=sqrt(sq(follow)+braking*closing)
                     desired=min(desired,min(safe,follow+1.58*closing))
                     // At parking speeds officers need to stay close enough
                     // for an arrest even when both cars are near stationary.
@@ -776,15 +784,23 @@ extension Game {
         law.arrest=near ? law.arrest+dt:max(0,law.arrest-dt*1.4)
         if law.arrest>3.9 {
             state.busts+=1
+            if listeningIn {band.finish(self,law,true)}
             if state.job != nil {fail("Caught by the patrol")} else {mode = .busted;sound?(.wrong);emit("busted")}
             return
         }
         if law.cold>=law.searchTime {
             if let kite=law.getaway?.kite {outbound=kite;outbound?.leaving=0;outbound?.onBeam=false}
-            state.law=Law();state.law.grace=7;state.escapes+=1
+            state.escapes+=1
+            if listeningIn {band.finish(self,law,false)}
+            state.law=Law();state.law.grace=7
             sound?(.pickup);say("Patrol lost  /  coast clear")
             emit("evaded after \(Int(law.elapsed))s")
-        } else {state.law=law}
+        } else {
+            let escalate=paceBackup(&law,dt)
+            if listeningIn {band.observe(self,law,dt)}
+            state.law=law
+            if escalate {wanted(3,"Dangerous driving")}
+        }
     }
 }
 

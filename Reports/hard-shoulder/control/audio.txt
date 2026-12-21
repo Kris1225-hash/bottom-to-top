@@ -1,0 +1,11 @@
+Back channel • 44100 Hz • unit 4 • peak 0.059341684 • step 0.027814707 • RMS 0.010843165
+Back channel • 44100 Hz • unit 5 • peak 0.049896933 • step 0.03653659 • RMS 0.0043970067
+Back channel • 44100 Hz • unit 6 • peak 0.04496432 • step 0.004736352 • RMS 0.012549891
+Back channel • 48000 Hz • unit 4 • peak 0.06052097 • step 0.025975116 • RMS 0.010800632
+Back channel • 48000 Hz • unit 5 • peak 0.048928406 • step 0.03165313 • RMS 0.0043399385
+Back channel • 48000 Hz • unit 6 • peak 0.044502843 • step 0.00410887 • RMS 0.0125838835
+Back channel • unit 0 • ms per audio second 0.03690000157803297 • SIMD2<Float>(0.0, 0.0)
+Back channel • unit 4 • ms per audio second 0.5868666572496295 • SIMD2<Float>(1.1100538, 1.0867319)
+Back channel • unit 5 • ms per audio second 1.0592000093311071 • SIMD2<Float>(4.796027, 4.746259)
+Back channel • unit 6 • ms per audio second 1.2070999946445227 • SIMD2<Float>(-15.95709, -13.611206)
+PASS • back channel

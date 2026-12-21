@@ -86,6 +86,7 @@ extension Run {
         if flipUnlocked==true {ids.append(5)}
         if story?.ending != nil {ids.append(6)}
         if hasBreakers {ids.append(7)}
+        ids.append(PoliceBand.dial)
         return ids
     }
     var validPressing:Bool {

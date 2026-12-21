@@ -15,6 +15,12 @@ enum JobTestError:Error {case fail(String)}
             try bankTraffic(c)
             return
         }
+        try bandChecks(c,check)
+        if CommandLine.arguments.contains("--control") {
+            print("\(passes) Control checks • \(failed) failed")
+            if failed>0 {exit(1)}
+            return
+        }
         clearanceChecks(c,check)
         try kiteChecks(c,check)
         try chaseEdgeTests(c,check)

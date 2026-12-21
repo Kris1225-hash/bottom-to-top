@@ -19,7 +19,7 @@ import simd
             try Assemblies.radio()
             try Assemblies.acoustics(Catalog(Network()))
             try Assemblies.kite()
-            try Assemblies.scanner()
+            try Assemblies.scanner();try Assemblies.backChannel()
             return
         }
         let samples=PresentationSamples([1:3.00,2:3.01,3:0,4:3.03,6:3.02,7:3.05],1..<8)
@@ -63,7 +63,7 @@ import simd
         try Assemblies.cornwall(c)
         try Assemblies.radio()
         try Assemblies.kite()
-        try Assemblies.scanner()
+        try Assemblies.scanner();try Assemblies.backChannel()
         let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/TestSaves")))
         let r=try Renderer(c)
         print("GPU",r.device.name,"ray",r.ray != nil,"warning",r.warning,"startup",ProcessInfo.processInfo.systemUptime-start)

@@ -12,6 +12,7 @@ extension Canvas {
     ]
     func airPortrait(_ key:String,_ x:Float,_ y:Float,_ side:Float,_ beat:Float=0) {
         guard side>0 else {return}
+        if bandBadge(key,x,y,side) {return}
         if let cell=Canvas.castIDs.firstIndex(of:key.lowercased()) {
             let start=v.count
             box(x,y,side,side,0xffffff)

@@ -29,7 +29,7 @@ extension RotorField {
     }
 }
 
-let stations=["Radio off","Tide FM  /  97.4","Moorland  /  103.2","Relay  /  88.6","Your mix  /  95.7","Flip Side  /  91.8","After Hours  /  89.1","Breakers  /  105.8"]
+let stations=["Radio off","Tide FM  /  97.4","Moorland  /  103.2","Relay  /  88.6","Your mix  /  95.7","Flip Side  /  91.8","After Hours  /  89.1","Breakers  /  105.8","Control  /  Police band"]
 struct Mix {
     var running:Float=1
     var engine:Float=0
@@ -94,9 +94,17 @@ struct Mix {
         step=s.motoring ? 0:length(s.velocity)
         if s.cycling {freewheel=abs(s.speed)*(1-sat((s.bike?.effort ?? 0)*1.76))}
         station=ui.page == .title ? 1:s.station
+        if s.station==PoliceBand.dial {
+            let receive=ui.audio && moving && ui.showHUD && g.receiverOpen
+            scanner=SquelchField(tuned:receive,serial:g.band.serial,unit:g.band.caller,active:receive && g.dispatchLine != nil)
+        }
         cut=s.story?.ending ?? .confession
         if moving,let line=s.story?.nextLine,ui.showHUD {
-            call=1+(AirLine.cast.firstIndex(of:line.voice) ?? 0)*512+line.words.utf8.count
+            if let unit=line.radioUnit,line.validUnit {
+                let queue=s.story?.queue.count ?? 0
+                scanner=SquelchField(tuned:ui.audio,serial:-(8*queue+1+unit),unit:unit,active:true)
+                station=0
+            } else {call=1+(AirLine.cast.firstIndex(of:line.voice) ?? 0)*512+line.words.utf8.count}
         }
         if let lamp=s.show,moving {station=0;projector=lamp.started ? lamp.speed:0}
         recording=s.cut ?? RadioCut()
@@ -164,6 +172,7 @@ final class Synth {
     private var response=BlueNote()
     private var flight=Rotor()
     private var scanner=Squelch()
+    private var backChannel=BackChannel()
     private var replies=LastPost()
     private var programme:Float=1,hornGain:Float=0
     var pace:Float=0,radio:Float=0,station=0
@@ -353,7 +362,11 @@ final class Synth {
         }
         a+=winch.sample(dt,noise,mix.yard,mix.winching,mix.cable,mix.locks,mix.misses)
         a+=link.sample(dt,noise)
-        let ping=receiver.sample(mix.listener,dt)+scanner.sample(dt,mix.scanner)
+        let m=mix.scanner
+        var local=m
+        if m.unit>=4 {local.tuned=false}
+        let air=scanner.sample(dt,local)+backChannel.sample(dt,m)
+        let ping=receiver.sample(mix.listener,dt)+air
         let listening=mix.keeper.clock>=0
         programme+=((listening ? 0:1)-programme)*(listening ? 0.00032:0.000166)
         let answer=replies.sample(dt,mix.keeper)

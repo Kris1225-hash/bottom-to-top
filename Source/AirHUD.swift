@@ -112,12 +112,14 @@ extension Canvas {
     }
 
     func airCaption(_ g:Game,_ ui:Panels,_ view:Viewpoint) {
-        guard let story=g.visible.story,let line=story.nextLine else {return}
+        guard let line=g.visible.story?.nextLine ?? g.dispatchLine else {return}
+        let playback=line.radioUnit != nil
+        let dispatch=playback || g.visible.story?.nextLine==nil
         let y:Float=ui.timing ? 53:35
         // Leave the passenger's face visible when checking the nearside mirror.
         let passenger=view.seat != nil && g.visible.ride != nil
         let x:Float=passenger ? 645:488,w:Float=passenger ? 641:719,h:Float=121
-        let tint=line.voice=="jo" ? lemon:line.voice=="control" ? skyBlue:mint
+        let tint=dispatch ? (line.voice=="kite" ? lemon:skyBlue):(line.voice=="jo" ? lemon:line.voice=="control" ? skyBlue:mint)
         panel(x+3,y+5,w,h,8,0x051018,0.33)
         panel(x,y,w,h,8,tar,0.948)
         let side:Float=99
@@ -125,9 +127,10 @@ extension Canvas {
         let left=x+128
         text(line.name,left,y+16,13.6,tint,.black,.left,1,1.7,0,215)
         dialBars(left+font.width(line.name,13.6,.black,1.7)+14,y+23,54,16,line.words.count%23,tint,ui.seconds)
-        text(story.queue.count>1 ? "ON AIR   »":"ON AIR",x+w-18,y+17,11.5,grayText,.black,.right,1,1.15)
+        let dial=dispatch ? (playback ? "CONTROL    /    TAPE":"CONTROL    /    08"):((g.visible.story?.queue.count ?? 0)>1 ? "ON AIR   »":"ON AIR")
+        text(dial,x+w-18,y+17,11.5,dispatch ? tint:grayText,.black,.right,1,1.15)
         _=airText(line.words,left,y+45,w-149,60,16.8,parchment,.bold,1.48)
-        let progress=1-sat(story.remaining/line.seconds)
+        let progress=1-sat((dispatch && !playback ? g.band.remaining:(g.visible.story?.remaining ?? 0))/line.seconds)
         box(left,y+h-5,(w-146)*progress,1.8,tint,0.69)
     }
 

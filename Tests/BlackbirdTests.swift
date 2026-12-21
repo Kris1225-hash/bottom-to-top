@@ -96,7 +96,7 @@ extension Jobs {
               "loading during handover pays exactly once and removes the sold shell")
         finished.step(1/60, Control())
         check(finished.state.cash == startingCash + pay, "repeat simulation ticks cannot pay out twice")
-        check(finished.state.hasBreakers && finished.state.availableStations.last==7 &&
+        check(finished.state.hasBreakers && finished.state.availableStations.contains(7) && finished.state.availableStations.last==8 &&
               !fixture(depots[0]).state.hasBreakers, "Bev unlocks Breakers on the first completed handover")
         finished.state.station=7
         finished.store()

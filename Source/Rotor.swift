@@ -339,7 +339,7 @@ struct Squelch {
         let changed=f.serial != heard
         let late = !listening && f.active && f.unit != 3
         heard=f.serial;listening=f.tuned
-        if f.tuned && f.serial != 0 && (changed || late) {
+        if f.tuned && f.active && f.serial != 0 && (changed || late) {
             waiting=true;caller=clamp(f.unit,0,3);fresh=changed
         }
         if !f.tuned {waiting=false}

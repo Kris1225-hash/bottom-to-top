@@ -101,6 +101,7 @@ extension Game {
         updateBlackbird()
         liftStep(dt,moved)
         tickAir(dt,input)
+        if state.station==PoliceBand.dial || band.exchange != nil {band.advance(dt,self)}
         refresh()
         if let lap=state.trial {guideLap(lap,dt)}
         else if deliveringFilm && routeEnabled {guideRedway(dt)}

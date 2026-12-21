@@ -428,7 +428,7 @@ extension Canvas {
             box(39,50,5,62,mint)
             text("JOB  "+siteCode(m)+"    /    "+contracts[m.story].sender,60,52,11.5,mint,.black,.left,1,1,0,318)
             text(m.title,60,79,24,parchment,.black,.left,1,0,0.065,318)
-        } else if let goal=g.goal {
+        } else if g.routeEnabled,let goal=g.goal {
             let name=goal.title
             let desc=goal.type == .job || goal.type == .sprint ? "JOB  "+siteCode(goal):goal.type == .finish ? "NORTH COAST":"WAYPOINT"
             panel(38,36,368,90,11,tar,0.9)
@@ -436,7 +436,7 @@ extension Canvas {
             text(desc+"    /    "+metric(g.nav.distance).uppercased(),60,52,11.5,lemon,.black,.left,1,1.6)
             text(name,60,79,24,parchment,.black,.left,1,0,0.065,318)
         }
-        let navigating=s.trial==nil && (s.driving || (s.cycling && g.deliveringFilm)) && g.nav.distance>22 && g.nav.next>2 && g.nav.next<240
+        let navigating=g.routeEnabled && s.trial==nil && (s.driving || (s.cycling && g.deliveringFilm)) && g.nav.distance>22 && g.nav.next>2 && g.nav.next<240
         if navigating {
             let y:Float=s.job == nil ? 136:173
             panel(38,y,329,59,9,tar,0.88)
@@ -461,10 +461,10 @@ extension Canvas {
         if s.law.level>0 {
             let police=s.law,col=police.seen ? coral:lemon
             panel(1235,94,327,98,10,tar,0.94)
-            text(police.arrest>0.18 ? "BUSTING":police.seen ? "WANTED":"SEARCHING",1253,111,19,col,.black,.left,1,0.7)
+            text(police.arrest>0.18 ? "BUSTING":police.seen ? "WANTED":"SEARCHING",1253,111,19,col,.black,.left,1,0.7,0,149)
             if let air=police.getaway?.kite {
                 let hue=air.onBeam ? coral:skyBlue
-                let hub=V2(1419,119)
+                let hub=V2(1428,119)
                 line(hub+V2(-12,-8),hub+V2(9,-8),2.2,hue)
                 line(hub+V2(-1,-8),hub+V2(-1,0),2.4,hue)
                 line(hub+V2(1,0),hub+V2(12,-4),2.7,hue)
@@ -477,6 +477,10 @@ extension Canvas {
             for i in 0..<3 {
                 let x=1457+Float(i)*31
                 box(x,109,20,21,i<police.level ? col:0x3f4d57,1,6)
+                if i==2 && police.level==2,let pace=police.getaway?.pursuitPace,pace>0 {
+                    let h=20*sat(pace/Getaway.paceWindow)
+                    box(x,130-h,20,h,lemon,1,3)
+                }
             }
             text(police.getaway?.hint ?? (police.seen ? "Break line of sight":"Stay out of view"),1254,145,14,parchment,.plain,.left,1,0,0,282)
             box(1254,173,286,5,0x405059)

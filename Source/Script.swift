@@ -6,8 +6,13 @@ import simd
 struct AirLine:Codable,Equatable {
     let voice:String
     let words:String
-    init(_ key:String,_ words:String) {voice=key;self.words=words}
-    static let cast=["jo","nel","mags","finn","kit","ash","sol","iona","mae","rona","maz","joss","ray","sal","bev","tape","control"]
+    let radioUnit:Int?
+    init(_ key:String,_ words:String,unit:Int?=nil) {voice=key;self.words=words;radioUnit=unit}
+    var validUnit:Bool {
+        guard let radioUnit else {return true}
+        return (0...6).contains(radioUnit) && ["nettle","burdock","dandelion","thistle","kite","thistle","thistle"][radioUnit]==voice
+    }
+    static let cast=["jo","nel","mags","finn","kit","ash","sol","iona","mae","rona","maz","joss","ray","sal","bev","tape","control","nettle","burdock","dandelion","thistle","kite"]
     var name:String {
         switch voice {
         case "tape":return "AIR CHECK"
@@ -15,7 +20,10 @@ struct AirLine:Codable,Equatable {
         default:return voice.uppercased()
         }
     }
-    var seconds:Float {clamp(Float(words.count)*0.053+1.54,2.55,7.55)}
+    var seconds:Float {
+        let minimum:Float=radioUnit==6 ? 3.76:radioUnit==5 ? 2.86:2.55
+        return clamp(Float(words.count)*0.053+1.54,minimum,7.55)
+    }
 }
 
 // A reply belongs to a particular job attempt. A route preference sets

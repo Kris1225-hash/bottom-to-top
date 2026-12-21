@@ -151,6 +151,7 @@ struct Law:Codable {
     // carry the last few tyre marks and can resume from the final one.
     var report:TracePoint?
     var reportedSpeed:Float?
+    var descriptionAtReport:PatrolSubject?
     var searchTime:Float {Float(6+level*2)}
     mutating func sighting(_ p:V2,_ yaw:Float,_ speed:Float) {
         report=TracePoint(p:p,yaw:yaw)
@@ -195,6 +196,7 @@ struct Run:Codable {
     var lifts:LiftBook?
     var ride:LiftRide?
     var story:AirStory?
+    var policeLog:BandBook?
     var job:ActiveJob?
     var done=[Int]()
     var collected=[String]()
@@ -297,8 +299,9 @@ final class SaveBank {
                 }
             }
             guard (3...Run.currentRevision).contains(r.revision),abs(r.pos.x)<50000,abs(r.pos.y)<50000,r.law.level>=0,r.law.level<=3,
+                  r.law.getaway?.pursuitPace.map({$0>=0 && $0<=Getaway.paceWindow && r.law.level==2}) ?? true,
                   r.law.getaway?.kite.map({$0.valid && r.law.level==3 && r.job==nil}) ?? true,
-                  r.job.map({contracts.indices.contains($0.id)}) ?? true, r.availableStations.contains(r.station),r.validPressing,r.validDarts,
+                  r.job.map({contracts.indices.contains($0.id)}) ?? true, r.availableStations.contains(r.station),r.policeLog?.valid != false,r.validPressing,r.validDarts,
                   r.pin.map({abs($0.x)<50000 && abs($0.y)<50000}) ?? true,
                   r.railAge.map({(0...BranchTrain.finish).contains($0)}) ?? true,
                   r.validStory,r.goodTow,r.validRide,r.validBlackbird,r.validGridArchive,r.vesselOK,r.validSounding,r.validBike,r.validCinema,r.validShift,
