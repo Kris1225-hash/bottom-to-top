@@ -1,0 +1,19 @@
+ee64b54e36235b391f0cb50659e4380959787fe0
+PASS import
+PASS atlas
+PASS sailing
+PASS jobs
+PASS controls
+PASS trip
+PASS ferry-road
+PASS junctions
+PASS fifteen
+PASS wheel
+PASS bells
+PASS renderer-build
+PASS renderer
+All requested checks passed. Logs in Build/Masts
+587 passed • 0 failed
+Wayfinding • 8 asset levels • 31 overhead fixtures • minimum vertical clearance 5.2225895 m
+Cabin signs • 40 approaches • 65000 samples • shortest 95% clear run at road speed 0.9230769 s • 0 short
+Sign sightlines • 235 panels • 302445 probes • 1 blocked • peak 1 of 429 • worst best view 0 • 0 outside tolerance
