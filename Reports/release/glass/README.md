@@ -2,6 +2,8 @@
 
 The signed Mac game uses the Swift and Metal sources at `f6687b6`. This revision changes the pilot boat glass. It keeps the driving code, jobs and all Blender assets from the [preceding release](../archive/README.md). The [101-file check](package.txt) covered the extracted app, guide, credits and controls. All [101 checksums](files.sha256) also passed in the staged Play folder. The extracted executable [rendered on Cruise and Metal RT](metal.txt).
 
+The [offline source rebuild](source/README.md) matched the complete application, including the signature. Its 66 Blender scenes and the [16 films and score](../films/README.md) are included in the local delivery. The source zip contains the scenes and recording tools. The films live in **Play**.
+
 ## What changed at the helm
 
 [The close comparison](launch/README.md) shows the fault at the foot of the windscreen, how the glass draws now and how to repeat both checks. The amount of geometry drawn stayed constant. The two glass triangles no longer occlude reflected light or cast an opaque shadow.

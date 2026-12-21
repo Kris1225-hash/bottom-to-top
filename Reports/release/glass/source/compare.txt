@@ -1,0 +1,18 @@
+Baked Northern Ireland • 43 nodes, 9 landmarks
+Baked Orkney • 34 nodes, 9 landmarks
+Build/CameraCheck-4nmqEc/Build/Bottom to Top.app: replacing existing signature
+Built Build/CameraCheck-4nmqEc/Build/Bottom to Top.app
+wet-truro  1920x1080  Metal RT  124249 tris / 99194 RT tris / 13 BLAS  36.190 ms CPU  79.528 ms GPU  86.9 MiB Metal
+truro-terraces  1920x1080  Metal RT  128399 tris / 104420 RT tris / 13 BLAS  2.527 ms CPU  8.522 ms GPU  90.3 MiB Metal
+night-milton-keynes  1920x1080  Metal RT  159803 tris / 89802 RT tris / 11 BLAS  10.122 ms CPU  11.832 ms GPU  93.0 MiB Metal
+a9-bridge  1920x1080  Metal RT  77422 tris / 57303 RT tris / 11 BLAS  7.978 ms CPU  13.933 ms GPU  78.0 MiB Metal
+car-ramp  1920x1080  Metal RT  54678 tris / 46030 RT tris / 11 BLAS  7.894 ms CPU  6.976 ms GPU  71.9 MiB Metal
+ferry  1920x1080  Metal RT  78556 tris / 45325 RT tris / 13 BLAS  0.469 ms CPU  3.859 ms GPU  72.6 MiB Metal
+wet-truro  1920x1080  Metal RT  436937 tris / 472386 RT tris / 13 BLAS  29.130 ms CPU  39.144 ms GPU  168.5 MiB Metal
+truro-terraces  1920x1080  Metal RT  444291 tris / 480587 RT tris / 13 BLAS  5.822 ms CPU  11.262 ms GPU  180.0 MiB Metal
+night-milton-keynes  1920x1080  Metal RT  368802 tris / 378177 RT tris / 11 BLAS  17.950 ms CPU  30.703 ms GPU  157.8 MiB Metal
+a9-bridge  1920x1080  Metal RT  249428 tris / 175138 RT tris / 11 BLAS  37.771 ms CPU  14.424 ms GPU  127.3 MiB Metal
+car-ramp  1920x1080  Metal RT  105689 tris / 126411 RT tris / 11 BLAS  21.301 ms CPU  9.591 ms GPU  99.0 MiB Metal
+ferry  1920x1080  Metal RT  185408 tris / 101802 RT tris / 13 BLAS  0.566 ms CPU  5.305 ms GPU  99.7 MiB Metal
+PASS • 4 pairs at identical resolution, eye, target, field of view, clock and rain
+Native comparison pairs in Build/Review, raw camera logs and PNGs in Build/CameraCheck-4nmqEc

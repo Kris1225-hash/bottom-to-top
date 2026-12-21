@@ -1,0 +1,6 @@
+All 66 editable Blender files match the verified round trip. All 476 mesh levels and all 66 reports match.
+Verified the 16 recordings and stereo score against the film index.
+All 661 comparisons, 43 contact sheets and four selected pairs match the extracted game captures.
+Checked 1373 source hashes and all 101 packaged files in both locations.
+The rebuilt app matches all 98 packaged files, including the binary and signature.
+Verified 831 staged files and preserved the previous 830 paths.

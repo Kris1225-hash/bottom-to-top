@@ -1,0 +1,3 @@
+Checked 1373 files, including 66 editable scenes.
+Unpacked in Build/Sources-WBqURl/unpacked/Bottom to Top - Source
+c02724dde3350df9f529153be2c290f0a698f4cbd7583ad642a8740bc1727454  Build/GlassCheck/FreshSource.zip
