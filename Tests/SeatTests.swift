@@ -20,10 +20,21 @@ extension Assemblies {
             let r=rim.pieces.flatMap{$0.faces}.map{length(V2($0.a.x,$0.a.y))}.max() ?? 0
             try check(r>0.18 && r<0.197,"rim diameter for "+name)
         }
+        let glove=try require(book["grip",0],"Blender driving glove")
+        try check(glove.parts.count==1 && glove.triangles<2400,"glove rig or triangle budget")
         for i in 0...120 {
             let fraction=Float(i)/120
             let theta=DrivingSeat.start+DrivingSeat.sweep*(0.5-0.5*cos(tau*fraction))
-            let t=DrivingSeat.wheelBasis(-1+fraction*2)
+            let steer = -1+fraction*2
+            let t=DrivingSeat.wheelBasis(steer)
+            for side:Float in [-1,1] {
+                let pose=DrivingArm(side,steer)
+                let rel=pose.grip.p-t.p
+                try check(abs(length(rel)-0.172)<0.0001 && abs(dot(rel,t.z))<0.00001,"palm left rim")
+                try check(abs(length(pose.shoulder-pose.elbow)-DrivingArm.upper)<0.0001,"upper arm stretching")
+                try check(abs(length(pose.wrist-pose.elbow)-DrivingArm.lower)<0.0001,"forearm stretching")
+                try check(pose.elbow.y<pose.shoulder.y,"inverted elbow")
+            }
             try check(distance(t.p,DrivingSeat.wheel)<0.0001 && abs(dot(t.y,t.x))<0.0001,"wheel slips on column")
             for hub in DrivingSeat.hubs {
                 let a=DrivingSeat.arm(hub,theta,0.112),b=DrivingSeat.arm(hub,theta,0.61)
@@ -67,13 +78,13 @@ extension Assemblies {
                 try check(dot(camera.horizontal,seat.shell.rotate(seat.local.horizontal))>0.9997,"camera roll mismatch")
                 try check(seat.model.eye.x>0 && seat.model.eye.y<vehicle.height,"seat outside vehicle")
                 mesh.driverCabin(seat,game.visible,model)
-                try check(mesh.labels.count==25 && mesh.v.filter{$0.mat==Paint.mirror.rawValue}.count==6,"missing dials or mirror")
+                try check(mesh.labels.count==25 && mesh.v.filter{$0.mat==Paint.mirror.rawValue}.count==72,"missing dials or mirror")
                 try check(mesh.v.allSatisfy{length_squared($0.pos)<16},"world offsets in local geometry")
                 poses+=1
             }
         }
         try cabinSound()
-        print("PASS • \(poses) right-hand driving poses • 4 wheel pivots • 242 blade trajectories • matched local and road cameras")
+        print("PASS • \(poses) right-hand driving poses • 4 wheel pivots • 242 grip and blade poses • matched local and road cameras")
     }
 }
 

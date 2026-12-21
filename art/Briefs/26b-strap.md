@@ -1,0 +1,3 @@
+# Cuff inspection
+
+The Blender export had 1,066 accepted triangles but skipped 20 flat ones on the grip. I checked the log. First skipped point is (0.0191,-0.0327,-0.0469). It matches the turned strap edges in wrist(). Each inner ring calls path_rings with a single point, so the tangent and both basis vectors are zero and all ten points meet the centre. Please use the same pair of path centres and forearm direction as the outside band, with the 0.024 and 0.028 inner radii. Keep the buckle and the new seam adjustments. Please revise art/Submissions/grip.py only. Read Write Edit as usual, no shell or agents. I will then bake and take pictures. Thanks!

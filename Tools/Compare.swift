@@ -73,15 +73,33 @@ func run()throws {
     guard args.count>=4 else {throw CompareError.invalid("Compare OLD NEW OUT [name ...]")}
     let root=args[1...3].map{URL(fileURLWithPath:$0,isDirectory:true)}
     if args.count==6 && args[4]=="--sheets" {try sheets(root[0],root[1],root[2],args[5]);return}
-    let old=try camera(root[0]),new=try camera(root[1])
-    let selected=args.count>4 ? Array(args.dropFirst(4)):new.keys.sorted()
+    // Driver studies predate the exterior camera manifest. They have a
+    // fixed vehicle, road, time, weather, gear input and view for each ID.
+    let cabin=args.count==5 && args[4]=="--cabins"
+    var old=[String:Substring](),new=[String:Substring]()
+    let selected:[String]
+    if cabin {
+        let keys=["seat","dash"]
+        selected=(0..<8).flatMap {i in keys.map{"\(i)-"+$0}}
+        for folder in root.prefix(2) {
+            let log=try String(contentsOf:guardFile(folder,"cabins.txt"),encoding:.utf8)
+            guard log.contains("PASS • eight driving positions"),selected.allSatisfy({log.contains($0+"  1920x1080  Metal RT")}) else {
+                throw CompareError.invalid("Incomplete driver studies")
+            }
+        }
+    } else {
+        old=try camera(root[0]);new=try camera(root[1])
+        selected=args.count>4 ? Array(args.dropFirst(4)):new.keys.sorted()
+    }
     try FileManager.default.createDirectory(at:root[2],withIntermediateDirectories:true)
     let names=["wet-truro":"Wet Truro","ferry":"Northline ferry","night-milton-keynes":"Night in Milton Keynes","a9-bridge":"A9  /  Kessock Bridge","a9-firth":"Across the firth","tide-fm":"Tide FM","lizard-light":"The Lizard","dunnet-light":"Dunnet Head","antrim":"Belfast","courier":"The courier","rucksack":"Courier pack","stern":"Vehicle deck","car-ramp":"Loading ramp"]
     let cars=["Midge GT","Vesper S","Parcel 83","Marten RX","Harbour Cab","Kestrel ’71","Division 6","Atlas Freight"]
-    var rows="name,matched_camera_time_weather_clock,width,height\n"
+    var rows=cabin ? "name,paired_driver_study,width,height\n":"name,matched_camera_time_weather_clock,width,height\n"
     for name in selected {
         try autoreleasepool {
-            guard let record=new[name],old[name]==record else {throw CompareError.invalid("Camera / weather mismatch for \(name)")}
+            if !cabin {
+                guard let record=new[name],old[name]==record else {throw CompareError.invalid("Camera / weather mismatch for \(name)")}
+            }
             let first=try image(guardFile(root[0],name+".png"))
             let second=try image(guardFile(root[1],name+".png"))
             guard first.width==second.width,first.height==second.height,first.width*9==first.height*16 else {
@@ -97,6 +115,9 @@ func run()throws {
             var title=names[name] ?? name.replacingOccurrences(of:"-",with:" ").capitalized
             if name.hasPrefix("car-"),let n=Int(name.split(separator:"-")[1]),n<cars.count {
                 title=cars[n]+(name.hasSuffix("front") ? "  /  front":"  /  rear")
+            }
+            if cabin,let n=Int(name.prefix(1)) {
+                title=cars[n]+(name.hasSuffix("seat") ? "  /  right-hand seat":"  /  fascia")
             }
             let mid=margin+width+gap
             label(c,"BEFORE",margin,height+margin+44,40,lemon,false,"AvenirNext-Heavy",3)
@@ -119,6 +140,7 @@ func run()throws {
         }
     }
     try rows.write(to:root[2].appendingPathComponent("matched.csv"),atomically:true,encoding:.utf8)
-    print("PASS • \(selected.count) pairs at identical resolution, eye, target, field of view, clock and rain")
+    if cabin {print("PASS • \(selected.count) driver studies at matching resolution, vehicle and road fixture")}
+    else {print("PASS • \(selected.count) pairs at identical resolution, eye, target, field of view, clock and rain")}
 }
 do {try run()} catch {fputs("Comparison failed • \(error)\n",stderr);exit(1)}

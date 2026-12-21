@@ -849,14 +849,18 @@ fragment half4 rear_fragment(Vary in [[stage_in]],constant Frame &fr [[buffer(1)
     return shadeSurface(in,fr,1.,float4(0.),headlamps(in.world,float3(in.normal),fr),0u);
 }
 fragment half4 cabin_fragment(Vary in [[stage_in]],constant Frame &fr [[buffer(1)]],
-                               texture2d<half> rear [[texture(0)]]) {
+                               texture2d<half> rear [[texture(0)]],
+                               texture2d<half> passenger [[texture(1)]],
+                               texture2d<half> driver [[texture(2)]]) {
     float3 p=in.world,tint=float3(in.tint);
     float day=fr.sun.w,rain=fr.storm.x;
     if(in.mat==31u){
         constexpr sampler smoothGlass(coord::normalized,filter::linear,address::clamp_to_edge);
         float2 uv=tint.xy;
         float2 border=abs(uv*2.-1.);
-        float3 behind=float3(rear.sample(smoothGlass,uv).rgb);
+        half3 pixel=tint.z>.75 ? driver.sample(smoothGlass,uv).rgb:
+                    tint.z>.25 ? passenger.sample(smoothGlass,uv).rgb:rear.sample(smoothGlass,uv).rgb;
+        float3 behind=float3(pixel);
         float edge=1.-.26*smoothstep(.93,1.,max(border.x,border.y));
         return half4(half3((behind*float3(.88,.96,.99)+float3(.012,.018,.025))*edge),1);
     }

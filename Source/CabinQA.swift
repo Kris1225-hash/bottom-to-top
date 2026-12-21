@@ -39,6 +39,10 @@ extension QA {
             if v == .hatch {
                 g.state.clock=4.07;g.state.steer=0.42
                 point(3);try photo(id+"-return")
+                for lock:Float in [-1,-0.55,0,0.55,1] {
+                    g.state.steer=lock;point(3)
+                    try photo("steering-"+String(Int(100+100*lock)))
+                }
                 point(3,1.204,0.132);try photo(id+"-side")
                 s.camera.back=true
                 s.view=s.camera.update(g,1/60)
@@ -49,6 +53,13 @@ extension QA {
                 s.photoRequested=true
             }
             if v == .rally {
+                point(3,0.0)
+                try photo("mirror-centre")
+                guard r.wingCount==1 else {throw GameError.message("hidden left mirror still rendering")}
+                point(3,-1.03);try photo("mirror-left")
+                guard r.wingCount==1 else {throw GameError.message("wrong passenger view")}
+                point(3,0.74);try photo("mirror-right")
+                guard r.wingCount==1 else {throw GameError.message("wrong driver view")}
                 g.state.parked.removeAll()
                 point(3);try photo("mirror-clear")
                 let a=pixels(r.mirror)

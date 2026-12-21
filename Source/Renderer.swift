@@ -69,7 +69,9 @@ final class Renderer {
     let ray,glassRay:MTLRenderPipelineState?
     let cabinPipeline,mirrorPipeline:MTLRenderPipelineState
     let dash=Mesh(28000),dashUpload=UploadRing()
-    let mirror,mirrorDepth:MTLTexture
+    let mirror,mirrorDepth,nearside,offside,wingDepth:MTLTexture
+    let flank=Mesh(26000),flankUpload=UploadRing()
+    var wingCount=0
     var dashLabels=[Label3D]()
     let glass:MTLRenderPipelineState
     let glassDepth:MTLDepthStencilState
@@ -107,6 +109,8 @@ final class Renderer {
         cabinPipeline=try pipeline(d,lib,"world_vertex","cabin_fragment")
         mirrorPipeline=try pipeline(d,lib,"world_vertex","rear_fragment")
         mirror=try bgraTexture(d,440,116);mirrorDepth=try depthTexture(d,440,116)
+        nearside=try bgraTexture(d,232,136);offside=try bgraTexture(d,232,136)
+        wingDepth=try depthTexture(d,232,136)
         sky=try pipeline(d,lib,"sky_vertex","sky_fragment")
         shadow=try pipeline(d,lib,"depth_vertex",nil)
         glass=try pipeline(d,lib,"world_vertex","glass_fragment",blend:true)
@@ -184,8 +188,9 @@ final class Renderer {
             enc.endEncoding()
         }
         dashLabels.removeAll(keepingCapacity:true)
+        wingCount=0
         if let seat=view.seat {
-            try rearView(game,seat.rear,quality,frame,dynamicBatch,cb)
+            try mirrors(game,seat,quality,frame,dynamicBatch,cb,slot)
         }
         let desc=MTLRenderPassDescriptor()
         desc.colorAttachments[0].texture=target
@@ -263,15 +268,44 @@ final class Renderer {
 extension Renderer {
     // One small, live raster pass. Avoid a second TLAS build and keep
     // the forward scene's RT resources intact when selecting rear tiles.
-    private func rearView(_ game:Game,_ cam:Viewpoint,_ quality:Quality,_ front:FrameUniforms,_ moving:Batch?,_ cb:MTLCommandBuffer)throws {
-        let w=mirror.width,h=mirror.height
-        let q=Quality(name:"Mirror",width:w,height:h,shadows:quality.shadows,near:125,middle:255,far:390,ray:quality.ray)
-        var frame=FrameUniforms(game,cam,q,Float(w)/Float(h))
-        let map=stream.batches(cam,q)
-        frame.lightStreet(map.casters)
-        frame.trafficLamps=front.trafficLamps
-        frame.beamL=front.beamL;frame.beamR=front.beamR
-        frame.rear=front.rear;frame.across=front.across
+    private func mirrors(_ game:Game,_ seat:DrivingSeat,_ quality:Quality,_ front:FrameUniforms,_ moving:Batch?,_ cb:MTLCommandBuffer,_ slot:Int)throws {
+        let q=Quality(name:"Mirror",width:mirror.width,height:mirror.height,shadows:quality.shadows,near:125,middle:255,far:390,ray:quality.ray)
+        let map=stream.batches(seat.rear,q)
+        var rear=FrameUniforms(game,seat.rear,q,Float(mirror.width)/Float(mirror.height))
+        rear.lightStreet(map.casters)
+        rear.trafficLamps=front.trafficLamps
+        rear.beamL=front.beamL;rear.beamR=front.beamR
+        rear.rear=front.rear;rear.across=front.across
+        let batches=map.world+(moving.map{[$0]} ?? [])
+        try mirrorPass(mirror,mirrorDepth,&rear,batches,cb)
+        let s=game.visible
+        let left=seat.wingVisible(-1,front.viewX.w),right=seat.wingVisible(1,front.viewX.w)
+        guard left || right,let owner=s.car else {return}
+        flank.reset()
+        let road=Chassis.frame(game.catalog,s.pos,s.yaw,owner.model,true)
+        flank.motor(owner.model,owner.color,road,detail:1,steer:s.steer,spin:game.tireSpin,
+                    lights:front.lampPower>0.015,time:s.clock,hp:s.integrity,number:owner.id,
+                    suspension:V2(game.pitch,game.lean))
+        let data=try require(flankUpload.upload(device,slot,flank.v),"mirror body upload")
+        let car=Batch(data,flank.count,[],flank.v[0].pos)
+        let set=[car]+batches
+        func wing(_ side:Float,_ texture:MTLTexture)throws {
+            let cam=seat.wing(side)
+            let aspect=Float(texture.width)/Float(texture.height)
+            var frame=rear
+            frame.vp=cam.vp(aspect)
+            frame.eyeTime=V4(cam.eye,s.clock)
+            frame.lookFov=V4(cam.forward,tan(cam.fov/2))
+            frame.viewX=V4(cam.horizontal,aspect)
+            frame.viewY=V4(cam.vertical,q.far)
+            frame.info.y=Float(texture.width);frame.info.z=Float(texture.height)
+            try mirrorPass(texture,wingDepth,&frame,set,cb)
+            wingCount+=1
+        }
+        if left {try wing(-1,nearside)}
+        if right {try wing(1,offside)}
+    }
+    private func mirrorPass(_ mirror:MTLTexture,_ mirrorDepth:MTLTexture,_ frame:inout FrameUniforms,_ batches:[Batch],_ cb:MTLCommandBuffer)throws {
         let size=MemoryLayout<FrameUniforms>.stride
         let pass=MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture=mirror
@@ -293,8 +327,7 @@ extension Renderer {
         func draw(_ b:Batch){
             issue(enc,b);stats.batches+=1;stats.triangles+=b.count/3
         }
-        for b in map.world {draw(b)}
-        if let moving {draw(moving)}
+        for b in batches {draw(b)}
         enc.endEncoding()
     }
     private func cab(_ enc:MTLRenderCommandEncoder,_ seat:DrivingSeat,_ time:Run,_ frame:FrameUniforms,_ slot:Int)throws {
@@ -314,6 +347,8 @@ extension Renderer {
         enc.setVertexBytes(&local,length:size,index:1)
         enc.setFragmentBytes(&local,length:size,index:1)
         enc.setFragmentTexture(mirror,index:0)
+        enc.setFragmentTexture(nearside,index:1)
+        enc.setFragmentTexture(offside,index:2)
         enc.setVertexBuffer(b,offset:0,index:0)
         enc.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:dash.count)
         stats.triangles+=dash.count/3;stats.batches+=1

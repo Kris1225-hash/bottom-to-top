@@ -148,7 +148,7 @@ struct ArtLibrary {
             (["bentgrass","sedge","buttercup"],1),(["timingarch","pennant"],2),
             (["weighhouse","forklift","stillage","skip","pallet"],2),
             (["kelham"],3),(["gantry","hoist","magnet","toolchest"],2),
-            (["courier"],1),(["walker0","walker1","walker2","walker3"],2)
+            (["courier","grip"],1),(["walker0","walker1","walker2","walker3"],2)
         ]
         for (names,levels) in required {
             for id in names {
@@ -174,6 +174,9 @@ struct ArtLibrary {
         for result in results {
             for (key,m) in try result.get().models {
                 guard all[key]==nil else {throw GameError.message("Art name clash for \(key.name)")}
+                if key.name=="grip",m.parts.first(where:{$0.name=="body"})?.pivot != .zero {
+                    throw GameError.message("Incorrect driving grip")
+                }
                 if key.name.hasPrefix("cabin_") {
                     let joints=Dictionary(uniqueKeysWithValues:m.parts.map{($0.name,$0.pivot)})
                     guard joints["body"] == .zero,let rim=joints["wheel"],distance(rim,V3(0,-0.252,0.420))<0.0001 else {

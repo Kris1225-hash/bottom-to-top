@@ -96,7 +96,7 @@ struct DrivingSeat {
 extension DrivingSeat {
     static let wheel=V3(0,-0.252,0.42)
     static func wheelBasis(_ steer:Float)->Basis {
-        Basis(wheel,0,-0.244).moved(.zero,0,0,-steer*1.72)
+        Basis(wheel,0,-0.244).moved(.zero,0,0,-steer*1.241)
     }
     static func arm(_ hub:Float,_ theta:Float,_ radius:Float)->V3 {
         screenBase+V3(hub-cos(theta)*radius,0,0)+screenUp*(sin(theta)*radius)
@@ -146,6 +146,7 @@ extension Mesh {
         drawPart(asset[joint:"body"],.identity,palette)
         let wheel=asset[joint:"wheel"]
         drawPart(wheel,DrivingSeat.wheelBasis(s.steer),palette)
+        driver(s,palette)
         // Join the scuttle to the hinges below the visible sweep.
         box(V3(-0.37,-0.432,0.839),V3(1.65,0.405,0.212),ink)
         footwell(s,trim,ink,classic)
@@ -193,9 +194,10 @@ extension Mesh {
             box(mid+tab,V3(0.018,0.023,0.023),trim)
         }
         mirrorAssembly()
+        for side:Float in [-1,1] {wingMirror(side,seat,color)}
         instrument(s,false,glow)
         instrument(s,true,glow)
-        label(stations[clamp(s.station,0,stations.count-1)].uppercased(),V3(-0.392,-0.26,0.587),V2(0.218,0.021),glow,back:true)
+        label(stations[clamp(s.station,0,stations.count-1)].uppercased(),V3(-0.392,-0.26,0.587),V2(0.201,0.021),glow,back:true)
         t = .identity
     }
     private func bonnet(_ seat:DrivingSeat,_ color:V3) {
@@ -343,5 +345,123 @@ struct Glass {
         base=V4(DrivingSeat.screenBase,DrivingSeat.hubs[0])
         up=V4(DrivingSeat.screenUp,DrivingSeat.hubs[1])
         sweep=V4(DrivingSeat.start,DrivingSeat.sweep,DrivingSeat.inner,DrivingSeat.outer)
+    }
+}
+
+// Closed-chain two-bone solve. The grip follows a point on the actual
+// tilted rim. Bending at the elbow lets the cuff stay sewn to the glove
+// through the full steering arc, including on the mirrored left side.
+struct DrivingArm {
+    let grip:Basis
+    let wrist,shoulder,elbow:V3
+    static let cuffAxis=unit(V3(0.015,-0.013,-0.033))
+    static let wrist=V3(0.031,-0.043,-0.073)+cuffAxis*0.020
+    static let upper:Float=0.308
+    static let lower:Float=0.30
+    init(_ side:Float,_ steer:Float) {
+        let wheel=DrivingSeat.wheelBasis(steer)
+        // The higher glove lets the rim feed through as the other hand
+        // pulls down. Preserve a locked grip for small corrections.
+        let excess=max(0,-side*steer*1.241-0.33)
+        let feed=excess-0.264*(1-exp(-excess/0.264))
+        let radial=wheel.moved(.zero,0,0,side*(0.143-feed))
+        grip=radial.moved(V3(side*0.172,0,0)).scaled(V3(side,1,1))
+        wrist=grip.at(Self.wrist)
+        shoulder=V3(side*0.194,-0.212,-0.089)
+        let d=length(wrist-shoulder),f=(wrist-shoulder)/d
+        let c=(sq(Self.upper)-sq(Self.lower)+sq(d))/(2*d)
+        let r=sqrt(max(0,sq(Self.upper)-sq(c)))
+        let pole=V3(side*0.64,-1,0.06)
+        let u=unit(pole-f*dot(pole,f))
+        elbow=shoulder+f*c+u*r
+    }
+}
+extension Mesh {
+    func driver(_ s:Run,_ palette:ArtPaint) {
+        guard let glove=ArtLibrary.shared?["grip",0] else {return}
+        for side:Float in [-1,1] {
+            let arm=DrivingArm(side,s.steer)
+            drawPart(glove[joint:"body"],arm.grip,palette)
+            let axis=unit(arm.elbow-arm.wrist)
+            let u=unit(cross(axis,abs(axis.x)<0.8 ? V3(1,0,0):up))
+            let v=cross(axis,u)
+            let wool=rgb(0x19283b),gold=palette.coat
+            let start=arm.wrist
+            // Ribbed inner cuff, elastic binding, weatherproof canvas and
+            // the same dark stripe as the courier's jacket. All in metres.
+            func band(_ from:Float,_ end:Float,_ a:Float,_ b:Float,_ colour:V3,_ cap:Bool=false) {
+                tube(start+axis*from,start+axis*end,u,v,a,b,colour,12,.matte,cap)
+            }
+            band(-0.019,0.017,0.0345,0.037,wool,true)
+            band(0.014,0.022,0.038,0.044,0.78*gold)
+            band(0.022,0.037,0.044,0.046,gold)
+            band(0.037,0.044,0.046,0.0455,0.74*gold)
+            band(0.044,0.078,0.0455,0.054,gold)
+            band(0.078,0.085,0.054,0.056,0.78*gold)
+            band(0.085,0.103,0.056,0.056,wool)
+            band(0.103,0.107,0.056,0.057,rgb(0xb9c9cb))
+            band(0.107,0.124,0.057,0.054,gold*0.87)
+            band(0.124,0.19,0.054,0.061,gold)
+            band(0.19,0.305,0.061,0.065,gold*0.95,true)
+            let ua=unit(arm.shoulder-arm.elbow)
+            let a=unit(cross(ua,V3(0,0,1)))
+            tube(arm.elbow,arm.shoulder,a,cross(ua,a),0.064,0.082,0.94*gold,10,.matte,true)
+        }
+    }
+}
+
+extension DrivingSeat {
+    static func wingPoint(_ side:Float)->V3 {
+        V3(side>0 ? 0.666:-1.384,-0.12,0.74)
+    }
+    func wingVisible(_ side:Float,_ aspect:Float)->Bool {
+        let cam=local,q=Self.wingPoint(side)-offset
+        let f=dot(cam.forward,q)
+        let height=f*tan(field/2)
+        return f > -0.08 && abs(dot(cam.horizontal,q))<height*aspect+0.26 && abs(dot(cam.vertical,q))<height+0.2
+    }
+    func wing(_ side:Float)->Viewpoint {
+        let glass=Self.wingPoint(side)
+        let p=shell.at(V3(side*(model.width*0.5+0.191),model.eye.y+glass.y,model.eye.z+glass.z))
+        let direction=shell.rotate(V3(side*0.244,-0.145,-1))
+        return Viewpoint(eye:p,target:p+direction*28,fov:0.674)
+    }
+}
+
+extension Mesh {
+    private func wingMirror(_ side:Float,_ seat:DrivingSeat,_ paint:V3) {
+        let centre=DrivingSeat.wingPoint(side)
+        let root=Basis(centre,side*(side>0 ? 0.47:0.74),-0.075)
+        let ink=rgb(0x141d26)
+        let hinge=V3(side>0 ? 0.481:-1.2,-0.207,0.762)
+        let ball=root.at(V3(-side*0.045,-0.018,0.048))
+        segment(hinge,ball,0.034,ink,.rubber,0.047)
+        segment(hinge-up*0.014,ball,0.03,paint,.auto,0.044)
+        let height:Float=seat.model.cabin=="cabin_work" ? 0.069:0.047
+        let width:Float=seat.model.cabin=="cabin_work" ? 0.102:0.086
+        // Build concentric, bevelled rings so the glass has real corners
+        // and a painted rear shell. UVs include exactly one lateral flip.
+        let rim:[V2]=[V2(-0.98,-0.68),V2(-0.83,-0.98),V2(0.68,-0.98),V2(0.94,-0.74),
+                      V2(1,-0.31),V2(1,0.52),V2(0.73,0.94),V2(0.23,1),
+                      V2(-0.81,0.97),V2(-0.975,0.74),V2(-1,0.22)]
+        func pos(_ i:Int,_ scale:Float,_ z:Float)->V3 {
+            let pt=rim[i]
+            return root.at(V3(pt.x*width*scale*side,pt.y*height*scale,z))
+        }
+        func vertex(_ i:Int)->Vertex {
+            let pt=rim[i]
+            let uv=V3(0.5-pt.x*side*0.5,0.5-pt.y*0.5,side>0 ? 1:0.5)
+            return Vertex(pos(i,1,0.003),up,uv,Paint.mirror.rawValue)
+        }
+        let mid=Vertex(root.at(V3(0,0,0.003)),up,V3(0.5,0.5,side>0 ? 1:0.5),Paint.mirror.rawValue)
+        for i in rim.indices {
+            let j=(i+1)%rim.count
+            v.append(mid);v.append(vertex(i));v.append(vertex(j))
+            quad(pos(i,1,0.003),pos(i,1.09,0),pos(j,1.09,0),pos(j,1,0.003),ink,.rubber)
+            quad(pos(i,1.09,0),pos(i,1.145,0.007),pos(j,1.145,0.007),pos(j,1.09,0),rgb(0x4c5658),.trim)
+            quad(pos(i,1.145,0.007),pos(i,1.108,0.037),pos(j,1.108,0.037),pos(j,1.145,0.007),paint,.auto)
+            quad(pos(i,1.108,0.037),pos(i,0.84,0.061),pos(j,0.84,0.061),pos(j,1.108,0.037),paint,.auto)
+            tri(pos(i,0.84,0.061),pos(j,0.84,0.061),centre+root.z*0.071,paint,.auto)
+        }
     }
 }

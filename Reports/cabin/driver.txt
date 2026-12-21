@@ -1,0 +1,7 @@
+Driver's seat • 60 Hz • Metal RT • Apple M5 Pro
+Truro • Midge GT • 486 frames • 0 contacts • 0 mph
+Milton Keynes • Vesper S • 583 frames • 0 contacts • 44 mph
+Sheffield • Kestrel ’71 • 453 frames • 0 contacts • 0 mph
+Highland pass • Atlas Freight • 441 frames • 0 contacts • 43 mph
+Kessock Bridge • Marten RX • 595 frames • 0 contacts • 57 mph
+PASS • 2558 frames and 2046400 stereo samples • cuts between drives
