@@ -173,7 +173,7 @@ extension Assemblies {
         let library=try ArtLibrary.bundled.get()
         let all=catalog.tiles.values.flatMap{$0}
         let mesh=Mesh()
-        var inspected=0,labels=0
+        var inspected=0,labels=0,windowFaces=0
         for kind in Frontage.allCases {
             let lots=all.filter{$0.frontage==kind}
             guard !lots.isEmpty else {throw GameError.message("No sites for "+kind.rawValue)}
@@ -192,6 +192,18 @@ extension Assemblies {
                             (mesh.count>3*plan.bays*plan.tiers*item.triangles && !lot.sign.isEmpty) else {
                         throw GameError.message("Missing town mesh \(kind) \(lod)")
                     }
+                    for j in stride(from:0,to:mesh.count,by:3) where mesh.v[j].normal.w<0 {
+                        let a=mesh.v[j],b=mesh.v[j+1],c=mesh.v[j+2]
+                        let code=(-Int(a.normal.w)-1)>>1
+                        let t=[a,b,c]
+                        guard t.allSatisfy({$0.normal.w<0 && (-Int($0.normal.w)-1)>>1==code}),
+                              a.mat==Paint.window.rawValue || a.mat==Paint.office.rawValue,
+                              t.contains(where:{$0.tint.w==0}),t.contains(where:{$0.tint.w==255}),
+                              t.contains(where:{$0.normal.w & 1==1}),t.contains(where:{$0.normal.w & 1==0}) else {
+                            throw GameError.message("Broken pane at \(kind) • tier \(lod)")
+                        }
+                        windowFaces+=1
+                    }
                     let expected=lot.sign.isEmpty || lod==2 ? 0:1
                     guard mesh.labels.count==expected else {throw GameError.message("Incorrect shop sign count")}
                     if let label=mesh.labels.first {
@@ -207,6 +219,8 @@ extension Assemblies {
                 }
             }
         }
+        guard windowFaces>1000 else {throw GameError.message("Missing glazed rooms")}
+        print("PASS • \(windowFaces) window triangles have coherent U, V and light addresses")
         print("PASS • \(Frontage.allCases.count) regional styles • \(inspected) buildings across three levels • \(labels) fascia checks")
     }
 }

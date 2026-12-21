@@ -44,7 +44,7 @@ final class NightBloom {
             enc.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3)
             enc.endEncoding()
         }
-        return dark*(0.82+0.36*state.rain)
+        return dark*(0.58+0.35*state.rain)
     }
     func bind(_ enc:MTLRenderCommandEncoder,_ scene:MTLTexture,_ amount:Float) {
         for n in 0...2 {enc.setFragmentTexture(amount>0 ? levels[n]:scene,index:2+n)}

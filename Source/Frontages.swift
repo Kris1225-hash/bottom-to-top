@@ -29,7 +29,7 @@ enum Frontage:String,CaseIterable {
         let light=take([0xf6f0df,0xece5d5,0xe3dbbe,0xfff6e4])
         let slate=take([0x3c4853,0x465865,0x465259,0x3f494b,0x324051])
         let ochre=take([0xc87837,0xa94b32,0x944238,0xd89938])
-        var paint=ArtPaint(door:ink,slate:slate,trim:light,accent:ochre)
+        var paint=ArtPaint(door:ink,slate:slate,trim:light,accent:ochre,rooms:true)
         switch self {
         case .granite,.harbour,.inn:
             paint.wall=take([0xbab097,0xb8b2a8,0x9d988a,0xdbd5ba,0xc3ba9e,0x948f86])

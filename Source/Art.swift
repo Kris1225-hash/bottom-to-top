@@ -197,6 +197,7 @@ struct ArtPaint {
     var clock:Float=0
     var naturalStone=false
     var beacon=false
+    var rooms=false
     @inline(__always) func resolve(_ b:ArtBatch)->(V3,Paint) {
         var tint:V3
         switch b.channel {
@@ -256,6 +257,40 @@ struct TurningPart {
     }
 }
 extension Mesh {
+    // Both triangles of a rectangular window share identical bounds.
+    // Keep a panel-local address on those vertices without changing the
+    // on-disk format, Metal stride or the albedo used in reflection rays.
+    // Signed normal.w tags the pane. Its magnitude carries the seed, column
+    // count, number of storeys and top edge. The alpha byte carries U.
+    private func pane(_ face:ArtFace,_ root:Basis,_ prototype:Vertex,_ office:Bool) {
+        let low=simd_min(face.a,simd_min(face.b,face.c))
+        let high=simd_max(face.a,simd_max(face.b,face.c))
+        let dim=high-low,axis=dim.x>=dim.z ? 0:2
+        guard dim.y>0.08,dim[axis]>0.06,abs(face.n.y)<0.12 else {
+            for p in [face.a,face.b,face.c] {
+                var corner=prototype
+                corner.pos=root.at(p)
+                v.append(corner)
+            }
+            return
+        }
+        let centre=root.at((low+high)*0.5)
+        let hash=(Int(centre.x*4) &* 521) ^ (Int(centre.y*6) &* 73) ^ (Int(centre.z*4) &* 947)
+        let columns=office ? clamp(Int((dim[axis]/3).rounded()),1,10):1
+        let tall=office && dim.y>3.8
+        let code=((hash&255)<<6) | ((columns-1)<<2) | (tall ? 2:0)
+        func corner(_ p:V3)->Vertex {
+            var out=prototype
+            out.pos=root.at(p)
+            out.normal.w = -Int16(1+code+(p.y>low.y+dim.y*0.5 ? 1:0))
+            let u=sat((p[axis]-low[axis])/dim[axis])
+            let flip=axis==0 ? face.n.z<0:face.n.x>0
+            out.tint.w=UInt8(((flip ? 1-u:u)*255).rounded())
+            return out
+        }
+        v.append(corner(face.a));v.append(corner(face.b));v.append(corner(face.c))
+    }
+
     // This path shares colour and normal packing across each triangle. The
     // inverse transpose also handles lots with unequal width and depth.
     func drawPart(_ part:ArtPart,_ root:Basis,_ palette:ArtPaint) {
@@ -263,10 +298,12 @@ extension Mesh {
         for batch in part.pieces {
             let (color,paint)=palette.resolve(batch)
             let proto=Vertex(.zero,up,color,paint.rawValue)
+            let glazed=palette.rooms && (paint == .window || paint == .office)
             for face in batch.faces {
                 let n=unit(nx*face.n.x+ny*face.n.y+nz*face.n.z)*32000
                 var vertex=proto
                 vertex.normal=SIMD4(Int16(n.x),Int16(n.y),Int16(n.z),32000)
+                if glazed {pane(face,root,vertex,paint == .office);continue}
                 vertex.pos=root.at(face.a);v.append(vertex)
                 vertex.pos=root.at(face.b);v.append(vertex)
                 vertex.pos=root.at(face.c);v.append(vertex)

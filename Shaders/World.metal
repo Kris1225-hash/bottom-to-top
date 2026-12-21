@@ -23,7 +23,15 @@ struct Vary {
     half3 normal;
     half3 tint;
     uint mat [[flat]];
+    half3 pane;
 };
+float3 paneAddress(short marker,uchar u) {
+    if(marker>=0) return float3(0.);
+    const uint code=uint(-int(marker)-1);
+    float columns=1.f+float((code>>2)&15);
+    float rows=1.f+float((code>>1)&1);
+    return float3(float(u)/255.f*columns,float(code&1)*rows,float((code>>6)+1));
+}
 float3 meadowWind(float3 p,float height,float t) {
     float wave=dot(p.xz,float2(.51,.27))+t*1.65;
     float strength=height*(.033+.023*sin(wave*.43+t*.36));
@@ -34,6 +42,7 @@ vertex Vary world_vertex(const device Vtx *v [[buffer(0)]], constant Frame &fr [
     Vary out;
     float3 p=v[id].p;
     out.mat=v[id].mat;
+    out.pane=half3(paneAddress(v[id].normal.w,v[id].color.w));
     if(out.mat==22) p=meadowWind(p,float(v[id].color.w)/255.,fr.eyeTime.w);
     out.position=fr.vp*float4(p,1);
     out.world=p;
@@ -279,6 +288,60 @@ float3 wetNormal(float3 p,float3 n,float dist,constant Frame &fr) {
     return normalize(n+float3(q.x,0.,q.y)*(ring*coverage*.108/max(d,.01)));
 }
 
+// An inexpensive recessed room behind a pane. Addressing is bound to
+// the authored opening, so scaling or rotating a terrace carries the frame,
+// light and blind together. These are visual interiors, not traversable rooms.
+float3 roomLight(float3 address,float3 n,float3 d,float daylight,bool office,float distance) {
+    float2 cell=floor(address.xy);
+    float2 uv=fract(address.xy);
+    float seed=floor(address.z+.5);
+    float id=hash2(float2(seed,seed*.188)+cell);
+    float design=hash2(float2(seed*.288+cell.x,cell.y*3.6));
+    float lit=1.-smoothstep(.38,.46,id);
+    float3 warm=mix(float3(.97,.49,.185),float3(1.,.838,.537),design);
+    float3 lamp=office && design>.73 ? float3(.53,.836,.968):warm;
+    float night=1.-daylight;
+    float3 on=lamp*(lit*night+daylight*.046)*(.51+.43*design);
+    float3 room=on+float3(.049,.073,.109)*(.14+.36*night+.48*daylight);
+    if(distance>83.) return room;
+    // Project the transmitted direction onto the three possible room walls.
+    float3 tangent=float3(n.z,0.,-n.x);
+    float2 angle=float2(dot(d,tangent),d.y)/max(.17,-dot(d,n));
+    angle*=office ? float2(.734,.94):float2(.92,.76);
+    float2 edge=mix(uv,1.-uv,step(0.,angle))/max(abs(angle),float2(.0001));
+    float depth=min(1.,min(edge.x,edge.y));
+    float2 interior=clamp(uv+angle*depth,0.,1.);
+    float3 tint=room;
+    float wall=smoothstep(.012,.045,min(uv.x,1.-uv.x))*smoothstep(.007,.046,min(uv.y,1.-uv.y));
+    float v=interior.y,h=interior.x;
+    if(edge.x<min(1.,edge.y)) tint*=.45+.22*depth+.12*v;
+    else if(edge.y<1.) {
+        if(angle.y<0.) tint*=.32+.16*depth;
+        else {
+            float stripe=(1.-smoothstep(.045,.09,abs(h-.5)))*(1.-smoothstep(.22,.28,abs(depth-.5)));
+            tint=tint*(.63+.14*depth)+stripe*lit*night*lamp*.79;
+        }
+    } else {
+        float band=office ? .34:.23;
+        tint*=.72+.26*v;
+        if(v<band) tint*=.52;
+        if(office && v<.52 && v>band && abs(h-(.27+design*.39))<.145) tint*=.29;
+        if(!office && v>.42 && v<.79 && abs(h-.57)<.155) tint*=.68;
+    }
+    if(office) {
+        if(design>.45 && uv.y>.38+id*.79) {
+            float shade=.68+.26*smoothstep(.08,.36,fract(uv.y*12.));
+            tint*=shade;
+        }
+        float post=1.-smoothstep(.012,.025,min(uv.x,1.-uv.x));
+        tint*=1.-.83*post;
+    } else {
+        float recess=min(uv.x,1.-uv.x);
+        if(recess<.074+design*.15) tint*=.36+.17*cos(uv.x*59.);
+    }
+    return mix(tint*(.25+.75*wall),room,smoothstep(45.,83.,distance));
+}
+
 half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,float2 beams,uint occluded) {
     const uint m=in.mat;
     float3 p=in.world,c=float3(in.tint),n=float3(in.normal);
@@ -345,7 +408,10 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
         c*=1.-.23*wet;
         shine=.08+.29*wet;
     } else if(m==4 || m==13 || m==27) {
-        if(m==13) {
+        if(in.pane.z>0.h && m!=27) {
+            c=mix(c,reflected,(m==13 ? .28:.205)+rim*.53);
+            glow=roomLight(float3(in.pane),n,d,daylight,m==13,dist)*(1.-.46*rim);
+        } else if(m==13) {
             float2 wall=float2(abs(n.x)>.5?p.z:p.x,p.y)*float2(.35,.331);
             float2 tiles=fract(wall);
             bool inside=tiles.x>.072 && tiles.x<.948 && tiles.y>.147 && tiles.y<.91;
@@ -482,7 +548,14 @@ float3 reflectedHit(const device Vtx *tri, float2 bary, float3 p, float3 directi
     float3 ambient=mix(float3(.25,.32,.43),float3(.72,.78,.85),daylight);
     float3 sun=mix(float3(1.13,1.04,.88),float3(1.45,.88,.49),fr.weather.x);
     float3 albedo=c;
-    if(material==13) {
+    bool hasPane=(material==4 || material==13) && tri[0].normal.w<0;
+    float3 paneLight=0;
+    if(hasPane) {
+        float3 address=paneAddress(tri[0].normal.w,tri[0].color.w)*w.x+
+                       paneAddress(tri[1].normal.w,tri[1].color.w)*w.y+
+                       paneAddress(tri[2].normal.w,tri[2].color.w)*w.z;
+        paneLight=roomLight(address,n,direction,daylight,material==13,84.);
+    } else if(material==13) {
         float2 wall=float2(abs(n.x)>.5?p.z:p.x,p.y)*float2(.35,.331);
         float2 tile=fract(wall);
         if(tile.x>.072 && tile.x<.948 && tile.y>.147 && tile.y<.91) {
@@ -493,7 +566,8 @@ float3 reflectedHit(const device Vtx *tri, float2 bary, float3 p, float3 directi
     float3 lit=albedo*(ambient*(.78+.22*max(0.,n.y))+sun*(.14+.43*daylight)*max(0.,dot(n,fr.sun.xyz)));
     if(material==6 || material==7 || material==14 || material==18 || (material>=24 && material<=26)) lit+=c*.88;
     if(material==30) lit+=c*(.14+1.62*smoothstep(-.19,.17,sin(fr.eyeTime.w*5.78)));
-    if(material==4) lit+=float3(.98,.554,.193)*(1.-daylight)*.68;
+    if(hasPane) lit+=paneLight;
+    else if(material==4) lit+=float3(.98,.554,.193)*(1.-daylight)*.68;
     if(material==4 || material==5 || material==10 || material==27) lit=mix(lit,atmosphere(reflect(direction,n),fr),.16);
     return saturate(lit);
 }
