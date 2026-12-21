@@ -210,6 +210,16 @@ extension TileBuilder {
             mesh.box(V3(0,4.044,1.302),V3(1.32,0.157,0.511),steel,.metal)
             mesh.box(V3(0,3.96,1.302),V3(1.218,0.049,0.415),rgb(0xffe4b2),.lamp)
             mesh.lamps.append(p+V3(0,3.91,1.302))
+            if abs(R.staffBox.x-x)<1 {
+                // The staff box is behind the standard lantern. An angled
+                // second bracket throws light onto its near vertical face.
+                let arm=V3(1.94,3.656,2.064)
+                mesh.beam(V3(0,3.719,0),arm,0.083,steel,.metal)
+                mesh.beam(V3(0,2.931,0),arm*V3(0.55,1,0.55),0.054,steel,.metal)
+                mesh.cylinder(arm-up*0.061,0.23,0.156,steel,10,.metal,top:0.112)
+                mesh.cylinder(arm-up*0.156,0.204,0.052,rgb(0xffdeb2),10,.lamp)
+                mesh.lamps.append(p+arm-up*0.214)
+            }
         }
         mesh.t = .identity
     }
@@ -266,11 +276,71 @@ extension TileBuilder {
         mesh.t = .identity
     }
 }
+// One object, two grips. While walking we solve from the moving shoulder
+// to the wrist. At the box the player sees the reverse, starting at the
+// measured slot and working back through the hand to the jacket cuff.
+struct StaffGrip {
+    static let wrist=V3(0.019,-0.014,-0.128)
+    let upper,lower,hand:Basis
+    init(_ start:V3,_ swing:Float,_ breath:Float,_ run:Float,_ air:Float) {
+        var p=V3(0.263,1.054+breath*0.009,0.38)
+        p.y+=run*0.106+air*0.067-swing*0.049
+        p.z+=0.031*run-swing*0.044
+        var palm=Basis(p,-0.142+swing*0.102,0.122+run*0.09,-0.155+swing*0.089)
+        let target=palm.at(Self.wrist)
+        let seam=CourierSleeve.seam(1)
+        let reach=Reach(start,target,V3(0.39,-0.89,-0.4),0.291,length(seam),V3(0,0,1))
+        palm.p+=reach.end-target
+        upper=reach.upper;lower=CourierSleeve.align(reach.lower,seam)
+        hand=palm
+    }
+}
+
+struct StaffInsert {
+    static let mouth=Basis(v3(SteelEnd.staffBox,SteelEnd.deck),-pi/2).moved(V3(0,1.02,-0.19))
+    let key,palm,sleeve:Basis
+    let open:Float
+    let view:Viewpoint
+    init(_ t:Float) {
+        let face=Self.mouth
+        let lift=1-ease(0.058,0.407,t)
+        let slide=1-ease(0.082,0.506,t)
+        let push=ease(0.568,BusShift.detent,t)
+        let retract=ease(0.698,1.076,t)
+        let travel=V3(0.092*lift,-0.119*lift,-0.021-0.235*slide)
+        let pinch=face.moved(travel,0.14*lift,-0.062*lift,0.19*lift)
+        key=pinch.moved(V3(0,0,0.026*push))
+        open=ease(0.49,0.729,t)
+        palm=pinch.moved(V3(0.318*retract,-0.208*retract,-0.351*retract),-0.224*retract,0.07,0.02*open)
+        let cuff=palm.at(StaffGrip.wrist)
+        let seam=CourierSleeve.seam(1)
+        let forearm=face.rotate(unit(V3(-0.54,0.37,1)))
+        let q=simd_quatf(from:unit(seam),to:forearm)
+        sleeve=Basis(p:cuff-forearm*length(seam),x:q.act(V3(1,0,0)),y:q.act(up),z:q.act(V3(0,0,1)))
+        let approach=ease(0,1.08,t)
+        let eye=face.at(V3(-0.267+0.103*approach,0.222,-0.64+0.037*approach))
+        view=Viewpoint(eye:eye,target:face.at(V3(0,0.044+0.047*approach,-0.028)),fov:0.808-0.031*approach)
+    }
+    static func joint(_ part:ArtPart,_ palm:Basis,_ open:Float)->Basis {
+        let pitch:Float=part.name=="thumb" ? -0.384:part.name=="fingers" ? 0.384:0
+        return palm.moved(part.pivot,0,pitch*open)
+    }
+}
+
 extension Mesh {
+    func carryStaff(_ key:Basis,_ grip:Basis,_ open:Float,_ paint:ArtPaint) {
+        guard let lib=ArtLibrary.shared else {return}
+        if let staff=lib["brassstaff",0] {drawModel(staff,key,paint)}
+        if let hand=lib["staffhand",0] {
+            for part in hand.parts {
+                drawPart(part,StaffInsert.joint(part,grip,open),paint)
+            }
+        }
+    }
     func dispatchPanel(_ s:Run,_ train:BranchTrain) {
         let face=Basis(v3(SteelEnd.staffBox,SteelEnd.deck),pi/2)
         let inserted=s.job?.shift != nil && s.job?.stage==3
-        let green=(inserted && s.shift?.railReady==true) || (train.running && !train.returning)
+        let green=(inserted && s.shift?.canSignal==true) || (train.running && !train.returning)
         let flicker=s.shift?.firstTap.map{($0*5).truncatingRemainder(dividingBy:1)<0.4} ?? false
         for sign:Float in [-1,1] {
             let p=face.at(V3(sign*0.07,1.16,0.144))
@@ -278,10 +348,15 @@ extension Mesh {
             let tint=rgb(sign<0 ? 0xf33921:0x15e888)
             tube(p,p+face.z*0.005,face.x,up,0.026,0.026,on ? tint:tint*0.16,12,on ? .lit:.paint,true)
         }
-        if inserted || train.running {
-            t=face
-            axle(V3(0,1.02,0.194),0.013,0.288,rgb(0xe3ae46),10,.metal)
-            box(V3(-0.046,1.02,0.197),V3(0.068,0.025,0.011),rgb(0x8e2f27),.paint)
+        if let t=s.shift?.insert {
+            let grip=StaffInsert(t)
+            let paint=ArtPaint(skin:rgb(0xa86844),coat:rgb(0xf9a32b),accent:rgb(0x288c85))
+            carryStaff(grip.key,grip.palm,grip.open,paint)
+            if let actor=ArtLibrary.shared?["courier",0] {
+                drawPart(CourierSleeve.jacket(actor[joint:"forearmR"]),grip.sleeve,paint)
+            }
+        } else if (inserted || train.running),let staff=ArtLibrary.shared?["brassstaff",0] {
+            drawModel(staff,StaffInsert(BusShift.handOff).key,ArtPaint())
         }
         t = .identity
     }

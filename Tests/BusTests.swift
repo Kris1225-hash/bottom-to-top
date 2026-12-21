@@ -152,6 +152,8 @@ func shiftTests(_ c:Catalog,_ check:(Bool,String)->Void)throws {
             let backwards=g.state.busLocked
             g.state.yaw=stop.yaw;g.state.speed=1.05;g.action()
             let moving=g.state.busLocked
+            g.state.speed=0.35;g.action()
+            check(!g.state.busLocked && g.fit?.tip=="Come to a stop" && g.state.mph==1,"No door release while the speedometer still shows 1 mph")
             g.state.speed=0;g.state.pos=stop.point(3.47,0);g.action()
             check(!backwards && !moving && !g.state.busLocked,"Reject opposite direction, motion and a large gap")
             station(stop);g.action()
@@ -177,8 +179,27 @@ func shiftTests(_ c:Catalog,_ check:(Bool,String)->Void)throws {
         g.toggleVehicle();roll(130)
         check(!g.state.driving && g.state.validShift,"Leave the same bus at the terminus")
         g.state.pos=SteelEnd.release
+        g.state.lift=0.2;g.action()
+        check(g.state.job?.stage==2,"No platform insert in the air")
+        g.state.lift=0
         g.action();g.action()
-        check(g.state.job?.stage==3 && g.state.shift?.firstTap==nil,"Wait for the walkers before the first bell")
+        check(g.state.job?.stage==3 && g.state.shift?.insert==0 && g.state.shift?.firstTap==nil,"Reserve the slot before the bell")
+        roll(31,true)
+        let held=try require(g.state.shift?.insert,"Staff insert")
+        check(held<BusShift.detent && g.state.pos==SteelEnd.release && g.state.validShift,"A steady hand placing the brass staff")
+        var damaged=g.state
+        damaged.job?.shift?.insert=BusShift.handOff
+        check(!damaged.validShift,"No insert beyond the end of the animation")
+        damaged=g.state;damaged.pos=line.punch
+        check(!damaged.validShift,"No fitting a staff from across town")
+        damaged=g.state;damaged.job?.shift?.walk=69;damaged.job?.shift?.firstTap=0.1
+        check(!damaged.validShift,"No bell during the close-up even after everyone boarded")
+        g.store();g.load()
+        check(g.state.shift?.insert==held,"Resume the same hand position")
+        roll(14);g.action()
+        check((g.state.shift?.insert ?? 0)>BusShift.detent && g.state.shift?.firstTap==nil,"Staff in, fingers still withdrawing")
+        roll(26);g.action()
+        check(g.state.shift?.insert==nil && g.state.shift?.firstTap==nil,"Wait for the walkers before the first bell")
         roll(1120)
         check(g.state.shift?.railReady==true,"Guard has all ticket holders")
         g.action();g.action()
@@ -208,6 +229,8 @@ func shiftTests(_ c:Catalog,_ check:(Bool,String)->Void)throws {
     var bad=g.state
     bad.job?.shift?.beats=1
     check(!bad.validShift,"Reject a clean stop before the bus moves")
+    bad=g.state;bad.job?.shift?.insert=0.6
+    check(!bad.validShift,"Reject an insert before Steel End")
     bad=g.state;bad.job?.shift?.firstTap=0.6
     check(!bad.validShift,"Reject a bell outside the platform stage")
     bad=g.state;bad.job?.shift?.walk=1
@@ -221,10 +244,11 @@ func shiftTests(_ c:Catalog,_ check:(Bool,String)->Void)throws {
 }
 
 func dutyRoadTests(_ c:Catalog,_ check:(Bool,String)->Void) {
-    for east in [false,true] {
-        let code=east ? "24A":"24"
+    for (east,wet) in [(false,false),(true,false),(false,true),(true,true)] {
+        let code=(east ? "24A":"24")+(wet ? " wet":"")
         let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/WrenRun"+code)))
-        g.automatic=false;g.weather = .staged
+        g.automatic=false;g.weather = wet ? .fixed:.staged
+        if wet {g.state.wet=0.74;g.state.precipitation=0.56}
         let route=RoadTest.nightBus(g,east)
         var events=[String]()
         route.onEvent={events.append($0)}
@@ -240,6 +264,7 @@ func dutyRoadTests(_ c:Catalog,_ check:(Bool,String)->Void) {
             print(code,route.frames,route.diagnostic,g.state.pos,"HP",g.state.integrity,"contacts",g.state.contacts,"tickets",tickets,"remaining",g.state.job?.time ?? 0)
             if let fit=g.fit {print(fit)}
         }
+        if wet {check(g.state.wet==0.74 && g.state.rain==0.56,"Keep full rain through a reload on the "+code)}
         check(ok && tickets==n && g.state.railAge != nil && !g.state.driving,code+" from the clock to the bell with passengers and a mid-boarding reload")
         check(ok && g.state.contacts==0 && events.filter{$0.hasSuffix("clean stop")}.count==SteelValley.order(east).count,code+" every stop within 77 cm, no contact")
     }

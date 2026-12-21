@@ -19,7 +19,8 @@ bookinghall
   ridge emblem       front gable, three peaks over a bar, x +-0.32, y 3.90..4.28, z 1.454/1.458
   back               three sash windows with stone lintels, the wing's rear gable, drainpipe
 linekey   x +-0.27, z -0.18..+0.19 (lever grip to z 0.16), top y 1.66. All of these are on the +Z face:
-  staff slot         trough centre (0, 1.02), opening x +-0.15, y 1.005..1.035, mouth at z 0.190; staff along X
+  staff slot         a real recess in the brass trough: opening x +-0.150, y 1.005..1.035, mouth at z 0.190, bronze
+                     walls back to a dark face at z 0.157 (33 mm deep), bright lip 5 mm wide round the mouth; staff along X
   lenses             two 56 mm cutouts, centres (-0.07, 1.16) red and (+0.07, 1.16) green, recessed disc at z 0.142
                      inside a brass ring standing to z 0.152; put the lenses at z 0.146
   LINE CLEAR label   cream blank centre (0, 1.28, 0.146), 0.24 x 0.06, normal +Z
@@ -321,8 +322,20 @@ def linekey(a, lod):
         a.tube((x, 1.16, 0.139), (x, 1.16, 0.142), 0.028, INK, 'matte', sides=12 if near else 6, cap=True)
         if near:
             a.tube((x, 1.16, 0.14), (x, 1.16, 0.152), 0.036, BRASS, 'metal', sides=12, cap=False)
-    block(a, -0.17, 0.17, 0.98, 1.06, 0.14, 0.19, (BRASS, 'metal'), skip='w0')                    # staff trough
-    out(a, [(-0.15, 1.005, 0.1905), (0.15, 1.005, 0.1905), (0.15, 1.035, 0.1905), (-0.15, 1.035, 0.1905)], front, (INK, 'matte'))
+    # staff trough: a brass casting with a real recess, x +-0.150, y 1.005..1.035, from the mouth at z 0.190 back to z 0.157
+    block(a, -0.17, 0.17, 0.98, 1.06, 0.14, 0.19, (BRASS, 'metal'), skip='w0 w1')
+
+    def surround(o, i, key):
+        """The part of the front face (z 0.19) between an outer and an inner rectangle (x0, x1, y0, y1)."""
+        for x0, x1, y0, y1 in ((o[0], o[1], o[2], i[2]), (o[0], o[1], i[3], o[3]), (o[0], i[0], i[2], i[3]), (i[1], o[1], i[2], i[3])):
+            out(a, [(x0, y0, 0.19), (x1, y0, 0.19), (x1, y1, 0.19), (x0, y1, 0.19)], front, key)
+    mouth = (-0.150, 0.150, 1.005, 1.035)
+    surround((-0.17, 0.17, 0.98, 1.06), (-0.155, 0.155, 1.000, 1.040), (BRASS, 'metal'))
+    surround((-0.155, 0.155, 1.000, 1.040), mouth, (0xE8C566, 'metal'))                           # bright lip
+    inside = (0.0, 1.02, 0.1735)
+    for (xa, ya), (xb, yb) in (((-0.15, 1.005), (0.15, 1.005)), ((-0.15, 1.035), (0.15, 1.035)), ((-0.15, 1.005), (-0.15, 1.035)), ((0.15, 1.005), (0.15, 1.035))):
+        out(a, [(xa, ya, 0.19), (xb, yb, 0.19), (xb, yb, 0.157), (xa, ya, 0.157)], inside, (0x6B4E22, 'metal'), True)   # bronze interior
+    out(a, [(-0.15, 1.005, 0.157), (0.15, 1.005, 0.157), (0.15, 1.035, 0.157), (-0.15, 1.035, 0.157)], front, (INK, 'matte'))   # dark back
     out(a, [(0.07, 0.905, 0.146), (0.17, 0.905, 0.146), (0.17, 0.920, 0.146), (0.07, 0.920, 0.146)], front, (INK, 'matte'))    # ticket aperture
     # lever on +X
     a.tube((0.20, 0.98, 0.0), (0.25, 0.98, 0.0), 0.04, CAST, 'metal', sides=n, cap=True)

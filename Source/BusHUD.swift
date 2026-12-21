@@ -133,9 +133,9 @@ extension Canvas {
             colour=highlight;progress=j.time/j.contract.seconds
         } else {
             let boarded=(0..<t.total).filter{(t.walk ?? 0)>=t.trainTime($0)}.count
-            let entered=j.stage==3
+            let entered=j.stage==3 && t.insert==nil
             if j.stage==2 && g.state.driving {top="Get out and take the brass staff"}
-            lower=String(boarded)+" / "+String(t.total)+" ON TRAIN    /    "+(entered ? "STAFF IN":"STAFF HELD")
+            lower=String(boarded)+" / "+String(t.total)+" ON TRAIN    /    "+(entered ? "STAFF IN":t.insert==nil ? "STAFF HELD":"LOCKING")
             if let tap=t.firstTap {
                 lower="ONE BELL    /    RING AGAIN"
                 progress=1-tap/1.9
@@ -150,7 +150,7 @@ extension Canvas {
         box(56,151,400,3,dark);box(56,151,400*sat(progress),3,colour)
     }
     func dutyHint(_ g:Game,_ j:ActiveJob,_ trip:BusShift)->(String,String) {
-        if g.transfer != nil {return ("","")}
+        if g.transfer != nil || trip.insert != nil {return ("","")}
         if j.stage==0 {
             if let i=g.nearbyCar,g.state.parked[i].id==j.carID {return ("F","Board the Wren")}
             return ("WASD","Walk to the front doors")

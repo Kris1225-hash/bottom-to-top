@@ -2,7 +2,7 @@ import Foundation
 import simd
 
 enum Weather {
-    case fronts, staged
+    case fronts, staged, fixed
 
     // All distances are in the compressed game map. The game clock
     // travels in the road book, so stopping and reloading a journey
@@ -44,6 +44,8 @@ enum Weather {
         return front(33850,402,658,522*sin(t*0.009))*0.82*pulse(98,351)
     }
     func advance(_ state:inout Run,_ dt:Float) {
+        // Fixed QA weather holds both rain and road film through save/load.
+        if self == .fixed {return}
         if self == .staged {
             // Existing photo and A/B benchmark fixtures set an initial
             // rain level and use the original short, scripted fade.

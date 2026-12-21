@@ -39,7 +39,7 @@ extension Game {
         showIntro-=dt;noticeClock-=dt;regionClock-=dt;saveClock+=dt
         flash=max(0,flash-dt*2.8);damageClock-=dt;camShake=max(0,camShake-dt*2.4);hornClock-=dt
         let before=state.pos
-        if state.atDeck || state.atScope || state.atOche || state.projecting {state.velocity = .zero}
+        if state.atDeck || state.atScope || state.atOche || state.projecting || state.shift?.insert != nil {state.velocity = .zero}
         else if state.aboard {pilot(dt,input)}
         else if state.busLocked || state.driving && state.shift?.finished==true {
             state.speed=0;state.velocity = .zero;state.slide=0;brakeLights=true

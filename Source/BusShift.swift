@@ -15,6 +15,10 @@ struct BusShift:Codable,Equatable {
     var index=0
     var dwell:Float?
     var walk:Float?
+    // The temporary insert clock also belongs to the save. The detent
+    // and the first bell are separate actions, even across a reload.
+    static let detent:Float=0.67,handOff:Float=1.13
+    var insert:Float?
     var firstTap:Float?
     var bell=false
     var beats=0
@@ -60,6 +64,7 @@ struct BusShift:Codable,Equatable {
         return min(ease(0,Self.unlock,t),1-ease(closing,duration,t))
     }
     var railReady:Bool {(walk ?? 0)>=lastBoard}
+    var canSignal:Bool {insert==nil && railReady}
     var lastBoard:Float {(0..<total).map{trainTime($0)}.max() ?? 0}
     func trainDoor(_ i:Int)->Float {
         let n=min(3,((total-1-i)*4)/total)
@@ -76,6 +81,7 @@ struct BusShift:Codable,Equatable {
             if locked {return final ? "Wait for everyone to get off":"Keep the bus still while people board"}
             return final ? "Pull in at Steel End for the train":"Serve the next left-hand stop"}
         if stage==2 {return "Walk the brass staff to the platform box"}
+        if insert != nil {return "Fitting the brass staff"}
         if !railReady {return "Wait for the last passenger to board"}
         if firstTap != nil {return "Ring the second bell"}
         return "Give the guard two bells to leave"
@@ -94,7 +100,7 @@ struct KerbFit {
     }
     var inRange:Bool {abs(along)<16 && abs(gap)<9}
     var aligned:Bool {!wrongSide && abs(angleError)<0.256 && abs(along)<1.95 && gap > -0.108 && gap<1.46}
-    var ready:Bool {aligned && speed<0.71}
+    var ready:Bool {aligned && speed<0.105}
     var neat:Bool {abs(along)<0.77 && abs(gap-0.426)<0.44 && abs(angleError)<0.119}
     var tip:String {
         if abs(angleError)>1.08 || wrongSide {return "Approach with the stop on your left"}
@@ -126,8 +132,18 @@ extension Run {
         if j.stage>=2 {
             guard run.final,let t=run.walk,t>=run.duration,t<1000 else {return false}
         } else if run.walk != nil {return false}
-        if let t=run.firstTap, j.stage != 3 || !run.railReady || t<0 || t>1.91 {return false}
+        if let t=run.insert {
+            guard j.stage==3,(0..<BusShift.handOff).contains(t),lift==0,velocity == .zero,
+                  SteelEnd.canReachBox(pos),run.firstTap==nil else {return false}
+        }
+        if let t=run.firstTap, j.stage != 3 || !run.canSignal || t<0 || t>1.91 {return false}
         return j.stage != 3 || !driving
+    }
+}
+
+extension SteelEnd {
+    static func canReachBox(_ pos:V2)->Bool {
+        pos.x>staffBox.x+0.1 && distance_squared(pos,release)<sq(1.84)
     }
 }
 
@@ -148,7 +164,7 @@ extension Game {
         return KerbFit(stop,state)
     }
     var atRelease:Bool {
-        !state.motoring && state.pos.x>SteelEnd.staffBox.x+0.1 && distance(state.pos,SteelEnd.release)<1.84
+        !state.motoring && SteelEnd.canReachBox(state.pos)
     }
     func beginDuty(_ c:Contract) {
         let line=catalog.steel
@@ -214,9 +230,11 @@ extension Game {
         case 2:
             guard !state.driving else {say("Park up and take the staff to the platform");return}
             guard atRelease else {say("Take the ramp to the staff box");return}
-            j.stage=3;state.job=j;emit("staff locked into the box")
-            sound?(.latch);say(trip.railReady ? "Line clear • give the guard two bells":"Staff in  /  Wait for the green lamp",2.5)
+            guard state.lift==0 else {say("Stand on the platform first");return}
+            state.velocity = .zero;state.yaw=yawOf(SteelEnd.staffBox-state.pos)
+            trip.insert=0;j.stage=3;j.shift=trip;state.job=j;noticeClock=0
         case 3:
+            guard trip.insert==nil else {return}
             guard atRelease else {say("Stand beside the platform bell");return}
             guard trip.railReady else {say("Wait for the green lamp");return}
             if let t=trip.firstTap {
@@ -278,9 +296,20 @@ extension Game {
             t+=dt
             trip.walk=t
             if was && t>=last {
-                sound?(.fare);say(j.stage==3 ? "Green lamp • ring twice":"Everyone aboard • give the guard the staff",2)
+                sound?(.fare)
+                if trip.insert==nil {say(j.stage==3 ? "Green lamp • ring twice":"Everyone aboard • give the guard the staff",2)}
                 emit("rail passengers aboard • "+String(trip.total))
             }
+        }
+        if let t=trip.insert {
+            let next=t+dt
+            if t<BusShift.detent && next>=BusShift.detent {
+                sound?(.latch);emit("staff locked into the box")
+            }
+            if next>=BusShift.handOff {
+                trip.insert=nil
+                say(trip.railReady ? "Line clear • give the guard two bells":"Staff in  /  Wait for the green lamp",2.5)
+            } else {trip.insert=next}
         }
         if let t=trip.firstTap {
             if t+dt>1.9 {

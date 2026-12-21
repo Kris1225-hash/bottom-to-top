@@ -1,6 +1,21 @@
 import Foundation
 import simd
 
+// Align the specific forearm on the courier rig. Its centreline leans
+// slightly forward from elbow to wrist. The cuff also acts as the socket
+// when a task replaces the open palm with an articulated hand.
+enum CourierSleeve {
+    static func seam(_ side:Float)->V3 {V3(0.012*side,-0.238,0.026)}
+    static func align(_ lower:Basis,_ cuff:V3)->Basis {
+        let q=simd_quatf(from:unit(cuff),to:-up)
+        let rotation=Basis(p:.zero,x:q.act(V3(1,0,0)),y:q.act(up),z:q.act(V3(0,0,1)))
+        return lower.applied(to:rotation)
+    }
+    static func jacket(_ arm:ArtPart)->ArtPart {
+        ArtPart(name:arm.name,pivot:arm.pivot,pieces:arm.pieces.filter{$0.channel != 4})
+    }
+}
+
 // A cycling mitt is a separate contact mesh. Rotation around the bar
 // leaves the fingers where the artist put them. Solve against the cuff
 // seam, then account for the sleeve's slight taper and forward sweep.
@@ -16,7 +31,7 @@ struct PloverArm {
         // Rotate towards the elbow while keeping fingers off the lever.
         let drop=clamp(atan2(-offset.y,-offset.z)+0.16,-0.36,0.37)
         var palm=bar.moved(.zero,0,drop).scaled(V3(s,1,1))
-        cuff=V3(0.012*s,-0.238,0.026)
+        cuff=CourierSleeve.seam(s)
         let target=palm.at(Self.seam)
         let reach=Reach(start,target,pole,0.291,length(cuff),front)
         // On the way onto the saddle the far hand is initially out of
@@ -24,9 +39,7 @@ struct PloverArm {
         palm.p+=reach.end-target
         grip=palm
         upper=reach.upper
-        let q=simd_quatf(from:unit(cuff),to:-up)
-        let rotation=Basis(p:.zero,x:q.act(V3(1,0,0)),y:q.act(up),z:q.act(front))
-        lower=reach.lower.applied(to:rotation)
+        lower=CourierSleeve.align(reach.lower,cuff)
     }
 }
 
@@ -181,7 +194,7 @@ extension Mesh {
             drawPart(actor[joint:"arm"+suffix],body.applied(to:arm.upper),suit)
             var sleeve=actor[joint:"forearm"+suffix]
             if let mitt=ArtLibrary.shared?["cyclegrip",0] {
-                sleeve=ArtPart(name:sleeve.name,pivot:sleeve.pivot,pieces:sleeve.pieces.filter{$0.channel != 4})
+                sleeve=CourierSleeve.jacket(sleeve)
                 drawPart(mitt[joint:"body"],body.applied(to:arm.grip),suit)
             }
             drawPart(sleeve,body.applied(to:arm.lower),suit)

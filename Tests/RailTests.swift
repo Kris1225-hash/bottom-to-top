@@ -5,6 +5,7 @@ extension Assemblies {
     static func railway(_ c:Catalog)throws {
         typealias R=SteelEnd
         let lib=try ArtLibrary.bundled.get()
+        try staffTest(lib)
         var contacts=0,probes=0,poses=0
         var worstGap:Float=10,worstStep:Float=0,maximum:Float=0
         for level in 0...1 {
@@ -91,5 +92,59 @@ extension Assemblies {
         }
         print("Rail •",contacts,"treads •",poses,"door poses •",probes,"entrance probes • platform gap",worstGap,"m • approach step",maximum,"m")
         guard worstGap>0.024,maximum<0.198,worstStep<0.016 else {throw GameError.message("Train approach and ramp heights")}
+    }
+}
+
+extension Assemblies {
+    static func staffTest(_ lib:ArtLibrary)throws {
+        let staff=try require(lib["brassstaff",0],"Brass staff")
+        let hand=try require(lib["staffhand",0],"Gripping hand")
+        let pts=Set(staff[joint:"body"].pieces.flatMap{$0.faces}.flatMap{[$0.a,$0.b,$0.c]})
+        let placed=StaffInsert(BusShift.handOff)
+        let caseFrame=Basis(v3(SteelEnd.staffBox,SteelEnd.deck),pi/2)
+        let brass=pts.map{caseFrame.localPoint(placed.key.at($0))}
+        var clearance:Float=1,passes=0,closest:Float=1,seamError:Float=0
+        let palm=StaffGrip.wrist,seam=CourierSleeve.seam(1)
+        // Verify the actual aperture at both levels, not just its bounding box.
+        for i in 0...1 {
+            let box=try require(lib["linekey",i],"Single line instrument")
+            let triangles=box[joint:"body"].pieces.flatMap{$0.faces}.map{Canopies.Triangle($0.a,$0.b,$0.c)}
+            for v in brass {
+                let p=V3(v.x,v.y,0.226)
+                let q=V3(v.x,v.y,0.16)
+                clearance=min(clearance,0.15-abs(v.x),0.015-abs(v.y-1.02),v.z-0.157)
+                guard !triangles.contains(where:{$0.intersects(p,q)}),
+                      triangles.contains(where:{$0.intersects(q,q-V3(0,0,0.006))}) else {
+                    throw GameError.message("Instrument recess is blocked or unlined")
+                }
+                passes+=1
+            }
+        }
+        let tips=hand.parts.map {($0,Set($0.pieces.flatMap{$0.faces}.flatMap{[$0.a,$0.b,$0.c]}))}
+        var opened=[Float](),closed=[Float]()
+        for i in 0...113 {
+            let t=Float(i)*0.01
+            let pose=StaffInsert(t)
+            seamError=max(seamError,distance(pose.sleeve.at(seam),pose.palm.at(palm)))
+            for (part,points) in tips where part.name != "body" {
+                let basis=StaffInsert.joint(part,pose.palm,pose.open)
+                var near:Float=1
+                for p in points {
+                    let world=basis.at(p)
+                    closest=min(closest,caseFrame.localPoint(world).z-0.19)
+                    let a=pose.key.localPoint(world)
+                    if abs(a.x)<0.047 {near=min(near,length(V2(a.y,a.z)))}
+                }
+                if i==42 {closed.append(near)}
+                if i==74 {opened.append(near)}
+            }
+            let carry=StaffGrip(V3(0.228,1.39,0),sin(t*15),cos(t*7),sat(t),ease(0.51,0.92,t))
+            seamError=max(seamError,distance(carry.lower.at(seam),carry.hand.at(palm)))
+        }
+        print("Staff •",passes,"rays into both recesses • slot margin",clearance,"m • fingers clear by",closest,"m • seam error",seamError,"m • grip radii",closed,"→",opened)
+        guard passes>700,clearance>0.0017,closest>0.006,seamError<0.002,closed.count==2,opened.count==2,
+              closed.allSatisfy({$0>0.007 && $0<0.0135}),opened.allSatisfy({$0>0.02}) else {
+            throw GameError.message("Staff, wrist and fingers do not fit")
+        }
     }
 }

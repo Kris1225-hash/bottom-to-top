@@ -1,0 +1,1 @@
+Staff • 744 rays into both recesses • slot margin 0.0024415394 m • fingers clear by 0.017519534 m • seam error 1.4901161e-07 m • grip radii [0.01246561, 0.010884594] → [0.052218173, 0.06172535]

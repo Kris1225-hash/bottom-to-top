@@ -8,10 +8,12 @@ extension QA {
         s.start();g.fresh();g.automatic=false;g.showIntro=0
         s.ui.quality=clamp(opt.int("--quality",3),0,r.ray==nil ? 2:3)
         if opt.has("--pad-prompts") {s.ui.padActive=true;s.ui.sony=true}
-        g.weather = .staged
+        let rain=opt.has("--rain")
+        g.weather = rain ? .fixed:opt.has("--fronts") ? .fronts:.staged
         if opt.has("--night") {g.overrideHour=21.76}
         if opt.has("--early") {g.overrideHour=15.33}
-        if opt.has("--rain") {g.state.wet=0.74;g.state.precipitation=0.56}
+        if opt.has("--evening") {g.overrideHour=18.16}
+        if rain {g.state.wet=0.74;g.state.precipitation=0.56}
         let route=RoadTest.nightBus(g,east)
         let trip=BusShift(east:east)
         let movie=opt.has("--movie") ? try ReelWriter(self,"Two bells"):nil
@@ -36,6 +38,7 @@ extension QA {
         s.camera.cam=cab ? 3:0
         s.camera.recenter(g)
         log("\(r.device.name) • \(s.ui.preset.name) • Wren 24 • service \(trip.code) via \(trip.via) • 60 Hz simulation")
+        if rain {log("Fixed rain 0.56 • standing water 0.74 • checked on every step including reload")}
         if opt.has("--pad-prompts") {log("Displaying DualSense labels. This drive uses scripted control inputs.")}
         while !route.finished && route.issue==nil && route.frames<18000 {
             g.displayed=nil
@@ -44,6 +47,7 @@ extension QA {
             if route.issue != nil {break}
             g.step(1/60,input)
             let run=g.state,n=route.frames
+            if rain {try check(abs(run.wet-0.74)<0.0001 && abs(run.rain-0.56)<0.0001,"lost fixed wet conditions")}
             let delta=distance(run.pos,prev)
             try check(delta<4.2,"position jump "+String(delta))
             if run.driving==drove {metres+=delta}
@@ -99,8 +103,12 @@ extension QA {
                 try take("14-terminus",stage==2 && run.driving)
                 try take("15-ramp",stage==2 && !run.driving && run.pos.x<4786)
                 try take("16-staff",stage==2 && g.atRelease)
-                try take("17-red",stage==3 && shift?.railReady==false)
-                try take("18-green",stage==3 && shift?.railReady==true)
+                if let t=shift?.insert {
+                    try take("16a-grip",t>0.24);try take("16b-seat",t>0.48)
+                    try take("16c-thumb",t>0.71);try take("16d-lock",t>1.04)
+                }
+                try take("17-red",stage==3 && shift?.insert==nil && shift?.railReady==false)
+                try take("18-green",stage==3 && shift?.canSignal==true)
                 try take("19-first",shift?.firstTap != nil)
                 if case .summary(BusShift.job,_)=g.mode {try take("20-pay")}
                 if let age=run.railAge {try take("21-guard",age>2.48);try take("22-depart",age>7.42)}

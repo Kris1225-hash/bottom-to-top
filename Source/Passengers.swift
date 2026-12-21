@@ -168,7 +168,12 @@ extension Mesh {
         for i in 0..<trip.total {
             guard let pose=departing ? trip.inTrain(i):trip.rider(i,c,shell) else {continue}
             let d=distance_squared(eye,xz(pose.feet.p))
-            if pose.saloon && (cockpit && pose.tap==0 || d>sq(32)) {continue}
+            if pose.saloon {
+                if d>sq(32) {continue}
+                // Keep the rider visible after the beep, until they pass
+                // behind the driving position and its side window.
+                if cockpit && (pose.sit>0 || shell.localPoint(pose.feet.p).z<1.42) {continue}
+            }
             if d>sq(92) {continue}
             let skin=BusShift.coats[i],scale=trip.scale(i)
             let phase=Gait(1.85).advance(pose.phase,scale)+Float(i)

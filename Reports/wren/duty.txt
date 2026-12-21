@@ -1,0 +1,382 @@
+ok    Append the Wren without changing any other fleet ID
+ok    No duplicate relay between the guard and the platform bell
+ok    Depot is clear of both lanes
+ok    Clock save anchor on the depot mat
+ok    Follow the service in the correct direction to Melt Shop
+ok    Follow the service in the correct direction to Picture Palace
+ok    Follow the service in the correct direction to West Street
+ok    Follow the service in the correct direction to Cutlers’ Row
+ok    Follow the service in the correct direction to Steel End
+ok    Both services share the works and terminus
+ok    Follow the service in the correct direction to Melt Shop
+ok    Follow the service in the correct direction to Picture Palace
+ok    Follow the service in the correct direction to Crown Works
+ok    Follow the service in the correct direction to Wicker Arches
+ok    Follow the service in the correct direction to Forge Road
+ok    Follow the service in the correct direction to Steel End
+ok    Both services share the works and terminus
+ok    Melt Shop door landing clear of furniture and crossings
+ok    Melt Shop continuous footway and room for passengers
+ok    Melt Shop accessible shelter, solid bench and post
+ok    Melt Shop apron under the canopy
+ok    Picture Palace door landing clear of furniture and crossings
+ok    Picture Palace continuous footway and room for passengers
+ok    Picture Palace accessible shelter, solid bench and post
+ok    Picture Palace apron under the canopy
+ok    West Street door landing clear of furniture and crossings
+ok    West Street continuous footway and room for passengers
+ok    West Street accessible shelter, solid bench and post
+ok    West Street apron under the canopy
+ok    Cutlers’ Row door landing clear of furniture and crossings
+ok    Cutlers’ Row continuous footway and room for passengers
+ok    Cutlers’ Row accessible shelter, solid bench and post
+ok    Cutlers’ Row apron under the canopy
+ok    Crown Works door landing clear of furniture and crossings
+ok    Crown Works continuous footway and room for passengers
+ok    Crown Works accessible shelter, solid bench and post
+ok    Crown Works apron under the canopy
+ok    Wicker Arches door landing clear of furniture and crossings
+ok    Wicker Arches continuous footway and room for passengers
+ok    Wicker Arches accessible shelter, solid bench and post
+ok    Wicker Arches apron under the canopy
+ok    Forge Road door landing clear of furniture and crossings
+ok    Forge Road continuous footway and room for passengers
+ok    Forge Road accessible shelter, solid bench and post
+ok    Forge Road apron under the canopy
+ok    Steel End door landing clear of furniture and crossings
+ok    Steel End continuous footway and room for passengers
+ok    Steel End accessible shelter, solid bench and post
+ok    Steel End apron under the canopy
+ok    Move a V17 saved walker out of a flagpole
+ok    Move a V17 driven car outside the time office
+ok    V17 parked bike clears the new bench
+ok    Depot paving above the terrain on cross section -10.45
+ok    Depot paving above the terrain on cross section -8.6
+ok    Depot paving above the terrain on cross section -7.0
+ok    Depot paving above the terrain on cross section -5.5
+ok    Depot paving above the terrain on cross section -3.71
+ok    Saved walker has room at the new depot
+ok    V16 checkpoint retains the player's parked-up car
+ok    Wren migration is idempotent in both save slots
+ok    Approach the Wren at the offside service door
+ok    Approach the Wren through the nearside plug doors
+ok    Wren stationary after boarding, clear of parked cars and pavement
+ok    Exit the Wren onto a clear slab
+ok    Road book restores a driven Wren by ID
+ok    Clock is a real contract
+ok    Sign on with the chosen destination
+ok    Board the sign-on Wren
+ok    Switch route before the fork
+ok    24 assigned Melt Shop
+ok    No door release while the speedometer still shows 1 mph
+ok    Reject opposite direction, motion and a large gap
+ok    Melt Shop holds the vehicle and door interlock
+ok    Resume the exact passenger sequence at Melt Shop
+ok    Melt Shop closes with the correct ticket total
+ok    24 assigned Picture Palace
+ok    No door release while the speedometer still shows 1 mph
+ok    Reject opposite direction, motion and a large gap
+ok    Picture Palace holds the vehicle and door interlock
+ok    Resume the exact passenger sequence at Picture Palace
+ok    Picture Palace closes with the correct ticket total
+ok    24 assigned West Street
+ok    Locked branch at West Street
+ok    No door release while the speedometer still shows 1 mph
+ok    Reject opposite direction, motion and a large gap
+ok    West Street holds the vehicle and door interlock
+ok    Resume the exact passenger sequence at West Street
+ok    West Street closes with the correct ticket total
+ok    24 assigned Cutlers’ Row
+ok    Locked branch at Cutlers’ Row
+ok    No door release while the speedometer still shows 1 mph
+ok    Reject opposite direction, motion and a large gap
+ok    Cutlers’ Row holds the vehicle and door interlock
+ok    Resume the exact passenger sequence at Cutlers’ Row
+ok    Cutlers’ Row closes with the correct ticket total
+ok    24 assigned Steel End
+ok    Locked branch at Steel End
+ok    No door release while the speedometer still shows 1 mph
+ok    Reject opposite direction, motion and a large gap
+ok    Steel End holds the vehicle and door interlock
+ok    Resume the exact passenger sequence at Steel End
+ok    Steel End closes with the correct ticket total
+ok    Everyone alights at Steel End
+ok    Leave the same bus at the terminus
+ok    No platform insert in the air
+ok    Reserve the slot before the bell
+ok    A steady hand placing the brass staff
+ok    No insert beyond the end of the animation
+ok    No fitting a staff from across town
+ok    No bell during the close-up even after everyone boarded
+ok    Resume the same hand position
+ok    Staff in, fingers still withdrawing
+ok    Wait for the walkers before the first bell
+ok    Guard has all ticket holders
+ok    No double trigger on a single frame
+ok    A missed second bell resets the pair
+ok    Second bell after a save pays once • 2000
+ok    Doors close before the train moves, including after a reload
+ok    Clock is a real contract
+ok    Sign on with the chosen destination
+ok    Board the sign-on Wren
+ok    Switch route before the fork
+ok    24A assigned Melt Shop
+ok    No door release while the speedometer still shows 1 mph
+ok    Reject opposite direction, motion and a large gap
+ok    Melt Shop holds the vehicle and door interlock
+ok    Resume the exact passenger sequence at Melt Shop
+ok    Melt Shop closes with the correct ticket total
+ok    24A assigned Picture Palace
+ok    No door release while the speedometer still shows 1 mph
+ok    Reject opposite direction, motion and a large gap
+ok    Picture Palace holds the vehicle and door interlock
+ok    Resume the exact passenger sequence at Picture Palace
+ok    Picture Palace closes with the correct ticket total
+ok    24A assigned Crown Works
+ok    Locked branch at Crown Works
+ok    No door release while the speedometer still shows 1 mph
+ok    Reject opposite direction, motion and a large gap
+ok    Crown Works holds the vehicle and door interlock
+ok    Resume the exact passenger sequence at Crown Works
+ok    Crown Works closes with the correct ticket total
+ok    24A assigned Wicker Arches
+ok    Locked branch at Wicker Arches
+ok    No door release while the speedometer still shows 1 mph
+ok    Reject opposite direction, motion and a large gap
+ok    Wicker Arches holds the vehicle and door interlock
+ok    Resume the exact passenger sequence at Wicker Arches
+ok    Wicker Arches closes with the correct ticket total
+ok    24A assigned Forge Road
+ok    Locked branch at Forge Road
+ok    No door release while the speedometer still shows 1 mph
+ok    Reject opposite direction, motion and a large gap
+ok    Forge Road holds the vehicle and door interlock
+ok    Resume the exact passenger sequence at Forge Road
+ok    Forge Road closes with the correct ticket total
+ok    24A assigned Steel End
+ok    Locked branch at Steel End
+ok    No door release while the speedometer still shows 1 mph
+ok    Reject opposite direction, motion and a large gap
+ok    Steel End holds the vehicle and door interlock
+ok    Resume the exact passenger sequence at Steel End
+ok    Steel End closes with the correct ticket total
+ok    Everyone alights at Steel End
+ok    Leave the same bus at the terminus
+ok    No platform insert in the air
+ok    Reserve the slot before the bell
+ok    A steady hand placing the brass staff
+ok    No insert beyond the end of the animation
+ok    No fitting a staff from across town
+ok    No bell during the close-up even after everyone boarded
+ok    Resume the same hand position
+ok    Staff in, fingers still withdrawing
+ok    Wait for the walkers before the first bell
+ok    Guard has all ticket holders
+ok    No double trigger on a single frame
+ok    A missed second bell resets the pair
+ok    Second bell after a save pays once • 2510
+ok    Doors close before the train moves, including after a reload
+ok    Clock is a real contract
+ok    Sign on with the chosen destination
+ok    Board the sign-on Wren
+ok    Large impact ends the shift
+ok    Retry restores the eastern branch, passengers and Wren
+ok    Abandon restores pre-shift time and position
+ok    Clock is a real contract
+ok    Sign on with the chosen destination
+ok    Board the sign-on Wren
+ok    A patrol ends a passenger shift
+ok    Reject a clean stop before the bus moves
+ok    Reject an insert before Steel End
+ok    Reject a bell outside the platform stage
+ok    Reject passengers on the platform before the final stop
+ok    Reject boarding before the driver has entered
+ok    Reject another vehicle on the duty roster
+ok    Reject an impossible stop index
+    0.02  northing 13 km • Sheffield • 0 mph • hp 100 • 0 escapes
+clocked in • 24 • Wren 474
+signed on 24 via West Street
+entered Wren 24 #474
+    5.02  drive • Melt Shop
+   17.63  stop • Melt Shop • door offset -0.60 m • kerb gap 0.31 m • -1.0°
+doors released • Melt Shop • clean stop
+validated ticket 1
+validated ticket 2
+validated ticket 3
+doors secured • 3 aboard
+   26.48  drive • Picture Palace
+   44.27  stop • Picture Palace • door offset -0.60 m • kerb gap 0.31 m • -0.8°
+doors released • Picture Palace • clean stop
+validated ticket 4
+validated ticket 5
+doors secured • 5 aboard
+   51.25  drive • West Street
+   76.62  stop • West Street • door offset -0.58 m • kerb gap 0.32 m • -0.1°
+doors released • West Street • clean stop
+validated ticket 6
+manual save
+resumed
+validated ticket 7
+doors secured • 7 aboard
+   83.67  drive • Cutlers’ Row
+  111.48  stop • Cutlers’ Row • door offset -0.59 m • kerb gap 0.31 m • -0.3°
+doors released • Cutlers’ Row • clean stop
+validated ticket 8
+doors secured • 8 aboard
+  117.13  drive • Steel End
+  170.07  stop • Steel End • door offset -0.59 m • kerb gap 0.31 m • -0.8°
+doors released • Steel End • clean stop
+doors secured • 0 aboard
+exited Wren 24
+staff locked into the box
+rail passengers aboard • 8
+first bell
+guard cleared • 8 aboard • 5 clean stops
+delivered Clocking off +£1933
+24 12815 complete SIMD2<Float>(4778.445, 13961.796) HP 100.0 contacts 0 tickets 8 remaining 0
+ok    24 from the clock to the bell with passengers and a mid-boarding reload
+ok    24 every stop within 77 cm, no contact
+    0.02  northing 13 km • Sheffield • 0 mph • hp 100 • 0 escapes
+clocked in • 24A • Wren 474
+signed on 24A via Wicker
+entered Wren 24 #474
+    5.57  drive • Melt Shop
+   18.18  stop • Melt Shop • door offset -0.60 m • kerb gap 0.31 m • -1.0°
+doors released • Melt Shop • clean stop
+validated ticket 1
+validated ticket 2
+validated ticket 3
+doors secured • 3 aboard
+   27.03  drive • Picture Palace
+   44.82  stop • Picture Palace • door offset -0.60 m • kerb gap 0.31 m • -0.8°
+doors released • Picture Palace • clean stop
+validated ticket 4
+validated ticket 5
+doors secured • 5 aboard
+   51.80  drive • Crown Works
+   72.63  stop • Crown Works • door offset -0.57 m • kerb gap 0.55 m • 0.1°
+doors released • Crown Works • clean stop
+validated ticket 6
+manual save
+resumed
+validated ticket 7
+doors secured • 7 aboard
+   79.69  drive • Wicker Arches
+   99.27  stop • Wicker Arches • door offset -0.59 m • kerb gap 0.48 m • -0.9°
+doors released • Wicker Arches • clean stop
+validated ticket 8
+validated ticket 9
+doors secured • 9 aboard
+  105.52  drive • Forge Road
+  131.46  stop • Forge Road • door offset -0.60 m • kerb gap 0.32 m • -0.9°
+doors released • Forge Road • clean stop
+validated ticket 10
+doors secured • 10 aboard
+  136.76  drive • Steel End
+  160.79  stop • Steel End • door offset -0.60 m • kerb gap 0.31 m • -0.9°
+doors released • Steel End • clean stop
+doors secured • 0 aboard
+exited Wren 24
+staff locked into the box
+rail passengers aboard • 10
+first bell
+guard cleared • 10 aboard • 6 clean stops
+delivered Clocking off +£2437
+24A 12298 complete SIMD2<Float>(4778.4463, 13961.794) HP 100.0 contacts 0 tickets 10 remaining 0
+ok    24A from the clock to the bell with passengers and a mid-boarding reload
+ok    24A every stop within 77 cm, no contact
+    0.02  northing 13 km • Sheffield • 0 mph • hp 100 • 0 escapes
+clocked in • 24 • Wren 474
+signed on 24 via West Street
+entered Wren 24 #474
+    5.02  drive • Melt Shop
+   17.88  stop • Melt Shop • door offset -0.60 m • kerb gap 0.31 m • -0.9°
+doors released • Melt Shop • clean stop
+validated ticket 1
+validated ticket 2
+validated ticket 3
+doors secured • 3 aboard
+   26.73  drive • Picture Palace
+   45.18  stop • Picture Palace • door offset -0.60 m • kerb gap 0.31 m • -0.9°
+doors released • Picture Palace • clean stop
+validated ticket 4
+validated ticket 5
+doors secured • 5 aboard
+   52.17  drive • West Street
+   76.12  stop • West Street • door offset -0.59 m • kerb gap 0.33 m • -0.1°
+doors released • West Street • clean stop
+validated ticket 6
+manual save
+resumed
+validated ticket 7
+doors secured • 7 aboard
+   83.17  drive • Cutlers’ Row
+  110.41  stop • Cutlers’ Row • door offset -0.58 m • kerb gap 0.31 m • -0.3°
+doors released • Cutlers’ Row • clean stop
+validated ticket 8
+doors secured • 8 aboard
+  116.06  drive • Steel End
+  162.65  stop • Steel End • door offset -0.59 m • kerb gap 0.31 m • -0.8°
+doors released • Steel End • clean stop
+doors secured • 0 aboard
+exited Wren 24
+staff locked into the box
+rail passengers aboard • 8
+first bell
+guard cleared • 8 aboard • 5 clean stops
+delivered Clocking off +£1945
+24 wet 12370 complete SIMD2<Float>(4778.446, 13961.795) HP 100.0 contacts 0 tickets 8 remaining 0
+ok    Keep full rain through a reload on the 24 wet
+ok    24 wet from the clock to the bell with passengers and a mid-boarding reload
+ok    24 wet every stop within 77 cm, no contact
+    0.02  northing 13 km • Sheffield • 0 mph • hp 100 • 0 escapes
+clocked in • 24A • Wren 474
+signed on 24A via Wicker
+entered Wren 24 #474
+    5.57  drive • Melt Shop
+   18.43  stop • Melt Shop • door offset -0.60 m • kerb gap 0.31 m • -0.9°
+doors released • Melt Shop • clean stop
+validated ticket 1
+validated ticket 2
+validated ticket 3
+doors secured • 3 aboard
+   27.28  drive • Picture Palace
+   45.73  stop • Picture Palace • door offset -0.60 m • kerb gap 0.31 m • -0.9°
+doors released • Picture Palace • clean stop
+validated ticket 4
+validated ticket 5
+doors secured • 5 aboard
+   52.72  drive • Crown Works
+   73.68  stop • Crown Works • door offset -0.57 m • kerb gap 0.54 m • 0.2°
+doors released • Crown Works • clean stop
+validated ticket 6
+manual save
+resumed
+validated ticket 7
+doors secured • 7 aboard
+   80.74  drive • Wicker Arches
+  100.86  stop • Wicker Arches • door offset -0.59 m • kerb gap 0.49 m • -0.9°
+doors released • Wicker Arches • clean stop
+validated ticket 8
+validated ticket 9
+doors secured • 9 aboard
+  107.11  drive • Forge Road
+  133.59  stop • Forge Road • door offset -0.60 m • kerb gap 0.31 m • -0.9°
+doors released • Forge Road • clean stop
+validated ticket 10
+doors secured • 10 aboard
+  138.89  drive • Steel End
+  169.05  stop • Steel End • door offset -0.58 m • kerb gap 0.31 m • -0.5°
+doors released • Steel End • clean stop
+doors secured • 0 aboard
+exited Wren 24
+staff locked into the box
+rail passengers aboard • 10
+first bell
+guard cleared • 10 aboard • 6 clean stops
+delivered Clocking off +£2449
+24A wet 12794 complete SIMD2<Float>(4778.443, 13961.797) HP 100.0 contacts 0 tickets 10 remaining 0
+ok    Keep full rain through a reload on the 24A wet
+ok    24A wet from the clock to the bell with passengers and a mid-boarding reload
+ok    24A wet every stop within 77 cm, no contact
+205 bus checks • 0 failed

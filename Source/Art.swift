@@ -198,7 +198,7 @@ struct ArtLibrary {
             (["seaarch","seastack","skerry","bluff"],2),
             (["pilotrib","glasshouse","postplane","cargo_hatch","pontoon","perch","watchhouse","cordyline"],3),(["canbuoy","coble","paperwhites","listener","listening_post","agapanthus","harakeke"],2),
             (["cabin_road","cabin_sport","cabin_classic","cabin_work","cabin_wren"],1),
-            (["pennine"],3),
+            (["pennine"],3),(["brassstaff","staffhand"],1),
             (["bookinghall","totem","penninebench","linekey"],2),
             (["stand24","flag24","riveroffice"],2),
             (["wrenchair","wrenbench","wrenfare","wrenstow"],1),
@@ -253,6 +253,14 @@ struct ArtLibrary {
                 if (key.name=="grip" || key.name.hasPrefix("seat_") || key.name.hasPrefix("panel_")),
                    m.parts.first(where:{$0.name=="body"})?.pivot != .zero {
                     throw GameError.message("Incorrect driver model pivot for \(key.name)")
+                }
+                if key.name=="brassstaff" || key.name=="staffhand" {
+                    let hand=key.name=="staffhand"
+                    let parts:Set<String>=hand ? ["body","fingers","thumb"]:["body"]
+                    guard key.level==0,m.triangles<=(hand ? 1300:840),m.parts.count==parts.count,
+                          Set(m.parts.map(\.name))==parts,m.parts.first(where:{$0.name=="body"})?.pivot == .zero else {
+                        throw GameError.message("Steel Valley staff or hand joint mismatch")
+                    }
                 }
                 if key.name=="pennine" {
                     var pivots:[String:V3]=["body":.zero]

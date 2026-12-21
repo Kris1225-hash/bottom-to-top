@@ -70,6 +70,13 @@ extension QA {
         g.state.job?.stage=3
         try camera("key",V3(4778.619,26.4,13961.515),V3(4777.291,26.208,13961.85),0.967)
         try camera("aboard",V3(4756.54,26.78,13961.492),V3(4756.58,26.37,13964.75),0.819)
+        try camera("staff-slot",V3(4778.12,26.223,13961.71),V3(4777.41,26.145,13961.86),0.431)
+        try camera("staff-detail",V3(4777.856,26.264,13962.089),V3(4777.41,26.145,13961.86),0.452)
+        bus=try stand(5,24.15,18.1,0.36)
+        g.toggleVehicle();g.transfer=nil
+        g.state.pos=V2(4779.78,13961.47);g.state.yaw = -pi/2;g.refresh()
+        try camera("staff-hand",V3(4778.885,26.311,13962.504),V3(4779.49,26.179,13961.762),0.632)
+        try camera("staff-walk",V3(4777.976,26.398,13963.327),V3(4779.755,26.13,13961.493),0.809)
         try measurements.write(to:out.appendingPathComponent("cameras.csv"),atomically:true,encoding:.utf8)
     }
 }

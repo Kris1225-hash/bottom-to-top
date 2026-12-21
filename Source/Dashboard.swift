@@ -322,6 +322,7 @@ extension Canvas {
         fade(0,0,1600,182,0x091624,0.32,0)
         fade(0,644,1600,256,0x051420,0,0.39)
         if s.aboard {boatHUD(g,view,ui);return}
+        if let j=s.job,let trip=j.shift,trip.insert != nil {dutyCard(g,ui,j,trip);return}
         let foot=g.goal.map{[$0]} ?? []
         let tags=s.sounds != nil ? foot:(s.job?.goals.map{g.objective($0)} ?? foot)
         let studio=g.catalog.studio(s.pos)

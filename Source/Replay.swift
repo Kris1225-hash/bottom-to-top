@@ -269,7 +269,7 @@ final class RoadTest {
             }
             if point==keys.count {advance(g)}
         case .waitForGuard:
-            if g.state.shift?.railReady==true {advance(g)}
+            if g.state.shift?.canSignal==true {advance(g)}
             else if elapsedAction>26 {stop("Passengers did not reach the train",g)}
         case .hold(let seconds):
             if elapsedAction>=seconds {advance(g)}
