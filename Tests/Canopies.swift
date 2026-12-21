@@ -87,15 +87,22 @@ enum Canopies {
     static func check(_ url:URL)throws {
         let pack=try ArtPack(Data(contentsOf:url))
         var total=0,errors=[String]()
+        for level in 0...1 {
+            guard let rock=pack.models[ArtKey(name:"outcrop",level:level)],
+                  rock.triangles <= [154,36][level] else {throw GameError.message("Missing or over budget outcrop")}
+        }
         var attached=0
         for id in ["gorse","heather"] {
             for level in 0...1 {
                 let model=pack.models[ArtKey(name:id,level:level)]
-                let budget=(id=="gorse" ? [192,36]:[210,34])[level]
+                let budget=(id=="gorse" ? [270,44]:[330,42])[level]
                 guard let model,model.triangles<=budget else {throw GameError.message("Missing or over budget \(id)")}
                 let plant=model.parts.flatMap{$0.pieces}
                 func triangles(_ bloom:Bool)->[Triangle] {
-                    plant.filter{($0.channel==13)==bloom}.flatMap{$0.faces}.map{Triangle($0.a,$0.b,$0.c)}
+                    plant.filter {
+                        let colouredBell = id=="heather" && ($0.color==rgb(0x844880) || $0.color==rgb(0xd595b7))
+                        return ($0.channel==13 || colouredBell)==bloom
+                    }.flatMap{$0.faces}.map{Triangle($0.a,$0.b,$0.c)}
                 }
                 let stems=triangles(false)
                 let petals=triangles(true)

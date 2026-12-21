@@ -337,7 +337,10 @@ final class Catalog {
         for (k,s) in [("tamar",Float(36)),("moor",Float(110)),("tor",Float(33))] {
             let (u,yaw)=rs(k,s,-26)
             let base=k=="tamar" ? u-right(dir(yaw))*12:u
-            lot(.stone,base,yaw,V3(8,8,6),reservation:base==u ? nil:u)
+            // Broad, weathered tor layers. The first one sits by the
+            // lock-up. Keep it below the eaves and leave its footprint.
+            let top:Float=k=="tamar" ? 3.74:k=="moor" ? 5.36:4.34
+            lot(.stone,base,yaw,V3(8,top,6),reservation:base==u ? nil:u)
         }
         post("moor",40,-16,"Dartmoor mist")
         workshop("exetern",151,-11,"RED SOIL")

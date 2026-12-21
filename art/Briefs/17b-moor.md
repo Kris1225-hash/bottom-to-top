@@ -1,0 +1,9 @@
+# Moor revision from the game
+
+I tested your new versions. Please Read these three before editing, then revise this single group only in art/Submissions/verges.py. No commands, agents or other tools except Read Edit Write. I kept the three originals in the shipping game pending review.
+
+* Build/Candidate/Moor1/photos/heather.png — at 2 m it looks like straight brown pencils with sharp pink tips, several rising off bald pink planes. Lose the bare spikes and the large triangular pink patches. Give it a low intergrown woody mass, small branching leaves rising above the mounds and rounded deep mauve and pale bells on short forked sprigs. Think little clusters of flowers opening to the sides. Keep the area coverage, just give the blooms real volume. A few clumps can lean with the wind. The game tints accent to pink, so fixed purple colours are welcome too. Try muted purple 0x844880 and lavender 0xd595b7. 330 triangles close, 42 mid.
+* Build/Candidate/Moor1/photos/gorse.png — gold painted cone caps and tiny sharp triangles. Lose those caps. Break up the clump outline, pointed twig clusters with a few bright little rounded flower bunches. Garden green on top, deep green/twig colour below. 270 close and 44 mid. All accent triangles must touch shoots or foliage for both plants, and no floating details.
+* Build/Candidate/Moor1/photos/tor.png — the granite now looks like a symmetrical stone plinth. Please make it natural. One heavier mass to the left and a smaller broken mass to the right, wedges breaking up the straight lines, squashed bevels, non-vertical edges and a few irregular chips gathered at the feet. The top mass might overhang the middle layer. Avoid slicing off clean straight edges. Make the squared silhouette more like a cracked knuckle with a bit of stone rubble. 154 close and 36 mid.
+
+Same roots and dimensions. All budgets are ceilings. Keep the trees exactly as they were. I'll retest here.

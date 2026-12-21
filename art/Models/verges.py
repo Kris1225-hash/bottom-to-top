@@ -10,7 +10,7 @@ the crowns read as planes of light, mid tone and shade from any side.
 """
 from math import cos, sin, sqrt, tau
 
-RUSSET, LICHEN = 0xAD5F3A, 0xA9A24E
+RUSSET = 0xAD5F3A
 BARK = ('stone', 'matte')
 
 
@@ -97,9 +97,10 @@ def limb(B, path, n, key=BARK, twist=0.4):
             B.quad(rings[i][j], rings[i][k], rings[i + 1][k], rings[i + 1][j], c, key)
 
 
-def clump(B, c, r, h, k, rnd, rings=2, key=leaf_key, drop=0.45, lean=(0.0, 0.0), root=None):
+def clump(B, c, r, h, k, rnd, rings=2, key=leaf_key, drop=0.45, lean=(0.0, 0.0), root=None, topkey=None):
     """Closed faceted foliage mass: apex, one or two irregular rings, a low point underneath.
-    2k triangles with one ring, 4k with two."""
+    2k triangles with one ring, 4k with two. topkey recolours only the crown fan round the apex
+    (flowering shrubs); those triangles share an edge with the ordinary facets below them."""
     cx, cy, cz = c
     ph = rnd() * tau
     ang = [ph + tau * (i + 0.5 * (rnd() - 0.5)) / k for i in range(k)]
@@ -112,11 +113,11 @@ def clump(B, c, r, h, k, rnd, rings=2, key=leaf_key, drop=0.45, lean=(0.0, 0.0),
     for i in range(k):
         j = (i + 1) % k
         if rings == 2:
-            B.tri(top, up[i], up[j], c, key)
+            B.tri(top, up[i], up[j], c, topkey or key)
             B.tri(up[i], up[j], low[j], c, key)
             B.tri(up[i], low[j], low[i], c, key)
         else:
-            B.tri(top, low[i], low[j], c, key)
+            B.tri(top, low[i], low[j], c, topkey or key)
         B.tri(bot, low[i], low[j], c, key)
 
 
@@ -245,18 +246,6 @@ def pine(a, lod):
 # ----------------------------------------------------------------------------
 # shrubs
 # ----------------------------------------------------------------------------
-def flower(B, p, n, size, key=('accent', 'leaf')):
-    """A small diamond of blossom lying against a surface whose outward direction is n."""
-    n = unit(n)
-    u = unit(cross(n, (0.0, 1.0, 0.0)) if abs(n[1]) < 0.95 else (1.0, 0.0, 0.0))
-    v = cross(u, n)
-    q = (p[0] + n[0]*0.03, p[1] + n[1]*0.03, p[2] + n[2]*0.03)
-    pts = [(q[0] + s*u[0]*size + t*v[0]*size, q[1] + s*u[1]*size + t*v[1]*size, q[2] + s*u[2]*size + t*v[2]*size)
-           for s, t in ((1, 0), (0, 1), (-1, 0), (0, -1))]
-    inside = (p[0] - n[0], p[1] - n[1], p[2] - n[2])
-    B.quad(pts[0], pts[1], pts[2], pts[3], inside, key)
-
-
 def cup(B, p, axis, length, rad, key, n=3, gap=False):
     """Small open flower: n triangles flaring from the apex p (which sits on a stem's centre line)
     out along axis to a rim of radius rad. Nothing floats: every triangle starts at p.
@@ -288,70 +277,129 @@ def gorse(a, lod):
     if lod == 0:
         limb(B, [(0.04, 0.10, 0.02, 0.035), (0.42, 0.26, 0.08, 0.02)], 3)
         limb(B, [(0.04, 0.10, 0.02, 0.035), (-0.43, 0.24, -0.06, 0.02)], 3)
-        masses = [(main, 0.62, 0.95, 5, 2), (right, 0.42, 0.65, 4, 2), (left, 0.40, 0.60, 4, 2),
-                  ((0.12, 0.10, 0.36), 0.40, 0.42, 4, 1), ((-0.10, 0.10, -0.36), 0.40, 0.42, 4, 1)]     # low skirts thicken the base
+        masses = [(main, 0.60, 0.90, 5, 2), (right, 0.42, 0.62, 4, 2), (left, 0.40, 0.58, 4, 2),
+                  ((0.12, 0.10, 0.36), 0.40, 0.42, 4, 1), ((-0.10, 0.10, -0.36), 0.40, 0.42, 4, 1),     # low skirts thicken the base
+                  ((0.62, 0.12, -0.22), 0.26, 0.34, 4, 1), ((-0.30, 0.34, 0.22), 0.28, 0.40, 4, 1)]     # lumps that break the outline
     else:
         masses = [((0.02, 0.36, 0.0), 0.72, 0.95, 4, 1), ((0.42, 0.27, 0.08), 0.44, 0.65, 4, 1), ((-0.40, 0.18, -0.05), 0.42, 0.5, 4, 1)]
+    # plain green masses: lit green above, deep green below (no flowering caps)
     for c, r, h, k, rings in masses:
         clump(B, c, r, h, k, rnd, rings, lean=(0.12, 0.03), root=-0.20)
-    # flowers gathered in sprays of three near the tips, each tip finished with a short green spine
-    sprays = [(main, 0.62, 0.95, (0.35, 0.85, 0.3)), (main, 0.62, 0.95, (-0.45, 0.8, -0.3)), (main, 0.62, 0.95, (0.1, 0.7, 0.75)),
-              (right, 0.42, 0.65, (0.55, 0.75, 0.2)), (left, 0.40, 0.60, (-0.55, 0.75, 0.2))]
-    sprays += [(main, 0.62, 0.95, (0.75, 0.55, -0.25))]
-    green = ('wall', 'leaf')
-    for c, r, h, d in (sprays if lod == 0 else sprays[:1]):
-        # each spray is a green shoot rooted deep inside its mass; the flowers open off the shoot's own centre line
-        d = unit(d)
-        base = (c[0] + d[0]*r*0.30, c[1] + d[1]*h*0.22, c[2] + d[2]*r*0.30)
-        tip = (c[0] + d[0]*r*0.82, c[1] + d[1]*h*0.56, c[2] + d[2]*r*0.82)
-        axis = unit(sub(tip, base))
-        if lod == 0:
-            limb(B, [base + (0.035,), tip + (0.008,)], 3, green)
-            for f, size in ((0.70, 0.050), (0.84, 0.045), (0.97, 0.038)):
-                cup(B, mix(base, tip, f), axis, size * 0.7, size, ('accent', 'leaf'))
-        else:
-            cup(B, tip, (-axis[0], -axis[1], -axis[2]), 0.30, 0.05, green)                   # the shoot, as one green cone
-            cup(B, mix(base, tip, 0.85), axis, 0.07, 0.10, ('accent', 'leaf'))
+    # pointed twig clusters break up the outline; a few carry a rounded bunch of flowers threaded on the twig
+    if lod == 1:
+        thorn(B, masses[0], (0.5, 0.6, 0.4), 0.07, 0.08, 3)
+        thorn(B, masses[0], (-0.6, 0.6, -0.2), 0.07, 0, 3)
+        B.send(a)
+        return
+    twigs = [(0, (0.3, 0.8, 0.3), 1), (0, (-0.4, 0.75, -0.2), 0), (0, (0.1, 0.6, 0.75), 1), (0, (0.75, 0.5, -0.2), 0),
+             (0, (-0.7, 0.5, 0.3), 1), (0, (0.5, 0.7, 0.5), 0), (0, (-0.2, 0.8, 0.5), 0), (0, (0.2, 0.65, -0.7), 1), (0, (-0.6, 0.6, -0.5), 0),
+             (1, (0.6, 0.7, 0.2), 1), (1, (0.8, 0.4, -0.3), 0), (1, (0.3, 0.75, -0.5), 0), (1, (0.5, 0.5, 0.7), 0), (1, (0.1, 0.85, 0.2), 0),
+             (2, (-0.6, 0.7, 0.2), 1), (2, (-0.8, 0.4, -0.2), 0), (2, (-0.3, 0.8, -0.4), 0), (2, (-0.4, 0.55, 0.7), 0), (2, (-0.1, 0.85, 0.1), 1),
+             (5, (0.6, 0.7, -0.4), 0), (5, (0.2, 0.8, 0.3), 0), (6, (-0.3, 0.8, 0.5), 1), (6, (0.2, 0.75, 0.4), 0)]
+    for m, d, bunch in twigs:
+        thorn(B, masses[m], d, 0.05, 0.05 if bunch else 0, 4)
     B.send(a)
 
 
+def thorn(B, mass, d, rad, bunch, n):
+    """A pointed green twig cone growing out of a gorse mass along d. With bunch > 0 a rounded flower bunch of that
+    radius is threaded on it: one apex on the twig's axis inside the cone, the other exactly on the twig's tip, so
+    every flower facet touches the twig."""
+    c, r, h = mass[0], mass[1], mass[2]
+    d = unit(d)
+    P = lambda f: (c[0] + d[0]*r*f, c[1] + d[1]*h*0.55*f, c[2] + d[2]*r*f)
+    base, tip = P(0.35), P(1.10)
+    axis = unit(sub(tip, base))
+    length = sqrt(sum((tip[i] - base[i]) ** 2 for i in range(3)))
+    cup(B, tip, (-axis[0], -axis[1], -axis[2]), length, rad, leaf_key)
+    if bunch:
+        near = tuple(tip[i] - axis[i] * bunch * 2.4 for i in range(3))
+        mid = tuple(tip[i] - axis[i] * bunch * 1.1 for i in range(3))
+        u = unit(cross(axis, (0.0, 1.0, 0.0)) if abs(axis[1]) < 0.95 else (1.0, 0.0, 0.0))
+        v = cross(axis, u)
+        ring = [tuple(mid[i] + bunch * (u[i]*cos(tau*k/n) + v[i]*sin(tau*k/n)) for i in range(3)) for k in range(n)]
+        for k in range(n):
+            B.tri(near, ring[k], ring[(k + 1) % n], mid, ('accent', 'leaf'))
+            B.tri(tip, ring[k], ring[(k + 1) % n], mid, ('accent', 'leaf'))
+
+
 # heather · 1.28 across, 0.52 high: low woody tufts with sprigs of bell heather rising out of them, roots sunk 0.2
-def heath_key(n):
-    return ('door', 'leaf') if n[1] < 0.2 or n[0] + n[2] < -0.6 else ('wall', 'leaf')
+MAUVE, LAVENDER = (0x844880, 'leaf'), (0xD595B7, 'leaf')
+BELLS = (MAUVE, LAVENDER, MAUVE, ('accent', 'leaf'))
 
 
-SPRIGS = [(-0.34, 0.14, 0.44, -0.05, 0.03), (-0.14, -0.18, 0.52, 0.03, -0.04), (0.08, 0.22, 0.47, 0.04, 0.05),
-          (0.30, -0.05, 0.40, 0.06, -0.02), (0.42, 0.20, 0.36, 0.05, 0.04), (-0.05, 0.40, 0.34, -0.03, 0.05)]
+def mound_key(n):
+    """Heather foliage: lit green only on the flattest tops, deep green low down and in shade."""
+    if n[1] > 0.8:
+        return ('trim', 'leaf')
+    return ('door', 'leaf') if n[1] < 0.25 or n[0] + n[2] < -0.6 else ('wall', 'leaf')
+
+
+def bell(B, F, T, rad, key):
+    """Rounded bell threaded on the twig F-T: one apex on the twig line, the other exactly on its tip T,
+    so all six facets touch the twig."""
+    axis = unit(sub(T, F))
+    near, mid = mix(F, T, 0.32), mix(F, T, 0.70)
+    u = unit(cross(axis, (0.0, 1.0, 0.0)) if abs(axis[1]) < 0.95 else (1.0, 0.0, 0.0))
+    v = cross(axis, u)
+    ring = [tuple(mid[i] + rad * (u[i]*cos(tau*k/3) + v[i]*sin(tau*k/3)) for i in range(3)) for k in range(3)]
+    for k in range(3):
+        B.tri(near, ring[k], ring[(k + 1) % 3], mid, key)
+        B.tri(T, ring[k], ring[(k + 1) % 3], mid, key)
+
+
+# short forked sprigs: x, z, height of the fork
+FORKS = [(-0.31, 0.12, 0.36), (-0.20, 0.02, 0.40), (0.30, -0.08, 0.37), (0.20, -0.18, 0.33), (0.05, 0.30, 0.35),
+         (-0.04, -0.28, 0.30), (0.44, 0.20, 0.29)]
+# leafy shoots rising out of the mounds: x, z, height
+SHOOTS = [(-0.38, 0.20, 0.33), (-0.15, 0.16, 0.36), (0.36, -0.02, 0.34), (0.14, -0.22, 0.32), (0.12, 0.38, 0.31),
+          (-0.10, 0.26, 0.33), (-0.08, -0.36, 0.28), (0.50, 0.26, 0.27)]
 
 
 def heather(a, lod):
     B = Builder()
     rnd = rng(77)
-    bell, leaf = ('accent', 'leaf'), ('wall', 'leaf')
+    wind = (0.06, 0.02)
     if lod == 1:
-        # one soft tuft and three short sprigs in the same colour mix
-        clump(B, (0.0, 0.08, 0.0), 0.60, 0.30, 4, rnd, 1, key=heath_key, root=-0.20)
-        for x, z, h, lx, lz in SPRIGS[:3]:
-            top = (x + lx, h, z + lz)
-            limb(B, [(x, 0.06, z, 0.02), (top[0], top[1], top[2], 0.008)], 3)
-            cup(B, mix((x, 0.06, z), top, 0.9), (lx * 8, -0.7, lz * 8), 0.07, 0.06, bell, 3, gap=True)   # a two-petal bell on the centre line
+        # one broad mound, two small ones and three soft tufts of bloom rooted inside them
+        clump(B, (0.0, 0.07, 0.02), 0.56, 0.36, 5, rnd, 2, key=mound_key, root=-0.20, lean=wind)
+        clump(B, (-0.40, 0.06, 0.16), 0.24, 0.28, 3, rnd, 1, key=mound_key, root=-0.20, lean=wind)
+        clump(B, (0.38, 0.05, -0.18), 0.26, 0.26, 3, rnd, 1, key=mound_key, root=-0.20, lean=wind)
+        spike(B, -0.12, 0.10, 0.14, 0.40, 0.08, MAUVE, (0.05, 0.02))
+        spike(B, 0.18, -0.08, 0.14, 0.37, 0.07, LAVENDER, (0.05, 0.01))
+        spike(B, -0.38, 0.16, 0.08, 0.30, 0.06, MAUVE, (0.04, 0.02))
         B.send(a)
         return
-    for c, r in (((-0.27, 0.08, 0.10), 0.36), ((0.27, 0.07, -0.12), 0.36), ((0.02, 0.07, 0.30), 0.32)):
-        clump(B, c, r, 0.30, 4, rnd, 1, key=heath_key, root=-0.20)
-    for i, (x, z, h, lx, lz) in enumerate(SPRIGS):
-        foot, knee, top = (x, 0.06, z), (x + lx*0.4, h*0.55, z + lz*0.4), (x + lx, h, z + lz)
-        limb(B, [foot + (0.014,), knee + (0.011,), top + (0.006,)], 3)                         # fine stepped stem
-        for j, f in enumerate((0.34, 0.64, 0.92)):                                             # bells: apex on the stem axis, flaring out and down
-            p = mix(knee, top, f)                                                              # the interpolated centre-line point itself
-            t = tau * (i * 0.37 + j * 0.31)
-            cup(B, p, (cos(t), -0.75, sin(t)), 0.045 - 0.004 * j, 0.026 - 0.003 * j, bell)
-        pairs = [mix(foot, knee, 0.45), mix(foot, knee, 0.82), mix(knee, top, 0.14)]            # paired leaves climbing the stem
-        for j, p in enumerate(pairs):
-            t = tau * (i * 0.21 + j * 0.27)
-            for s in (-1, 1):
-                B.tri(p, (p[0] + s*0.065*cos(t), p[1] + 0.035, p[2] + s*0.065*sin(t)), (p[0], p[1] + 0.055, p[2]),
-                      (p[0] - s*cos(t), p[1] - 1.0, p[2] - s*sin(t)), leaf)
+    # a low intergrown mass: three broad mounds and two small ones, all leaning a little with the wind
+    for c, r, h, k, rings in (((-0.27, 0.07, 0.10), 0.38, 0.34, 5, 2), ((0.27, 0.06, -0.12), 0.38, 0.32, 5, 2),
+                              ((0.02, 0.06, 0.30), 0.34, 0.30, 5, 2), ((-0.02, 0.05, -0.30), 0.30, 0.26, 4, 1),
+                              ((0.46, 0.05, 0.22), 0.22, 0.24, 4, 1)):
+        clump(B, c, r, h, k, rnd, rings, key=mound_key, root=-0.20, lean=wind)
+    # leafy shoots: three small leaf blades each, rooted inside a mound
+    for i, (x, z, h) in enumerate(SHOOTS):
+        for j in range(3):
+            t = tau * (j / 3 + i * 0.17)
+            b1 = (x + 0.03*cos(t), 0.14, z + 0.03*sin(t))
+            b2 = (x + 0.03*cos(t + 2.0), 0.14, z + 0.03*sin(t + 2.0))
+            tip = (x + 0.07*cos(t + 1.0) + 0.03, h - 0.03*j, z + 0.07*sin(t + 1.0) + 0.01)
+            B.tri(b1, b2, tip, (x, 0.0, z), ('trim', 'leaf') if (i + j) % 2 else ('wall', 'leaf'))
+    # short forked sprigs: a thin woody stem to the fork, three twigs opening to the sides and upward,
+    # a rounded bell threaded on each twig, two leaves on the stem
+    for i, (x, z, yf) in enumerate(FORKS):
+        foot, F = (x, 0.10, z), (x + 0.03, yf, z + 0.01)
+        limb(B, [foot + (0.013,), F + (0.008,)], 3)
+        t0 = tau * i * 0.37
+        tips = [(F[0] + 0.085*cos(t0), F[1] - 0.012, F[2] + 0.085*sin(t0)),
+                (F[0] + 0.080*cos(t0 + 2.4), F[1] + 0.015, F[2] + 0.080*sin(t0 + 2.4)),
+                (F[0] + 0.03 + 0.02*cos(t0 + 4.3), F[1] + 0.085, F[2] + 0.01 + 0.02*sin(t0 + 4.3))]
+        for j, T in enumerate(tips):
+            w = (F[0], F[1] - 0.014, F[2]) if j < 2 else (F[0] - 0.014, F[1], F[2])
+            B.tri(F, T, w, (F[0], F[1] - 1.0, F[2] + 0.3), ('door', 'leaf'))                       # the twig, a thin blade with F-T as an edge
+            bell(B, F, T, 0.030 - 0.003 * j, BELLS[(i + j) % 4])
+        for s, f in ((-1, 0.62), (1, 0.82)):
+            p = mix(foot, F, f)
+            B.tri(p, (p[0] + s*0.06*cos(t0 + 1.0), p[1] + 0.03, p[2] + s*0.06*sin(t0 + 1.0)), (p[0], p[1] + 0.05, p[2]),
+                  (p[0] - s*cos(t0 + 1.0), p[1] - 1.0, p[2] - s*sin(t0 + 1.0)), ('trim', 'leaf'))
     B.send(a)
 
 
@@ -362,81 +410,59 @@ def mix(p, q, t):
     return tuple(p[i] + (q[i] - p[i]) * t for i in range(3))
 
 
-def slab(B, base, plane, taper, chip=False, y0=-0.45):
-    """Jointed block: base outline (x, z) x4, flat tilted top y = a + bx*x + bz*z, sides tapering in.
-    chip cuts the first top corner away sharply."""
-    cx, cz = sum(p[0] for p in base) / 4, sum(p[1] for p in base) / 4
-    a0, bx, bz = plane
-    b = [(x, y0, z) for x, z in base]
-    t = []
-    for x, z in base:
-        tx, tz = cx + (x - cx) * (1 - taper), cz + (z - cz) * (1 - taper)
-        t.append((tx, a0 + bx*tx + bz*tz, tz))
-    c = (cx, y0 * 0.5, cz)
-    key = rock_key
-    if not chip:
-        B.quad(t[0], t[1], t[2], t[3], c, key)
-        sides = range(4)
-    else:
-        e1, e3, low = mix(t[0], t[1], 0.32), mix(t[0], t[3], 0.32), mix(t[0], b[0], 0.34)
-        B.tri(e1, t[1], t[2], c, key)
-        B.tri(e1, t[2], t[3], c, key)
-        B.tri(e1, t[3], e3, c, key)
-        B.tri(e1, e3, low, c, ('door', 'stone'))                                              # the fresh chipped face
-        B.quad(b[0], b[1], t[1], e1, c, key)
-        B.tri(b[0], e1, low, c, key)
-        B.tri(b[3], b[0], low, c, key)
-        B.tri(b[3], low, e3, c, key)
-        B.tri(b[3], e3, t[3], c, key)
-        sides = (1, 2)
-    for i in sides:
-        j = (i + 1) % 4
-        B.quad(b[i], b[j], t[j], t[i], c, key)
-    return t, c
-
-
-def tent(B, base, p, q, y0=-0.45):
-    """Middle-distance slab: two slopes meeting on the ridge p-q, closed at both ends."""
-    b = [(x, y0, z) for x, z in base]
-    c = (sum(v[0] for v in b) / 4, y0, sum(v[2] for v in b) / 4)
-    B.quad(b[0], b[1], q, p, c, rock_key)
-    B.quad(b[2], b[3], p, q, c, rock_key)
-    B.tri(b[3], b[0], p, c, rock_key)
-    B.tri(b[1], b[2], q, c, rock_key)
-
-
-SLAB_A = [(-1.20, -0.50), (0.25, -0.65), (0.40, 0.45), (-1.05, 0.60)]
-SLAB_B = [(0.10, -0.45), (1.22, -0.30), (1.15, 0.55), (0.20, 0.70)]
-SLAB_C = [(-0.70, 0.35), (0.55, 0.40), (0.45, 0.95), (-0.60, 0.90)]
-SLAB_D = [(0.45, -0.95), (1.10, -0.80), (1.00, -0.40), (0.45, -0.50)]
+# The tor is a cracked knuckle of granite: a heavy weathered mass on the left with a cap stone that overhangs it,
+# a smaller broken mass on the right, leaning wedges between and behind them, and rubble at the feet.
+# Same footprint (x -1.20..1.22, z -0.95..0.95), 1.30 high, roots at -0.45.
+def boulder(B, c, rx, rz, h, k, rnd, lean=(0.0, 0.0), tilt=(0.0, 0.0), foot=0.80, crown=0.70, mid=True):
+    """Irregular weathered block standing on c = (x, base y, z): a foot ring, a bulging waist ring, a smaller tilted
+    shoulder ring (the squashed bevel) and a top point. No edge is vertical and no two corners match.
+    5k triangles, or 3k without the waist."""
+    cx, y0, cz = c
+    ph = rnd() * tau
+    ang = [ph + tau * (i + 0.5 * (rnd() - 0.5)) / k for i in range(k)]
+    low = [(cx + rx*foot*(0.85 + 0.3*rnd())*cos(t), y0, cz + rz*foot*(0.85 + 0.3*rnd())*sin(t)) for t in ang]
+    waist = [(cx + lean[0]*0.5 + rx*(0.9 + 0.2*rnd())*cos(t + 0.2), y0 + h*(0.45 + 0.15*(rnd() - 0.5)),
+              cz + lean[1]*0.5 + rz*(0.9 + 0.2*rnd())*sin(t + 0.2)) for t in ang]
+    up = []
+    for t in ang:
+        e = crown * (0.85 + 0.3*rnd())
+        ux, uz = lean[0] + rx*e*cos(t + 0.35), lean[1] + rz*e*sin(t + 0.35)
+        up.append((cx + ux, y0 + h*(0.86 + 0.10*rnd()) + tilt[0]*ux + tilt[1]*uz, cz + uz))
+    top = (cx + lean[0], y0 + h, cz + lean[1])
+    ref = (cx + lean[0]*0.5, y0 + h*0.45, cz + lean[1]*0.5)
+    for i in range(k):
+        j = (i + 1) % k
+        if mid:
+            B.quad(low[i], low[j], waist[j], waist[i], ref, rock_key)
+            B.quad(waist[i], waist[j], up[j], up[i], ref, rock_key)
+        else:
+            B.quad(low[i], low[j], up[j], up[i], ref, rock_key)
+        B.tri(top, up[i], up[j], ref, rock_key)
 
 
 def outcrop(a, lod):
     B = Builder()
+    rnd = rng(91)
     if lod == 1:
-        tent(B, SLAB_A, (-0.90, 0.95, 0.02), (0.22, 1.30, -0.10))
-        tent(B, SLAB_B, (0.30, 0.74, 0.12), (1.00, 0.50, 0.12))
-        tent(B, SLAB_C, (-0.50, 0.36, 0.62), (0.40, 0.46, 0.66))
-        spike(B, -0.98, 0.78, -0.45, 0.26, 0.20, rock_key)
+        boulder(B, (-0.34, -0.45, 0.02), 0.74, 0.72, 1.12, 4, rnd, lean=(-0.05, 0.04), tilt=(0.10, -0.06), crown=0.85, mid=False)
+        boulder(B, (-0.44, 0.52, 0.06), 0.58, 0.50, 0.76, 4, rnd, lean=(-0.08, 0.06), tilt=(-0.08, 0.05), foot=0.9, crown=0.75, mid=False)
+        boulder(B, (0.74, -0.45, -0.06), 0.40, 0.48, 1.02, 4, rnd, lean=(0.04, -0.05), tilt=(-0.18, 0.08), crown=0.75, mid=False)
         B.send(a)
         return
-    tA, cA = slab(B, SLAB_A, (1.12, 0.22, -0.18), 0.12, chip=True)
-    tB, cB = slab(B, SLAB_B, (0.78, -0.26, 0.05), 0.10)
-    tC, cC = slab(B, SLAB_C, (0.36, 0.08, 0.02), 0.15)
-    slab(B, SLAB_D, (0.52, -0.20, 0.10), 0.14)
-    spike(B, -0.98, 0.78, -0.45, 0.26, 0.20, rock_key)                                       # a split-off shard
-    # seam across the big slab, a joint on the right-hand one, two lichen patches
-    def lift(p, dy=0.015):
-        return (p[0], p[1] + dy, p[2])
-    up = (0.0, 9.0, 0.0)
-    B.quad(lift(mix(tA[0], tA[1], 0.60)), lift(mix(tA[0], tA[1], 0.645)), lift(mix(tA[3], tA[2], 0.645)), lift(mix(tA[3], tA[2], 0.60)),
-           (0, -9, 0), ('door', 'stone'))
-    B.quad(lift(mix(tB[0], tB[3], 0.45)), lift(mix(tB[0], tB[3], 0.50)), lift(mix(tB[1], tB[2], 0.50)), lift(mix(tB[1], tB[2], 0.45)),
-           (0, -9, 0), ('door', 'stone'))
-    for t, (u0, u1, v0, v1) in ((tA, (0.12, 0.34, 0.50, 0.82)), (tC, (0.30, 0.62, 0.20, 0.70))):
-        def at(u, v):
-            return lift(mix(mix(t[0], t[1], u), mix(t[3], t[2], u), v), 0.03)
-        B.quad(at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1), (0, -9, 0), (LICHEN, 'stone'))
+    # the heavy left mass, and the cap stone leaning out over its shoulder
+    boulder(B, (-0.34, -0.45, 0.02), 0.74, 0.72, 1.12, 6, rnd, lean=(-0.05, 0.04), tilt=(0.10, -0.06))
+    boulder(B, (-0.44, 0.52, 0.06), 0.58, 0.50, 0.76, 5, rnd, lean=(-0.10, 0.06), tilt=(-0.08, 0.05), foot=0.62, crown=0.62)
+    # the smaller broken mass on the right, its top sloping away, and a low stone in front
+    boulder(B, (0.74, -0.45, -0.06), 0.40, 0.48, 1.02, 5, rnd, lean=(0.04, -0.05), tilt=(-0.18, 0.08), crown=0.60)
+    boulder(B, (0.10, -0.45, 0.62), 0.42, 0.27, 0.72, 4, rnd, lean=(0.03, 0.0), tilt=(0.05, 0.10))
+    # a low blunt stone wedged in the cleft, well below the shoulders either side so the gap above it stays in shadow,
+    # and a squat slab fallen against the back
+    boulder(B, (0.36, -0.45, -0.02), 0.17, 0.30, 0.80, 4, rnd, lean=(0.03, 0.02), tilt=(0.20, 0.0), crown=0.75, mid=False)
+    boulder(B, (0.12, -0.45, -0.74), 0.40, 0.17, 0.72, 4, rnd, lean=(-0.04, 0.03), tilt=(0.15, -0.10), crown=0.75, mid=False)
+    # three broad weathered chips at the feet: splayed, flat-topped and each tilted its own way
+    boulder(B, (-1.00, -0.10, 0.70), 0.17, 0.13, 0.26, 3, rnd, lean=(0.03, 0.01), tilt=(0.25, 0.10), foot=1.0, crown=0.65, mid=False)
+    boulder(B, (0.94, -0.10, 0.62), 0.15, 0.12, 0.24, 3, rnd, lean=(-0.02, 0.03), tilt=(-0.20, 0.15), foot=1.0, crown=0.65, mid=False)
+    boulder(B, (-0.74, -0.10, -0.76), 0.16, 0.13, 0.27, 3, rnd, lean=(-0.03, -0.02), tilt=(0.10, -0.25), foot=1.0, crown=0.65, mid=False)
     B.send(a)
 
 

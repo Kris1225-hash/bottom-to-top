@@ -60,7 +60,9 @@ Count rendered triangles, including caps. Boxes normally cost 12, a capped cylin
 | Gate, bale or stile | 135–300 | 40–110 | cull |
 | Roadside tree | 135–280 | 40–78 | 18–32 |
 | Standing stones and lintels | 85–150 | 26–40 | cull |
-| Moorland clump or weathered stone | 42–100 | 12–27 | cull |
+| Flowering gorse and heather | 270 / 330 | 44 / 42 | cull |
+| Granite tor | 154 | 36 | cull |
+| Weathered stone | 42–100 | 12–27 | cull |
 | Lighthouse, radio station or landmark | 1,600–4,200 | 550–1,250 | 140–300 |
 | Bridge span and both pylons, extra over road | 4,000–7,000 | 1,200–2,600 | 300–700 |
 
