@@ -1,0 +1,5 @@
+# Single revision to the yard group
+
+The steel, skip, pallet and forklift read well, and the load and forks sit correctly. I will enlarge the collision envelope on the skip by 5 cm for its extended lifting lugs. I checked Build/YPhotos/weighhouse.png at dusk. I can see a field through the back windows, but there is almost no sense of someone working a shift. In this renderer "window" is reflective and opaque. Keep the three front openings clear so you see the desk and use opaque windows at the rear and on the ends only. Give the back wall a little interest inside the hut. A pin board, clipped green job cards, lamp over the desk to cast warm colour and a filing cabinet. Put something bright enough in there to be visible in this dusk view. At lod 0 give the window heads a little cream trim to pick them out at dusk. I will put a stronger contrast sign on the existing cream panel and a little time-driven light inside. No need to change the footprint or trim the ridge.
+
+Edit the weighhouse in art/Submissions/yard.py only. Keep the five models under the same budgets. Use original shapes, no simulated text. I will do the Blender work. No helpers.

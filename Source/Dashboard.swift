@@ -286,7 +286,9 @@ extension Canvas {
         let code=w.nearest(s.pos)
         let current=code.id>=0 ? w.roads[code.id].code:"OFF ROAD"
         let walk=g.catalog.walks.first{distance_squared($0.record,s.pos)<sq(15)}
-        let road=MeltShop.inside(s.pos) ? "KELHAM WORKS":walk.map{$0.close ? "CATHEDRAL CLOSE":"WHEAL SOUTH"} ?? (inside ? "RECORDING STUDIO":studio?.id=="tideStudio" && g.catalog.paved(s.pos) ? "KYNANCE  /  TIDE FM":LizardYard.contains(s.pos) ? (s.pos.x<0 ? "LAST STOP  /  A3083":"SOUTHWAVE  /  A3083"):code.edge>2 ? "OFF ROAD":current)
+        let works=distance_squared(s.pos,MeltShop.center)<sq(43) && (MeltShop.inside(s.pos) || g.catalog.driveway(s.pos))
+        let breakers=distance_squared(s.pos,g.catalog.site("buyer").p)<sq(15) && g.catalog.driveway(s.pos)
+        let road=works ? "KELHAM WORKS":breakers ? "LEEDS BREAKERS":walk.map{$0.close ? "CATHEDRAL CLOSE":"WHEAL SOUTH"} ?? (inside ? "RECORDING STUDIO":studio?.id=="tideStudio" && g.catalog.paved(s.pos) ? "KYNANCE  /  TIDE FM":LizardYard.contains(s.pos) ? (s.pos.x<0 ? "LAST STOP  /  A3083":"SOUTHWAVE  /  A3083"):code.edge>2 ? "OFF ROAD":current)
         let place=inside ? (studio?.name ?? "Studio"):(g.lastArea.isEmpty ? w.area(s.pos):g.lastArea)
         let labelWidth=min(310,font.width(place,23,.black)+20)
         text(place,298,805,23,0x061319,.black,.left,0.92,0,0.08,labelWidth)

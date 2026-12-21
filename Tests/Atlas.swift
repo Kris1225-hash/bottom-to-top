@@ -25,6 +25,7 @@ import simd
             }
         }
         let catalog=Catalog(w)
+        industrialSites(catalog)
         let sites=catalog.zebras.values.sorted{$0.id<$1.id}
         let byTown=Dictionary(grouping:sites,by:{$0.town})
         precondition(sites.count>=100 && byTown.count>=50)
@@ -313,5 +314,60 @@ import simd
         hits+=PastureTests.check(catalog)
         if hits>0 || !failed.isEmpty {exit(1)}
         print("PASS")
+    }
+}
+
+extension AtlasTest {
+    static func industrialSites(_ c:Catalog) {
+        let w=c.world
+        let items=c.yards.values.flatMap{$0}
+        var hits=0
+        for (i,item) in items.enumerated() {
+            let p=xz(item.base)
+            precondition(w.edgeDistance(p)>1.8,"yard equipment in road")
+            precondition(length_squared(c.obstruction(p,0.39))>0,"no collision on "+item.name)
+            for other in items.prefix(i) where other.body.penetration(item.body)>0.05 {
+                print("overlap",other.name,other.base,item.name,item.base,other.body.penetration(item.body));hits+=1
+            }
+            for car in c.vehicles where car.box.penetration(item.body)>0 {
+                print("overlap",car.id,item.name,item.base);hits+=1
+            }
+            if !["wall","planter"].contains(item.name) {
+                let d=item.base.y-c.contactY(p)
+                if d < -0.002 || d>0.24 {print("plinth",item.name,item.base,d);hits+=1}
+            }
+        }
+        for (id,gap) in c.motorwayEntries {
+            let road=w.roads[id]
+            precondition(road.style == .motorway)
+            let span=road.points
+            var open:Float=0,closed:Float=0
+            for i in 1..<span.count {
+                let a=span[i-1].s,b=span[i].s
+                precondition(!gap.opens(a,b,-gap.side),"far barrier missing")
+                if gap.opens(a,b,gap.side) {
+                    precondition(!w.surface(road,i-1).bridge)
+                    open+=b-a
+                } else {closed+=b-a}
+            }
+            precondition(open>=gap.radius*2 && open<gap.radius*2+9 && closed>12,"slip road opening")
+        }
+        precondition(c.motorwayEntries.count==4,"missing motorway entry")
+        for pos in c.driveways.map(\.at)+[c.site("buyer").p] {
+            let h=w.nearest(pos,extended:true)
+            guard w.roads[h.id].style == .motorway else {continue}
+            guard let gap=c.motorwayEntries[h.id],gap.opens(h.along-2.5,h.along+2.5,sign(h.side)) else {
+                fatalError("guardrail in front of garage")
+            }
+            let r=unit(pos-h.pos)
+            for i in 0...12 {
+                let p=pos-r*(h.edge-0.51)*(Float(i)/12)
+                if !c.driveway(p) || length_squared(c.obstruction(p,1.02))>0 {
+                    print("obstructed driveway",p,gap.title);hits+=1
+                }
+            }
+        }
+        if hits>0 {print("yard conflicts",hits);exit(1)}
+        print("PASS • \(items.count) industrial yard pieces • 4 motorway access gaps • opposite rails intact")
     }
 }

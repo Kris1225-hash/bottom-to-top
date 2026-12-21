@@ -132,3 +132,105 @@ extension Canvas {
         }
     }
 }
+
+extension TileBuilder {
+    func loadingBay(_ items:[YardItem]) {
+        guard let art=ArtLibrary.shared else {return}
+        let iron=rgb(0x293837),ochre=rgb(0xffbe38),lime=rgb(0xe7dac0)
+        for item in items {
+            let root=Basis(item.base,item.yaw)
+            let color=rgb(item.paint),size=item.size
+            mesh.t=root
+            switch item.name {
+            case "lamp":
+                mesh.box(V3(0,0.13,0),V3(0.44,0.60,0.44),iron,.metal)
+                mesh.cylinder(V3(0,3.3,0),0.112,6.56,iron,detail ? 9:5,.metal,top:0.089)
+                mesh.beam(V3(0,6.17,0),V3(0,6.65,1.33),0.095,iron,.metal)
+                mesh.box(V3(0,6.69,1.38),V3(1.09,0.205,0.54),iron,.metal)
+                mesh.box(V3(0,6.57,1.38),V3(1.00,0.09,0.48),rgb(0xffebbd),.lamp)
+                mesh.lamps.append(root.at(V3(0,6.48,1.38)))
+                if detail {
+                    mesh.box(V3(0,0.89,0),V3(0.25,0.14,0.25),ochre,.mark)
+                    mesh.box(V3(0,1.13,0),V3(0.25,0.14,0.25),ochre,.mark)
+                }
+            case "planter":
+                // Keep the original River Street oak in its island.
+                mesh.box(V3(0,0.13,0),V3(1.85,0.57,1.85),rgb(0x934b35),.stone)
+                mesh.box(V3(0,0.423,0),V3(1.88,0.088,1.88),lime,.stone)
+                mesh.box(V3(0,0.47,0),V3(1.56,0.01,1.56),rgb(0x463529),.gravel)
+            case "wall":
+                let w=size.x
+                mesh.box(V3(0,-0.15,0),V3(w,2.48,0.42),color,.stone)
+                mesh.box(V3(0,1.12,0),V3(w,0.12,0.46),lime,.stone)
+                let bays=max(1,Int((w/3.5).rounded()))
+                for j in 0...bays {
+                    let x=(Float(j)/Float(bays)-0.5)*(w-0.52)
+                    mesh.box(V3(x,0,0),V3(0.52,3.02,0.56),color*0.83,.stone)
+                    mesh.box(V3(x,1.56,0),V3(0.59,0.10,0.61),lime,.stone)
+                }
+                for y:Float in [1.24,1.44] {mesh.box(V3(0,y,0),V3(w,0.058,0.06),iron,.metal)}
+                if detail {
+                    for j in 1..<(bays*14) {
+                        let x=(Float(j)/Float(bays*14)-0.5)*(w-0.52)
+                        if j%14>1 && j%14<13 {mesh.box(V3(x,1.36,0),V3(0.044,0.50,0.044),iron,.metal)}
+                    }
+                }
+            default:
+                guard let model=art[item.name,lod] else {continue}
+                // Height is the highest corner of the concrete below the load.
+                // A short plinth fills the other corners on a sloped hardstand.
+                if item.name != "weighhouse" {
+                    mesh.box(V3(0,-0.206,0),V3(size.x+0.02,0.412,size.z+0.02),rgb(0x675f54),.stone)
+                }
+                mesh.drawModel(model,root,ArtPaint(accent:color))
+                if !item.title.isEmpty {
+                    // Aim the pendant at the ledger through the open side.
+                    mesh.lamps.append(root.at(V3(0.68,2.23,1.37)))
+                    mesh.t=root
+                    mesh.label(item.title,V3(1.30,2.85,2.239),V2(1.85,0.245),0x071922,0xf0e6cc)
+                }
+            }
+        }
+        mesh.t = .identity
+    }
+    func bayLines() {
+        guard detail else {return}
+        let works=MeltShop.center
+        func stripe(_ from:V2,_ to:V2,_ w:Float,_ tint:Int) {
+            guard tile==Tile((from+to)/2) else {return}
+            let f=unit(to-from),r=right(f)*(w*0.5)
+            let n=max(1,Int(ceil(distance(from,to)*2)))
+            func point(_ p:V2)->V3 {v3(p,atlas.contactY(p)+0.022)}
+            for i in 0..<n {
+                let a=lerp(from,to,Float(i)/Float(n)),b=lerp(from,to,Float(i+1)/Float(n))
+                mesh.quad(point(a-r),point(b-r),point(b+r),point(a+r),rgb(tint),.mark,normal:up)
+            }
+        }
+        if distance_squared(works,tile.mid)<sq(135) {
+            for side:Float in [-1,1] {
+                let x=side*5.38
+                for i in 0..<5 {
+                    let z=Float(i)*1.72-26.4
+                    stripe(works+V2(x,z),works+V2(x+side*0.78,z+0.86),0.16,0xe5ac42)
+                }
+                for i in 0..<5 {
+                    let a:Float=8.1+3.86*Float(i)
+                    stripe(works+V2(side*a,-28.72),works+V2(side*a,-23.17),0.142,0xece0bd)
+                }
+                stripe(works+V2(side*8.08,-28.68),works+V2(side*23.55,-28.68),0.14,0xece0bd)
+            }
+            for x:Float in [14.38,21.62] {
+                stripe(works+V2(x,-33.32),works+V2(x,-30.22),0.146,0xf4bd40)
+            }
+            stripe(works+V2(14.38,-30.22),works+V2(21.62,-30.22),0.146,0xf4bd40)
+        }
+        let buyer=atlas.site("buyer")
+        if distance_squared(buyer.p,tile.mid)<sq(115) {
+            let f=dir(buyer.yaw),r=right(f)
+            for side:Float in [-1,1] {
+                stripe(buyer.p+f*4.6*side-r*4,buyer.p+f*4.6*side+r*2.4,0.14,0xf2c852)
+                stripe(buyer.p+f*4.6*side-r*4,buyer.p+f*2*side-r*4,0.14,0xf2c852)
+            }
+        }
+    }
+}

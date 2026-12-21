@@ -165,7 +165,7 @@ extension Mesh {
             ink=0xffdea2
         case .forge:
             point=V3(0,2.77,7.042)*s
-            extent=V2(3.06*s.x,0.457*s.y)
+            extent=V2(2.64*s.x,0.409*s.y)
             ink=0x192630
         case .grid:
             point=V3(0,2.79,8.052)*s

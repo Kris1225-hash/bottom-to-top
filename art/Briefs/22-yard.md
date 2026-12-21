@@ -1,0 +1,13 @@
+# River Street delivery yard, Sheffield
+
+Your moving pieces fit. The trolley, hoist, contact surface and access opening all worked in the build and I finished the job both ways with a suspended load. See Build/K2-Dispatch/02-gallery.png and Build/K2-Dispatch/07-cable.png. Looking outside in Build/K2-Dispatch/10-yard.png, the Kestrel is sitting in a silly empty meadow. I am surfacing the yard, marking bays, adding a brick wall and a light. Please supply one matching group of static industrial scenery for it and the Leeds breakers. Follow art/STYLE.md and the same original Blender pipeline. Write art/Submissions/yard.py only. No running Blender or other tools needed beyond reading files and editing that one recipe. Please keep this in our conversation. No subagents.
+
+Two LODs per asset. Ground origin, metres, front +Z as in Kelham. Everything static with part named body. Keep the plant paint on the accent channel so I can vary it. Keep recognisable shapes from the road and door. No lettering or brands. At the forklift and stillage I want a really strong silhouette from the side.
+
+* forklift. 1360 / 344 tris. x +/- 0.75, z +/- 1.97, height 2.34. A parked battered yellow 3 tonne works forklift, front forks point +Z, with old black tyres, deep rear counterweight, overhead guard, steering wheel and seat, orange roof beacon, and double mast. Give the fork blades some thickness for legibility. Base of all four tyres y=0.
+* stillage. 440 / 124. x +/- 1.42, z +/- 1.10, top y=1.96. A big, tightly rolled steel coil strapped down in a sleeper cradle. Axis along X with a clear open core. A hint of wrapping, support chocks and straps. Leave both round ends readable.
+* skip. 360 / 96. x +/- 1.94, z +/- 0.99. Distinct UK industrial skip, angular, open, with pale reflective corner stripes and scrap. About 1.47 m high. Accent paint.
+* weighhouse. 1620 / 438. Small staffed dispatch hut with red brick, upper timber framed petrol green window band, slate hipped roof, door on front, desk visible through windows, warm lamp over door, blank little cream name panel on the front for my text. x +/- 3.14, z +/- 2.38, eaves y=3.10 roof ridge up to y=4.38. Footing down to y=-0.45. Send sign location and size. No need for a person.
+* pallet. 228 / 64. Stacked wood and steel-band packing cases on a pallet. x +/- 0.85, z +/- 0.65, height 1.44. The second level can be partial to give a stepped outline.
+
+All sizes except the hut are maxima. Stay within 10 cm of the listed footprint on both axes and under the y maximum. Please check winding, pivots and that the fork tips and the wheels all touch the ground. Thanks.

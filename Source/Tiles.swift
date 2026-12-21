@@ -22,10 +22,10 @@ final class TileBuilder {
     }
     func build()->Mesh {
         landscape()
-        if medium {pavement();stripes();links();lizardYards();shopPaving()}
+        if medium {pavement();stripes();links();lizardYards();shopPaving();bayLines()}
         if let lots=atlas.tiles[tile] {
             for lot in lots {
-                if !medium && lot.size.y<11 && lot.kind != .chapel && lot.kind != .garage && lot.kind != .station {continue}
+                if !medium && lot.size.y<11 && lot.sign != "FORGE 06" && lot.kind != .chapel && lot.kind != .garage && lot.kind != .station {continue}
                 var placed=lot
                 seatLandmark(&placed)
                 if lot.kind == .phone {placed.height=atlas.contactY(lot.p)}
@@ -38,6 +38,7 @@ final class TileBuilder {
         if medium,let stands=atlas.stands[tile] {
             for item in stands {mesh.streetAsset(item)}
         }
+        if medium,let yard=atlas.yards[tile] {loadingBay(yard)}
         furniture()
         firth()
         if medium {countryside();vegetation()}
@@ -145,8 +146,13 @@ final class TileBuilder {
             }
             for side:Float in [-1,1] {
                 let edge=half*side
+                let access=atlas.motorwayEntries[seg.id]
+                let opening = !bridge && (access?.opens(a.s,b.s,side) ?? false)
                 if !intersection && !crossing {
-                    if !road.ring || side<0 {
+                    if opening {
+                        strip(edge-side*0.33,edge-side*0.16,0.018,white,.mark,0,0.28)
+                        strip(edge-side*0.33,edge-side*0.16,0.018,white,.mark,0.5,0.78)
+                    } else if !road.ring || side<0 {
                         strip(edge-side*0.36,edge-side*0.22,0.018,urban ? line:white,.mark)
                         if urban && detail {strip(edge-side*0.59,edge-side*0.49,0.02,line,.mark)}
                     }
@@ -165,11 +171,31 @@ final class TileBuilder {
                         strip(edge+side*0.27,outer,0.084,rgb(0x6e7171),.matte,0.01,0.028)
                     }
                 }
-                if bridge || (detail && style == .motorway && !intersection && !urban) {
+                if bridge || (detail && style == .motorway && !intersection && !urban && !opening) {
                     let offset=edge+side*0.3
                     let p=w.asphalt(a.p+r0*offset,0.83),q=w.asphalt(b.p+r1*offset,0.83)
                     mesh.segment(p,q,0.16,rgb(0x8b9593),.metal,0.26)
                     mesh.segment(p,p-up*1.14,0.14,rgb(0x656f73),.metal)
+                    if let access,side==access.side && !bridge {
+                        let first=access.mid-access.radius
+                        let last=access.mid+access.radius
+                        let terminal=(b.s<=first && first-b.s<segment) || (a.s>=last && a.s-last<segment)
+                        if terminal {
+                            let before=a.s<access.mid
+                            let at=before ? q:p
+                            let away=v3(before ? -a.f:b.f)
+                            mesh.segment(at+away*1.9,at-up*0.67,0.18,rgb(0x8b9593),.metal,0.22)
+                            mesh.t=Basis(at,yawOf(a.f))
+                            mesh.box(V3(0,0,0),V3(0.22,0.34,0.18),rgb(0xf9c743),.mark)
+                        }
+                        if a.s<=first-7 && b.s>first-7 {
+                            mesh.t=Basis(w.asphalt(a.p+r0*(edge+side*2.30)),yawOf(a.f)+pi)
+                            mesh.box(V3(0,1.16,0),V3(0.10,2.44,0.11),rgb(0x717975),.metal)
+                            mesh.box(V3(0,2.48,0),V3(3.82,0.87,0.14),rgb(0xe8e2ce),.mark)
+                            mesh.box(V3(0,2.48,0.077),V3(3.71,0.74,0.035),rgb(0x165079),.sign)
+                            mesh.label("←  "+access.title,V3(0,2.49,0.108),V2(3.28,0.43))
+                        }
+                    }
                     if bridge {
                         mesh.segment(p+up*0.56,q+up*0.56,0.087,white,.metal)
                         mesh.segment(p,p+up*0.56,0.08,white,.metal)

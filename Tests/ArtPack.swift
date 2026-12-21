@@ -38,6 +38,7 @@ import simd
         print("PASS • Split Club • 2 LODs • 8.92 × 4.95 m clear opening • pennant foundations")
     }
     static func run() throws {
+        try industrial()
         try gridProps()
         let path=CommandLine.arguments.dropFirst().first ?? "art/Packs/verges.btm"
         try Canopies.check(URL(fileURLWithPath:path))

@@ -28,7 +28,7 @@ The continuous mainland spine runs for **44.52 game km**. Together the roads cov
 | --- | --- |
 | Cornwall and the south | The Lizard, both studio roads, Helston, Truro, Bodmin, Dartmoor, the A303 and the stones. Deliver a master tape, record the wheel and bells for Tide FM, escape the ledger patrol and race via either timing gate. |
 | Milton Keynes and the Midlands | The H/V grid includes 15 clockwise roundabouts. Repair both relay cabinets on foot in either order. Get the signal through with three fuses. Join the Split Club and set a time round the grid. Drive north along the M1. |
-| Northern England | Pick up the forge keys, take the orange Kestrel through a pursuit to the Leeds breakers, then choose the A66 or the rough ridge for a fragile generator. |
+| Northern England | Work the crane inside Kelham Works, take the Kestrel through a pursuit to the Leeds breakers, then choose the A66 or the rough ridge for a fragile generator. |
 | Scotland | Run a quiet forestry delivery around Blair, cross the Highlands and the Kessock-style A9 bridge, then fit a fuse, tune the Brough dial and get the last transmission out from Dunnet Head. |
 | Northern Ireland | The fictional Solway freight service takes you or your vehicle to Belfast. Explore 16.12 km of roads and get the press bundle to Larne by Whitehead or the inland A8. |
 | Orkney | Board at North coast pier for South Ronaldsay. Take the barriers north through Burray to Kirkwall across 9.62 km of roads. Make a choice at the works or the west beach on the valve delivery. |
@@ -49,6 +49,16 @@ Select *Grid fifteen* in the road atlas under **Jobs**. In Milton Keynes, stop a
 * Drive through the yellow beams clockwise. The next exit and road name are under the clock. H6 is the crossover, so it counts only on the way out. After all 15 gates, drive through the arch heading north. If you miss a beam, rejoin on the approach side.
 * The mint car shows Kit’s run, then your personal best on that course. It has no collision. A negative split means you are ahead. You can save and resume mid-lap. **Retry** brings the car back to V6 and keeps your course selection.
 * Finish in under 7 minutes 30 seconds for £1,350. Gold adds £950, silver adds £450, and a new personal best adds £150. The first clean finish on each course sets a personal best, even if Kit wins.
+
+## Hot metal
+
+Meet Ash on foot in Sheffield. Drive down River Street, park outside the open red-brick melt shop and walk to the black and yellow console behind the rail. The shift lasts **3 minutes 45 seconds**.
+
+1. Move the travelling crane with **WASD** or the **left stick**. Use the arrows or D-pad for small adjustments. Centre the ring on the red chest and let the cable swing to a stop.
+2. When the prompt turns green, press **Space** or **Cross** to grab the chest. Lower it onto the wide receiving pad or risk the narrow dispatch pad for **£425** extra. Three misses lock the hoist. Leaving and coming back keeps the miss count.
+3. Walk out, take the Kestrel and lose the patrol. Take the A61 to the M1 or double back through the mills towards Barnsley. Both exits work with either pad. At Leeds, turn left through the break in the barrier at the blue **BREAKERS** sign. Stop in the painted bay and hand the car over with at least **35%** health. Keep up to £500 in condition pay on top of £2,200 for the job.
+
+A replay brings the car back to Sheffield with fresh bodywork and your existing paint. Abandoning the replay restores its earlier location and condition. The [dispatch](Reports/forge/dispatch.txt) and [receiving](Reports/forge/receiving.txt) replays start with a parked Midge at the job, simulate a controller disconnect under load, save and reload after the lift, then run the chase and delivery.
 
 ## Record a radio track
 
@@ -159,6 +169,8 @@ The game scales the internal image to the drawable. Metal RT checks device suppo
 ./run.sh --field --quality 3 --out Build/Location
 ./run.sh --grid --quality 3 --out Build/GridWest
 ./run.sh --grid --east --quality 3 --out Build/GridEast
+./run.sh --forge --quality 3 --every --movie --fps 60 --out Build/Dispatch
+./run.sh --forge --wide --quality 3 --every --out Build/Receiving
 ./run.sh --verify wheel --quality 3 --trace --out Build/WheelFirst
 ./run.sh --verify bells --quality 3 --trace --out Build/BellsFirst
 ./run.sh --bench --tour --frames 540 --out Build/Tour

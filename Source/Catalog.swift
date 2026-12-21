@@ -86,6 +86,8 @@ final class Catalog {
     var markers=[Site]()
     var grid=[GridCourse]()
     var kelham=MeltShop(level:0)
+    var yards=[Tile:[YardItem]]()
+    var motorwayEntries=[Int:MotorwayEntry]()
     var lookup=[String:Int]()
     var vehicles=[Parked]()
     var landmarks=[Landmark]()
@@ -658,29 +660,16 @@ extension Catalog {
         if let index=lookup["yardKey"] {
             markers[index]=Site(id:"yardKey",type:.vault,title:"Crane controls",p:MeltShop.operate,yaw:0,story:4)
         }
-        // One metre cells share the terrain's diagonal. Sample the drawn
-        // triangles as well as the analytic grade so an undulation midway
-        // across a ten metre driveway cannot poke through the asphalt.
-        let tile=Tile(MeltShop.center)
-        func corner(_ x:Float,_ z:Float)->V3 {
-            let p=MeltShop.center+V2(x,z)
-            contourLimit[Tile(p)]=0
-            let edge=world.edgeDistance(p)
-            let top=max(groundMesh(p),ground(p,edge))
-            let y=max(top+0.047,kelham.level-0.105*max(0,-14-z))
-            return v3(p,z >= -14 ? kelham.level:y)
-        }
-        for i in -30 ..< -13 {
-            let z=Float(i)
-            for j in -5 ..< 5 {
-                let x=Float(j)
-                install(Forecourt(a:corner(x,z),b:corner(x,z+1),c:corner(x+1,z+1),d:corner(x+1,z),
-                        f:V2(0,1),width:1,left:1,rightDepth:1,stone:0x766d61,
-                        capLeft:j == -5,capRight:j == 4,service:true),tile)
-            }
+        industrialYards()
+        for m in markers where m.type == .garage || m.id=="buyer" {
+            let near=world.nearest(m.p,extended:true)
+            guard near.id>=0,world.roads[near.id].style == .motorway else {continue}
+            let title=m.type == .garage ? "SERVICE":"BREAKERS"
+            motorwayEntries[near.id]=MotorwayEntry(mid:near.along,side:sign(near.side),radius:m.type == .garage ? 6.6:11.5,title:title)
         }
     }
-    private func install(_ slab:Forecourt,_ tile:Tile) {
+    func setDetail(_ p:V2) {contourLimit[Tile(p)]=0}
+    func install(_ slab:Forecourt,_ tile:Tile) {
         aprons[tile,default:[]].append(slab)
         let a=slab.a,b=slab.b,c=slab.c,d=slab.d
         let lo=Tile(xz(simd_min(simd_min(a,b),simd_min(c,d))),32)
