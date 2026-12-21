@@ -3,5 +3,5 @@ set -euo pipefail
 cd "${0:A:h}"
 mkdir -p Build
 export CLANG_MODULE_CACHE_PATH="$PWD/Build/Modules"
-swiftc -O -whole-module-optimization -num-threads 10 -swift-version 5 Source/{Math,MetalSupport,District,Offshore,Roads,Mainland,Land,SeaBed,Harbour,Highland,BlackIsle,Wildlife,Pastures,HighStreet,Market,Zebras,Catalog,GridCourse,Kelham,Navigation,Contracts,FlipSide,FirthSave,GridLap,Game,Seamanship,Soundings,Pilotage,SeaTest,Freight,Survey,Crane,Relay,Radio,Fieldwork,Crossings,Street,Patrol,Walking,Weather,Physics,Replay}.swift Tests/{Jobs,FerryRoad,MarketTests,CraneTests,HighlandTests,FieldTests,HarbourTests,SoundingTests,WeatherTests,GridTests,FlowerTests,FlightTests}.swift -o Build/Jobs
+swiftc -O -whole-module-optimization -num-threads 10 -swift-version 5 Source/{Math,MetalSupport,District,Offshore,Roads,Mainland,Land,SeaBed,Harbour,Highland,BlackIsle,OldFerry,Wildlife,Pastures,HighStreet,Market,Zebras,Catalog,GridCourse,Kelham,Navigation,Contracts,FlipSide,FirthSave,GridLap,Game,Seamanship,Soundings,Pilotage,SeaTest,Freight,Survey,Crane,Relay,Radio,Fieldwork,Crossings,Street,Patrol,Walking,Weather,Physics,Replay}.swift Tests/{Jobs,FerryRoad,MarketTests,CraneTests,HighlandTests,FieldTests,HarbourTests,SoundingTests,WeatherTests,GridTests,FlowerTests,FlightTests}.swift -o Build/Jobs
 Build/Jobs "$@"

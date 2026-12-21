@@ -134,7 +134,7 @@ final class Camera {
         let close=drive && cam==2 && !climbing
         var radius:Float=drive ? (cam==1 ? 11.8:close ? 1.06:6.96)+moving*0.93+max(0,carHeight-1.6)*0.82:(cam==1 ? 5.67:cam==2 ? 2.61:3.85)
         let room=drive ? nil:g.catalog.studio(p)
-        let indoors=room?.inside(p)==true || MeltShop.inside(p) || SoundWatch.inside(p) || Coinage.inside(p)
+        let indoors=room?.inside(p)==true || MeltShop.inside(p) || SoundWatch.inside(p) || Coinage.inside(p) || OldFerry.inside(p)
         if indoors {radius=min(radius,cam==2 ? 1.72:2.44)}
         let offset:Float=drive ? 0:indoors ? 0.52:0.43
         let heightOffset:Float=indoors ? 0.68:drive ? (cam==1 ? 4.61:close ? 0.71:2.11)+moving*0.17:(cam==1 ? 1.74:0.88)
@@ -150,7 +150,7 @@ final class Camera {
             for j in 1...16 {
                 let t=Float(j)/16
                 let b=lerp(origin,eye,t)
-                if Coinage.overhang(b) {
+                if Coinage.overhang(b) || OldFerry.blockedCamera(b) {
                     eye=lerp(origin,eye,max(0.04,t-0.092));break
                 }
                 if MeltShop.inside(xz(b)) && b.y>g.catalog.kelham.level+8.88 {
@@ -179,6 +179,16 @@ final class Camera {
         let p=v3(g.state.pos,g.state.aboard ? 1.12:g.catalog.contactY(g.state.pos)+(g.state.car.map{max(0.72,$0.model.height*0.54)} ?? 1.07+g.state.lift))
         let f=dir(photoYaw)
         var eye=p+v3(f*photoDist*cos(photoLift),photoDist*sin(photoLift))
+        if OldFerry.inside(g.state.pos) {
+            // Clip the photo orbit at the walls, the low central oak
+            // beams and the hung canopy. Avoid looking under the floor.
+            for j in 1...148 {
+                let t=Float(j)/148,q=lerp(p,eye,t)
+                if OldFerry.blockedCamera(q) || !OldFerry.inside(xz(q)) {
+                    eye=lerp(p,eye,max(0.003,t-0.008));break
+                }
+            }
+        }
         if Coinage.inside(g.state.pos) {
             for j in 1...128 {
                 let t=Float(j)/128,q=lerp(p,eye,t)
@@ -290,6 +300,8 @@ struct FrameUniforms {
             studio=V4(v3(room.origin,room.level),room.scale.x)
         } else if distance_squared(xz(view.eye),MeltShop.center)<sq(130) {
             studio=V4(g.catalog.kelham.origin,-1)
+        } else if distance_squared(xz(view.eye),OldFerry.centre)<sq(134) {
+            studio=V4(v3(OldFerry.centre,OldFerry.level),-3)
         } else if distance_squared(xz(view.eye),Coinage.centre)<sq(131) {
             studio=V4(v3(Coinage.centre,Coinage.level),-2)
         }

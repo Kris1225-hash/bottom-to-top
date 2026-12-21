@@ -126,6 +126,13 @@ extension Game {
         if state.lift==0 {state.airborne=max(0,state.airborne)}
         let old=state.pos
         var p=old+state.velocity*dt
+        if state.lift>0.41 && distance_squared(OldFerry.centre,p)<sq(8.25) {
+            let q=OldFerry.local(p)
+            if abs(q.x)<6.83 && q.y > -3.99 && q.y<4.5 {
+                let ceiling:Float=q.y>3.6 ? 0.42:0.63
+                if state.lift>=ceiling {state.airborne=min(0,state.airborne);state.lift=ceiling}
+            }
+        }
         p+=catalog.obstruction(p,0.37)
         p+=catalog.countryCollision(p,0.37,state.lift)
         for e in state.parked where abs(e.p.y-p.y)<5 && distance_squared(e.p,p)<25 {

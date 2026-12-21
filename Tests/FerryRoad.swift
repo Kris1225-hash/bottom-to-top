@@ -27,6 +27,44 @@ extension Jobs {
               "V9 checkpoint places the pedestrian on the pavement and preserves their parked car")
     }
 
+    static func innDoor(_ c:Catalog,_ check:(Bool,String)->Void) {
+        let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/FerryDoors",isDirectory:true)))
+        g.automatic=false
+        let start=OldFerry.point(0,10.52)
+        g.state.pos=start;g.state.yaw=OldFerry.yaw+pi
+        var walk=Control()
+        walk.movement=FirthBank.inland
+        var high:Float=0,clear=true
+        for i in 0..<135 {
+            walk.jump=i==80
+            g.step(1/60,walk)
+            if OldFerry.inside(g.state.pos) {
+                high=max(high,g.state.lift)
+                if abs(c.contactY(g.state.pos)-OldFerry.level)>0.02 {clear=false}
+            }
+        }
+        check(OldFerry.inside(g.state.pos) && OldFerry.local(g.state.pos).y<2.6 && clear &&
+              high<0.639,"walk in off the quay, respect the ceiling, stand on the planks")
+        walk.jump=false;walk.movement = -FirthBank.inland
+        for _ in 0..<103 {g.step(1/60,walk)}
+        check(OldFerry.local(g.state.pos).y>6.5,"walk back out past the fascia")
+        for car in Vehicle.allCases {
+            let game=Game(c,g.saves)
+            game.automatic=false
+            game.state.parked.removeAll{$0.id==0}
+            game.enter(Parked(id:0,p:start,yaw:yawOf(FirthBank.inland),model:car,color:car.paint))
+            var input=Control()
+            input.gas=1
+            var closest:Float=14
+            for _ in 0..<206 {
+                game.step(1/60,input)
+                closest=min(closest,OldFerry.local(game.state.pos).y)
+            }
+            check(closest>4.2+car.length*0.43 && closest<8.2 && game.state.contacts>0,
+                  "\(car.name) stops outside the pub")
+        }
+    }
+
     static func quayWorkers(_ c:Catalog,_ check:(Bool,String)->Void) {
         let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/Workers",isDirectory:true)))
         g.automatic=false

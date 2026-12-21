@@ -16,7 +16,7 @@ extension Catalog {
         func clear(_ b:OBB)->Bool {
             !(walls[Tile(b.p,32)] ?? []).contains{$0.shape.penetration(b) > -0.12}
         }
-        func blocked(_ car:Parked)->Bool {affected(car.p) && !clear(car.box)}
+        func blocked(_ car:Parked)->Bool {affected(car.p) && (!clear(car.box) || OldFerry.inside(car.p))}
         func move(_ car:Parked)->Parked {
             let u=clamp(B.local(car.p).x,-70,50)
             for i in 0...84 {
@@ -39,7 +39,7 @@ extension Catalog {
             let next=move(car)
             r.car=next;r.pos=next.p;r.yaw=next.yaw
             r.speed=0;r.steer=0;r.slide=0;r.velocity = .zero;r.lift=0;r.airborne=0
-        } else if !r.motoring && affected(r.pos) && length_squared(obstruction(r.pos,0.46))>0.00001 {
+        } else if !r.motoring && affected(r.pos) && (OldFerry.inside(r.pos) || length_squared(obstruction(r.pos,0.46))>0.00001) {
             let x=clamp(B.local(r.pos).x,-69,51)
             for i in 0...122 {
                 let u=x+Float((i+1)/2)*(i%2==0 ? 2:-2)

@@ -277,6 +277,37 @@ float mixerLamp(float3 v,float3 normal) {
 float3 boothLighting(float3 p,float3 n,float3 c,float3 shaded,constant Frame &fr) {
     if(fr.studio.w==0.) return shaded;
     float3 r=p-fr.studio.xyz;
+    if(fr.studio.w < -2.5) {
+        // Local coordinates of the Old Ferry windows, billiard shades
+        // and chalk surround. The three pendants stay on during the day.
+        const float2 east=float2(-.991011,.1337865);
+        const float2 front=float2(-.1337865,-.991011);
+        float3 q=float3(dot(r.xz,east),r.y,dot(r.xz,front));
+        if(abs(q.x)>6.84 || abs(q.z)>4.04 || q.y<-.027 || q.y>2.99) return shaded;
+        float3 norm=float3(dot(n.xz,east),n.y,dot(n.xz,front));
+        float warm=mixerLamp(float3(-3.33,2.45,-.16)-q,norm);
+        warm+=.91*mixerLamp(float3(-4.84,2.45,2.46)-q,norm);
+        warm+=.80*mixerLamp(float3(2.94,2.45,1.76)-q,norm);
+        float taps=mixerLamp(float3(clamp(q.x,-5.74,-1.1),2.19,-3.02)-q,norm);
+        float oche=mixerLamp(float3(5.89,2.47,-1.45)-q,norm);
+        float3 light=float3(1.22,.76,.338)*warm+float3(.92,.58,.28)*taps;
+        light+=float3(1.29,1.02,.61)*oche;
+        float sun=fr.sun.w*(1.-.45*fr.storm.x);
+        float window=smoothstep(-3.6,3.9,q.z)*(.31+.69*saturate(norm.z+.34));
+        float3 indirect=c*(float3(.122,.117,.101)+light+float3(.49,.64,.77)*sun*window);
+        float3 lit=shaded*(.58+.21*sun)+indirect;
+        if(abs(q.y)<.014 && abs(norm.y)>.86) {
+            float row=floor((q.z+3.96)/.22);
+            float2 plank=float2(q.x/2.46+.5*row,(q.z+3.96)/.22);
+            float2 edge=(.5-abs(fract(plank)-.5))*float2(2.46,.22);
+            float joint=1.-smoothstep(.002,.007,min(edge.x,edge.y));
+            float grain=smoothNoise(q.xz*float2(2.35,65.)+row*3.34);
+            float patch=hash2(floor(plank));
+            lit*=.88+.11*patch+.134*grain-.36*joint;
+        }
+        float edge=smoothstep(3.72,4.05,q.z)*(1.-smoothstep(.91,1.07,abs(q.x)));
+        return mix(lit,shaded,edge*.77);
+    }
     if(fr.studio.w < -1.5) {
         if(abs(r.x)>7.63 || abs(r.z)>7.24 || r.y<-.03 || r.y>8.57) return shaded;
         // Positions of the four pendant shades in the oak trusses. Warm

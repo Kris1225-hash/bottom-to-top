@@ -6,8 +6,11 @@ Channels: 'wall' harling, 'stone' masonry, 'door' door paint, 'slate' roofs, 'tr
 firthhome  walls x +-4.50, z +-3.40; eaves y 3.4, ridge y 6.5 along X (slate top 6.62); chimneys on both gables, pots to
            y 7.78; two dormers in the front slope at x +-2.3; door at x 0 under a small hood; eaves overhang 0.30
 ferryinn   walls x +-7.00, z +-4.20; eaves y 6.0, ridge y 9.1 along X; chimney pots to y 10.38; two-storey corner bay at
-           the front left, x -6.9..-4.7, standing 0.38 proud up to y 5.70; covered entry on two posts at x +-2.4;
+           the front left, x -6.9..-4.7, standing 0.38 proud up to y 5.70; canopy hung on two raking brackets;
            nothing on the front passes z 4.63 (bay window frames) or 4.62 (flashing over the fascia)
+           LOD 0 ground floor is a real room: inside x +-6.76, z +-3.96, floor y 0.015, ceiling y 2.93, beams from
+           y 2.60; entry open x -1..1, y 0.015..2.40; bar windows cut through at x -4.30..-2.90, 2.90..4.50,
+           4.90..6.50, y 0.95..2.45, with no glass in them
            FASCIA blank dark teal: centre (0, 3.21, 4.57), 5.00 wide x 0.82 high, front face exactly z 4.57
 netloft    walls x +-3.80, z +-3.40; gable to the water, ridge y 6.0 along Z (roof top 6.08); side eaves y 3.2;
            red double doors x +-1.5 to y 2.9; loft opening y 3.55..4.45; pulley hood y 4.85..5.45 out to z 3.83
@@ -121,10 +124,10 @@ def door(a, face, u0, u1, y0, y1, lod, key=DOORK, light=True):
 
 
 def shell(a, M, hu, hv, eave, ridge, lod, foot=0.35, roof=SLATE, ov=0.30, og=0.25, t=0.12, edge=EDGE, strips=None, rstrips=None,
-          wall=WALL, tones=None):
+          wall=WALL, tones=None, front=True):
     """Gabled block with its ridge along u. M(u, y, v) maps to model space. Walls with a stone foot, a roof slab with
     dark edges. strips = (boards on the long walls, boards on the gables) tiles the walls in two tones; rstrips does
-    the same for roof sheets."""
+    the same for roof sheets. front=False leaves out the +v long wall and its foot, for a caller that cuts openings."""
     near, far = lod == 0, lod == 2
     pitch = (ridge - eave) / hv
     ref = M(0.0, eave/2, 0.0)
@@ -133,7 +136,7 @@ def shell(a, M, hu, hv, eave, ridge, lod, foot=0.35, roof=SLATE, ov=0.30, og=0.2
     for s in (-1, 1):
         v = s*hv
         n = strips[0] if strips and not far else 1
-        for i in range(n):
+        for i in range(n if (front or s < 0) else 0):
             u0, u1 = -hu + 2*hu*i/n, -hu + 2*hu*(i + 1)/n
             out(a, [M(u0, y0, v), M(u1, y0, v), M(u1, eave, v), M(u0, eave, v)], ref, *two[i % 2])
         u = s*hu
@@ -146,7 +149,8 @@ def shell(a, M, hu, hv, eave, ridge, lod, foot=0.35, roof=SLATE, ov=0.30, og=0.2
             out(a, [M(u, y0, -hv), M(u, y0, hv), M(u, eave, hv), M(u, eave, -hv)], ref, *wall)
             out(a, [M(u, eave, -hv), M(u, eave, hv), M(u, ridge, 0.0)], ref, *wall)
         if not far:
-            out(a, [M(-hu, -1.2, v), M(hu, -1.2, v), M(hu, foot, v), M(-hu, foot, v)], ref, *STONE)
+            if front or s < 0:
+                out(a, [M(-hu, -1.2, v), M(hu, -1.2, v), M(hu, foot, v), M(-hu, foot, v)], ref, *STONE)
             out(a, [M(u, -1.2, -hv), M(u, -1.2, hv), M(u, foot, hv), M(u, foot, -hv)], ref, *STONE)
     ue, ve, ye = hu + og, hv + ov, eave - ov*pitch
     for s in (-1, 1):
@@ -248,10 +252,108 @@ def firthhome(a, lod):
 # ----------------------------------------------------------------------------
 # ferryinn
 # ----------------------------------------------------------------------------
+BAR_WINDOWS = ((-4.30, -2.90), (2.90, 4.50), (4.90, 6.50))                                      # cut through at LOD 0, y 0.95..2.45
+OAK, OAK_D, PLASTER, DADO = (0x8A5A3A, 'matte'), (0x4A3424, 'matte'), (0xEDE3C8, 'matte'), (0x14606A, 'paint')
+
+
+def lath(a, p0, p1, side, up, w, h, key):
+    """Joinery strip from p0 to p1 on a wall: its face and both edges, no ends (they die into other trim)."""
+    s, u = unit(side), unit(up)
+    q = [add(p0, s, -w/2), add(p0, s, w/2), add(p1, s, w/2), add(p1, s, -w/2)]
+    t = [add(p, u, h) for p in q]
+    c = cen(q + t)
+    for f in (t, [q[0], q[3], t[3], t[0]], [q[1], q[2], t[2], t[1]]):
+        out(a, f, c, *key)
+
+
+def inn_front(a, lod):
+    """The +Z wall of the inn with the entry open (x -1..1, y 0.015..2.40) and, at LOD 0, the three bar windows cut
+    through; then at LOD 0 the whole ground-floor room: inside faces everywhere, floor, ceiling, beams and joinery."""
+    near = lod == 0
+    zo, zi, xi, fl, cl = 4.2, 3.96, 6.76, 0.015, 2.93
+    mid = (0.0, 3.0, 0.0)
+
+    def rect(x0, x1, y0, y1, z, key, ref):
+        out(a, [(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], ref, *key)
+    # outside face: stone foot either side of the entry and under its threshold, harling round the openings
+    for x0, x1, y1 in ((-7.0, -1.0, 0.35), (1.0, 7.0, 0.35), (-1.0, 1.0, fl)):
+        rect(x0, x1, -1.2, y1, zo, STONE, mid)
+    if not near:
+        for x0, x1, y0, y1 in ((-7.0, -1.0, 0.35, 2.40), (1.0, 7.0, 0.35, 2.40), (-7.0, 7.0, 2.40, 6.0)):
+            rect(x0, x1, y0, y1, zo, WALL, mid)
+        oc = (0.0, 1.2, 3.2)                                                                   # a simple dark lobby behind the open entry
+        for q in ([(-1.0, fl, 2.2), (1.0, fl, 2.2), (1.0, 2.40, 2.2), (-1.0, 2.40, 2.2)], [(-1.0, fl, 2.2), (-1.0, fl, zo), (-1.0, 2.40, zo), (-1.0, 2.40, 2.2)],
+                  [(1.0, fl, 2.2), (1.0, fl, zo), (1.0, 2.40, zo), (1.0, 2.40, 2.2)], [(-1.0, 2.40, 2.2), (1.0, 2.40, 2.2), (1.0, 2.40, zo), (-1.0, 2.40, zo)],
+                  [(-1.0, fl, 2.2), (1.0, fl, 2.2), (1.0, fl, zo), (-1.0, fl, zo)]):
+            m = cen(q)
+            out(a, q, (2*m[0] - oc[0], 2*m[1] - oc[1], 2*m[2] - oc[2]), 0x1A1614, 'matte')
+        return
+    gaps = ((-7.0, -4.30), (-2.90, -1.0), (1.0, 2.90), (4.50, 4.90), (6.50, 7.0))               # wall between the openings, y 0.95..2.45
+    rect(-7.0, -1.0, 0.35, 0.95, zo, WALL, mid)
+    rect(1.0, 7.0, 0.35, 0.95, zo, WALL, mid)
+    for x0, x1 in gaps:
+        rect(x0, x1, 0.95, 2.45, zo, WALL, mid)
+    rect(-1.0, 1.0, 2.40, 2.45, zo, WALL, mid)
+    rect(-7.0, 7.0, 2.45, 6.0, zo, WALL, mid)
+    # inside face of the same wall: teal dado, cream plaster
+    inref = (0.0, 1.5, 60.0)
+    rect(-xi, -1.0, fl, 0.95, zi, DADO, inref)
+    rect(1.0, xi, fl, 0.95, zi, DADO, inref)
+    for x0, x1 in gaps:
+        rect(max(x0, -xi), min(x1, xi), 0.95, 2.45, zi, PLASTER, inref)
+    rect(-1.0, 1.0, 2.40, 2.45, zi, PLASTER, inref)
+    rect(-xi, xi, 2.45, cl, zi, PLASTER, inref)
+    # timber-lined reveals through the wall
+    holes = [(-1.0, 1.0, fl, 2.40)] + [(x0, x1, 0.95, 2.45) for x0, x1 in BAR_WINDOWS]
+    for n, (x0, x1, y0, y1) in enumerate(holes):
+        oc = ((x0 + x1)/2, (y0 + y1)/2, (zo + zi)/2)
+        for q in ([(x0, y0, zi), (x0, y0, zo), (x0, y1, zo), (x0, y1, zi)], [(x1, y0, zi), (x1, y0, zo), (x1, y1, zo), (x1, y1, zi)],
+                  [(x0, y1, zi), (x1, y1, zi), (x1, y1, zo), (x0, y1, zo)], [(x0, y0, zi), (x1, y0, zi), (x1, y0, zo), (x0, y0, zo)]):
+            m = cen(q)
+            out(a, q, (2*m[0] - oc[0], 2*m[1] - oc[1], 2*m[2] - oc[2]), *(OAK if n or q[0][1] != q[2][1] or q[0][1] > 1.0 else (0x7A5A3C, 'matte')))
+    # outside joinery: frame round the entry, outside the opening only; frames, mullions and sills to the open windows
+    P, nz = (lambda u, y, k=0.0: (u, y, zo + k)), Z
+    for s in (-1, 1):
+        lath(a, P(s*1.06, fl), P(s*1.06, 2.52), X, nz, 0.12, 0.06, TRIM)
+    lath(a, P(-1.12, 2.46), P(1.12, 2.46), Y, nz, 0.12, 0.065, TRIM)
+    for x0, x1 in BAR_WINDOWS:
+        frame(a, [P(x0, 0.95), P(x1, 0.95), P(x1, 2.45), P(x0, 2.45)], nz, 0.09, 0.05, TRIM)
+        xm = (x0 + x1)/2
+        box(a, xm - 0.03, xm + 0.03, 0.95, 2.45, zo - 0.08, zo, TRIM, skip='yY')                 # mullion standing in the opening
+        bar(a, P(x0 - 0.10, 0.865), P(x1 + 0.10, 0.865), Y, nz, 0.08, 0.10, STONE)
+    # the room: back and end walls, plank floor, ceiling, deep beams
+    for q, key, ref in (([(-xi, fl, -zi), (xi, fl, -zi), (xi, 0.95, -zi), (-xi, 0.95, -zi)], DADO, (0.0, 1.5, -60.0)),
+                        ([(-xi, 0.95, -zi), (xi, 0.95, -zi), (xi, cl, -zi), (-xi, cl, -zi)], PLASTER, (0.0, 1.5, -60.0)),
+                        ([(-xi, cl, -zi), (xi, cl, -zi), (xi, cl, zi), (-xi, cl, zi)], (0xD9D0B8, 'matte'), (0.0, 60.0, 0.0))):
+        out(a, q, ref, *key)
+    for s in (-1, 1):
+        out(a, [(s*xi, fl, -zi), (s*xi, fl, zi), (s*xi, 0.95, zi), (s*xi, 0.95, -zi)], (s*60.0, 1.5, 0.0), *DADO)
+        out(a, [(s*xi, 0.95, -zi), (s*xi, 0.95, zi), (s*xi, cl, zi), (s*xi, cl, -zi)], (s*60.0, 1.5, 0.0), *PLASTER)
+        lath(a, (s*xi, 0.95, -zi), (s*xi, 0.95, zi), Y, (-s, 0.0, 0.0), 0.08, 0.035, OAK)          # dado rail
+    lath(a, (-xi, 0.95, -zi), (xi, 0.95, -zi), Y, Z, 0.08, 0.035, OAK)
+    for i in range(6):                                                                         # scuffed planks running the length of the room
+        z0, z1 = -zi + 2*zi*i/6, -zi + 2*zi*(i + 1)/6
+        out(a, [(-xi, fl, z0), (xi, fl, z0), (xi, fl, z1), (-xi, fl, z1)], (0.0, -60.0, 0.0), 0x7A5A3C if i % 2 else 0x6B4E34, 'matte')
+    for x in (-4.6, -1.6, 1.6, 4.6):                                                            # aged beams, undersides at y 2.60
+        box(a, x - 0.11, x + 0.11, 2.60, cl, -zi, zi, OAK_D, skip='YzZ')
+    # inside joinery: architraves to the entry and the three windows, and a window board under each
+    I = lambda u, y: (u, y, zi)
+    back = (0.0, 0.0, -1.0)
+    for x0, x1, y0, y1 in holes:
+        e = 0.07
+        lath(a, I(x0 - e, y0), I(x0 - e, y1 + 2*e), X, back, 0.14, 0.04, OAK)
+        lath(a, I(x1 + e, y0), I(x1 + e, y1 + 2*e), X, back, 0.14, 0.04, OAK)
+        lath(a, I(x0 - 2*e, y1 + e), I(x1 + 2*e, y1 + e), Y, back, 0.14, 0.045, OAK)
+        if y0 > 0.5:
+            bar(a, I(x0 - 0.16, y0 - 0.025), I(x1 + 0.16, y0 - 0.025), Y, back, 0.05, 0.10, OAK)
+
+
 def ferryinn(a, lod):
     near, far = lod == 0, lod == 2
     hx, hz, eave, ridge = 7.0, 4.2, 6.0, 9.1
-    shell(a, lambda u, y, v: (u, y, v), hx, hz, eave, ridge, lod)
+    shell(a, lambda u, y, v: (u, y, v), hx, hz, eave, ridge, lod, front=far)
+    if not far:
+        inn_front(a, lod)
     F = faces(hx, hz)
     # chimney stacks: both gables and a cluster of pots mid-ridge
     chimney(a, -7.0, -6.2, -0.35, 0.35, 8.5, 9.80, lod, 2)
@@ -277,18 +379,16 @@ def ferryinn(a, lod):
     # upper floor: four wide banks of windows; ground floor: the public bar front
     for x0 in (-4.2, -1.5, 1.2, 3.9):
         window(a, F['front'], x0, x0 + 2.0, 3.95, 5.35, lod)
-    for x0, x1 in ((-4.3, -2.9), (2.9, 4.5), (4.9, 6.5)):
-        window(a, F['front'], x0, x1, 0.95, 2.45, lod)
-    door(a, F['front'], -0.55, 0.55, 0.12, 2.25, lod)
+    if not near:                                                                               # at LOD 0 these three are real openings (inn_front)
+        for x0, x1 in BAR_WINDOWS:
+            window(a, F['front'], x0, x1, 0.95, 2.45, lod)
     for x0 in (-2.2, 1.2):
-        window(a, F['front'], x0, x0 + 1.0, 1.0, 2.25, lod, sill=False)                          # lights beside the door, under the canopy
-    for s in (-1, 1):                                                                          # canopy posts, 0.30 off the wall
-        box(a, s*2.4 - 0.06, s*2.4 + 0.06, 0.0, 2.80, hz + 0.24, hz + 0.36, TRIM, skip='yY')
+        window(a, F['front'], x0, x0 + 1.0, 1.0, 2.25, lod, sill=False)                          # solid lights beside the entry, under the canopy
     if near:
         box(a, -2.6, 2.6, 3.62, 3.70, hz, hz + 0.42, EDGE, skip='z')                             # lead flashing over the fascia
         box(a, -2.5, 2.5, 2.74, 2.80, hz, hz + 0.34, SOFFIT, skip='zY')
         for s in (-1, 1):
-            box(a, s*2.4 - 0.09, s*2.4 + 0.09, 0.0, 0.22, hz + 0.21, hz + 0.39, STONE, skip='y')
+            a.beam((s*2.36, 2.44, hz + 0.02), (s*2.36, 2.76, hz + 0.30), 0.05, 'trim', 'paint', depth=0.05)   # canopy hung on raking brackets
             a.box((s*3.0, 2.55, hz + 0.10), (0.20, 0.30, 0.20), 0x1D232B, 'metal')               # lanterns either side of the fascia
             a.box((s*3.0, 2.52, hz + 0.10), (0.13, 0.18, 0.21), 0xF4C46A, 'lit')
         bar(a, (-hx, 3.08, hz), (-2.55, 3.08, hz), Y, Z, 0.16, 0.06, STONE)                       # string course either side of the fascia

@@ -256,6 +256,26 @@ extension Assemblies {
             }
             return false
         }
+        let inn=faces("ferryinn",0)
+        var ports=0
+        for x:Float in [-0.77,-0.62,-0.24,0.13,0.52,0.83] {
+            for h:Float in [0.053,0.18,0.74,1.3,1.8,2.19] {
+                let p=V3(x,h,4.08)
+                try check(!intersects(inn,p,0.78),"closed ground-floor entry \(p)")
+                try check(!intersects(faces("ferryinn",1),p,0.78),"closed mid-distance entry")
+                ports+=2
+            }
+        }
+        for (l,r) in OldFerry.glass {
+            for x:Float in [l+0.23,r-0.23] {for y:Float in [1.12,1.54,2.08] {
+                try check(!intersects(inn,V3(x,y,4.08),0.52),"blocked front window \(x) m")
+                ports+=1
+            }}
+        }
+        for x:Float in [-6,-3.84,-1.29,0,1.21,3.71,5.28,6.23] {
+            try check(intersects(inn,V3(x,2.1,-4.08),0.32),"missing back wall")
+        }
+        print("PASS • \(ports) clear doorway and window probes at The Old Ferry")
         let w=catalog.world
         for (id,near,far) in [("bluff",700,214),("skerry",246,60),("seaarch",1150,280),("seastack",640,165)] {
             for lod in 0...1 {

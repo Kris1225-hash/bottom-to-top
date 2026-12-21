@@ -203,6 +203,7 @@ enum FirthBank {
         let q=local(p)
         if q.x>=(-94.5) && q.x<=58 && q.y>=seawall && q.y<=17.8 {
             let kerb=abs(q.y)>half && q.x > -69 && q.y>0
+            if kerb && OldFerry.inside(p) {return OldFerry.level}
             return level+(kerb ? 0.084:0)
         }
         if p.x<661 {return nil}
@@ -212,7 +213,8 @@ enum FirthBank {
     }
     static func install(_ c:Catalog) {
         c.reserve(OBB(point(-18,3),V2(163,38),yaw))
-        for row in plots {
+        OldFerry.install(c)
+        for row in plots where !row.inn {
             c.addWall(row.footprint,row.height+0.08,level)
         }
         c.addWall(OBB(point(-18.25,seawall+0.1),V2(152.5,0.23),yaw),0.76,level,5)

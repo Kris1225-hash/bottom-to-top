@@ -17,6 +17,7 @@ enum JobTestError:Error {case fail(String)}
         }
         beforeFerryRoad(c,check)
         quayWorkers(c,check)
+        innDoor(c,check)
         try marketTests(c,check)
         for car in Vehicle.allCases {
             let g=Game(c,bank)

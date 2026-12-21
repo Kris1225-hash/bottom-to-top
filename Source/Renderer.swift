@@ -121,13 +121,21 @@ final class Renderer {
         ghostPipeline=try pipeline(d,lib,"world_vertex","ghost_fragment",blend:true)
         equal=depthState(d,.equal,false)
         sprayPipeline=try pipeline(d,lib,"spray_vertex","spray_fragment",blend:true)
-        windows=try atlas.studios.map { room in
+        var glazing=try atlas.studios.map { room in
             let mesh=Mesh(6)
             mesh.t=Basis(v3(room.origin,room.level),room.yaw).scaled(V3(room.scale.x,1,room.scale.y))
             let z:Float=4.53
             mesh.panel(V3(-4.60,1,z),V3(1.40,1,z),V3(1.40,3.70,z),V3(-4.60,3.70,z),rgb(0xc6e8ed))
             return (room.origin,try require(Batch(d,mesh),"window allocation failed"))
         }
+        let pub=Mesh(18)
+        pub.t=Basis(v3(OldFerry.centre,OldFerry.base),OldFerry.yaw)
+        for (l,r) in OldFerry.glass {
+            let z:Float=4.116
+            pub.panel(V3(l,0.95,z),V3(r,0.95,z),V3(r,2.45,z),V3(l,2.45,z),rgb(0xd0ecec))
+        }
+        glazing.append((OldFerry.centre,try require(Batch(d,pub),"Old Ferry glass allocation")))
+        windows=glazing
         if canRT && warning.isEmpty {
             do {
                 let opaque=try pipeline(d,lib,"world_vertex","ray_fragment")

@@ -1,0 +1,11 @@
+ok    walk in off the quay, respect the ceiling, stand on the planks
+ok    walk back out past the fascia
+ok    Midge GT stops outside the pub
+ok    Vesper S stops outside the pub
+ok    Parcel 83 stops outside the pub
+ok    Marten RX stops outside the pub
+ok    Harbour Cab stops outside the pub
+ok    Kestrel ’71 stops outside the pub
+ok    Division 6 stops outside the pub
+ok    Atlas Freight stops outside the pub
+PASS • 90 clear doorway and window probes at The Old Ferry
