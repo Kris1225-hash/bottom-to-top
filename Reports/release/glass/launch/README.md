@@ -35,3 +35,12 @@ Build/FrameDiff --captures Build/First Build/Second
 ```
 
 To repeat the Scilly trip, replace `--pilot` with `--soundings --night` in both calls. The logs here were captured while another compilation ran. Use the dedicated road tests for timing comparisons.
+
+## Checks with spray at every step
+
+The quick replay and the full replay draw the same boat. They produce different wakes. [RoadSpray](../../../../Source/RoadSpray.swift) clears old particles if more than eight ticks pass without a draw, so the sparse test never accumulates the full bow spray. I compared two additional runs using `--every` against the packaged activity tests at the same cadence.
+
+* [Penryn](pilot-full.txt) drew all 14,279 simulation steps. [38 of 39 pictures](pilot-full.csv) matched exactly, including *17-centre* and *18-through*. Ten pixels varied in *28-channel* by at most four levels per channel.
+* [Tresco](soundings-full.txt) drew all 13,503 steps. [47 of 49 pictures](soundings-full.csv) matched exactly, including both helm views. Four pixels in *06-cast* and *07-breakwater* changed by one level.
+
+Both repeats shared GPU time with other tests. The separate drive and touring tests measure the frame costs. For the edited video of the run through the arch, see [Through the window](../../films/README.md#through-the-window).
