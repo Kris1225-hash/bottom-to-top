@@ -134,7 +134,7 @@ struct ArtLibrary {
         let required=[
             (["hatch","coupe","van","rally","taxi","classic","patrol","truck","northline"],3),
             (["granite","harbour","inn","brick","grit","harl","croft","linen","island","grid","forge"],3),
-            (["lizard","dunnet","tide","firth","firthhome","netloft","ferryinn"],3),
+            (["lizard","dunnet","tide","firth","firthhome","netloft","ferryinn","creeler"],3),
             (["chapel","service"],3),(["callbox","tape","relay","postcard","fieldkit"],2),
             (["belfry","stronghold"],3),(["megalith","lintel","endpost","grazer"],2),
             (["three_spires","wheal","coinage"],3),(["recordfair","escapement","pasties","posies","rackwax","racktime","rackbread","rackrose"],2),

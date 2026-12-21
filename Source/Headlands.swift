@@ -56,12 +56,20 @@ extension TileBuilder {
             let depth=level-h
             var gap:Float=12
             for foot in footprints {gap=min(gap,foot.margin(p))}
-            let bank:Float
+            var bank:Float
             if fresh {
                 bank=HillLoch.bank(p)
             } else {
                 let d=inlet(p)
                 bank=Headland.reach(p)>0.32 ? Headland.seam(p)-d:-d+8
+                if FirthBank.near(p) {
+                    // Deep, vertical moorings break a narrow wash at the
+                    // wall. The former beach continues beyond the piers.
+                    let q=FirthBank.local(p)
+                    let reach=ease(-101,-92,q.x)*(1-ease(54,68,q.x))
+                    let pier=max(0,FirthBank.seawall-q.y)*3.32+1.8
+                    bank=mix(bank,max(pier,bank),reach)
+                }
             }
             let mask=V3(sat(0.5-depth/16),sat(1-gap/12),sat(1-bank/24))
             nodes.append(Vertex(v3(p,level),up,mask,Paint.water.rawValue))

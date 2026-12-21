@@ -41,7 +41,7 @@ extension TileBuilder {
                 let p=span(a,side,0.98,lip),q=span(b,side,0.98,lip)
                 m.quad(start,end,q,p,kerb,.paving,normal:n)
                 m.quad(start,start-up*0.10,end-up*0.10,end,trim,.stone,normal:-side*v3(right(a.f)))
-                m.quad(p,q,q-up*1.65,p-up*1.65,wall,.graniteBlock,normal:side*v3(right(a.f)))
+                m.quad(p,q,q-up*1.65,p-up*1.65,wall,.quayStone,normal:side*v3(right(a.f)))
                 if medium && a.s>6 && a.s<112 {
                     m.quad(span(a,side,-0.31,0.011),span(b,side,-0.31,0.011),
                            span(b,side,-0.19,0.011),span(a,side,-0.19,0.011),trim,.mark,normal:n)
@@ -88,8 +88,8 @@ extension TileBuilder {
             block(l,r,-B.half,B.half,0,1.6,road,.road)
             block(l,r,B.half,17.8,rise,1.13,rise>0 ? kerb:road,rise>0 ? .paving:.road)
             block(l,r,B.seawall,-B.half,0,1.46,kerb,.paving)
-            block(l,r,B.seawall-0.14,B.seawall+1.77,0.022,7.58,wall,.graniteBlock)
-            block(l,r,B.seawall-0.165,B.seawall+0.27,0.37,0.43,wall,.graniteBlock)
+            block(l,r,B.seawall-0.14,B.seawall+1.77,0.022,7.58,wall,.quayStone)
+            block(l,r,B.seawall-0.165,B.seawall+0.27,0.37,0.43,wall,.quayStone)
             block(l,r,B.seawall-0.185,B.seawall+0.29,0.48,0.125,trim,.stone)
             if medium {
                 if i>1 {
@@ -97,16 +97,18 @@ extension TileBuilder {
                     block(l,r,B.half-0.26,B.half-0.15,0.012,0.02,rgb(0xf4c745),.mark)
                 }
                 let x=(l+r)*0.5
-                // Individual mooring bitts set into the granite coping.
                 for dx:Float in [-5,4] {
-                    m.cylinder(V3(x+dx,-0.94,B.seawall-0.36),0.20,2.33,post,8,.rubber)
-                    m.cylinder(V3(x+dx,0.70,B.seawall),0.115,0.48,post,8,.metal)
-                    m.cylinder(V3(x+dx,0.911,B.seawall),0.19,0.08,rgb(0xd59332),8,.paint)
+                    m.cylinder(V3(x+dx,-1.87,B.seawall-0.36),0.20,4.42,post,8,.rubber)
+                }
+                // Cable ends and the bitts use the same positions.
+                for u in CreelBerth.posts where u>=l && u<r {
+                    m.cylinder(V3(u,0.70,B.seawall),0.115,0.48,post,8,.metal)
+                    m.cylinder(V3(u,0.911,B.seawall),0.19,0.08,rgb(0xd59332),8,.paint)
                 }
             }
         }
         if Tile(B.point(-94.3,4.43))==tile {
-            block(-94.5,-94.1,B.seawall,17.78,0.85,4.7,wall,.graniteBlock)
+            block(-94.5,-94.1,B.seawall,17.78,0.85,4.7,wall,.quayStone)
             block(-94.54,-94.06,B.seawall,17.78,0.935,0.12,trim,.stone)
         }
         if medium {
@@ -122,5 +124,59 @@ extension TileBuilder {
             }
         }
         m.t = .identity
+    }
+}
+
+struct CreelBerth {
+    let x:Float,side:Float
+    let paint:Int
+    static let fleet=[
+        CreelBerth(x:-55,side:1,paint:0x176679),
+        CreelBerth(x:-13,side:-1,paint:0xa03621),
+        CreelBerth(x:33,side:1,paint:0x165849)
+    ]
+    static let ends:[Float]=[-1,1]
+    static let posts:[Float]=[-86,-71,-34,9,18,51]+fleet.flatMap {b in ends.map{b.bitt($0)}}
+    var p:V2 {FirthBank.point(x,-12.79)}
+    func bitt(_ end:Float)->Float {x+end*side*7.23}
+    func dock(_ end:Float)->V3 {
+        v3(FirthBank.point(bitt(end),FirthBank.seawall-0.085),FirthBank.level+0.795)
+    }
+    func fairlead(_ end:Float)->V3 {
+        end>0 ? V3(-side*1.64,2.196,4.90):V3(-side*2.11,1.496,-5)
+    }
+    func frame(_ tick:Float,_ wet:Float)->Basis {
+        let phase=x*0.283
+        let yaw=FirthBank.yaw+side*pi/2+sin(phase+tick*0.68)*0.013
+        let run=FirthBank.east*(0.083*cos(tick*0.732+phase))
+        let drift=FirthBank.inland*(0.072*sin(tick*0.518+phase))
+        return SeaPose(p+run+drift,yaw,tick,wet,0,0,0.91).root
+    }
+    func cord(_ root:Basis,_ end:Float,_ u:Float)->V3 {
+        let a=root.at(fairlead(end)),b=dock(end)
+        return a+(b-a)*u-up*(0.76*u*(1-u))
+    }
+}
+
+extension Mesh {
+    func creelFleet(_ s:Run,_ eye:V2) {
+        guard let library=ArtLibrary.shared else {return}
+        for b in CreelBerth.fleet {
+            let d=distance_squared(eye,b.p)
+            guard d<sq(436),let model=library["creeler",d<sq(61) ? 0:d<sq(157) ? 1:2] else {continue}
+            let root=b.frame(s.clock,s.wet)
+            drawModel(model,root,ArtPaint(paint:rgb(b.paint)))
+            if d>sq(139) {continue}
+            let rope=rgb(0xb7996d)
+            for end in CreelBerth.ends {
+                let n=d<sq(49) ? 6:2
+                var prev=b.cord(root,end,0)
+                for j in 1...n {
+                    let next=b.cord(root,end,Float(j)/Float(n))
+                    segment(prev,next,0.045,rope,.matte)
+                    prev=next
+                }
+            }
+        }
     }
 }

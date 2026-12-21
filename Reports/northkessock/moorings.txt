@@ -1,0 +1,28 @@
+Apple M5 Pro • Metal RT • Vesper S • A9 to North Kessock and back
+    0.02  northing 31 km • Inverness • 0 mph • hp 100 • 0 escapes
+    0.02  drive • Kessock Bridge and Ferry Road
+00-bridge  1920x1080  Metal RT  496538 tris / 122648 RT tris / 11 BLAS  0.394 ms CPU  1.964 ms GPU  111.3 MiB Metal
+01-turnoff  1920x1080  Metal RT  594910 tris / 235165 RT tris / 12 BLAS  0.596 ms CPU  2.049 ms GPU  130.3 MiB Metal
+02-ramp  1920x1080  Metal RT  711675 tris / 230185 RT tris / 12 BLAS  0.479 ms CPU  1.842 ms GPU  134.9 MiB Metal
+03-bend  1920x1080  Metal RT  731250 tris / 172105 RT tris / 10 BLAS  0.361 ms CPU  1.655 ms GPU  133.0 MiB Metal
+04-quay  1920x1080  Metal RT  654446 tris / 201241 RT tris / 12 BLAS  0.327 ms CPU  1.524 ms GPU  132.5 MiB Metal
+05-inn  1920x1080  Metal RT  620033 tris / 202780 RT tris / 12 BLAS  0.372 ms CPU  1.731 ms GPU  129.3 MiB Metal
+   30.62  stop • Kessock Bridge and Ferry Road • offset 3.1 m
+exited Vesper S
+06-onfoot  1920x1080  Metal RT  263404 tris / 216135 RT tris / 10 BLAS  0.340 ms CPU  2.602 ms GPU  129.6 MiB Metal
+manual save
+07-save  1920x1080  Metal RT  221814 tris / 222008 RT tris / 11 BLAS  0.260 ms CPU  2.999 ms GPU  129.7 MiB Metal
+resumed
+entered Vesper S #0
+   43.87  drive • Net loft turn and the A9
+08-netloft  1920x1080  Metal RT  669045 tris / 212315 RT tris / 11 BLAS  0.352 ms CPU  1.676 ms GPU  130.0 MiB Metal
+09-basin  1920x1080  Metal RT  680911 tris / 267648 RT tris / 12 BLAS  0.347 ms CPU  1.809 ms GPU  138.5 MiB Metal
+10-east  1920x1080  Metal RT  790836 tris / 237449 RT tris / 11 BLAS  0.335 ms CPU  1.706 ms GPU  138.5 MiB Metal
+11-climb  1920x1080  Metal RT  626504 tris / 203177 RT tris / 12 BLAS  0.371 ms CPU  1.611 ms GPU  132.9 MiB Metal
+12-giveway  1920x1080  Metal RT  700607 tris / 207361 RT tris / 11 BLAS  0.475 ms CPU  1.951 ms GPU  133.3 MiB Metal
+13-a9  1920x1080  Metal RT  731032 tris / 245534 RT tris / 12 BLAS  0.399 ms CPU  1.542 ms GPU  138.8 MiB Metal
+   80.55  stop • Net loft turn and the A9 • offset 3.0 m
+PASS • 4833 live steps • 721 on foot • 1116 m • inn save and reload • net loft turn • A9 north • 100% car health • 0 contacts • 0 pedestrian hazards
+Rendered 4833 timed steps • peak sampled footprint 938673088 B • final Metal allocation 159825920 B
+Encode CPU • mean 0.353  p50 0.320  p95 0.562  p99 0.706  max 16.260 ms
+GPU • mean 1.920  p50 1.733  p95 2.827  p99 3.495  max 13.502 ms

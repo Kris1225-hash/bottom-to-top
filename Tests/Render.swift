@@ -24,6 +24,7 @@ import simd
         try Assemblies.deer(c)
         try Assemblies.streets(c)
         try Assemblies.coast(c)
+        try Assemblies.fishing(c)
         try Assemblies.airfreight(c)
         try Assemblies.monuments(c)
         try Assemblies.acoustics(c)

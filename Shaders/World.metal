@@ -518,6 +518,32 @@ float3 streetWall(float3 base, uint m, float3 p, float3 n, float floorHeight,
     return mix(base,tint,facing);
 }
 
+// Height here is relative to the firth's tidal datum. Unlike a Blender
+// facade the changing ramp and pier faces have no common door threshold.
+float3 quayStone(float3 c,float3 p,float3 n,float dist,float incidence,float wet) {
+    if(abs(n.y)>.76) return c;
+    float2 side=normalize(float2(n.z,-n.x));
+    float u=dot(side,p.xz);
+    float gap=dist/max(.23,incidence);
+    float stains=smoothNoise(float2(u*.919,p.y*.51));
+    float tide=.81+.35*stains+.082*sin(u*3.42);
+    float splash=1.-smoothstep(tide-.19,tide+.38,p.y);
+    float band=1.-smoothstep(.045,.21,abs(p.y-tide));
+    float3 base=c*(1.-splash*.32)*(1.-.14*wet);
+    base=mix(base,float3(.121,.183,.137),splash*(.84-.68*stains));
+    base+=float3(.078,.083,.067)*band;
+    float3 stone=streetWall(base,36,p*.676,n,p.y*.686+.97,3.57,dist*.69,incidence,.52*wet);
+    float reveal=1.-smoothstep(19.,83.,gap);
+    float dirt=smoothNoise(float2(u*.35,p.y*.08));
+    stone*=1.+.27*(dirt-.46);
+    if(reveal>.001) {
+        float marks=smoothNoise(float2(u*5.24,p.y*1.78))*.33+stains*.67;
+        float rust=smoothstep(.66,.82,marks)*(1.-smoothstep(.55,3.97,abs(p.y-3.76)));
+        stone=mix(stone,float3(.36,.177,.077),.54*reveal*rust);
+    }
+    return stone;
+}
+
 float3 roofSlates(float3 c,float3 p,float3 n,float distanceToEye,float wet) {
     float horizontal=dot(n.xz,n.xz);
     if(horizontal<.018 || abs(n.y)<.13) return c;
@@ -675,6 +701,9 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
         shine=.045+.27*wet;
     } else if(m>=33 && m<=38) {
         c=streetWall(c,m,p,n,float(in.pane.x),float(in.pane.y),dist,abs(dot(n,d)),wet);
+    } else if(m==40) {
+        c=quayStone(c,p,n,dist,abs(dot(n,d)),wet);
+        shine=.023+.25*(1.-smoothstep(.15,1.32,p.y))+.054*wet;
     } else if(m==21 && abs(n.y)<.63){
         float2 a=float2(abs(n.x)>.5?p.z:p.x,p.y)*float2(2.,3.6);
         a.x+=floor(a.y)*.5;
@@ -821,6 +850,10 @@ float3 reflectedHit(const device Vtx *tri, float2 bary, float3 p, float3 directi
         float height=dot(w,float3(tri[0].normal.w,tri[1].normal.w,tri[2].normal.w))/512.-2.;
         float range=distance(fr.eyeTime.xyz,p)*1.65+9.;
         albedo=streetWall(c,material,p,n,height,float(tri[0].color.w)/12.,range,abs(dot(n,direction)),fr.weather.y);
+    }
+    if(material==40) {
+        float range=distance(fr.eyeTime.xyz,p)*1.65+9.;
+        albedo=quayStone(c,p,n,range,abs(dot(n,direction)),fr.weather.y);
     }
     bool hasPane=(material==4 || material==13) && tri[0].normal.w<0;
     float3 paneLight=0;

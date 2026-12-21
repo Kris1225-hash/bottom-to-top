@@ -336,6 +336,7 @@ extension Mesh {
         let s=g.visible,eye=xz(cam.eye)
         ferries(g,eye)
         if eye.y<2890 {harbourLife(g,eye)}
+        if FirthBank.near(eye,338) {creelFleet(s,eye)}
         if g.passage != nil {return}
         equipment(g,eye)
         islandMarket(g,eye)

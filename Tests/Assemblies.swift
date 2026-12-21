@@ -544,3 +544,48 @@ extension Assemblies {
         print("PASS • \(openings) points on Coinage Market portals, \(checkCount) vertices at four stalls, clear access and platter")
     }
 }
+
+extension Assemblies {
+    static func fishing(_ c:Catalog)throws {
+        let library=try ArtLibrary.bundled.get()
+        let near=try require(library["creeler",0],"No inshore boat")
+        for lod in 0...2 {
+            let lodModel=try require(library["creeler",lod],"Missing boat LOD")
+            guard lodModel.parts.count==1 && lodModel.triangles <= [3650,790,140][lod] &&
+                  lodModel.triangles >= [1110,350,86][lod] else {throw GameError.message("Creeler budget")}
+        }
+        let xyz=near.parts.flatMap{$0.pieces}.flatMap{$0.faces}.flatMap{[$0.a,$0.b,$0.c]}
+        let points=Set(xyz.filter{$0.y<0.4 || abs($0.x)>2.35})
+        var bottom:Float=1e6,wall:Float=1e6
+        var count=0
+        for b in CreelBerth.fleet {
+            for side in CreelBerth.ends {
+                let at=b.fairlead(side)
+                guard xyz.filter({distance($0,at)<0.208}).count>=4,CreelBerth.posts.contains(b.bitt(side)) else {
+                    throw GameError.message("Mooring no longer tied to the mesh")
+                }
+            }
+            for step in 0..<59 {
+                let f=b.frame(Float(step)*0.611,1)
+                for end in CreelBerth.ends {
+                    guard distance(b.cord(f,end,0),f.at(b.fairlead(end)))<0.002,
+                          distance(b.cord(f,end,1),b.dock(end))<0.002,
+                          b.cord(f,end,0.5).y<(b.cord(f,end,0).y+b.cord(f,end,1).y)*0.5-0.15 else {
+                        throw GameError.message("Mooring went slack at an endpoint")
+                    }
+                }
+                for v in points {
+                    let q=f.at(v),p=xz(q)
+                    wall=min(wall,FirthBank.seawall-0.56-FirthBank.local(p).y)
+                    if q.y<0.14 {
+                        let stride=Float(4 << c.terrainLOD(Tile(p),2))
+                        bottom=min(bottom,q.y-c.groundMesh(p,stride))
+                    }
+                    count+=1
+                }
+            }
+        }
+        guard bottom>1.02 && wall>0.24 else {throw GameError.message("Creeler grounding • \(bottom) m under keel, \(wall) m under fenders")}
+        print("PASS • \(count) working hull samples • \(bottom) m to bed • \(wall) m to pier • six moving lines")
+    }
+}

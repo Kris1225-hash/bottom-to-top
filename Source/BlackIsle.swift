@@ -149,7 +149,7 @@ enum FirthBank {
         let flank=(1-ease(58,87,q.x))*ease(-151,-97,q.x)
         let reach=74+18*sin(q.x*0.034)+8*cos(q.x*0.133)
         let street=flank*(1-ease(20,reach,q.y))
-        let landing=mix(-4.5,level-0.173,ease(-13,-5,q.y))
+        let landing=mix(-5.6,level-0.173,ease(-10.85,-4.62,q.y))
         let shoulder=max(0,q.y-21)
         let rise=min(max(0,base-landing),shoulder*shoulder*0.0076)
         var cut=mix(base,landing+rise,street*ease(-25,-15,q.y))
@@ -188,6 +188,11 @@ enum FirthBank {
                 c.addWall(OBB((start+end)/2,V2(0.18,distance(start,end)+0.06),yawOf(end-start)),0.75,a.edge().y,5)
             }
             c.reserve(OBB((a.p+b.p)/2,V2(14.25,distance(a.p,b.p)+3.1),yawOf(b.p-a.p)))
+        }
+        // Keep the charted bed below the keel at every terrain LOD.
+        // The rail, moorings and a full boat length fit inside this band.
+        for i in stride(from:Float(-98),through:68,by:8) {
+            for j:Float in [-20,-12,-6] {c.setDetail(point(i,j))}
         }
         for x in stride(from:Float(496),through:752,by:24) {
             for z in stride(from:Float(31502),through:31605,by:16) {c.setDetail(V2(x,z))}
