@@ -47,6 +47,43 @@ enum FirthBank {
         Plot("firthhome",47.38,10.62,0xf0e9d4,0x973e27)
     ]
 
+    // Keep the working strip between two continuous footways.
+    enum Gear:String {
+        case pots,fishboxes,drying,lifering,bench,bin
+        var size:V3 {
+            switch self {
+            case .pots:return V3(1.99,0.77,1.11)
+            case .fishboxes:return V3(1.76,1.08,1.02)
+            case .drying:return V3(2.17,1.86,0.91)
+            case .lifering:return V3(0.95,1.87,0.41)
+            case .bench:return StreetItem.bench.size
+            case .bin:return StreetItem.bin.size
+            }
+        }
+    }
+    struct Fitting {
+        let kind:Gear
+        let box:OBB
+        let yaw:Float
+        let colour:Int
+        init(_ type:Gear,_ x:Float,_ turn:Float=0,_ tint:Int=0x244e4b) {
+            kind=type;colour=tint
+            yaw=FirthBank.yaw+turn
+            let d=type.size
+            box=OBB(point(x,-5.76),V2(d.x,d.z),yaw)
+        }
+    }
+    static let fittings=[
+        Fitting(.lifering,-62.2),Fitting(.fishboxes,-56.8,0.076),Fitting(.pots,-54.61,-0.12),
+        Fitting(.bin,-42.3),Fitting(.bench,-40.7,pi),
+        Fitting(.drying,-30.8,0.014),Fitting(.pots,-27.52,0.119),
+        Fitting(.fishboxes,-16.92,-0.113),Fitting(.pots,-14.51,-0.032),Fitting(.lifering,-10.61),
+        Fitting(.bin,1.95),Fitting(.bench,4.08,pi,0x633a30),Fitting(.bench,7.48,pi,0x633a30),
+        Fitting(.pots,19.8,0.142),Fitting(.drying,22.41,-0.055),Fitting(.lifering,29.15),
+        Fitting(.fishboxes,35.4,-0.18),Fitting(.fishboxes,37.69,0.062),Fitting(.pots,40.05,0.075),
+        Fitting(.bin,49.15),Fitting(.bench,50.94,pi)
+    ]
+
     struct Section {
         var p,f:V2
         var s:Float
@@ -180,6 +217,7 @@ enum FirthBank {
         }
         c.addWall(OBB(point(-18.25,seawall+0.1),V2(152.5,0.23),yaw),0.76,level,5)
         c.addWall(OBB(point(-94.3,4.43),V2(0.32,26.65),yaw),0.91,level,5)
+        for gear in fittings {c.addWall(gear.box,gear.kind.size.y,level,5)}
         for x in postXs {c.addWall(OBB(point(x,-8.09),V2(repeating:0.33),yaw),4.56,level,5)}
         for k in 1..<bank.count {
             let a=bank[k-1],b=bank[k]

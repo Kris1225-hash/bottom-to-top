@@ -27,6 +27,36 @@ extension Jobs {
               "V9 checkpoint places the pedestrian on the pavement and preserves their parked car")
     }
 
+    static func quayWorkers(_ c:Catalog,_ check:(Bool,String)->Void) {
+        let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/Workers",isDirectory:true)))
+        g.automatic=false
+        g.state.pos=FirthBank.point(3,5.24)
+        g.state.hours=13
+        let van=Parked(id:9785,p:FirthBank.point(-20,-4.32),yaw:FirthBank.yaw+pi/2,model:.van,color:Vehicle.van.paint)
+        g.state.parked.append(van)
+        g.startQuayShift()
+        g.startQuayShift()
+        check(g.people.compactMap{$0.quay}.sorted()==Array(QuayShift.routes.indices),"one working crew per beat, no duplicate spawns")
+        var gap:Float=1e6,detour=false,turns=0,overlap=0
+        for _ in 0..<2800 {
+            for k in g.people.indices {
+                var a=g.people[k]
+                let id=a.quay!,before=a.side
+                g.workQuay(&a,QuayShift.routes[id],1/60)
+                if a.side != before {
+                    turns+=1
+                    if id==1 && before>0 && a.s < -22 {detour=true}
+                }
+                gap=min(gap,van.box.distanceTo(a.p))
+                if length(c.obstruction(a.p,0.32))>0.002 {overlap+=1}
+                g.people[k]=a
+            }
+        }
+        check(gap>=0.546 && detour && turns>=9 && overlap==0,"crew stops short of the Parcel van and keeps clear of the gear for 46 s")
+        g.people.removeAll();g.state.hours=22;g.startQuayShift()
+        check(g.people.compactMap{$0.quay}.sorted()==[2,5],"two walkers work the night shift")
+    }
+
     // This extra sweep varies the exact moment of rejoining the A9.
     // All workers share a read-only map but use separate save folders.
     static func bankTraffic(_ c:Catalog)throws {

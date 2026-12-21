@@ -226,6 +226,25 @@ Set the Scottish harbour props on paving with each pivot at ground centre and th
 | Pair of rounded pots and marker buoys | 2.06 × 1.17 × 1.10 | 1,030 / 184 |
 | Fish boxes and ice | 1.76 × 1.26 × 1.04 | 740 / 140 |
 | Safety ring with its own post | 0.95 × 1.87 × 0.34 | 640 / 110 |
-| Net drying frame | 2.26 × 1.94 × 0.94 | 1,020 / 186 |
+| Net drying frame | 2.26 × 1.94 × 0.94 | 1,850 / 270 |
 
-Use handmade proportions. Keep the working ends distinct from the gear stores. The safety ring has a genuine opening. No national flags, lettering or copied branding.
+Use handmade proportions. Keep the working ends distinct from the gear stores. The safety ring has a genuine opening. Keep the net visibly open between the main cords. No national flags, lettering or copied branding.
+
+## The Old Ferry public bar
+
+Retain the white harled frontage, slate roof, front corner bay and teal hanging sign. The inn stands on the south-facing shore of the firth. The public room sits immediately inside the north wall of the street. The building stays in metres with the origin on the paving at the centre of the footprint. Local +Z points to the water and +X is the right-hand end seen from the street. The ground floor opens at centre front.
+
+The public bar should feel like a snug coastal inn that grew out of two stone cottages. Low charcoal oak beams, cream plaster #EADBBD, bottle-green matchboarding #1C4840, red-brown linoleum #9A5947 or dark plank floor, dark scuffed wood #643D2B and caramel #A96935 for visible timber. Inside doors, brass fittings and warm shades should catch light. Window frames have a 50–90 mm stroke, panel mouldings 25–55 mm. Keep a 1.9 m opening through the outside wall and a central clear aisle. Retain exterior walls 14 m by 8.4 m. Minimum clear height under beams 2.56 m. Aim for 2,600–4,000 triangles for the whole building, 550 at medium distance and under 100 on the skyline. Interior furnishings are separate.
+
+### Inn furnishings
+
+Use the colours, wear and bevels from the room. Local +Z points to the customer. Ground pivots sit on the top of the planks. Yellow brass, wood grain, half-full glass, warm upholstery, turned posts, carved relief and vignette props can catch the light. Put character-level colour variation into real objects with handles, switches and knobs. Use bottle silhouettes, cream labels, engraved brass taps and soft folded edges. Aim for a lived-in room with negative space between clusters, clear sightlines and an uncluttered bar counter. No real alcohol branding. No custom decals.
+
+| Asset | Metres, width × height × depth | Near / mid triangles |
+| --- | --- | --- |
+| Hand pumps, counter and gantry as one assembly | 5.36 × 2.56 × 2.45 | 3,400 / 480 |
+| Cushioned bench, table, little stool | 3.28 × 1.37 × 1.88 | 1,450 / 264 |
+| Green glass hanging light with brass shade | 0.58 × 0.48 × 0.58 | 440 / 84 |
+| Open walnut dart cabinet | 1.62 × 1.08 × 0.17 | 680 / 122 |
+
+Cabinet pivot is centre back and fixture pivot is centre of the top rose. The engine draws the dartboard and score. All pieces on one body each.

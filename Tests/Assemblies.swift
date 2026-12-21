@@ -548,6 +548,28 @@ extension Assemblies {
 extension Assemblies {
     static func fishing(_ c:Catalog)throws {
         let library=try ArtLibrary.bundled.get()
+        var checked=0
+        for (i,item) in FirthBank.fittings.enumerated() {
+            let size=item.kind.size
+            for lod in 0...1 {
+                let model=try require(library[item.kind.rawValue,lod],"Missing quayside gear")
+                let frame=Basis(v3(item.box.p,FirthBank.level),item.yaw)
+                let points=model.parts.flatMap{$0.pieces}.flatMap{$0.faces}.flatMap{[$0.a,$0.b,$0.c]}
+                let lo=points.map(\.y).min()!
+                guard (-0.13...0.03).contains(lo) else {throw GameError.message("Floating on the quay")}
+                for p in points {
+                    let at=frame.at(p)
+                    guard p.y<=size.y+0.004,item.box.distanceTo(xz(at))<0.008 else {
+                        throw GameError.message("Quay gear outside bounds • \(item.kind) \(p)")
+                    }
+                    checked+=1
+                }
+            }
+            for other in FirthBank.fittings.prefix(i) {
+                if other.box.penetration(item.box) > -0.066 {throw GameError.message("Equipment overlap • \(item.kind) / \(other.kind)")}
+            }
+        }
+        print("PASS • \(checked) quayside gear vertices • \(FirthBank.fittings.count) solids clear")
         let near=try require(library["creeler",0],"No inshore boat")
         for lod in 0...2 {
             let lodModel=try require(library["creeler",lod],"Missing boat LOD")

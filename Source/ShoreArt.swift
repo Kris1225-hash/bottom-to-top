@@ -112,6 +112,11 @@ extension TileBuilder {
             block(-94.54,-94.06,B.seawall,17.78,0.935,0.12,trim,.stone)
         }
         if medium {
+            for gear in B.fittings where Tile(gear.box.p)==tile {
+                guard let model=ArtLibrary.shared?[gear.kind.rawValue,lod] else {continue}
+                let frame=Basis(v3(gear.box.p,B.level),gear.yaw)
+                m.drawModel(model,frame,ArtPaint(paint:rgb(gear.colour)))
+            }
             for x in B.postXs {
                 let q=B.point(x,-8.09)
                 if Tile(q) != tile {continue}

@@ -177,6 +177,7 @@ struct Walker {
     var height:Float
     var kerb:Kerb?
     var nextCross:Float=0
+    var quay:Int?
 }
 extension Game {
     func carSample(_ ref:LaneRef,_ along:Float,_ lane:Int=0)->RoadSample {
@@ -271,6 +272,7 @@ extension Game {
             traffic.removeAll{distance_squared($0.p,state.pos)>sq(315) || ($0.wait>25 && distance_squared($0.p,state.pos)>sq(104))}
             people.removeAll{distance_squared($0.p,state.pos)>sq(183)}
             spawnCrowd()
+            if FirthBank.near(state.pos,63) {startQuayShift()}
         }
         let playerP=state.pos
         let localRoad=world.nearest(playerP)
@@ -458,7 +460,8 @@ extension Game {
         }
         for idx in people.indices {
             var w=people[idx]
-            w.timer-=dt;w.panic=max(0,w.panic-dt)
+            if w.quay==nil {w.timer-=dt}
+            w.panic=max(0,w.panic-dt)
             let d=distance_squared(playerP,w.p)
             let running=state.driving && (abs(state.speed)>5 || hornClock>0)
             if running && d<sq(8) {w.panic=2.2}
@@ -467,6 +470,11 @@ extension Game {
                 offences=true
                 let escape=unit(w.p-playerP)
                 w.p+=escape*1.4
+            }
+            if let i=w.quay {
+                workQuay(&w,QuayShift.routes[i],dt)
+                people[idx]=w
+                continue
             }
             if visitZebra(&w,dt) {people[idx]=w;continue}
             let speed=w.strideSpeed

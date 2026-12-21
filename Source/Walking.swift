@@ -117,3 +117,75 @@ extension Game {
         return true
     }
 }
+
+// A crew member alternates between two tasks. Each pauses to face the
+// gear, the water or the windows before walking back the other way.
+struct QuayShift {
+    let start,end,side,base,speed,scale,rest:Float
+    let coat:Int
+    static let routes=[
+        QuayShift(start:-61.8,end:-43.65,side:-7.04,base:-54.23,speed:1.06,scale:1.02,rest:5.44,coat:4),
+        QuayShift(start:-34.9,end:-14.72,side:-4.33,base:-28.5,speed:1.32,scale:0.96,rest:4.72,coat:6),
+        QuayShift(start:-11.82,end:7.75,side:-7.02,base:-5.12,speed:0.96,scale:1.03,rest:6.8,coat:10),
+        QuayShift(start:19.35,end:42,side:-4.37,base:25.35,speed:1.53,scale:1,rest:4.88,coat:13),
+        QuayShift(start:-65.11,end:-43,side:6.37,base:-49.8,speed:1.42,scale:0.99,rest:3.63,coat:11),
+        QuayShift(start:14.3,end:45.67,side:6.26,base:26.5,speed:1.11,scale:0.95,rest:4.21,coat:18)
+    ]
+}
+extension Game {
+    func startQuayShift() {
+        let p=state.pos
+        guard distance_squared(p,FirthBank.centre)<sq(204) else {return}
+        let a=world.nearest(FirthBank.mouth)
+        guard a.id>=0 else {return}
+        let ref=LaneRef(id:a.id)
+        let night=state.hours<5.25 || state.hours>20.2
+        for (i,shift) in QuayShift.routes.enumerated() {
+            if night && i != 2 && i != 5 {continue}
+            if people.contains(where:{$0.quay==i}) {continue}
+            let u=FirthBank.point(shift.base,shift.side)
+            if distance_squared(u,p)>sq(159) || distance_squared(u,p)<sq(1.8) || quayBlocked(u) {continue}
+            let sense:Float=i%2==1 ? 1:-1
+            let facing=FirthBank.yaw+pi*0.5*sense
+            people.append(Walker(ref:ref,s:shift.base,p:u,yaw:facing,phase:Float(i),pace:shift.speed,
+                                 timer:0,clothing:shift.coat,side:sense,height:shift.scale,quay:i))
+        }
+    }
+    func quayBlocked(_ p:V2)->Bool {
+        if length_squared(catalog.obstruction(p,0.34))>0.000001 {return true}
+        if let car=state.car {
+            let hull=OBB(state.pos,V2(car.model.width,car.model.length),state.yaw)
+            if hull.distanceTo(p)<0.6 {return true}
+        } else if distance_squared(state.pos,p)<sq(0.77) {return true}
+        return state.parked.contains{abs($0.p.y-p.y)<6 && abs($0.p.x-p.x)<6 && $0.box.distanceTo(p)<0.55}
+    }
+    func workQuay(_ w:inout Walker,_ shift:QuayShift,_ dt:Float) {
+        let running=w.panic>0
+        let s=FirthBank.local(w.p)
+        if running {
+            w.timer=0
+            let away=dot(w.p-state.pos,FirthBank.east)
+            if abs(away)>0.09 {w.side=sign(away)}
+        } else {w.timer=min(0,w.timer+dt)}
+        let goal=w.side>0 ? shift.end:shift.start
+        let pace=w.strideSpeed
+        let step=clamp(goal-s.x,-pace*dt,pace*dt)
+        var aim=FirthBank.yaw+pi*0.5*w.side
+        if w.timer<0 {
+            aim=FirthBank.yaw+(shift.side < -6 && w.side>0 ? 0:pi)
+        } else {
+            let next=V2(s.x+step,s.y+clamp(shift.side-s.y,-dt,dt))
+            let dest=FirthBank.point(next.x,next.y)
+            let blocked=quayBlocked(dest)
+            if !blocked {
+                w.phase+=Gait(pace).advance(distance(w.p,dest),w.height)
+                w.p=dest;w.s=next.x
+            }
+            if blocked || abs(next.x-goal)<0.04 {
+                w.side = -w.side
+                w.timer=blocked ? -1.2:-shift.rest
+            }
+        }
+        w.yaw+=clamp(angle(aim-w.yaw),-dt*4.7,dt*4.7)
+    }
+}

@@ -140,6 +140,7 @@ struct ArtLibrary {
             (["three_spires","wheal","coinage"],3),(["recordfair","escapement","pasties","posies","rackwax","racktime","rackbread","rackrose"],2),
             (["turnboard","yieldpost","refuge","belisha","waypost"],2),
             (["pillar","bench","bin","shelter","barrow"],2),
+            (["pots","fishboxes","drying","lifering"],2),
             (["fruitwindow","sunblind","pearsign","sillblooms","wallbasket","townpot"],2),
             (["ewe","cropping","fivebar","stile","bale"],2),(["stag","hind"],2),
             (["seaarch","seastack","skerry","bluff"],2),
