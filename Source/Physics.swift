@@ -7,6 +7,7 @@ extension Game {
         if mode == .relay {tickRelay(d);return}
         if mode == .desk {tickDesk(d);return}
         if mode == .field {tickRecorder(d);return}
+        if mode == .crane {tickCrane(d,V2(input.steer,input.gas));return}
         guard mode == .street else {return}
         let dt=clamp(d,0.001,1/30)
         state.clock+=dt

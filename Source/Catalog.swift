@@ -85,6 +85,7 @@ final class Catalog {
     var walls=[Tile:[Wall]]()
     var markers=[Site]()
     var grid=[GridCourse]()
+    var kelham=MeltShop(level:0)
     var lookup=[String:Int]()
     var vehicles=[Parked]()
     var landmarks=[Landmark]()
@@ -166,6 +167,7 @@ final class Catalog {
         dressStreets()
         paintCrossings()
         timeBeams()
+        finishKelham()
     }
     func site(_ id:String)->Site { markers[lookup[id]!] }
     func reserve(_ shape:OBB) {
@@ -262,7 +264,8 @@ final class Catalog {
         if !special || (kind == .station && sign != "TIDE FM") {connectPavement(obj,key)}
         if solid {
             let tree = kind == .tree || kind == .pine || kind == .oak
-            if kind == .station {addStudio(obj)}
+            if sign=="FORGE 06" {addKelham(obj)}
+            else if kind == .station {addStudio(obj)}
             else if kind == .wheal || kind == .cathedral {wallsOfMonument(obj)}
             else if tree {addWall(OBB(p,V2(repeating:0.56)),size.y,h,2)}
             else {addWall(body,size.y,h)}
@@ -634,6 +637,7 @@ extension Catalog {
         walkSurfaces[Tile(p,32)]?.contains(where:{$0.height(at:p) != nil})==true
     }
     func contactY(_ p:V2)->Float {
+        if MeltShop.inside(p) {return kelham.level}
         if let room=studio(p) {
             if room.inside(p) {return room.level+0.14}
             let q=room.local(p)
@@ -647,6 +651,34 @@ extension Catalog {
             for slab in slabs {if let top=slab.height(at:p) {y=max(top,y)}}
         }
         return y
+    }
+    private func finishKelham() {
+        // The old outdoor office marker reserved this yard during seeding.
+        // Keep the reservation but place the interaction at the controls.
+        if let index=lookup["yardKey"] {
+            markers[index]=Site(id:"yardKey",type:.vault,title:"Crane controls",p:MeltShop.operate,yaw:0,story:4)
+        }
+        // One metre cells share the terrain's diagonal. Sample the drawn
+        // triangles as well as the analytic grade so an undulation midway
+        // across a ten metre driveway cannot poke through the asphalt.
+        let tile=Tile(MeltShop.center)
+        func corner(_ x:Float,_ z:Float)->V3 {
+            let p=MeltShop.center+V2(x,z)
+            contourLimit[Tile(p)]=0
+            let edge=world.edgeDistance(p)
+            let top=max(groundMesh(p),ground(p,edge))
+            let y=max(top+0.047,kelham.level-0.105*max(0,-14-z))
+            return v3(p,z >= -14 ? kelham.level:y)
+        }
+        for i in -30 ..< -13 {
+            let z=Float(i)
+            for j in -5 ..< 5 {
+                let x=Float(j)
+                install(Forecourt(a:corner(x,z),b:corner(x,z+1),c:corner(x+1,z+1),d:corner(x+1,z),
+                        f:V2(0,1),width:1,left:1,rightDepth:1,stone:0x766d61,
+                        capLeft:j == -5,capRight:j == 4,service:true),tile)
+            }
+        }
     }
     private func install(_ slab:Forecourt,_ tile:Tile) {
         aprons[tile,default:[]].append(slab)

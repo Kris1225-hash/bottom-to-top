@@ -38,13 +38,15 @@ struct SoundField {
     var near=PassingCar(),far=PassingCar()
     var surf:Float=0,rain:Float=0
     var sounds=LocalSounds()
+    var works=ForgeSound()
     init() {}
     init(_ g:Game,_ view:Viewpoint?) {
         let s=g.state
         let axis=view.map{unit(xz($0.horizontal))} ?? right(s.direction)
         if g.passage != nil {surf=0.87;return}
         guard g.desk==nil && g.recorder==nil else {return}
-        let inside=g.catalog.studio(s.pos)?.inside(s.pos)==true
+        works=ForgeSound(g,axis)
+        let inside=MeltShop.inside(s.pos) || g.catalog.studio(s.pos)?.inside(s.pos)==true
         let shelter:Float=inside ? 0.08:s.driving ? 0.68:1
         rain=s.rain*shelter
         surf=(1-ease(13,125,inlet(s.pos)))*shelter
@@ -99,6 +101,7 @@ struct StreetSound {
     private var seed:UInt32=995431
     private var surf:Float=0,rain:Float=0,lfo:Float=0
     private var places=PlaceVoice()
+    private var works=ForgeVoice()
     mutating func set(_ field:SoundField) {
         let sameA=field.near.key != 0 && field.near.key==a.target.key
         let sameB=field.near.key != 0 && field.near.key==b.target.key
@@ -109,7 +112,7 @@ struct StreetSound {
     }
     mutating func next(_ field:SoundField,_ dt:Float)->V2 {
         let traffic=a.next(dt)+b.next(dt)
-        var out=traffic+places.next(dt)
+        var out=traffic+places.next(dt)+works.next(field.works,dt)
         surf+=(field.surf-surf)*0.000126
         rain+=(field.rain-rain)*0.00018
         guard surf>0.0001 || rain>0.0001 else {return out}
@@ -241,5 +244,51 @@ struct Headphones {
         let source=pair.x*0.29+pair.y*0.181
         let monitored=clamp(source*volume,-0.24,0.24)+hiss*min(1,volume)*0.012
         return V2(1-side,1+side)*monitored
+    }
+}
+
+// Fixed transformers behind the brick piers and a moving three-phase
+// motor. The camera hears the wire rope pan with the bridge's trolley.
+struct ForgeSound {
+    var furnaces:Float=0
+    var motor:Float=0
+    var side:Float=0
+    var lift:Float=0
+    init() {}
+    init(_ g:Game,_ axis:V2) {
+        let p=g.state.pos
+        guard distance_squared(p,MeltShop.center)<sq(47) else {return}
+        let opening=MeltShop.door
+        let outside=(1-ease(0,32,distance(p,opening)))*(1-ease(5,15,abs(p.x-opening.x)))
+        furnaces=MeltShop.inside(p) ? 1:0.56*outside
+        guard let machine=g.crane else {return}
+        side=clamp(dot(machine.trolley,axis)*0.091,-0.75,0.75)
+        motor=sat(length(machine.velocity)/5.42)
+        if machine.operating {lift=sin(machine.cycle*pi)*(machine.carried ? 1:0.79)}
+    }
+}
+private struct ForgeVoice {
+    var bed:Float=0,motor:Float=0,lift:Float=0,side:Float=0
+    var hum:Float=0,phase:Float=0,lfo:Float=0
+    var seed:UInt32=57321
+    var rumble=V2.zero,metal=V2.zero
+    mutating func next(_ target:ForgeSound,_ dt:Float)->V2 {
+        guard target.furnaces>0 || bed>0.00001 else {return .zero}
+        bed+=(target.furnaces-bed)*dt*6.4
+        motor+=(target.motor-motor)*dt*31
+        lift+=(target.lift-lift)*dt*52
+        side+=(target.side-side)*dt*23
+        hum+=dt*50;hum-=floor(hum)
+        lfo+=dt*0.361;lfo-=floor(lfo)
+        phase+=dt*(66+motor*79+lift*154);phase-=floor(phase)
+        seed=seed &* 1664525 &+ 1013904223
+        let noise=V2(Float(seed&65535)/32768-1,Float(seed>>16)/32768-1)
+        rumble+=(noise-rumble)*0.022
+        metal+=(noise-metal)*0.25
+        let flame=rumble*(0.19+sin(tau*lfo)*0.057)+metal*0.014
+        let transformer:Float=0.012*sin(tau*hum)+0.007*sin(2*tau*hum)
+        let whine:Float=0.042*sin(tau*phase)+0.014*sin(tau*phase*4)
+        let wheel=(whine+0.031*metal)*(motor+lift)
+        return (flame+transformer+wheel*V2(1-side,1+side))*bed
     }
 }

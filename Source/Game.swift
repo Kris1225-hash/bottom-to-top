@@ -20,10 +20,10 @@ struct Fleck {
     var size:Float
 }
 enum GameMode:Equatable {
-    case street, relay, desk, field, sailing, brief(Int), failed(String), shop, arrived, busted, wrecked, summary(Int,Int)
+    case street, relay, desk, field, crane, sailing, brief(Int), failed(String), shop, arrived, busted, wrecked, summary(Int,Int)
 }
 enum Sound:Int {
-    case accept,wrong,success,door,crash,scan,beep,pickup,shift,brake,blip
+    case accept,wrong,success,door,crash,scan,beep,pickup,shift,brake,blip,couple,uncouple
 }
 final class Game {
     let world:Network
@@ -34,6 +34,7 @@ final class Game {
     var visible:Run {displayed ?? state}
     var checkpoint:Run?
     var mode:GameMode = .street
+    var crane:YardCrane?
     var relay:Relay?
     var recorder:FieldRecorder?
     var desk:RadioDesk?
@@ -96,7 +97,7 @@ final class Game {
     private(set) var sceneNumber:UInt=0
     func resetScene(){
         sceneNumber &+= 1
-        gridResult=nil;displayed=nil;passage=nil;relay=nil;desk=nil;recorder=nil;mode = .street;traffic=[];people=[];dust=[]
+        gridResult=nil;displayed=nil;passage=nil;crane=nil;relay=nil;desk=nil;recorder=nil;mode = .street;traffic=[];people=[];dust=[]
         goal=nil;nav=NavPath();crowdClock=0;damageClock=0;flash=0;lean=0;pitch=0;brakeLights=false;camShake=0
         closest=nil;nearbyCar=nil;noticeClock=0;lastArea="";jobChoice=0;tireSpin=0
         refresh()
@@ -163,7 +164,9 @@ final class Game {
             goal=catalog.course(lap.east).gates[min(GridCourse.count,lap.marks.count)]
             return
         }
-        for site in catalog.markers where abs(p.y-site.p.y)<12 && streetSite(site) {
+        for marker in catalog.markers where abs(p.y-marker.p.y)<32 && streetSite(marker) {
+            let site=marker.id=="getaway" ? objective(marker.id):marker
+            if site.id=="yardKey" && !MeltShop.atPanel(p) {continue}
             if site.type == .studio && catalog.studio(p)?.atDesk(p) != true {continue}
             let d=distance_squared(p,site.p)
             if d<sq(site.radius) && d<best {best=d;closest=site}
@@ -179,7 +182,7 @@ final class Game {
         }
         if let j=state.job {
             let goals=j.goals
-            goal=catalog.site(goals[jobChoice%goals.count])
+            goal=objective(goals[jobChoice%goals.count])
         } else if state.goal=="@pin",let at=state.pin,world.sameLand(p,at) {
             let text=world.area(at)
             goal=Site(id:"@pin",type:.board,title:"Pin  /  "+text,p:at,yaw:0,story:-1)
@@ -263,6 +266,7 @@ final class Game {
         case .relay:relayInput("e");return
         case .desk:deskInput("space");return
         case .field:fieldInput("return");return
+        case .crane:craneInput("space");return
         case .brief(let n):startJob(n);return
         case .failed,.busted,.wrecked:retry();return
         case .summary,.arrived:mode = .street;store(true);return
@@ -313,6 +317,10 @@ final class Game {
             }
         }
         checkpoint=state
+        if id==4 && !placeKestrel() {
+            checkpoint=nil;mode = .street;say("Clear a space in the River Street yard")
+            return
+        }
         state.job=ActiveJob(id:id,time:c.seconds,carID:state.car?.id ?? -1)
         state.goal=nil;jobChoice=0;mode = .street;showIntro=0
         say(c.name+"  /  "+c.sender,3)
@@ -332,14 +340,15 @@ final class Game {
             if state.law.level>0 {say("Lock-up watched • lose your tail");return}
         case "gridWest","gridEast":
             openRelay(site.id);return
-        case "yardKey","fuse","dial":
-            j.stage+=1;state.job=j;say(site.id=="yardKey" ? "Keys lifted • take the orange Kestrel":"Signal locked • next station ready")
+        case "yardKey":openCrane();return
+        case "fuse","dial":
+            j.stage+=1;state.job=j;say("Signal locked • next station ready")
             emit("activated "+site.id);sound?(.pickup);return
         case "buyer":
-            guard state.car?.id==catalog.theftID else {say("Bring the copper Kestrel");return}
+            guard state.car?.id==catalog.theftID else {say("Bring the Kestrel from River Street");return}
             if state.law.level>0 {say("Lose the patrol before cashing out");return}
             if state.integrity<35 {fail("Kestrel too badly damaged");return}
-            j.bonus=Int(state.integrity*5)
+            j.bonus+=Int(state.integrity*5)
         case "passDrop":j.bonus+=Int(j.quality*2)
         case "ridgeLine":j.bonus=Int(300*sat(1-j.over/6))
         case "orkney/end":j.bonus+=Int(j.quality*3)

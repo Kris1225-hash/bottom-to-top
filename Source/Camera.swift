@@ -62,6 +62,11 @@ final class Camera {
     func recenter(_ g:Game) {yaw=g.state.yaw;orbit=0;last=nil;lift=0;recent=0}
     @discardableResult func update(_ g:Game,_ dt:Float)->Viewpoint {
         if let trip=g.passage {last=nil;return trip.view}
+        if g.crane != nil {
+            last=nil
+            let floor=g.catalog.kelham.origin
+            return Viewpoint(eye:floor+V3(0,7.15,-10.96),target:floor+V3(0,1.60,4.42),fov:0.862)
+        }
         if let tape=g.recorder {
             last=nil
             let p=tape.site.p,root=Basis(v3(p,g.catalog.contactY(p)),tape.site.yaw+pi)
@@ -93,7 +98,7 @@ final class Camera {
         let close=drive && cam==2
         var radius:Float=drive ? (cam==1 ? 11.8:close ? 1.06:6.96)+moving*0.93+max(0,carHeight-1.6)*0.82:(cam==1 ? 5.67:cam==2 ? 2.61:3.85)
         let room=drive ? nil:g.catalog.studio(p)
-        let indoors=room?.inside(p)==true
+        let indoors=room?.inside(p)==true || MeltShop.inside(p)
         if indoors {radius=min(radius,cam==2 ? 1.72:2.44)}
         let offset:Float=drive ? 0:indoors ? 0.52:0.43
         let heightOffset:Float=indoors ? 0.68:drive ? (cam==1 ? 4.61:close ? 0.71:2.11)+moving*0.17:(cam==1 ? 1.74:0.88)
@@ -109,6 +114,9 @@ final class Camera {
             for j in 1...16 {
                 let t=Float(j)/16
                 let b=lerp(origin,eye,t)
+                if MeltShop.inside(xz(b)) && b.y>g.catalog.kelham.level+8.88 {
+                    eye=lerp(origin,eye,max(0.075,t-0.08));break
+                }
                 if let room,room.inside(xz(b)),b.y>room.level+3.88 {
                     eye=lerp(origin,eye,max(0.075,t-0.08));break
                 }
@@ -129,6 +137,15 @@ final class Camera {
         let p=v3(g.state.pos,g.catalog.contactY(g.state.pos)+(g.state.car.map{max(0.72,$0.model.height*0.54)} ?? 1.07+g.state.lift))
         let f=dir(photoYaw)
         var eye=p+v3(f*photoDist*cos(photoLift),photoDist*sin(photoLift))
+        if MeltShop.inside(g.state.pos) {
+            for j in 1...100 {
+                let t=Float(j)/100,q=lerp(p,eye,t)
+                let local=xz(q)-MeltShop.center
+                if abs(local.x)>9.8 || abs(local.y)>12.21 || q.y>g.catalog.kelham.level+8.8 {
+                    eye=lerp(p,eye,max(0,t-0.011));break
+                }
+            }
+        }
         if let room=g.catalog.studio(g.state.pos),room.inside(g.state.pos) {
             // Keep the orbit inside the sound booth. A long landscape
             // orbit would otherwise be hidden by a slab of outside wall.
@@ -220,6 +237,8 @@ struct FrameUniforms {
         eyeTime=V4(view.eye,s.clock)
         if let room=g.catalog.studio(xz(view.eye),134) {
             studio=V4(v3(room.origin,room.level),room.scale.x)
+        } else if distance_squared(xz(view.eye),MeltShop.center)<sq(130) {
+            studio=V4(g.catalog.kelham.origin,-1)
         }
         lookFov=V4(view.forward,tan(view.fov/2))
         viewX=V4(view.horizontal,aspect)
@@ -260,6 +279,7 @@ extension Mesh {
         if g.passage != nil {return}
         equipment(g,eye)
         splitClub(g,eye)
+        meltShop(g,eye)
         let power=fr.lampPower
         let dark=power>0.015
         var pools=[TrafficPool]()

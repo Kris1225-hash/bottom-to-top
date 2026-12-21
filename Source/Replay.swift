@@ -88,7 +88,7 @@ struct Trail {
     }
 }
 enum DriveAction {
-    case walk(V2,Float),car,action,keys([String]),drive(Trail),hold(Float),save,load
+    case walk(V2,Float),car,action,keys([String]),hoist(Bool),drive(Trail),hold(Float),save,load
 }
 final class RoadTest {
     var actions=[DriveAction]()
@@ -230,6 +230,15 @@ final class RoadTest {
             g.action()
             if g.mode==mode && g.state.job?.stage==old && g.state.job?.bits==oldBits && g.mode == .street {stop("interaction failed: "+g.notice,g)}
             advance(g)
+        case .hoist(let precise):
+            if let crane=g.crane {
+                if elapsedAction>30 {stop("crane stalled",g);return input}
+                let target:YardCrane.Target=crane.carried ? (precise ? .slot:.wide):.chest
+                let move=crane.training(target)
+                input.gas=move.axis.y;input.steer=move.axis.x
+                if move.lift {g.craneInput("space")}
+            } else if g.state.job?.id==4 && g.state.job?.stage==1 {advance(g)}
+            else {stop("crane action unavailable",g)}
         case .keys(let keys):
             let i=Int(elapsedAction*4)
             if point<keys.count && i>=point {
@@ -585,5 +594,53 @@ extension RoadTest {
         let test=RoadTest(g,part:"intro")
         test.actions=[.drive(path)]
         return test
+    }
+}
+
+extension YardCrane {
+    // Drive the trolley with the same analogue axes as a player. Alignment
+    // occurs on the live swing, with no changes to the simulated cable.
+    func training(_ target:Target)->(axis:V2,lift:Bool) {
+        if phase != .travel {return (.zero,false)}
+        let offset=Self.position(target)-trolley
+        let travel=length(offset)
+        let aim=unit(offset)*min(1,max(0,(travel-0.04)*0.79))
+        return (travel>0.11 ? aim:.zero,ready && nearest==target && travel<0.24)
+    }
+}
+extension RoadTest {
+    static func kelhamRun(_ g:Game,_ precise:Bool,_ west:Bool)->[DriveAction] {
+        let w=g.world,c=g.catalog
+        func main(_ key:String,_ offset:Float=0)->Float {w.place(key,offset).s}
+        var t=Trail("River Street",19)
+        t.follow(w,main("sheffieldn",66),main("don"))
+        t.roads(w,["don","work0"])
+        // Pull off River Street. Leaving the Midge in the westbound lane
+        // creates a queue between the yard and the short way up West St.
+        t.append(V2(4693,13541));t.append(V2(4689,13547));t.append(V2(4689,13555));t.plan()
+        var steps:[DriveAction]=[.drive(t),.car,.walk(MeltShop.door,1.24),.walk(MeltShop.operate,0.62),.action,.hoist(precise),
+                                  .save,.load,.walk(MeltShop.door,1.26),.walk(c.vehicles[c.theftID].p,2.7),.car]
+        t=Trail(west ? "West Street / A629":"A61 / M1",49)
+        t.append(c.vehicles[c.theftID].p)
+        if west {
+            t.append(V2(4728,13548));t.append(V2(4734,13546));t.append(V2(4735,13541))
+            t.append(V2(4730,13537))
+            let ridge=w.branches.first{$0.first=="mill3" && $0.last=="barnsley"}!
+            t.roads(w,["work0","mill2"]+ridge)
+            t.follow(w,main("barnsley"),main("leeds",81))
+        } else {
+            t.append(V2(4745,13538));t.append(V2(4840,13531))
+            t.follow(w,main("don"),main("leeds",81))
+        }
+        t.append(c.site("buyer").p);t.plan()
+        if west {
+            // A629 narrows to a winding two-lane road past the mills.
+            // Keep under 56 mph until we rejoin the main road at Barnsley.
+            for k in t.pace.indices where t.path[k].x<4970 && t.path[k].y>13710 && t.path[k].y<14418 {
+                t.pace[k]=min(t.pace[k],25)
+            }
+        }
+        steps += [.drive(t),.action]
+        return steps
     }
 }

@@ -144,6 +144,7 @@ struct ArtLibrary {
             (["turbine","mast","receiver","dockcrane","stack","cooling","grain"],3),
             (["elm","oak","pine","spruce"],3),(["outcrop","heather","gorse"],2),
             (["bentgrass","sedge","buttercup"],1),(["timingarch","pennant"],2),
+            (["kelham"],3),(["gantry","hoist","magnet","toolchest"],2),
             (["courier"],1),(["walker0","walker1","walker2","walker3"],2)
         ]
         for (names,levels) in required {

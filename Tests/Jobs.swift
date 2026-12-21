@@ -44,6 +44,7 @@ enum JobTestError:Error {case fail(String)}
             g.abandon()
             check(g.state.job==nil && g.state.pos==p && g.state.law.level==0,"\(id) abandon returns clean state")
         }
+        try craneTests(c,fixture,check)
         try gridTests(c,check)
         try fieldTests(c,fixture,check)
         func run(_ id:Int,_ suffix:String,_ plan:(Game,inout [DriveAction])->Void) {
@@ -131,17 +132,10 @@ enum JobTestError:Error {case fail(String)}
             t.follow(w,main("h4n"),main("h4n",55))
             a += [drive(t),.car,walk("gridFinish"),.action]
         }
-        run(4,"foundry theft"){g,a in
-            var t=Trail("forge",19)
-            t.follow(w,main("sheffieldn",66),main("don"))
-            t.roads(w,["don","work0"])
-            a += [drive(t),.car,walk("yardKey"),.action,.walk(c.vehicles[c.theftID].p,2.7),.car]
-            t=Trail("breakers",49)
-            t.append(c.vehicles[c.theftID].p)
-            t.append(V2(4745,13538));t.append(V2(4840,13531))
-            t.follow(w,main("don"),main("leeds",81))
-            t.append(c.site("buyer").p)
-            a += [drive(t),.action]
+        for precise in [false,true] {
+            run(4,precise ? "dispatch and A629 escape":"receiving and M1 escape"){g,a in
+                a+=RoadTest.kelhamRun(g,precise,precise)
+            }
         }
         let faults=fixture(3)
         faults.action();faults.action()

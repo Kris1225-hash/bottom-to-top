@@ -40,6 +40,7 @@ import simd
             (.album,.east,"escape"),(.album,.touch,"m"),(.album,.view,"m"),(.atlas,.view,"m"),(.atlas,.l3,"o"),(.album,.down,"down"),
             (.atlas,.north,"space"),(.atlas,.west,"j"),(.atlas,.l1,"-"),(.atlas,.r1,"="),
             (.workshop,.west,"u"),(.workshop,.north,"y"),(.help,.west,"tab"),
+            (.crane,.south,"return"),(.crane,.east,"escape"),(.crane,.menu,"pause"),(.dialog,.left,"left"),(.dialog,.right,"right"),
             (.relay,.l1,"q"),(.relay,.r1,"e"),(.relay,.south,"return"),(.relay,.right,"right"),
             (.photo,.up,"t"),(.photo,.down,"r"),(.photo,.north,"0"),(.photo,.west,"h"),
             (.desk,.south,"space"),(.desk,.north,"return"),(.desk,.east,"escape"),(.desk,.west,"x"),

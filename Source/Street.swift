@@ -509,12 +509,13 @@ extension Game {
             var s=from-behind
             if s<1 || s>r.meters-1 {s=clamp(from+behind,0,r.meters)}
             let loc=r.sample(s,reverse:rev,offset:-r.style.lane)
-            if distance(loc.p,p)>11 {
+            if distance(loc.p,p)>11 && roomForPatrol(loc.p,law) {
                 law.cops.append(Police(p:loc.p,yaw:yawOf(unit(p-loc.p)),speed:min(20,max(9,abs(state.speed)*0.68))))
                 law.spawn=2.7
             } else {law.spawn=0.2}
         }
         var visible=false,near=false
+        let hero=state.car.map{OBB(p,V2($0.model.width,$0.model.length),state.yaw)} ?? OBB(p,V2(repeating:0.82))
         for k in law.cops.indices {
             var unitCar=law.cops[k]
             let v=unitCar.p
@@ -530,9 +531,26 @@ extension Game {
                 }
                 goal=law.path[min(law.path.count-1,nearest+max(3,Int(unitCar.speed*0.23)))].p
             }
-            let turn=angle(yawOf(goal-v)-unitCar.yaw)
             let top=Float(16+law.level*6)+min(4,law.elapsed*0.21)
-            let desired=min(top,range*1.35+abs(state.speed)*0.81+2)*(1-sat(abs(turn)*0.59)*0.79)
+            let (aim,speed)=unitCar.shadow(law.cops,k,goal,top)
+            let turn=angle(yawOf(aim-v)-unitCar.yaw)
+            var desired=min(speed,range*1.35+abs(state.speed)*0.81+2)*(1-sat(abs(turn)*0.59)*0.79)
+            // At the back bumper, match the subject instead of repeatedly
+            // accelerating into it. The other unit can move up the flank.
+            if let model=state.car?.model,range<27,dot(dir(unitCar.yaw),f)>0.73 {
+                let d=p-v
+                let along=dot(f,d)
+                if along>0 && abs(dot(right(f),d))<2.35 {
+                    let gap=along-(model.length+Vehicle.patrol.length)*0.5
+                    let follow=max(0,state.speed)
+                    let closing=max(0,gap-0.42-min(0.65,follow*0.05))
+                    let safe=sqrt(sq(follow)+2*13.2*closing)
+                    desired=min(desired,min(safe,follow+1.58*closing))
+                    // At parking speeds officers need to stay close enough
+                    // for an arrest even when both cars are near stationary.
+                    if follow<1 && gap>0.8 {desired=max(0.68,desired)}
+                }
+            }
             unitCar.speed+=clamp(desired-unitCar.speed,-dt*15,dt*8.8)
             unitCar.yaw+=clamp(turn,-dt*2.17,dt*2.17)
             unitCar.lastHit-=dt
@@ -544,17 +562,24 @@ extension Game {
                 if floorHazard(probe) {unitCar.p=v}
                 if unitCar.stuck>0.55 {unitCar.yaw+=dt*3.5}
             } else {unitCar.stuck=max(0,unitCar.stuck-dt*0.1)}
-            if range<(state.driving ? 4.4:3.6) && abs(state.speed)<4.2 {near=true}
-            if range<3.55 && unitCar.lastHit<=0 && state.driving {
+            let separation=range<9 ? -unitCar.hull.penetration(hero):range
+            if separation<1.16 && abs(state.speed)<4.2 {near=true}
+            if separation<0 && unitCar.lastHit<=0 && state.driving {
+                // Only motion into the contact surface transfers energy.
+                // A parallel sideswipe has very little closing velocity.
+                let normal=unit(hero.separate(unitCar.hull))
                 let relative=unitCar.speed*dir(unitCar.yaw)-f*state.speed
-                let closing=max(0,dot(relative,unit(p-v)))
-                let bump=clamp(closing*0.39,0,8.5)
-                state.slide+=dot(right(f),unit(p-v))*bump
-                state.speed*=max(0.81,1-closing*0.012)
-                if closing>3.9 {impact(bump,"Patrol contact")}
-                unitCar.speed=min(unitCar.speed*0.23,abs(state.speed)*0.36);unitCar.lastHit=2.25
+                let closing=max(0,dot(relative,normal))
+                if closing>0.4 {
+                    let bump=clamp(closing*0.39,0,8.5)
+                    state.slide+=dot(right(f),normal)*bump
+                    state.speed*=max(0.81,1-closing*abs(dot(f,normal))*0.012)
+                    if closing>3.9 {impact(bump,"Patrol contact")}
+                    unitCar.speed*=max(0.15,1-abs(dot(dir(unitCar.yaw),normal)))
+                    unitCar.lastHit=2.25
+                }
             }
-            if range<2.8 {unitCar.p=p+unit(unitCar.p-p)*2.8;unitCar.speed=min(unitCar.speed,3)}
+            confinePatrol(&unitCar,law.cops,k,hero,v)
             unitCar.travelled=(unitCar.travelled ?? 0)+distance(unitCar.p,v)
             unitCar.wheelTurn=clamp(turn*2.1,-1,1)
             law.cops[k]=unitCar

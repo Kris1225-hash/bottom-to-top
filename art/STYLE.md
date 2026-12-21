@@ -63,6 +63,9 @@ Count rendered triangles, including caps. Boxes normally cost 12, a capped cylin
 | Flowering gorse and heather | 270 / 330 | 44 / 42 | cull |
 | Split Club timing arch | 640 | 218 | cull |
 | Split Club split pennant | 186 | 63 | cull |
+| Kelham Works walk-in melt shop | 5,800 | 1,680 | 320 |
+| Moving bridge, trolley, magnet, salvage chest | 920 / 480 / 310 / 270 | 260 / 140 / 90 / 68 | cull |
+| Yard forklift, coil stillage, loading skip, weigh house, pallet | 1360 / 440 / 360 / 1620 / 228 | 344 / 124 / 96 / 438 / 64 | cull |
 | Small verge tuft / bloom | 10 / 29 | cull | cull |
 | Granite tor | 154 | 36 | cull |
 | Weathered stone | 42–100 | 12–27 | cull |
@@ -76,6 +79,12 @@ Prioritise the vehicle in the chase camera and facades on the pavement. Cull fin
 Use five-bar gates with both ends inside a continuous boundary. Set hinged posts into the ground at both terrain resolutions. Stiles span a pedestrian opening with room to jump from either side. Keep sheep legs planted and both grazing poses in the same paint and triangle order. The engine blends the neck and head between exported positions. A round bale shows its rolled ends along the local X axis.
 
 Keep the centre of each trunk over the origin for the first 1.8 m. Sink roots 750 mm into the slope. Touch every foliage mass to a branch or an overlapping crown. Run `./test-art.sh` to check the actual exported surfaces at all distances. Set broad crest trees against asymmetric groups of conical spruce. The far silhouette sets the proportions of the near version. Treat the Y extent as the height above ground and allow a small buried section underneath.
+
+## Kelham Works
+
+Sheffield has a deep red brick melt shop that still feels active when approached on foot. Use soot-darkened reveals, buff lintels, iron stanchions, oxide steel, petrol paint, cream job numbers and small amber light sources. Equipment yellow and dark diagonal bands identify moving components. The interior uses an open pitched roof above the rails and a clear view down to the shop floor. The lamp colour of the booth and the equipment fits the existing street-side signal boxes. Keep material strips wide enough to read from the chase camera.
+
+A working yard carries the same brick and petrol paint to the weigh house. Keep channels for restored ochre plant, battered red oxide and dark green utility paint. Stowed forks sit at ground height with visible wear. Show rolled steel, steel banding, open skips and high-visibility corners. Keep the service lane and on-foot approach clear.
 
 ## Cornwall sound trail
 

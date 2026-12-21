@@ -78,6 +78,19 @@ extension Assemblies {
         mix.field.surf=0;mix.field.rain=1
         let rain=levels(mix,96000)
         guard water.min()>0.003 && rain.min()>0.004 else {throw GameError.message("Rain or shoreline absent")}
+        g.state.pos=MeltShop.operate
+        g.crane=YardCrane();g.mode = .crane
+        var ui=Panels();ui.audio=true;ui.page = .play
+        let ambient=levels(Mix(g,ui,view),48000)
+        g.crane?.trolley=V2(-7,0);g.crane?.velocity=V2(5.42,0)
+        let motor=levels(Mix(g,ui,view),48000)
+        ui.page = .pause
+        let paused=Mix(g,ui,view)
+        _=levels(paused,800)
+        guard ambient.min()>0.01,motor.x>motor.y*1.45,motor.x>ambient.x*1.45,paused.held,levels(paused,800).max()==0 else {
+            throw GameError.message("Travelling crane, furnace or pause • \(ambient) • \(motor)")
+        }
+        print("Kelham RMS • idle \(ambient) • trolley left \(motor)")
         mix.field=pair;mix.field.rain=1;mix.engine=1;mix.speed=1;mix.slip=1;mix.pitch=142
         mix.station=4;mix.strain=1;mix.siren=1;mix.horn=1;mix.cue = .crash
         _=levels(mix,144000)

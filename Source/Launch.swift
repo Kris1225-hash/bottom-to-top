@@ -80,12 +80,13 @@ struct Options {
             }
             return
         }
-        let testing=["--grid","--streetlights","--weather","--field","--walking","--headlamps","--album","--studio","--controller-check","--smoke","--lookbook","--benchmark-window","--gallery","--crossings","--verify","--bench","--clip","--audit","--record"].contains(where:options.has)
+        let testing=["--forge","--grid","--streetlights","--weather","--field","--walking","--headlamps","--album","--studio","--controller-check","--smoke","--lookbook","--benchmark-window","--gallery","--crossings","--verify","--bench","--clip","--audit","--record"].contains(where:options.has)
         if testing {try FileManager.default.createDirectory(at:options.out,withIntermediateDirectories:true)}
         let bank=SaveBank(testing ? options.out.appendingPathComponent("TestProfile"):nil)
         let c=Catalog(Network()),session=try Session(c,bank)
         let r=session.composer.renderer
         if !r.warning.isEmpty {print(r.warning)}
+        if options.has("--forge") {try QA(session,options).forgeRun();return}
         if options.has("--grid") {try QA(session,options).gridSession();return}
         if options.has("--streetlights") {try QA(session,options).streetlights();return}
         if options.has("--weather") {try QA(session,options).showers();return}

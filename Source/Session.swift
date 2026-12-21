@@ -25,6 +25,7 @@ final class Session {
             case .relay:return .relay
             case .desk:return .desk
             case .field:return .field
+            case .crane:return .crane
             default:return .dialog
             }
         }
@@ -32,7 +33,7 @@ final class Session {
     var canPause:Bool {
         guard !padPanel.visible && ui.page == .play else {return false}
         switch game.mode {
-        case .street,.desk,.relay,.field:return true
+        case .street,.desk,.relay,.field,.crane:return true
         default:return false
         }
     }
@@ -245,6 +246,11 @@ final class Session {
                 g.target(id);show(.play)
             }
         case .play:
+            if g.mode == .crane {
+                g.craneInput(key)
+                if g.mode != .crane {held.removeAll();pad=PadInput();lastPose=nil;time=0}
+                jump=false;return
+            }
             if g.mode == .field {g.fieldInput(key);held.removeAll();jump=false;return}
             if g.mode == .relay {g.relayInput(key);held.removeAll();return}
             if g.mode == .desk {g.deskInput(key);held.removeAll();jump=false;return}
@@ -336,6 +342,13 @@ final class Session {
             view=titleView()
         case .play:
             if g.mode == .desk {g.tickDesk(dt)}
+            else if g.mode == .crane {
+                let axis=V2(x,y)+V2(h,v)*0.37+pad.left
+                g.tickCrane(dt,axis)
+                view=camera.update(g,dt)
+                lastPose=nil;time=0
+                if g.mode != .crane {held.removeAll();padRouter=PadRouter();pad=PadInput()}
+            }
             else if g.mode == .field {
                 g.tickRecorder(dt)
                 view=camera.update(g,dt)

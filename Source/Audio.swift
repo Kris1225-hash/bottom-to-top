@@ -39,7 +39,7 @@ struct Mix {
         step=s.driving ? 0:length(s.velocity)
         station=ui.page == .title ? 1:s.station
         recording=s.cut ?? RadioCut()
-        held=ui.page != .play && (g.desk != nil || g.recorder != nil || g.relay != nil)
+        held=ui.page != .play && (g.desk != nil || g.recorder != nil || g.relay != nil || g.crane != nil)
         if let tape=g.recorder {
             mic=Microphone(tape)
             running=ui.audio ? 1:0
@@ -48,6 +48,9 @@ struct Mix {
             monitoring=true;station=4;recording=edit.notes
             running=ui.audio ? 1:0
             wind=0;engine=0;step=0
+        } else if MeltShop.inside(s.pos) {
+            wind*=0.05;station=0
+            if g.crane != nil {running=ui.audio ? 1:0;engine=0;step=0;slip=0}
         } else if g.catalog.studio(s.pos)?.inside(s.pos)==true {
             wind*=0.08
         }
@@ -122,6 +125,12 @@ final class Synth {
             let t=cueTime
             switch cue {
             case .crash:a+=(low*0.78+noise*0.155)*exp(-t*9.7)
+            case .couple,.uncouple:
+                let down=cue == .couple
+                let body=wave(&cuePhase,down ? 86:115)
+                let ring=0.058*sin(tau*t*427)+0.024*sin(tau*t*736)
+                let strike=0.16*noise+0.47*low+0.12*body
+                a+=strike*exp(-t*40)+ring*exp(-t*(down ? 8:14))
             case .door:a+=(low*0.63+0.09*wave(&cuePhase,107-t*18))*exp(-t*25)
             case .wrong:a+=0.094*wave(&cuePhase,t<0.16 ? 248:185)*exp(-t*4)
             case .accept,.pickup,.success,.scan:

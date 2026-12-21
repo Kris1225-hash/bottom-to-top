@@ -9,6 +9,13 @@ extension Mesh {
         let x=width*0.5,z=depth*0.5
         let kind=lot.kind
         let root=Basis(v3(lot.p,lot.height),lot.yaw)
+        if lot.sign=="FORGE 06",let hall=ArtLibrary.shared?["kelham",lod] {
+            let shop=root.moved(V3(0,0.075,0))
+            drawModel(hall,shop,ArtPaint())
+            t=shop
+            if lod<2 {label("KELHAM WORKS",V3(0,6.50,12.97),V2(9.25,0.89),0xffefc3)}
+            return
+        }
         if frontage(lot,root) || coastalBuilding(lot,root) || roadsideBuilding(lot,root) ||
             heritage(lot,root) || skyline(lot,root) {return}
         t=root

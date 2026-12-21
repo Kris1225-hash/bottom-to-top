@@ -72,7 +72,7 @@ struct Panels {
         case 2:available=c.markers.filter{$0.type == .postcard}
         case 3:available=c.markers.filter{$0.type == .port}
         default:
-            let active=(g.state.job?.goals ?? []).map{c.site($0)}
+            let active=(g.state.job?.goals ?? []).map{g.objective($0)}
             available=active+c.markers.filter{$0.type == .job || $0.type == .sprint || $0.type == .finish}
         }
         let local=available.filter{w.sameLand(p,$0.p)}
@@ -134,7 +134,8 @@ extension Canvas {
             }
         case .play:
             if ui.showHUD && g.mode == .street {street(g,view,ui)}
-            if let board=g.relay,let j=g.state.job {circuit(board,j,ui)}
+            if let machine=g.crane,let j=g.state.job {craneBoard(g,view,ui,machine,j)}
+            else if let board=g.relay,let j=g.state.job {circuit(board,j,ui)}
             else if let tape=g.recorder,let j=g.state.job {fieldPanel(tape,j,ui)}
             else if let desk=g.desk {console(desk,ui,g.state.job)}
             else if let v=g.passage {if ui.showHUD {crossingCard(v,ui)}}
@@ -215,7 +216,7 @@ extension Canvas {
             disc(p,6,tar);disc(p,4.5,sin(s.clock*16)>0 ? coral:skyBlue)
         }
         for m in g.catalog.markers where abs(m.p.y-s.pos.y)<span && g.streetSite(m) {
-            let p=map(m.p)
+            let p=map(m.id=="getaway" ? g.objective(m.id).p:m.p)
             if distance_squared(p,base)<sq(109) && distance_squared(p,base)>sq(14) {
                 disc(p,8.2,tar);disc(p,6.5,siteColor(m))
                 text(siteCode(m),p.x,p.y-3.2,6.4,tar,.black,.center)
@@ -248,13 +249,15 @@ extension Canvas {
         let w=g.world
         fade(0,0,1600,182,0x091624,0.32,0)
         fade(0,644,1600,256,0x051420,0,0.39)
-        let tags=s.job?.goals.map{g.catalog.site($0)} ?? (g.goal.map{[$0]} ?? [])
+        let tags=s.job?.goals.map{g.objective($0)} ?? (g.goal.map{[$0]} ?? [])
         let studio=g.catalog.studio(s.pos)
         let inside=studio?.inside(s.pos)==true
         for m in tags where (!inside || m.id==studio?.id) && s.trial==nil {
             let d=distance(m.p,s.pos)
             if d>400 || d<3.5 {continue}
-            let sitePosition=m.type == .studio && !inside ? (g.catalog.studio(m.p)?.outside ?? m.p):m.p
+            let door=m.id=="yardKey" && !MeltShop.inside(s.pos)
+            let exit=m.id=="getaway" && MeltShop.inside(s.pos)
+            let sitePosition=door || exit ? MeltShop.door:m.type == .studio && !inside ? (g.catalog.studio(m.p)?.outside ?? m.p):m.p
             let pos=v3(sitePosition,g.catalog.contactY(sitePosition)+(m.type == .studio ? 2.14:2.65)+sin(s.clock*2.5)*0.11)
             guard let q=view.project(pos),abs(q.x)<0.96,q.y<0.73,q.y>(-0.58) else {continue}
             let x=800+q.x*800,y=450-q.y*450
@@ -283,7 +286,7 @@ extension Canvas {
         let code=w.nearest(s.pos)
         let current=code.id>=0 ? w.roads[code.id].code:"OFF ROAD"
         let walk=g.catalog.walks.first{distance_squared($0.record,s.pos)<sq(15)}
-        let road=walk.map{$0.close ? "CATHEDRAL CLOSE":"WHEAL SOUTH"} ?? (inside ? "RECORDING STUDIO":studio?.id=="tideStudio" && g.catalog.paved(s.pos) ? "KYNANCE  /  TIDE FM":LizardYard.contains(s.pos) ? (s.pos.x<0 ? "LAST STOP  /  A3083":"SOUTHWAVE  /  A3083"):code.edge>2 ? "OFF ROAD":current)
+        let road=MeltShop.inside(s.pos) ? "KELHAM WORKS":walk.map{$0.close ? "CATHEDRAL CLOSE":"WHEAL SOUTH"} ?? (inside ? "RECORDING STUDIO":studio?.id=="tideStudio" && g.catalog.paved(s.pos) ? "KYNANCE  /  TIDE FM":LizardYard.contains(s.pos) ? (s.pos.x<0 ? "LAST STOP  /  A3083":"SOUTHWAVE  /  A3083"):code.edge>2 ? "OFF ROAD":current)
         let place=inside ? (studio?.name ?? "Studio"):(g.lastArea.isEmpty ? w.area(s.pos):g.lastArea)
         let labelWidth=min(310,font.width(place,23,.black)+20)
         text(place,298,805,23,0x061319,.black,.left,0.92,0,0.08,labelWidth)
@@ -372,6 +375,7 @@ extension Canvas {
                 case .finish:prompt="Sign the coast book"
                 case .garage:prompt="Open workshop"
                 case .studio:prompt=s.job?.id==10 && s.job?.bits==3 && m.id=="tideStudio" ? "Mix the station ident":"Record a mix  /  "+m.title
+                case .vault:prompt=m.id=="yardKey" ? "Use the travelling crane":m.title
                 case .sound:prompt="Set up the recorder  /  "+m.title
                 case .port:prompt=w.crossing(m.id) == nil ? "Ferry closed":"Sail to "+m.title
                 case .cache:keyName="F";prompt="Enter Kestrel"

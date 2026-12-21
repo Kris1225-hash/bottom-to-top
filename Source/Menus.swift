@@ -117,7 +117,8 @@ extension Canvas {
         case .brief(let i):
             let j=contracts[i]
             title=j.name;kicker=j.sender+"    /    "+j.zone
-            detail=j.brief;amount=money(j.payment)+"     •     "+duration(j.seconds)
+            detail=i==4 && g.state.done.contains(4) ? "We’ll return your Kestrel to River Street and fix it up. Lift the key chest at Kelham Works, shake the patrol and bring the car back to Leeds." : j.brief
+            amount=money(j.payment)+"     •     "+duration(j.seconds)
             footer="E   Accept job                  ESC   Leave";color=j.tint;height=438
         case .failed(let why):
             kicker="JOB FAILED";title=g.state.job?.contract.name ?? "Try again"

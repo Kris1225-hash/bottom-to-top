@@ -200,6 +200,17 @@ float mixerLamp(float3 v,float3 normal) {
 float3 boothLighting(float3 p,float3 n,float3 c,float3 shaded,constant Frame &fr) {
     if(fr.studio.w==0.) return shaded;
     float3 r=p-fr.studio.xyz;
+    if(fr.studio.w<0.) {
+        if(abs(r.x)>14.97 || abs(r.z)>12.76 || r.y<-.025 || r.y>10.8) return shaded;
+        float3 toward=float3(r.x>0. ? 11.5:-11.5,2.45,3.)-r;
+        float pulse=.935+.04*sin(fr.eyeTime.w*5.)+.025*sin(fr.eyeTime.w*16.);
+        float hot=pulse*(.14+.86*saturate(dot(normalize(toward),n)))/(1.+dot(toward,toward)*.081);
+        float3 light=float3(clamp(r.x,-8.,8.),7.65,r.z>0. ? 5.2:-5.4)-r;
+        float white=mixerLamp(light*.46,n);
+        float open=(1.-smoothstep(-13.,-10.2,r.z))*(1.-smoothstep(3.,5.8,abs(r.x)));
+        float3 bounced=c*(float3(.19,.201,.21)+float3(1.3,1.23,1.07)*white+float3(2.1,.54,.088)*hot);
+        return mix(shaded*.68+bounced,shaded,open*.83);
+    }
     bool south=fr.studio.w>1.1;
     float3 local=south ? float3(r.z/fr.studio.w,r.y,-r.x*.9):float3(-r.x,r.y,-r.z);
     if(abs(local.x)>7.31 || abs(local.z)>4.31 || r.y<.125 || r.y>4.12) return shaded;
