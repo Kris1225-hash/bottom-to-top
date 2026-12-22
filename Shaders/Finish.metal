@@ -189,6 +189,18 @@ fragment half4 inkFS(InkOut in [[stage_in]],texture2d<float> type [[texture(0)]]
                      texture2d<float> print [[texture(1)]],texture2d<float> portraits [[texture(2)]]) {
     float4 c=in.color;
     if(in.clip.x>0. && distance(in.local,float2(158.,742.))>in.clip.x)discard_fragment();
+    if(in.clip.y>2.5) {
+        // One ink on warm stock. The 30-degree screen travels with the sheet,
+        // the gain is smaller in highlights so its white stays with the page.
+        constexpr sampler paper(coord::normalized,filter::linear,address::clamp_to_edge);
+        float x=print.sample(paper,in.uv).r;
+        float2 wh=in.uv*float2(147.,72.78);
+        float2 cell=fract(float2(.866025*wh.x-.5*wh.y,.5*wh.x+.866025*wh.y))-.5;
+        float dotSize=1.-smoothstep(.18,.66,length(cell));
+        float shade=saturate(x+(0.47-dotSize)*(.16+.38*x*(1.-x)));
+        float3 ink=mix(float3(.072,.085,.094),float3(.923,.887,.789),shade);
+        return half4(float4(ink,1.)*c);
+    }
     if(in.clip.y>1.5) {
         constexpr sampler plate(coord::normalized,filter::linear,mip_filter::linear,address::clamp_to_edge);
         return half4(portraits.sample(plate,in.uv)*c);

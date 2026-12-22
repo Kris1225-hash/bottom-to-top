@@ -283,6 +283,7 @@ extension Game {
                     state.cash+=leg.prize
                     state.pubWins=(state.pubWins ?? 0)+1
                     state.bestLeg=min(leg.throwsMade,state.bestLeg ?? Int.max)
+                    if state.pubWins==1 {state.makeNews("darts")}
                     emit("checked out in \(leg.throwsMade) • £\(leg.prize)")
                 } else {emit("Isla checks out")}
             }

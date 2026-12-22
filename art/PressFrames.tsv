@@ -1,0 +1,54 @@
+key	source	x1	y1	x2	y2	status	caption
+district/lizard	Reports/release/glass/launch/lizard.jpg	0.0153061	0.0196672	0.9846939	0.8729198	ready	The lighthouse and mast seen from a launch off Lizard Point.
+district/truro	Reports/markets/17-getaway.jpg	0.2840909	0.2358491	0.7992424	0.6900270	ready	Truro’s lamps warming up on a night road.
+district/west	Artwork/Postcards/card2.jpg	0.0253906	0.0746528	0.9873047	0.9218750	ready	Granite blocks above the A30 on Dartmoor.
+district/mk	Build/HardShoulder/GridShopD/mk-garden.png	0.0302083	0.0046296	0.9750000	0.8361111	ready	The grid’s offices and pocket parks, seen from over H6.
+district/yorkshire	Artwork/Postcards/card7.jpg	0.0117188	0.0347222	0.9902344	0.8958333	ready	The Sheffield stacks against a soft evening sky.
+district/cumbria	Artwork/Postcards/card9.jpg	0.0322266	0.0607639	0.9697266	0.8854167	ready	The Solway approach around the Gretna road junction.
+district/glasgow	Build/HardShoulder/Ship05/clyde-14-port.png	0.0151042	0.0398148	0.9869792	0.8953704	ready	A puffer at the Canting Basin quay beneath the tenements.
+district/highlands	Artwork/Postcards/card11.jpg	0.0380859	0.0295139	0.9677734	0.8472222	ready	Drumochter’s long climb below the summit receiver.
+district/wick	Build/HardShoulder/Shore05/09-north.png	0.0151042	0.0527778	0.9802083	0.9018519	ready	Dunnet Head light above the Caithness coast at dusk.
+district/belfast	Artwork/Postcards/antrim-card0.jpg	0.0126953	0.0416667	0.9785156	0.8923611	ready	The yellow cranes above Belfast’s brick streets.
+district/orkney	Artwork/Postcards/orkney-card2.jpg	0.0224609	0.0381944	0.9853516	0.8854167	ready	Kirkwall’s red sandstone towers in evening light.
+district/scilly	Reports/isles/hugh-town.jpg	0.0277778	0.0654321	0.9847222	0.9074074	ready	Hugh Town curving round its inlet.
+job/0	Build/HardShoulder/GullBase2/02-kerb.png	0.1817708	0.3648148	0.8760417	0.9759259	ready	The wet kerb outside the pub where the call first went out.
+job/1	Build/HardShoulder/Seaward/09-road.png	0.2817708	0.0296296	0.9791667	0.6435185	ready	Late light and wet road outside the Truro shopfronts.
+job/2	Artwork/Postcards/card3.jpg	0.0263672	0.0850694	0.9804688	0.9253472	ready	The stones beside the Salisbury Plain timing road.
+job/3						missing
+job/4						missing
+job/5						missing
+job/6						missing
+job/7/confession	Build/HardShoulder/Shore05/08-south.png	0.0187500	0.0250000	0.9901042	0.8796296	ready	The transmitter mast and lighthouse at Dunnet Head.
+job/7/press	Artwork/Postcards/antrim-card2.jpg	0.0302734	0.0642361	0.9804688	0.9010417	ready	A north Antrim light above the sea.
+job/7/collect	Build/HardShoulder/NorthLive/16-wick.png	0.3312500	0.2027778	0.8958333	0.7000000	ready	The seafront at Wick beyond the last house.
+job/8	Artwork/Postcards/antrim-card1.jpg	0.0302734	0.0677083	0.9853516	0.9079861	ready	Carrickfergus Castle on the coast road towards Larne.
+job/9	Artwork/Postcards/orkney-card0.jpg	0.0058594	0.0364583	0.9873047	0.9010417	ready	The lighthouse above South Ronaldsay’s ferry road.
+job/10	Reports/fieldwork/iron-take.jpg	0.0108333	0.2355556	0.5400000	0.7007407	ready	The winding wheel set into the stone at Wheal South.
+job/11	Build/HardShoulder/DeckView03/meridian-bird.png	0.0348958	0.0231481	0.9869792	0.8611111	ready	Looking over the grid from above Car Park 4.
+job/12	Reports/isles/21-mail.jpg	0.0180556	0.0555556	0.9909722	0.9123457	ready	The island freight plane climbing into clear air.
+job/13	Reports/pilot/listener.jpg	0.0680556	0.1802469	0.9666667	0.9716049	ready	A yellow listening buoy off the island shore.
+job/14	Reports/longcut/people.jpg	0.5045620	0.0215285	0.9954380	0.3078579	ready	The courtyard audience waits in deckchairs before the screening.
+job/15	Reports/wren/saloon.jpg	0.0140953	0.1742301	0.4859047	0.9124797	ready	Blue cloth seats on the Steel End bus.
+job/16	Build/HardShoulder/Carrier02/Dispatch-04-cab.png	0.1718750	0.1861111	0.6010417	0.5638889	ready	The red Midge visible above the recovery bed.
+job/17	Build/HardShoulder/Ope10/03-room.png	0.2140625	0.4777778	0.8020833	0.9953704	ready	The carpet and the old slot machines just inside the Penny Bank.
+job/18	Build/HardShoulder/Gig04/take-16.png	0.3552083	0.5620370	0.6411458	0.8138889	ready	The red cab’s rear window after it returned to the hall.
+job/19/pitch	Build/HardShoulder/TownA-pitch/pitch-stock.png	0.0119792	0.3509259	0.5328125	0.8092593	ready	A row of used cars beside H5, seen from above the forecourt.
+job/19/marina	Build/HardShoulder/DeckView03/roof-six-20.png	0.0552083	0.1268519	0.9750000	0.9361111	ready	A blue Cairn Six under the rooftop lamps.
+job/19/sell	Build/HardShoulder/DeckView03/strip-repeat.png	0.0302083	0.1277778	0.9697917	0.9546296	ready	Empty bays under the fluorescent lights at Meridian.
+job/19/keep	Build/HardShoulder/CairnShopA/cairn-stock.png	0.0119792	0.3250000	0.5161458	0.7685185	ready	The kingfisher-blue estate on a workshop floor.
+job/19/wrong	Reports/hard-shoulder/kite/01-midge-traced.jpg	0.0850694	0.0925926	0.9340278	0.8395062	ready	A red Midge picked out by the light on wet tarmac.
+street/hotwired	Build/HardShoulder/Lifts2/theft-018.png	0.1921875	0.4027778	0.6447917	0.8009259	ready	A yellow coupé stopped with its driver’s door open.
+street/bus	Build/HardShoulder/Impacts2/wren-factory.png	0.0229167	0.2638889	0.8031250	0.9509259	ready	A Wren single-decker on the workshop floor.
+street/helicopter	Build/HardShoulder/Seaward/12-lantern.png	0.0281250	0.0111111	0.9869792	0.8546296	ready	The police helicopter under a high moon.
+street/v8	Build/HardShoulder/TownA-jump/v8-leap.png	0.2890625	0.1898148	0.9552083	0.7759259	ready	A blue Cairn high above the V8 apron and low-loader.
+street/barrier	Build/HardShoulder/Direct01/six-bar.png	0.1817708	0.5583333	0.4552083	0.7990741	ready	The striped H6 barrier beside the lane into Car Park 4.
+street/valet	Build/HardShoulder/CairnShopA/cairn-rear.png	0.1682292	0.3277778	0.5468750	0.6611111	ready	A Cairn estate photographed from the rear quarter in a service bay.
+street/cuffs	Build/HardShoulder/Pulse02/06-wet.png	0.0390625	0.2861111	0.7197917	0.8851852	ready	A marked patrol car in the wet streets of Truro.
+street/blackout						missing
+street/rescue						missing
+street/concert	Build/HardShoulder/Gig04/take-39.png	0.0140625	0.1055556	0.9859375	0.9611111	ready	The dancers’ side of the floor during the hall concert.
+street/darts	Reports/lastorders/brass-tip.jpg	0.7450026	0.3557536	0.9848795	0.7309562	ready	A dart in the board at the Old Ferry.
+street/heron						missing
+street/bicycle	Reports/freehub/plover-side.jpg	0.5620000	0.2136076	0.9800000	0.8686709	ready	A Plover hire bike parked in Milton Keynes.
+street/clean						missing
+street/run	Build/HardShoulder/Shore05/01-approach.png	0.0520833	0.0037037	0.9598958	0.8027778	ready	The last straight road before Dunnet Head.

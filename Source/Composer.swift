@@ -21,12 +21,13 @@ final class Composer {
         if let lastPrint,lastPrint.name==name {return lastPrint.texture}
         if hud.unavailable.contains(name) {return letterpress.texture}
         let root=Bundle.main.resourceURL ?? Bundle.main.bundleURL
-        let url=root.appendingPathComponent("Postcards/\(name).jpg")
+        let file=name.hasPrefix("press-") ? "Press/"+String(name.dropFirst(6)):"Postcards/"+name
+        let url=root.appendingPathComponent(file+".jpg")
         do {
             let image=try MTKTextureLoader(device:d).newTexture(URL:url,options:[
                 .SRGB:false,.generateMipmaps:false,.origin:MTKTextureLoader.Origin.topLeft
             ])
-            image.label="Postcard • "+name
+            image.label="Print • "+name
             lastPrint=(name,image)
             return image
         } catch {

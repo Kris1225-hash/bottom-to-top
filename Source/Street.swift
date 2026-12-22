@@ -913,7 +913,10 @@ extension Game {
         }
         if verified && law.cops.allSatisfy({distance_squared($0.p,p)>sq(35)}) {law.cold=law.searchTime}
         if law.cold>=law.searchTime {
-            if let kite=law.getaway?.kite {outbound=kite;outbound?.leaving=0;outbound?.onBeam=false}
+            if let kite=law.getaway?.kite {
+                if law.level>=3 {state.makeNews("helicopter")}
+                outbound=kite;outbound?.leaving=0;outbound?.onBeam=false
+            }
             state.escapes+=1
             if listeningIn {band.finish(self,law,false)}
             state.law=Law();state.law.grace=7

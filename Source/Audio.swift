@@ -138,6 +138,7 @@ struct Mix {
     var deck:SlipwayDeck?
     var hall=Encore.Field()
     var fob=Plip.Field()
+    var folio=Folio.Field()
     var tram=Turntable.Field()
     var recording=RadioCut()
     var cut:Broadcast = .confession
@@ -181,6 +182,21 @@ struct Mix {
         strain=sat(abs(g.pitch)*17+speed*0.24)
         if ui.audio && moving {blue=BlueField(g,view);rotor=RotorField(g,view)}
         wind=(s.pos.y<500 || s.pos.y>34500 ? 0.67:0.28)+s.rain*0.31
+        let rustle=g.paperNoise
+        folio.id=rustle.id;folio.events=rustle.events
+        if moving && ui.audio && rustle.chippyUntil>s.clock {
+            folio.level=0.84;folio.roof=0.92;folio.grease=1;folio.hatch=V2(0.875,0.213)
+        }
+        if moving && ui.audio,let sheet=g.reader {
+            folio.level=sheet.closing==nil ? 0.91:0
+            folio.roof=g.catalog.paperPlaces.first(where:{$0.id==sheet.source})?.kind == .kiosk ? 0.65:0
+            folio.hatch=V2(0.84,-0.18)
+            folio.board=V2(0.91,0.26)
+            folio.page=(sheet.turns%8+8)%8;folio.pages=8
+            folio.letter=rustle.letter;folio.square=rustle.square
+            folio.rain=s.rain;folio.wind=wind
+            folio.damp=s.wet*0.74;folio.grease=s.hotChips ? 0.82:0.03
+        }
         slip=g.drift
         step=s.motoring ? 0:length(s.velocity)
         if s.cycling {freewheel=abs(s.speed)*(1-sat((s.bike?.effort ?? 0)*1.76))}
@@ -357,6 +373,7 @@ final class Synth {
     private var liveEnded=false
     private var audience=Encore()
     private var gadget=Plip()
+    private var newspaper=Folio()
     private var foundry=Turntable()
     private var afterBand:Encore.Field?
     private var heardHallID=0
@@ -399,6 +416,7 @@ final class Synth {
         if m.station==4 && (station != 4 || m.monitoring != mix.monitoring) {groove=Groove()}
         inside.set(m)
         gadget.set(m.fob)
+        newspaper.set(m.folio)
         street.set(m.field)
         monitor.set(m.mic)
         docks.set(m.quay)
@@ -659,7 +677,8 @@ final class Synth {
             if abs(lastMoney.x)+abs(lastMoney.y)<1e-7 {lastMoney = .zero}
         }
         let wide=(V2(a-stereo,a+stereo)+lastMoney)*programme+answer
-        let foreground=wide+audience.sample(dt,noise,mid)+fob.highHalf
+        let page=newspaper.sample(dt,noise,mid)
+        let foreground=wide+audience.sample(dt,noise,mid)+fob.highHalf+page
         last=(foreground+roadside*(1-openMic)+monitor.next(dt,noise)+ping)*gain
         return last*presence
     }

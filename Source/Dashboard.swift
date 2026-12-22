@@ -170,8 +170,15 @@ extension Canvas {
             }
         case .play:
             if g.mode == .street && g.littleLight != nil {return}
-            if let lens=g.lens {surveyPanel(g,view,ui,lens)}
+            if let sheet=g.reader {broadsheet(g,ui,sheet)}
+            else if let lens=g.lens {surveyPanel(g,view,ui,lens)}
             else if g.mode == .street,let d=g.state.demo,let page=d.page {dealerPanel(g,ui,d,page,view)}
+            else if view.salesInsert,g.state.demo?.stage == .settle {
+                fade(0,765,1600,135,0x061219,0,0.68)
+                airCaption(g,ui,view)
+                let receive=(ui.padActive ? ui.padName("A"):"E")+"   Collect receipt"
+                text(receive,1542,821,19,parchment,.bold,.right)
+            }
             else if view.salesInsert,let d=g.state.demo {examPanel(g,ui,view,d)}
             else if let lamp=g.state.show,g.mode == .street {showPanel(ui,g.state,lamp)}
             else if g.mode == .street,let b=g.state.penny,b.moving {bankPanel(g,ui,b,view)}
@@ -594,6 +601,7 @@ extension Canvas {
         var prompt="",keyName="E"
         if g.atLongStay {prompt=g.nextWatch==6 ? "Long Stay   /   Tea at sunrise   •   06:00":"Long Stay   /   Tea at six   •   18:00"}
         else if g.chipOrder {prompt=s.hotChips ? "Still hot   /   Sprint boost":"Cod Shop   /   Chips   £3   /   Sprint boost"}
+        else if let place=g.paperPlace {prompt="The Wrapper    /    "+place.edition.name+"    ·    Free"}
         else if let (key,label)=g.demoPrompt {(keyName,prompt)=(key,label)}
         else if let (key,label)=g.ticketPrompt {(keyName,prompt)=(key,label)}
         else if let (key,label)=g.pennyPrompt {(keyName,prompt)=(key,label)}

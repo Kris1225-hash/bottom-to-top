@@ -283,7 +283,10 @@ extension Game {
                 if ride.ending {
                     if state.lifts==nil {state.lifts=LiftBook()}
                     state.lifts?.home.append(ride.index)
-                    if !ride.incident {state.lifts?.clean.append(ride.index)}
+                    if !ride.incident {
+                        state.makeNews("clean")
+                        state.lifts?.clean.append(ride.index)
+                    }
                     let tail=ride.incident ? "Home safe":"Home safe   /   Free repair earned"
                     say(tail,5);sound?(.success)
                     logCut(title,[AirLine(item.voice,item.goodbye)],interrupt:true)

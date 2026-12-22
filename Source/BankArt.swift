@@ -464,7 +464,8 @@ extension Mesh {
 // The same two-bone reach used on Jo's steering wheel and the hanging strap
 // in the Pennine. Keep props attached to the palm as the shoulders turn.
 enum OpeHand {
-    case book,stick(Float,Bool),handset(Float)
+    case book,stick(Float,Bool),handset(Float),newspaper(SellerLife.Activity)
+    var dip:Float {if case .newspaper(let hands)=self {return hands.bend};return 0}
     func draw(_ mesh:Mesh,_ side:Float,_ upper:ArtPart,_ sleeve:ArtPart,_ chest:Basis,
               _ pivot:V3,_ root:Basis,_ paint:ArtPaint,_ time:Float,_ walking:Float)->Bool {
         let old=mesh.t
@@ -475,6 +476,8 @@ enum OpeHand {
         let hand:V3
         var bend=V3(0.54*side,-1,-0.27)
         switch self {
+        case .newspaper(let hands):
+            return hands.arm(mesh,side,upper,sleeve,chest,pivot,root,paint)
         case .handset(let level):
             guard !left else {return false}
             hand=lerp(V3(0.15,1.112,0.43),V3(0.196,1.495,0.032),level)

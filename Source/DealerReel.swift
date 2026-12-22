@@ -69,7 +69,7 @@ extension QA {
                     let track=Mix(g,s.ui,s.view)
                     if track.keyGain>0 {music.insert(track.keyScene)}
                 }
-                if view.salesInsert,let d=play.demo,d.page==nil {inspection.insert(Int(d.attention))}
+                if view.salesInsert,let d=play.demo,d.page==nil,d.stage != .settle {inspection.insert(Int(d.attention))}
                 let chairClose=normal && (4850...5006).contains(n)
                 if chairClose {
                     let p=MultiStorey.at(4.80,26.66)
@@ -110,7 +110,7 @@ extension QA {
                     else if n==6020 {key="gate"}
                     else if n==6980 {key="stairs"}
                     else if n==8200 {key="roof"}
-                    else if view.salesInsert,let d=play.demo,d.page==nil,d.chime<1.43 {key="clue-"+String(Int(d.attention))}
+                    else if view.salesInsert,let d=play.demo,d.page==nil,d.stage != .settle,d.chime<1.43 {key="clue-"+String(Int(d.attention))}
                     else if talk>0 && n==talk+44 {key="invitation"}
                     else if door>0 && n==door+46 {key="cairn"}
                     else if door>0 && n==door+196 {key="passenger"}
@@ -122,6 +122,8 @@ extension QA {
                     else if seen>55 && play.law.seen {key="spotted"}
                     else if play.demo?.stage == .choice && g.state.driving {key="lost"}
                     else if hand>0 && n==hand+42 {key="answer"}
+                    else if hand>0 && n==hand+172 {key="answer-close"}
+                    else if play.demo?.stage == .settle && (play.demo?.age ?? 0)>5.36 {key="parting"}
                     else if play.demo?.stage == .settle && (play.demo?.age ?? 0)>0.66 {key="signed"}
                     else if case .summary=g.mode {key="receipt"}
                     else {key=nil}

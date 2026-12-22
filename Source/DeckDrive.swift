@@ -229,7 +229,8 @@ extension Game {
         guard state.cash>=3 else {say("A cone of chips costs £3");return}
         state.cash-=3
         state.chipsUntil=state.clock+90
-        say("Salt and vinegar   •   sprint boost for 90s",3.5)
+        chippyPaper()
+        say("Salt and vinegar   •   90s sprint boost   •   The Wrapper in your pocket",3.5)
         store(true)
     }
 }

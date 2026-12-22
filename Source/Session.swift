@@ -46,6 +46,7 @@ final class Session {
         case .play:
             switch game.mode {
             case .street:
+                if game.reader != nil {return .paper}
                 if game.state.demoPage != nil || game.state.atGig {return .turntable}
                 if game.state.atBank || game.atLoft {return .harbour}
                 return game.state.atOche ? .darts:game.state.atDeck ? .turntable:game.lens==nil ? .street:.survey
@@ -219,6 +220,10 @@ final class Session {
     func hover(_ p:V2,_ down:Bool=false){
         guard !padPanel.visible else {return}
         if down {ui.padActive=false}
+        if ui.page == .play && game.mode == .street && game.reader != nil {
+            if down {newsPoint(p)}
+            return
+        }
         if ui.page == .play && game.mode == .street && game.state.demoPage != nil {
             if down {dealerPoint(p)}
             return
@@ -296,6 +301,20 @@ final class Session {
         }
         let g=game
         if key=="pause" && canPause {show(.pause);return}
+        if ui.page == .play,g.mode == .street,let reader=g.reader {
+            var input=key
+            if reader.doingGrid {
+                if key=="erase" {input="backspace"}
+                if key=="return" && ui.padActive {input="write"}
+            } else {
+                if key=="erase" {input="clip"}
+                if key=="[" {input="prev"}
+                if key=="]" {input="next"}
+            }
+            g.paperKey(input);jump=false
+            if g.reader==nil {held.removeAll();lastPose=nil;time=0;camera.recenter(g)}
+            return
+        }
         let forward=key=="return" || key=="e" || key=="space"
         let back=key=="escape"
         let up=key=="up" || key=="w",dn=key=="down" || key=="s"
@@ -515,7 +534,7 @@ final class Session {
             case "escape":show(.pause)
             case "e","return":
                 g.action()
-                if g.mode != .street || g.lens != nil || g.state.atScope || g.state.atDeck || g.state.atOche || g.state.atBank || g.atLoft || g.state.demoPage != nil || g.state.atGig || g.state.projecting {held.removeAll();jump=false;lastPose=nil;time=0}
+                if g.reader != nil || g.mode != .street || g.lens != nil || g.state.atScope || g.state.atDeck || g.state.atOche || g.state.atBank || g.atLoft || g.state.demoPage != nil || g.state.atGig || g.state.projecting {held.removeAll();jump=false;lastPose=nil;time=0}
             case "f":
                 let afloat=g.state.aboard,biking=g.state.cycling
                 g.toggleVehicle()
@@ -536,6 +555,9 @@ final class Session {
             case "m","tab":openMap()
             case "o":openAlbum()
             case "n":openTapes()
+            case "j":
+                g.pocketPaper()
+                if g.reader != nil {held.removeAll();jump=false;lastPose=nil;time=0}
             case "g":
                 if g.state.aboard || g.state.job != nil || g.state.goal != nil {g.target(nil)}
                 else {g.target(g.world.district(g.state.pos)?.localPier ?? "end")}
@@ -559,7 +581,7 @@ final class Session {
         case .photo:camera.photoYaw-=x*0.008;camera.photoLift=clamp(camera.photoLift+y*0.005,-0.15,1.42)
         case .atlas:ui.pan+=V2(-x,y)/(ui.zoom*0.54)
         case .play:
-            if game.state.demoPage != nil || game.state.atBank || game.atLoft || game.state.atGig {return}
+            if game.reader != nil || game.state.demoPage != nil || game.state.atBank || game.atLoft || game.state.atGig {return}
             if game.mode == .shop {game.workshop.turn(-x*0.008,y*0.006)}
             else if game.lens != nil {game.lens?.aim(V2(x,-y)*0.00178)}
             else {camera.spin(x*0.006,y*0.004,game.state.motoring)}
@@ -569,7 +591,10 @@ final class Session {
     func scroll(_ amount:Float){
         guard !padPanel.visible else {return}
         ui.padActive=false
-        if ui.page == .tickets {ticketWheel(amount)}
+        if ui.page == .play,let paper=game.reader {
+            if abs(amount)>0.44 && paper.turn<0.14 {press(amount>0 ? "prev":"next")}
+        }
+        else if ui.page == .tickets {ticketWheel(amount)}
         else if ui.page == .play && game.mode == .shop {game.workshop.zoom=clamp(game.workshop.zoom*exp(-amount*0.042),0.64,1.21)}
         else if ui.page == .play && game.lens != nil {game.lens?.zoom(amount*0.062)}
         else if ui.page == .atlas {ui.zoom=clamp(ui.zoom*exp(amount*0.048),0.035,7)}
@@ -654,6 +679,11 @@ final class Session {
             else if g.mode == .sailing {
                 g.advancePassage(dt)
                 if g.passage==nil {lastPose=nil;camera.recenter(g);time=0}
+                view=camera.update(g,dt)
+            } else if g.mode == .street && g.reader != nil {
+                g.displayed=nil;lastPose=nil;time=0
+                g.readPaper(dt)
+                if g.reader==nil {held.removeAll();pad=PadInput();jump=false;camera.recenter(g)}
                 view=camera.update(g,dt)
             } else if g.mode == .street {
                 let driving=g.state.motoring

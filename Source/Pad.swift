@@ -6,7 +6,7 @@ import simd
 enum PadButton:CaseIterable {
     case south,east,west,north,up,down,left,right,l1,r1,l3,r3,menu,view,touch
 }
-enum PadContext {case street,menu,tapes,help,atlas,album,photo,survey,relay,desk,field,crane,workshop,dialog,turntable,darts,harbour}
+enum PadContext {case street,menu,tapes,help,atlas,album,photo,survey,relay,desk,field,crane,workshop,dialog,turntable,darts,harbour,paper}
 struct PadSample {
     var kind="Gamepad"
     var sony:Bool {kind=="DualSense" || kind=="DualShock 4"}
@@ -125,7 +125,7 @@ struct PadRouter {
             output.sprint=held.contains(.r1)
             output.run=output.sprint || output.gas>0.56
             if fresh.contains(.menu) {output.press="escape"}
-            else if !fresh.isDisjoint(with:[.up,.touch]) {output.press="m"}
+            else if !fresh.isDisjoint(with:[.up,.touch]) {output.press=held.contains(.r1) ? "j":"m"}
             else if fresh.contains(.south) {output.press="e"}
             else if fresh.contains(.north) {output.press="f"}
             else if fresh.contains(.west) {output.press="space"}
@@ -141,7 +141,7 @@ struct PadRouter {
             let y:Float=(pad.held.contains(.up) ? 1:0)-(pad.held.contains(.down) ? 1:0)
             if x != 0 || y != 0 {output.left=V2(x,y)}
         }
-        if fresh.contains(.menu) && (context == .darts || context == .harbour || context == .desk || context == .relay || context == .field || context == .crane || context == .turntable || context == .survey) {
+        if fresh.contains(.menu) && (context == .darts || context == .harbour || context == .desk || context == .relay || context == .field || context == .crane || context == .turntable || context == .paper || context == .survey) {
             output.press="pause";return output
         }
         // Back wins if two buttons land in the same display interval.
@@ -208,6 +208,14 @@ struct PadRouter {
             else if fresh.contains(.north) {output.press="f"}
             else if fresh.contains(.west) {output.press="r"}
             return output
+        case .paper:
+            if fresh.contains(.l1) {output.press="["}
+            else if fresh.contains(.r1) {output.press="]"}
+            else if fresh.contains(.west) {output.press="erase"}
+            else if fresh.contains(.north) {output.press="hint"}
+            else if fresh.contains(.l3) {output.press="check"}
+            else if fresh.contains(.r3) {output.press="switch"}
+            else if !fresh.isDisjoint(with:[.touch,.view]) {output.press="clue"}
         case .turntable:
             if !fresh.isDisjoint(with:[.left,.l1,.up]) {output.press="left"}
             else if !fresh.isDisjoint(with:[.right,.r1,.down]) {output.press="right"}

@@ -97,7 +97,10 @@ extension Game {
             demoOnce("police/stolen",true)
             alertDemo("Broken barrier on H6")
         }
-        if let result=jumping?.result {demoOnce(result == .clean ? "truck/good":"truck/bad",true)}
+        if let result=jumping?.result {
+            if result == .clean && !d.seen.contains("truck/good") {state.makeNews("v8")}
+            demoOnce(result == .clean ? "truck/good":"truck/bad",true)
+        }
         if jumping?.active==true {return}
         guard state.storey?.inside != true,abs(h.x)>39.5 || abs(h.y)>41.43 else {return}
         state.job?.demo?.silent=false

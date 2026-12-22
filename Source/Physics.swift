@@ -20,6 +20,7 @@ extension Game {
         if mode == .crane {tickCrane(d,V2(input.steer,input.gas));return}
         guard mode == .street,state.tow?.page==nil else {return}
         let dt=clamp(d,0.001,1/30)
+        if reader != nil {readPaper(dt);return}
         demoWorld(dt)
         advanceCairnSheetMotion(dt)
         if littleLight != nil {holdCoast(input,dt)}
@@ -65,6 +66,7 @@ extension Game {
         else {walk(dt,input)}
         if !state.driving || brakeLights {throttle=0}
         let moved=distance(before,state.pos)
+        if moved>0 && moved<6 && (state.driving || state.cycling) {state.paperMile(before)}
         if state.driving && moved<6 {state.miles+=Double(moved)*0.000621371}
         if !state.motoring && moved<1 {state.foot+=moved}
         if state.pos.x > -3500 {state.maxZ=max(state.maxZ,state.pos.y)}

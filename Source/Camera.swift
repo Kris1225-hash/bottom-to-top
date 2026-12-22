@@ -80,10 +80,20 @@ final class Camera {
             return viewpoint
         }
         coastSeconds=0
+        if g.mode == .street,let paper=g.reader,let id=paper.source,
+           let place=g.catalog.paperPlaces.first(where:{$0.id==id}) {
+            let rack=place.pressRoot
+            let isShop=place.kind == .kiosk
+            let u=ease(0,0.57,paper.age)
+            let eye=isShop ? V3(0.21,1.595,2.05):V3(0.29,1.421-u*0.132,1.507)
+            let look=isShop ? V3(-0.13,1.46-u*0.21,0.10):V3(0,0.889,0.257+u*0.181)
+            last=nil;viewpoint=Viewpoint(eye:rack.at(eye),target:rack.at(look),fov:0.827)
+            return viewpoint
+        }
         if g.mode == .street,g.state.seatedAtDesk {
             let o=v3(ComfortZone.desk.p,ComfortZone.level)
             last=nil
-            viewpoint=Viewpoint(eye:o+V3(0,1.606,-1.274),target:o+V3(0,0.82,0.053),fov:0.766)
+            viewpoint=Viewpoint(eye:o+V3(0,1.48,-0.73),target:o+V3(0,0.862,0.166),fov:0.577)
             return viewpoint
         }
         if g.mode == .street,g.state.demo != nil,var close=g.salesConversation() {
@@ -473,8 +483,13 @@ struct FrameUniforms {
         let arcade=CodShop.near(xz(eye))
         let sales=distance_squared(xz(eye),ComfortZone.office.p)<sq(18)
         let local=MultiStorey.near(xz(eye),18) && eye.y<MultiStorey.level(2)+2
-        guard sun.w<0.97 || reader != nil || courtesy != nil || local || sales || arcade else {return}
+        let vendor=game?.catalog.paperPlaces.first{ $0.kind == .kiosk && distance_squared($0.p,xz(eye))<sq(18) }
+        guard sun.w<0.97 || reader != nil || courtesy != nil || local || sales || arcade || vendor != nil else {return}
         var close=[(Float,V3)]()
+        if let booth=vendor?.pressRoot {
+            close.append((-59.5,booth.at(V3(-0.536,2.013,0.543))))
+            close.append((-59.0,booth.at(V3(0.467,2.012,0.508))))
+        }
         if arcade {
             for i in -1...1 {
                 let pos=V3(CodShop.site.x+Float(i)*5.86,CodShop.soffit-0.225,CodShop.opening)
@@ -519,6 +534,11 @@ struct FrameUniforms {
         withUnsafeMutableBytes(of:&lamps) { storage in
             let list=storage.bindMemory(to:V4.self)
             for (index,item) in close.prefix(12).enumerated() {
+                if item.0 < -50 {
+                    // Press kiosks have a shallow canopy, open on three sides.
+                    list[index]=V4(item.1,8)
+                    continue
+                }
                 if item.0 < -10 {
                     // w=4 cool white, w=6 sodium. These stay outside the
                     // courtesy-light power range of 2 to 3.19.
@@ -748,7 +768,13 @@ extension Mesh {
                     wheelTurn:c.wheelTurn ?? 0,liveryTime:Float(i)*0.427)
         }
         fr.lightTraffic(pools)
-        for ped in g.people {
+        let press=SellerLife.localPlaces(g.catalog.paperPlaces,eye:eye)
+        paperPrint(g,cam,press)
+        paperSellers(g,cam,press)
+        let reader=s.law.level==0 ? SellerLife.reader(g.catalog,places:press,people:g.people,eye:eye) { i in
+            g.cornerGlance(g.people[i]) != nil
+        }:nil
+        for (i,ped) in g.people.enumerated() {
             let d=distance_squared(ped.p,eye)
             if d>sq(86) || dot(ped.p-eye,xz(cam.forward)) < (cam.seat==nil ? -6 : -63) {continue}
             // Passing pedestrians glance at the player without changing
@@ -763,7 +789,9 @@ extension Mesh {
                 glance=clamp(turn,-0.68,0.68)*interest*attention
             }
             if let talk=g.cornerGlance(ped) {glance=mix(glance,talk.angle,talk.weight)}
-            human(v3(ped.p,g.catalog.contactY(ped.p)+0.006),ped.yaw,ped.phase,ped.strideSpeed,ped.clothing,ped.height,detail:d<sq(28),time:s.clock,glance:glance)
+            let paper=reader.flatMap{ $0.walker==i ? OpeHand.newspaper($0.hands):nil }
+            human(v3(ped.p,g.catalog.contactY(ped.p)+0.006),ped.yaw,ped.phase,ped.strideSpeed,ped.clothing,ped.height,
+                  detail:d<sq(28),time:s.clock,glance:paper==nil ? glance:0,prop:paper)
         }
         if g.displacementBlocksEntry,let waiting=g.transfer,
            distance_squared(eye,waiting.person)>sq(0.43) {
@@ -783,7 +811,7 @@ extension Mesh {
         plover(s,g.catalog,eye,&fr,power,g.mounting)
         if s.aboard {pilotLaunch(s,panes)}
         else if let player=s.car {drawCar(player.model,s.pos,s.yaw,player.color,player.id,true,g.brakeLights && g.littleLight==nil,player.hp,running:g.littleLight==nil,rim:player.rimID,wear:player.wear)}
-        else if !cam.salesInsert && !s.cycling && !s.seatedAtDesk && !s.atGig && (!PennyBank.inside(s.pos) || distance_squared(s.pos,eye)>sq(0.78)) && s.shift?.insert==nil && g.mounting==nil && !s.atDeck && !s.atScope && !s.atOche && !g.change.viewing && g.recorder==nil && g.lens==nil && !driverVisible && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.standingY(s.pos,s.storey))>2.24) {human(v3(s.pos,g.catalog.standingY(s.pos,s.storey)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock,carry:s.job?.flowers,staff:s.shift != nil && s.job?.stage==2,prop:s.answering>0.01 ? .handset(s.answering):nil)}
+        else if !cam.salesInsert && g.reader?.source==nil && !s.cycling && !s.seatedAtDesk && !s.atGig && (!PennyBank.inside(s.pos) || distance_squared(s.pos,eye)>sq(0.78)) && s.shift?.insert==nil && g.mounting==nil && !s.atDeck && !s.atScope && !s.atOche && !g.change.viewing && g.recorder==nil && g.lens==nil && !driverVisible && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.standingY(s.pos,s.storey))>2.24) {human(v3(s.pos,g.catalog.standingY(s.pos,s.storey)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock,carry:s.job?.flowers,staff:s.shift != nil && s.job?.stage==2,prop:s.answering>0.01 ? .handset(s.answering):nil)}
         t = .identity
         for d in g.dust {crown(d.p,V3(repeating:d.size*min(1,d.life*4)),d.color,4,.matte)}
     }

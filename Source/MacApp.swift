@@ -15,6 +15,7 @@ final class PlayView:MTKView {
         case 126:return "up"
         case 36,76:return "return"
         case 48:return "tab"
+        case 51,117:return "backspace"
         case 49:return "space"
         case 53:return "escape"
         case 96:return "f5"
@@ -34,7 +35,7 @@ final class PlayView:MTKView {
         session.ui.padActive=false
         session.held.insert(key)
         let editing=session.ui.page == .play && (session.game.mode == .field || session.game.mode == .desk)
-        let repeatable=(session.ui.page != .play || editing) && ["up","down","left","right"].contains(key)
+        let repeatable=(session.ui.page != .play || editing || session.game.reader != nil) && ["up","down","left","right"].contains(key)
         if !e.isARepeat || repeatable || (editing && ["w","a","s","d"].contains(key)) {session.press(key)}
     }
     override func keyUp(with e:NSEvent) {host?.session.held.remove(symbol(e))}

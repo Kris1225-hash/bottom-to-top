@@ -224,6 +224,7 @@ struct ArtLibrary {
             (["wincopper","wincardy","keast","crossingstick"],2),
             (["boxbass","boxbow","boxfiddle","boxguitar","boxhorn","boxvoice","raffkit","ticketlight"],3),
             (["portway","saxon","chaffron"],3),
+            (["paperbox","crier","vintagepress"],3),(["foldedcopy"],2),
             (["platers","bandstand","frontmix","mirrorball","stackbox"],3),(["pennybank","tuppence"],3),(["closehouse","closebar","closeshop"],3),(["puffer","doohoose","clydebollard","swivel","quayladder"],3),
             (["sunchair","elevenses","weatherbox","windowboat","coinbag","pennyskip"],2),
             (["gull"],3),(["quaygull"],2),
@@ -244,6 +245,7 @@ struct ArtLibrary {
         return library
     }
     static let rigidBudgets:[String:[Int]]=[
+        "crier":[790,185,40],"foldedcopy":[550,96],"vintagepress":[2900,645,110],
         "portway":[2200,580,98],"saxon":[2200,580,98],"chaffron":[2200,580,98],
         "sunchair":[1540,144],"elevenses":[1950,194],"weatherbox":[880,80],
         "puffer":[4700,960,205],"doohoose":[2350,510,126],

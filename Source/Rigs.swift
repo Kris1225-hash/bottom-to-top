@@ -196,7 +196,7 @@ extension Mesh {
         let lean=settle+0.19*run+air*0.12+breathing*0.012+tap*0.084
         let chest=root.moved(spine.pivot,turn*0.145,-lean,0.053*motion*cos(phase))
         drawPart(spine,chest,paint)
-        let neck=chest.moved(head.pivot-spine.pivot,-turn*0.118+breathing*0.059+glance,lean*0.78+seated*0.183-tap*0.28)
+        let neck=chest.moved(head.pivot-spine.pivot,-turn*0.118+breathing*0.059+glance,lean*0.78+seated*0.183-tap*0.28-(prop?.dip ?? 0))
         if let contact {contactHead(contact,head,neck,paint,seed,time)}
         else {drawHead(head,neck,paint,portrait,seed,time)}
         let tray=Basis(V3(0,0.944,0.447+0.016*sin(phase)*motion),0,0.028*cos(phase)*motion,0.024*turn)

@@ -52,7 +52,8 @@ extension Game {
     func salesConversation()->Viewpoint? {
         let s=state
         guard let d=s.demo,transfer==nil,!s.motoring else {return nil}
-        if d.page == .invitation || d.page == .offer {
+        let signed=d.stage == .settle && length_squared(s.velocity)<0.002
+        if d.page == .invitation || d.page == .offer || signed {
             let role:ShowroomRole
             switch d.page == .invitation ? nil:d.challenge {
             case .pitch,.wrong:role = .comfort
@@ -62,18 +63,29 @@ extension Game {
             }
             guard let speaker=showroomActors.first(where:{$0.role==role}),
                   distance_squared(xz(speaker.at),s.pos)<sq(9.1) else {return nil}
+            if signed && d.passenger && (d.deal == .pitch || d.deal == .marina),
+               let guest=showroomActors.first(where:{$0.role == .imogen}) {
+                // Leave the returning car in the foreground of the reunion.
+                let a=ease(0,8,d.age),towards=dir(speaker.yaw)
+                let centre=lerp(speaker.at,guest.at,0.5)
+                let subject=centre+up*(1.44+0.04*a)
+                let shoulder=right(towards)*(0.28-0.47*a)
+                let eye=centre+v3(towards*(2.225-0.205*a)+shoulder,1.786)
+                return Viewpoint(eye:eye,target:subject,fov:0.725)
+            }
             let along=unit(s.pos-xz(speaker.at))
-            let f=length_squared(along)>0.01 ? along:dir(speaker.yaw)
+            let forward=dir(speaker.yaw)
+            let f=length_squared(along)>0.01 ? unit(lerp(forward,along,role == .imogen ? 1:0.385)):forward
             let rightward=right(f)
-            let h:Float=role == .imogen ? 1.532:role == .comfort ? 1.491:1.58
+            let h:Float=role == .imogen ? 1.532:role == .comfort ? 1.756:1.716
             var best:Viewpoint?
             var score:Float = -.infinity
             let car=demoCar ?? ComfortZone.readyCars[1]
             let subject=speaker.at+up*h
             for side:Float in [-1,1] {
-                let eye=subject+v3(f*1.22+rightward*side*0.82,0.013)
-                let target=subject+v3(rightward*side*0.195,-0.117)
-                let candidate=Viewpoint(eye:eye,target:target,fov:0.645)
+                let eye=subject+v3(f*1.22+rightward*side*(role == .imogen ? 0.82:0.60),0.013)
+                let target=subject+v3(rightward*side*0.195,role == .imogen ? -0.117:-0.085)
+                let candidate=Viewpoint(eye:eye,target:target,fov:role == .imogen ? 0.645:0.778)
                 let fit=dot(unit(car.p-xz(eye)),xz(candidate.forward))
                 let quality=fit+min(0,car.box.distanceTo(xz(eye))-0.21)*2
                 if quality>score {score=quality;best=candidate}

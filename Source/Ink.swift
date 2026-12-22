@@ -4,7 +4,7 @@ import CoreText
 import Metal
 import simd
 
-enum Face:Int,CaseIterable {case plain,bold,black,mono}
+enum Face:Int,CaseIterable {case plain,bold,black,mono,news,headline}
 enum Align {case left,center,right}
 struct Glyph {
     let uv0,uv1:V2
@@ -16,14 +16,14 @@ final class Letterpress {
     private var chars=[[Character:Glyph]]()
     private var scoreboard=[Character:Glyph]()
     init(_ device:MTLDevice,_ queue:MTLCommandQueue)throws {
-        let extent=2048,pitch=80,rows=extent/pitch
+        let extent=2560,pitch=80,rows=extent/pitch
         let gray=CGColorSpaceCreateDeviceGray()
         let ctx=try require(CGContext(data:nil,width:extent,height:extent,bitsPerComponent:8,bytesPerRow:extent,space:gray,bitmapInfo:CGImageAlphaInfo.none.rawValue),"no glyph context")
         ctx.setFillColor(gray:0,alpha:1);ctx.fill(CGRect(x:0,y:0,width:extent,height:extent))
         ctx.setFillColor(gray:1,alpha:1);ctx.setShouldAntialias(true)
         let strings=String((32...126).compactMap{UnicodeScalar($0)}.map(Character.init))+"£·•–—’‘“”↑↓→←↔×º…−éÉàø▸★✓⌘°»"
         var index=0
-        for name in ["HelveticaNeue-Medium","HelveticaNeue-Bold","AvenirNext-Heavy","Menlo-Bold"] {
+        for name in ["HelveticaNeue-Medium","HelveticaNeue-Bold","AvenirNext-Heavy","Menlo-Bold","Georgia","AvenirNextCondensed-HeavyItalic"] {
             let f=CTFontCreateWithName(name as CFString,52,nil)
             let cap=Float(CTFontGetCapHeight(f))
             var table=[Character:Glyph]()
@@ -105,7 +105,7 @@ final class Canvas {
         box(x,y,w,h,0xffffff)
         for i in start..<v.count {
             let p=v[i].pos
-            v[i].st=V4((p.x-x)/w,(p.y-y)/h,0,1)
+            v[i].st=V4((p.x-x)/w,(p.y-y)/h,0,name.hasPrefix("press-") ? 3:1)
         }
     }
     func tri(_ a:V2,_ b:V2,_ c:V2,_ color:Int,_ opacity:Float=1) {

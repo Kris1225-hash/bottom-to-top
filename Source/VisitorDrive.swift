@@ -100,6 +100,7 @@ extension Game {
             last=at;lastYaw=yaw
         }
         if let hitArm {
+            if hitArm == .exit {state.makeNews("barrier")}
             state.visitor=service
             impact(clamp(4+(speed-VisitorPass.smash)*0.61,4,16),"Parking barrier")
             state.speed*=0.72;state.slide*=0.65

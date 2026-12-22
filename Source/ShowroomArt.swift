@@ -45,6 +45,20 @@ extension Mesh {
             label(board,V3(0,3.9,-14.621),V2(7.5,0.771),0xffdb55,0,back:true,highway:true)
             t=before
         }
+        if distance_squared(ComfortZone.desk.p,xz(cam.eye))<sq(27) {
+            if s.seatedAtDesk,let game=s.demo?.mugs {dealKeys(game,s.clock)}
+            else {
+                let room=Basis(v3(ComfortZone.office.p,ComfortZone.level),pi)
+                if let cups=ArtLibrary.shared?["zonecup",0] {
+                    for i in -1...1 {
+                        drawModel(cups,room.moved(V3(Float(i)*0.501,0.779,1.231),0.5*Float(i)),ArtPaint())
+                    }
+                }
+                if let key=ArtLibrary.shared?["plipper",0] {
+                    drawModel(key,room.moved(V3(0.459,0.779,1.016)),ArtPaint())
+                }
+            }
+        }
         let actors=g.showroomActors
         // The return card belongs in the window only when the booth
         // is empty. Reg's cap must read clearly from the driver's seat.
@@ -74,7 +88,7 @@ extension Mesh {
             }
             t=before
         }
-        for actor in actors {
+        for actor in actors where !(s.seatedAtDesk && actor.role == .comfort) {
             let d=distance_squared(actor.at,cam.eye)
             guard d<sq(65),d>0.012,let body=ArtLibrary.shared?[actor.role.rawValue,d<sq(17.4) ? 0:1] else {continue}
             let glance=actor.face(s.pos)
@@ -110,7 +124,13 @@ extension Game {
                 comfort.yaw = -pi/2
             }
             if d.stage == .settle && d.deal == .pitch && d.passenger {
-                last.at=comfort.at+V3(0.12,0,1.28);last.yaw = -2.18
+                last.at=comfort.at+V3(0.12,0,1.28);last.yaw = -2.36
+                last.attention=0.14;comfort.attention=0.18
+                comfort.yaw+=0.39+0.19*sin(d.age*1.44)
+            } else if d.stage == .settle && d.deal == .marina && d.passenger {
+                last.at=reg.at+V3(-0.08,0,-1.26);last.yaw=0.78
+                last.attention=0.14;reg.attention=0.23
+                reg.yaw+=0.48+0.14*sin(d.age*1.37)
             } else if d.passenger || (d.letOut && d.riding>0) {
                 return [reg,comfort]
             } else if let contact=d.lastKerb,d.stage == .descent {
@@ -243,10 +263,6 @@ extension Mesh {
             box(V3(x,1.694,-3.018),V3(0.066,0.066,0.017),white,.metal)
         }
         if fine {
-            for i in -1...1 {
-                model("zonecup",room.moved(V3(Float(i)*0.501,0.779,1.231)).applied(to:Basis(.zero,0.5*Float(i))))
-            }
-            model("plipper",room.moved(V3(0.459,0.779,1.016)))
             label("FINANCE",V3(0,0.464,1.572),V2(1.41,0.211),0x155e66,0xfff1ba,highway:true)
             box(V3(-3.58,1.149,-3.087),V3(1.56,0.306,0.058),teal,.paint)
             label("HAVE A SEAT",V3(-3.58,1.149,-3.04),V2(1.39,0.23),0x31424b,0xf1e0b1,highway:true)
@@ -363,6 +379,54 @@ extension Mesh {
         for z:Float in [-5.86,0,5.86] {
             box(V3(0,top-0.039,z),V3(3.402,0.095,0.351),navy,.metal)
             box(V3(0,top-0.102,z),V3(3.24,0.051,0.295),ice,.lightbox)
+        }
+    }
+}
+
+// The same fob sits by the finance cards and under the cups. It is modelled
+// open, so isolate the three materials that turn around the two hinge points.
+// Each shell keeps its own colour after the reveal, even under sodium light.
+enum FoldingKey {
+    static let components:[ArtPart] = {
+        guard let mesh=ArtLibrary.shared?["plipper",0],let body=mesh.parts.first else {return []}
+        var ring=[ArtBatch](),brass=[ArtBatch](),plastic=[ArtBatch]()
+        for piece in body.pieces {
+            if piece.color==rgb(0xb9c1c2) {ring.append(piece)}
+            else if piece.color==rgb(0xc79c43) || piece.color==rgb(0xa57e30) {brass.append(piece)}
+            else {plastic.append(piece)}
+        }
+        var result=[ArtPart(name:"ring",pivot:.zero,pieces:ring),ArtPart(name:"brass",pivot:.zero,pieces:brass)]
+        for (bright,dark) in [(0xffb61e,0x9d4f0b),(0x99573b,0x3c241b),(0x14807f,0x0c5557)] {
+            let pieces=plastic.map { piece in
+                let color=piece.color==rgb(0x14807f) ? rgb(bright):piece.color==rgb(0x0c5557) ? rgb(dark):piece.color
+                return ArtBatch(channel:piece.channel,material:piece.material,color:color,faces:piece.faces)
+            }
+            result.append(ArtPart(name:"fob",pivot:.zero,pieces:pieces))
+        }
+        return result
+    }()
+}
+
+extension Mesh {
+    func dealKeys(_ game:MugGame,_ clock:Float) {
+        guard let body=ArtLibrary.shared?["comfort",0],let china=ArtLibrary.shared?["zonecup",0] else {return}
+        let root=Basis(v3(ComfortZone.desk.p,ComfortZone.level),pi)
+        let motion=MugMotion.frame(game),paint=ArtPaint()
+        for part in body.parts {
+            guard let joint=motion[part.name] else {continue}
+            let basis=root.applied(to:joint)
+            if part.name=="head" {drawHead(part,basis,paint,.comfort,18,clock)}
+            else {drawPart(part,basis,paint)}
+        }
+        let pieces=FoldingKey.components
+        for i in 0..<3 {
+            drawModel(china,root.applied(to:motion.mugs[i]),paint)
+            let key=motion.keys[i]
+            if !key.covered && pieces.count==5 {
+                drawPart(pieces[2+key.loan],root.applied(to:key.fob),paint)
+                drawPart(pieces[0],root.applied(to:key.ring),paint)
+                drawPart(pieces[1],root.applied(to:key.brass),paint)
+            }
         }
     }
 }

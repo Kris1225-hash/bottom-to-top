@@ -121,6 +121,8 @@ final class Game {
     var sheetScene=CairnSheets.Scene()
     var sheetMotion=CairnSheets.Motion()
     var pitchSounds=PitchSounds()
+    var reader:PaperReader?
+    var paperNoise=PaperNoise()
     var cairnSaleTraffic=CairnSaleTraffic()
     var dust=[Fleck]()
     var random=RNG(93587)
@@ -216,6 +218,8 @@ final class Game {
     // Camera-side transient effects must never survive a load or retry.
     private(set) var sceneNumber:UInt=0
     func resetScene(){
+        reader=nil
+        paperNoise=PaperNoise()
         cairnSaleTraffic=CairnSaleTraffic()
         resetDemoWorld()
         outbound=nil;band=PoliceBand();resetBank();stopSlipwaySet();resetHall();tramSound(0);loft=Doocot()
@@ -339,6 +343,7 @@ final class Game {
                 run.revision=26
             }
             catalog.fitPlover(&run)
+            if run.papers==nil && !run.done.isEmpty {run.papers=run.paperBackfill}
             return run
         }
         state=upgraded(a.run);checkpoint=a.checkpoint.map(upgraded);resetScene();showIntro=0
@@ -577,6 +582,7 @@ final class Game {
                 enter(stolen)
                 transfer=entry
                 displacedDrivers.append(displaced)
+                state.makeNews(driver.cairnSaleID != nil ? "valet":driver.model == .wren ? "bus":"hotwired")
                 wanted(2,"Vehicle theft")
             } else {say("Move beside a parked car");sound?(.wrong)}
         }
@@ -616,6 +622,7 @@ final class Game {
         emit("entered \(car.model.name) #\(car.id)")
     }
     func action(){
+        if reader != nil {paperKey("return");return}
         littleLight=nil;coastPip=0
         switch mode {
         case .call:takeCall();return
@@ -634,6 +641,7 @@ final class Game {
         if state.demo != nil {demoAction();return}
         if atLongStay {waitAtStern();return}
         if chipOrder {buyChips();return}
+        if let place=paperPlace {takePaper(place);return}
         if state.ride != nil {
             if state.ride?.stopping==true {return}
             if atLiftEnd && state.law.level==0 {dropLift(true);return}
@@ -696,6 +704,7 @@ final class Game {
         case .finish:
             if state.law.level>0 {say("Lose the patrol before checking in");return}
             state.reached=true; state.goal=nil; mode = .arrived;signedBook()
+            if state.papers?.stamps==31 {state.makeNews("run")}
             emit("signed the Dunnet Head coast book");sound?(.success)
             store(true)
         case .port:board(site)
@@ -825,6 +834,7 @@ final class Game {
             state.flipUnlocked=true;state.station=5
         }
         closeScene(j)
+        state.makeFrontPage(j.id)
         if j.id==Vane.job {state.parked.removeAll{$0.id==Vane.clone}}
         let pay=j.contract.payment+j.bonus
         if !state.done.contains(j.id){state.done.append(j.id)}
@@ -850,6 +860,7 @@ final class Game {
             let busted=(mode == .busted)
             if busted || mode == .wrecked {blackbirdInterrupted();interruptLift()}
             state.law=Law();state.job=nil;checkpoint=nil
+            if busted {state.makeNews("cuffs")}
             state.cash=max(0,state.cash-(busted ? 180:100))
             if state.car != nil {state.car?.hp=85;state.car?.wear=nil}
             resetScene();recover(penalty:false);say(busted ? "Released • £180 fine":"Roadside rescue • £100")

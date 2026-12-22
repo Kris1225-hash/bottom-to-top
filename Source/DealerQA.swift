@@ -36,7 +36,8 @@ extension QA {
         tap(.menu);try check(s.ui.page == .pause,"pause during shuffle")
         tap(.east);try check(s.ui.page == .play && g.state.seatedAtDesk,"resume the table")
         tick(46);try photo("demo-show")
-        tick(160);try photo("demo-shuffle")
+        tick(84);try photo("demo-cross")
+        tick(76);try photo("demo-shuffle")
         for _ in 0..<620 where g.state.demo?.mugs.ready != true {tick()}
         try check(g.state.demo?.mugs.ready==true,"choose")
         tap(.left);try check(g.state.demo?.mugs.cursor==0,"d-pad left")

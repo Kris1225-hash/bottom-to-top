@@ -1176,6 +1176,16 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
                 float3 toLamp=delta*rsqrt(max(.05,d2));
                 float spot=smoothstep(.22,.82,toLamp.y);
                 if(source.w>=4.) {
+                    bool kiosk=source.w>7.;
+                    if(kiosk) {
+                        if(d2>6.25) continue;
+                        float att=(1.-smoothstep(.74,6.25,d2))/(1.1+.36*d2);
+                        float visibility=(occluded & (1u<<i)) ? .09:1.;
+                        float diffuse=saturate(dot(n,toLamp));
+                        float3 lamp=float3(1.,.838,.617);
+                        shaded+=lamp*(.088*c+visibility*((.422*c+.071)*diffuse+.308*shine*pow(saturate(dot(toLamp,r)),38.)))*att;
+                        continue;
+                    }
                     if(delta.y>3.05 || d2>=63.5 || !indoor) continue;
                     float3 tone=source.w>5. ? float3(1.,.637,.336):float3(.811,.937,1.);
                     float att=(1.-smoothstep(19.,63.5,d2))*12.6/(9.83+d2);
@@ -1438,7 +1448,9 @@ fragment half4 ray_fragment(Vary in [[stage_in]], constant Frame &fr [[buffer(1)
             float3 delta=source.xyz-origin;
             float d2=dot(delta,delta);
             bool tube=source.w>=4.;
-            if(tube && (delta.y>3.05 || !meridianCeiling(in.world))) continue;
+            bool kiosk=source.w>7.;
+            if(kiosk && d2>6.25) continue;
+            if(tube && !kiosk && (delta.y>3.05 || !meridianCeiling(in.world))) continue;
             if(d2>.09 && d2<(tube ? 63.5:source.w>=2. ? 2.89 : 345.) && delta.y>0. &&
                (tube || delta.y*delta.y>.0484*d2) && dot(delta,n)>.0) {
                 float reach=sqrt(d2);
