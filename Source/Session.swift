@@ -46,6 +46,7 @@ final class Session {
         case .play:
             switch game.mode {
             case .street:
+                if game.biscuitPage != nil {return .turntable}
                 if game.reader != nil {return .paper}
                 if game.state.demoPage != nil || game.state.atGig {return .turntable}
                 if game.state.atBank || game.atLoft {return .harbour}
@@ -220,6 +221,13 @@ final class Session {
     func hover(_ p:V2,_ down:Bool=false){
         guard !padPanel.visible else {return}
         if down {ui.padActive=false}
+        if ui.page == .play && game.mode == .street,let page=game.biscuitPage {
+            if let i=TinMenu.hit(p,page) {
+                if i != game.biscuitVisit?.cursor {game.biscuitVisit?.cursor=i}
+                if down {press("return")}
+            }
+            return
+        }
         if ui.page == .play && game.mode == .street && game.reader != nil {
             if down {newsPoint(p)}
             return
@@ -301,6 +309,18 @@ final class Session {
         }
         let g=game
         if key=="pause" && canPause {show(.pause);return}
+        if ui.page == .play,g.mode == .street,g.biscuitPage != nil {
+            switch key {
+            case "escape","backspace":g.closeBiscuit()
+            case "up","left","a","w","[":g.browseBiscuit(-1)
+            case "down","right","d","s","]":g.browseBiscuit(1)
+            case "return","space","e":g.useBiscuit()
+            default:break
+            }
+            held.removeAll();pad=PadInput();jump=false;time=0;lastPose=nil
+            if g.biscuitPage==nil {camera.recenter(g);g.noticeClock=0}
+            return
+        }
         if ui.page == .play,g.mode == .street,let reader=g.reader {
             var input=key
             if reader.doingGrid {
@@ -534,7 +554,7 @@ final class Session {
             case "escape":show(.pause)
             case "e","return":
                 g.action()
-                if g.reader != nil || g.mode != .street || g.lens != nil || g.state.atScope || g.state.atDeck || g.state.atOche || g.state.atBank || g.atLoft || g.state.demoPage != nil || g.state.atGig || g.state.projecting {held.removeAll();jump=false;lastPose=nil;time=0}
+                if g.biscuitPage != nil || g.reader != nil || g.mode != .street || g.lens != nil || g.state.atScope || g.state.atDeck || g.state.atOche || g.state.atBank || g.atLoft || g.state.demoPage != nil || g.state.atGig || g.state.projecting {held.removeAll();jump=false;lastPose=nil;time=0}
             case "f":
                 let afloat=g.state.aboard,biking=g.state.cycling
                 g.toggleVehicle()
@@ -581,7 +601,7 @@ final class Session {
         case .photo:camera.photoYaw-=x*0.008;camera.photoLift=clamp(camera.photoLift+y*0.005,-0.15,1.42)
         case .atlas:ui.pan+=V2(-x,y)/(ui.zoom*0.54)
         case .play:
-            if game.reader != nil || game.state.demoPage != nil || game.state.atBank || game.atLoft || game.state.atGig {return}
+            if game.biscuitPage != nil || game.reader != nil || game.state.demoPage != nil || game.state.atBank || game.atLoft || game.state.atGig {return}
             if game.mode == .shop {game.workshop.turn(-x*0.008,y*0.006)}
             else if game.lens != nil {game.lens?.aim(V2(x,-y)*0.00178)}
             else {camera.spin(x*0.006,y*0.004,game.state.motoring)}
@@ -591,6 +611,10 @@ final class Session {
     func scroll(_ amount:Float){
         guard !padPanel.visible else {return}
         ui.padActive=false
+        if ui.page == .play,game.biscuitPage != nil {
+            if abs(amount)>0.44 {press(amount>0 ? "up":"down")}
+            return
+        }
         if ui.page == .play,let paper=game.reader {
             if abs(amount)>0.44 && paper.turn<0.14 {press(amount>0 ? "prev":"next")}
         }
@@ -679,6 +703,12 @@ final class Session {
             else if g.mode == .sailing {
                 g.advancePassage(dt)
                 if g.passage==nil {lastPose=nil;camera.recenter(g);time=0}
+                view=camera.update(g,dt)
+            } else if g.mode == .street && g.biscuitPage != nil {
+                // Keep the hands, camera and lid live while Jo reads a note.
+                // Do not let foot input dismiss a choice or advance a deadline.
+                g.displayed=nil;lastPose=nil;time=0
+                g.stepBiscuits(dt)
                 view=camera.update(g,dt)
             } else if g.mode == .street && g.reader != nil {
                 g.displayed=nil;lastPose=nil;time=0

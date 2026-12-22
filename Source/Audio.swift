@@ -181,7 +181,7 @@ struct Mix {
         }
         strain=sat(abs(g.pitch)*17+speed*0.24)
         if ui.audio && moving {blue=BlueField(g,view);rotor=RotorField(g,view)}
-        wind=(s.pos.y<500 || s.pos.y>34500 ? 0.67:0.28)+s.rain*0.31
+        wind=((s.pos.y<500 || s.pos.y>34500 ? 0.67:0.28)+s.rain*0.31)*g.biscuitWindGain
         let rustle=g.paperNoise
         folio.id=rustle.id;folio.events=rustle.events
         if moving && ui.audio && rustle.chippyUntil>s.clock {

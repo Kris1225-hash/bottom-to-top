@@ -29,6 +29,7 @@ final class TileBuilder {
         miltonStreetScenery()
         mkSetBacks()
         newsStands()
+        biscuitStonework()
         mooringGardenScenery()
         miltonParkingDirections()
         if Canting.near(tile.mid,Tile.side/2+18) {cantingQuay()}

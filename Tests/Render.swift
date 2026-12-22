@@ -14,6 +14,15 @@ import simd
             print("PASS • mugs, flips, ink and wet newsprint")
             return
         }
+        if CommandLine.arguments.contains("--biscuits") {
+            var ok=true
+            BiscuitArtTests.run(Catalog(Network())) {result,reason in
+                print(result ? "ok":"FAIL",reason)
+                ok=ok && result
+            }
+            guard ok else {throw GameError.message("Biscuit model regression")}
+            return
+        }
         if CommandLine.arguments.contains("--paper-sellers") {try SellerArtTests.run();return}
         if CommandLine.arguments.contains("--knockdown") {try Assemblies.knockdownMeshes();return}
         if CommandLine.arguments.contains("--mk-returns") {try MKReturnsArtTests.run(Catalog(Network()));return}

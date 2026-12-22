@@ -124,6 +124,7 @@ final class Game {
     var pitchSounds=PitchSounds()
     var reader:PaperReader?
     var paperNoise=PaperNoise()
+    var biscuitVisit:BiscuitVisit?
     var cairnSaleTraffic=CairnSaleTraffic()
     var dust=[Fleck]()
     var random=RNG(93587)
@@ -221,6 +222,7 @@ final class Game {
     func resetScene(){
         reader=nil
         paperNoise=PaperNoise()
+        biscuitVisit=nil
         cairnSaleTraffic=CairnSaleTraffic()
         resetDemoWorld()
         outbound=nil;band=PoliceBand();resetBank();stopSlipwaySet();resetHall();tramSound(0);loft=Doocot()
@@ -646,6 +648,7 @@ final class Game {
         case .street:break
         }
         refresh()
+        if useBiscuit() {return}
         if state.demo != nil {demoAction();return}
         if atLongStay {waitAtStern();return}
         if chipOrder {buyChips();return}

@@ -76,6 +76,7 @@ if [[ "${1:-}" == --metal ]]; then
     check_step way-in ./Build/Render --meridian-way-in
     check_step transporter ./Build/Render --cab-jump
     check_step alarms ./Build/Render --alarms
+    check_step biscuits ./Build/Render --biscuits
     check_step street-press ./Build/Render --paper-sellers
     check_step folds ./Build/Render --folds
     check_step renderer ./Build/Render

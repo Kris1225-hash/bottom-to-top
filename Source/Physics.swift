@@ -135,6 +135,7 @@ extension Game {
         tickAir(dt,input)
         if state.station==PoliceBand.dial || band.exchange != nil {band.advance(dt,self)}
         advanceCorners(before,beforeSpeed)
+        if biscuitVisit != nil || state.biscuits != nil {stepBiscuits(dt)}
         refresh()
         if let lap=state.trial {guideLap(lap,dt)}
         else if deliveringFilm && routeEnabled {guideRedway(dt)}

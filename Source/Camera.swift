@@ -80,6 +80,16 @@ final class Camera {
             return viewpoint
         }
         coastSeconds=0
+        if g.mode == .street,let visit=g.biscuitVisit,!visit.closing,let site=g.biscuitNearby {
+            let rack=Basis(v3(site.p,site.h),site.yaw)
+            let u=ease(0,1,visit.lift)
+            // Look down over the hinge. Offset the aim towards screen right
+            // so the note and an entire tin have separate room in a 16:9 frame.
+            let eye=V3(0.223,0.584-0.09*u,0.637-0.124*u)
+            let aim=V3(-0.141,0.091+0.047*u,0.080)
+            last=nil;viewpoint=Viewpoint(eye:rack.at(eye),target:rack.at(aim),fov:0.787)
+            return viewpoint
+        }
         if g.mode == .street,let paper=g.reader,let id=paper.source,
            let place=g.catalog.paperPlaces.first(where:{$0.id==id}) {
             let rack=place.pressRoot
@@ -770,6 +780,7 @@ extension Mesh {
         fr.lightTraffic(pools)
         let press=SellerLife.localPlaces(g.catalog.paperPlaces,eye:eye)
         paperPrint(g,cam,press)
+        drawBiscuitTins(g,cam)
         paperSellers(g,cam,press)
         let reader=s.law.level==0 ? SellerLife.reader(g.catalog,places:press,people:g.people,eye:eye) { i in
             g.cornerGlance(g.people[i]) != nil
@@ -811,7 +822,7 @@ extension Mesh {
         plover(s,g.catalog,eye,&fr,power,g.mounting)
         if s.aboard {pilotLaunch(s,panes)}
         else if let player=s.car {drawCar(player.model,s.pos,s.yaw,player.color,player.id,true,g.brakeLights && g.littleLight==nil,player.hp,running:g.littleLight==nil,rim:player.rimID,wear:player.wear)}
-        else if !cam.salesInsert && g.reader?.source==nil && !s.cycling && !s.seatedAtDesk && !s.atGig && (!PennyBank.inside(s.pos) || distance_squared(s.pos,eye)>sq(0.78)) && s.shift?.insert==nil && g.mounting==nil && !s.atDeck && !s.atScope && !s.atOche && !g.change.viewing && g.recorder==nil && g.lens==nil && !driverVisible && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.standingY(s.pos,s.storey))>2.24) {human(v3(s.pos,g.catalog.standingY(s.pos,s.storey)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock,carry:s.job?.flowers,staff:s.shift != nil && s.job?.stage==2,prop:s.answering>0.01 ? .handset(s.answering):nil)}
+        else if !cam.salesInsert && g.reader?.source==nil && g.biscuitPage==nil && !s.cycling && !s.seatedAtDesk && !s.atGig && (!PennyBank.inside(s.pos) || distance_squared(s.pos,eye)>sq(0.78)) && s.shift?.insert==nil && g.mounting==nil && !s.atDeck && !s.atScope && !s.atOche && !g.change.viewing && g.recorder==nil && g.lens==nil && !driverVisible && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.standingY(s.pos,s.storey))>2.24) {human(v3(s.pos,g.catalog.standingY(s.pos,s.storey)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock,carry:s.job?.flowers,staff:s.shift != nil && s.job?.stage==2,prop:s.answering>0.01 ? .handset(s.answering):nil)}
         t = .identity
         for d in g.dust {
             crown(d.p,V3(repeating:d.size*min(1,d.life*4)),d.color,4,d.luminous ? .glow:.matte)

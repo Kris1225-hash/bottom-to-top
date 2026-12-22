@@ -246,7 +246,7 @@ extension PaperFile {
             switch tip.key {
             case "tip/pips":return current.lifts?.home.contains(0) != true
             case "tip/box":return current.story?.consent==nil
-            case "tip/oche","tip/bird","tip/light":return true
+            case "tip/oche","tip/bird","tip/light","tip/ring","tip/tin":return true
             case "tip/dial":return current.canTuneSlipway && current.story?.slipway?.has(.ten)==true
             default:return false
             }

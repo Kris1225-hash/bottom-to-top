@@ -51,6 +51,7 @@ enum JobTestError:Error {case fail(String)}
             if failed>0 {exit(1)}
             return
         }
+        try BiscuitTests.run(c,check)
         PaperRouteTests.run(c,check)
         try ShortCutTests.run(check)
         try PressOfficeTests.run(c,check)
