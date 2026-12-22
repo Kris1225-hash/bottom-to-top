@@ -13,12 +13,18 @@ enum HalfBoardTests {
         try require(camp.huts.map(\.id)==Array(1...9) && Set(camp.huts.map(\.paint)).count==9,"unstable or repeated boat")
         try require(Set(camp.huts.map(\.name)).count==9,"repeated hut plate")
 
+        let own=[SaleRoom.camp:camp.vanBay.p,SaleRoom.post:camp.entryphoneUse.p]
+        for (id,p) in own {
+            try require(c.markers.filter{$0.id==id && $0.story==SaleRoom.job && $0.p==p}.count==1,
+                        "missing or displaced Lot 47 stop "+id)
+        }
+        let neighbours=c.markers.filter{own[$0.id] == nil}
         let buildings=camp.huts.flatMap{[$0.footprint,$0.bath]}
         for (i,box) in buildings.enumerated() {
             try require(w.edgeDistance(box.p)>19,"building too close to Old Tin Road")
             try require(!c.clearForFoot(box.p,0.32),"walkable solid prop \(i)")
             try require(c.conflictsWithReservation(box,0),"missing habitat reservation \(i)")
-            try require(!c.markers.contains{box.distanceTo($0.p)<12},"building conflicts with existing job")
+            try require(!neighbours.contains{box.distanceTo($0.p)<12},"building conflicts with existing job")
             try require(!(c.walls[Tile(box.p,32)] ?? []).contains{wall in
                 wall.type != HalfBoard.wallType && wall.shape.penetration(box)>0
             },"building conflicts with original structure")

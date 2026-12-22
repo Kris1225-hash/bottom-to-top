@@ -177,6 +177,32 @@ enum JobTestError:Error {case fail(String)}
             check(g.state.job?.id==id,"\(id) accept")
             let p=g.state.pos, cash=g.state.cash
             g.state.job?.time=0.01
+            if id==SaleRoom.job, var b=g.state.sale {
+                // The public job timer mirrors LotRun. Idle auction time
+                // doesn't drain a passenger's later deadline.
+                b.time=0.01;g.setLot(b)
+                g.step(1/60,Control())
+                check(g.state.sale?.time==0.01 && g.mode == .street,"Lot 47 waits for a passenger")
+                b.stage = .run;b.deal = .saw
+                g.lotTime(&b,1)
+                check(b.time==0.01 && g.mode == .street,"Half Board has no coach deadline")
+                b.deal = .clock
+                for stall in 1...3 {
+                    b.time=0.01;g.lotTime(&b,1/60)
+                    check(b.time==15 && b.stalls==stall && b.invalid==nil && g.mode == .street,
+                          "Jory can hold the auction for fifteen seconds, call \(stall)")
+                }
+                b.time=0.01;g.lotTime(&b,1/60)
+                if case .failed=g.mode {check(b.invalid=="eight","Fourth missed call loses the boat")}
+                else {check(false,"Jory held a fourth call")}
+                g.retry()
+                check(g.mode == .street && g.state.sale?.stage == .phone && g.state.sale?.stalls==0,
+                      "A fresh auction removes Jory's time allowances")
+                if var drive=g.state.sale {
+                    drive.stage = .coach;drive.deal = .away;drive.time=0.01
+                    g.setLot(drive)
+                }
+            }
             if id==GridCourse.job {g.state.trial?.elapsed=449.99}
             if id==ComfortZone.job {
                 g.step(1/60,Control())
@@ -194,6 +220,7 @@ enum JobTestError:Error {case fail(String)}
                 g.liftBankKeys()
             }
             g.step(1/60,Control())
+            if id==SaleRoom.job {check(g.state.sale?.invalid=="coach","The 07:55 waits for nobody")}
             if case .failed=g.mode {check(true,"\(id) timeout")} else {check(false,"\(id) missing fail")}
             g.retry()
             check(g.mode == .street && g.state.pos==p && g.state.job?.time==contracts[id].seconds && cash==g.state.cash,"\(id) retry restores vehicle, cash, timer and position")

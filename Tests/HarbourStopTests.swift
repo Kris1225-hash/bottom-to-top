@@ -80,7 +80,12 @@ extension Jobs {
             }
             for b in extras {doorGap=min(doorGap,-a.box.penetration(b.shape))}
         }
-        let markers=c.markers.map{distance($0.p,plot.forecourt)-$0.radius}.min() ?? 0
+        let own=[SaleRoom.bus:plot.van.p,SaleRoom.blue:plot.bellPress.p,SaleRoom.stop:plot.board.p]
+        for (id,p) in own {
+            check(c.markers.filter{$0.id==id && $0.story==SaleRoom.job && $0.p==p}.count==1,
+                  "Lot 47 pin matches the physical stop "+id)
+        }
+        let markers=c.markers.filter{own[$0.id] == nil}.map{distance($0.p,plot.forecourt)-$0.radius}.min() ?? 0
         let paper=c.paperPlaces.map{distance($0.p,plot.forecourt)}.min() ?? 0
         check(doorGap>0.25 && markers>15 && paper>35,
               "terrace and street furniture clear existing scenery, mission and newspaper positions • \(doorGap) / \(markers) / \(paper) m")

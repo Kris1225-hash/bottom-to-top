@@ -97,7 +97,8 @@ enum LotRivalsTests {
             let q=g.carSample(lane,start)
             let data=Traffic(ref:lane,s:start,speed:11,wanted:0.90,p:q.p,yaw:yawOf(q.f),model:.van,color:0,lane:0)
             let turn=i+1<lanes.count ? g.junction(data,lanes[i+1]):nil
-            let leave=turn?.start ?? max(start,lastS-9.6)
+            // Give the long Parcel a full steering arc into the coach-side bay.
+            let leave=turn?.start ?? max(start,lastS-(east ? 19.8:9.6))
             let request:Float=segment.style == .quay ? 16.8:segment.style == .lane ? 15.6:19.2
             for s in stride(from:start,to:max(start,leave),by:0.52) {line.add(g.carSample(lane,s).p,request)}
             line.add(g.carSample(lane,leave).p,request)
@@ -110,7 +111,7 @@ enum LotRivalsTests {
             } else {
                 let a=g.carSample(lane,leave)
                 let b=g.carSample(lane,lastS)
-                line.bend(parking,a.f,b.f,5.4,4.1,5.4)
+                line.bend(parking,a.f,b.f,east ? 9.3:5.4,east ? 7.4:4.1,5.4)
             }
         }
         line=avoidParked(g,line)
@@ -122,7 +123,7 @@ enum LotRivalsTests {
         var route=source
         let w=g.world
         let boxes=g.state.parked.filter(\.onStreet).map(\.box)
-        for near in boxes where (260...590).contains(near.p.x) && (1055...1250).contains(near.p.y) {
+        for near in boxes where (-280...590).contains(near.p.x) && (690...1360).contains(near.p.y) {
             guard let centre=route.pts.min(by:{distance_squared($0.p,near.p)<distance_squared($1.p,near.p)}),
                   distance_squared(centre.p,near.p)<sq(3.65) else {continue}
             let d=centre.len,f=route.pose(d).1
@@ -244,7 +245,14 @@ enum LotRivalsTests {
             for block in all where distance_squared(block.box.p,pos)<sq(40) {
                 let delta=block.box.p-pos
                 let forward=dot(delta,base.1),wide=abs(dot(delta,right(base.1)))
-                if forward>0 && forward<34 && wide<2.05 && passing==nil {
+                // At the bend off the circle a car waiting the other way can
+                // project onto our tangent. Follow the lane through the bend
+                // instead of treating it as a queue in front of us. The five
+                // swept-body checks below still include the oncoming car.
+                let yielding=dot(-right(block.box.r),base.1) < -0.7 &&
+                    length_squared(block.velocity)<0.16 &&
+                    block.box.distanceTo(pose(at+forward).0)>1.28
+                if forward>0 && forward<34 && wide<2.05 && passing==nil && !yielding {
                     let a=max(0,dot(block.velocity,base.1))
                     let gap=forward-Vehicle.van.length*0.5-block.box.half.y
                     target=min(target,max(0,a+max(0,gap-2.9)*0.85))
@@ -338,6 +346,7 @@ enum LotRivalsTests {
         print("DRIVE",end,live,"frames",frames,"distance",round(driver.at),"/",round(line.length),
               "finish",g.state.pos,"speed",g.state.speed,"pass",driver.passes,"hit",g.state.contacts,
               "rivalDamage",damaged,"hop",maxHop,"edge",maxEdge,"phase",rivals.phase)
+        c.check(g.state.contacts==0,"van clears the whole drive without impact")
         c.check(done,"control-only van reaches \(parking) from \(end) with live traffic \(live)")
         c.check(events.contains(.arrived(.pursuer)) && events.contains(.arrived(.cutoff)),
                 "both real vans enter the road-based chase")
