@@ -179,8 +179,10 @@ final class RoadTest {
         func go(_ title:String,_ from:Float,_ to:Float,_ cap:Float=35) {
             var t=Trail(title,cap);t.follow(w,from,to);trip(t)
         }
-        func visit(_ id:String,accept:Bool){
-            actions += [.car];walk(id);actions += [.action,.hold(0.48)]
+        func visit(_ id:String,accept:Bool,via approach:V2?=nil){
+            actions += [.car]
+            if let approach {actions += [.walk(approach,0.86)]}
+            walk(id);actions += [.action,.hold(0.48)]
             if id=="broadcast" && part=="live" {actions += [.keys(["up"])]}
             if accept {actions += [.action]}
             else {actions += [.action]}
@@ -289,8 +291,17 @@ final class RoadTest {
             var returning=Trail("Churchtown & Helston",28)
             returning.roads(w,["surf1","surf2","surf3","church"])
             returning.follow(w,main("church"),truro)
+            // Pull toward the left kerb before stopping for the ledger door.
+            let line=returning.path
+            let kerbStart=max(1,line.count-32)
+            for i in kerbStart..<line.count {
+                let f=unit(line[min(line.count-1,i+1)]-line[i-1])
+                returning.path[i]-=right(f)*(1.5*ease(0,30,Float(i-kerbStart)))
+            }
             trip(returning)
-            visit("toll",accept:true)
+            // Walk up the verge to the door, clear of the driving lane.
+            let ledger=c.site("toll")
+            visit("toll",accept:true,via:ledger.p-dir(ledger.yaw)*4)
             go("Ledger pursuit",truro,bodmin,43)
             visit("safe",accept:false)
             if part=="cornwall" {return}
