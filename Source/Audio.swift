@@ -93,6 +93,20 @@ extension Encore.Field {
     }
 }
 
+/// A value-only snapshot of the radio scheduler. The audio callback owns
+/// the synth and never has to look in a road book or wait for the game.
+struct SlipwayDeck {
+    let scene:UInt,revision:UInt32
+    let beat:Double,gain:Float
+    let parked:Bool
+    init(_ show:SlipwayStory,_ scene:UInt,_ paused:Bool) {
+        self.scene=scene;revision=show.restart
+        beat=Double(show.playhead)*BeatSync.beatsPerSecond
+        parked=paused || show.recordGain<=0
+        gain=parked ? 0:show.recordGain
+    }
+}
+
 struct Mix {
     var running:Float=1
     var engine:Float=0
@@ -121,7 +135,9 @@ struct Mix {
     var station:Int=0
     var slipwaySet:SlipwaySet?
     var slipwayEnd:Double?
+    var deck:SlipwayDeck?
     var hall=Encore.Field()
+    var tram=Turntable.Field()
     var recording=RadioCut()
     var cut:Broadcast = .confession
     var call=0
@@ -164,7 +180,7 @@ struct Mix {
         slip=g.drift
         step=s.motoring ? 0:length(s.velocity)
         if s.cycling {freewheel=abs(s.speed)*(1-sat((s.bike?.effort ?? 0)*1.76))}
-        let dial=s.station==SlipwayRadio.dial && s.slipwayOpen != true ? 0:s.station
+        let dial=s.station==SlipwayRadio.dial && !s.canTuneSlipway ? 0:s.station
         station=ui.page == .title ? 1:dial
         if s.station==PoliceBand.dial {
             let receive=ui.audio && moving && ui.showHUD && g.receiverOpen
@@ -255,7 +271,11 @@ struct Mix {
                 slipwayEnd=box.panel.target
             }
         }
+        if dial==SlipwayRadio.dial,let station=s.story?.slipway {
+            deck=SlipwayDeck(station,g.sceneNumber,!moving)
+        }
         hall=Encore.Field(g,view,audible:ui.audio && ui.page == .play)
+        tram=Turntable.Field(g,view,active:moving && ui.audio)
         if s.boxOffice?.onStage==true && Platers.inside(s.pos) {station=0;wind*=0.12}
     }
 }
@@ -298,12 +318,14 @@ final class Synth {
     private var afterHours=AfterHours()
     private var breakers=Breakers()
     private(set) var slipwayRadio=Clyde()
+    private var recordTail=V2.zero
     private var liveSlipway=Clyde()
     private var liveTicket:UInt64?
     private var liveLevel:Float=0,liveTail:Float=0
     private var liveLast=V2.zero
     private var liveEnded=false
     private var audience=Encore()
+    private var foundry=Turntable()
     private var afterBand:Encore.Field?
     private var heardHallID=0
     private var winch=YardSound()
@@ -315,7 +337,17 @@ final class Synth {
     let melodies:[Float]=[1,1.1892,1.4983,2,2.3784,2,1.4983,1.3348]
     func set(_ m:Mix){
         if m.station==7 && station != 7 {breakers=Breakers()}
-        if m.station==SlipwayRadio.dial && station != SlipwayRadio.dial {slipwayRadio=Clyde()}
+        if m.station==SlipwayRadio.dial {
+            let change=station != m.station || m.deck?.scene != mix.deck?.scene ||
+                m.deck?.revision != mix.deck?.revision
+            // The record is allowed to free-run. Seek on a load, retune,
+            // edit or a gap long enough to have lost the transport.
+            let slipped=m.deck.map{!$0.parked && abs($0.beat-slipwayRadio.beat)>1.25} ?? false
+            if change || slipped {
+                slipwayRadio=Clyde(beat:m.deck?.beat ?? 0,channels:7)
+                radio=0;recordTail = .zero
+            }
+        }
         if let set=m.slipwaySet,set.ticket != liveTicket {
             liveSlipway=Clyde(beat:set.startBeat,channels:set.channels)
             liveTicket=set.ticket
@@ -334,6 +366,7 @@ final class Synth {
         monitor.set(m.mic)
         docks.set(m.quay)
         setAudience(m)
+        foundry.set(m.tram)
         mix=m
         if let note=m.cue {cue=note;cueTime=0;cuePhase=0}
         if station != m.station {station=m.station;radio=0;beat=0}
@@ -437,7 +470,8 @@ final class Synth {
         let patrol=V2(siren.x-siren.y,siren.x+siren.y)+flight.sample(dt,mix.rotor)
         let exterior=street.next(mix.field,dt)+patrol+docks.sample(dt,noise,mid)
         let world=exterior+combustion.sample(dt,mix.mill)+seabird.sample(dt,mix.gull)+arcade.sample(dt,mix.pier)
-        let roadside=inside.filter(a,world,dt,noise,mid,low)
+        let yardBed=foundry.sample(dt,noise,mid)
+        let roadside=inside.filter(a,world+yardBed,dt,noise,mid,low)
         a=0
         if cueTime<1.7 {
             cueTime+=dt
@@ -505,10 +539,18 @@ final class Synth {
             let pair=concert(set,dt,noise,mid)
             a+=pair.x;stereo=pair.y
         } else if station==SlipwayRadio.dial {
-            radio+=(1-radio)*0.00025
-            let pair=slipwayRadio.sample(dt,noise,mid,7)
-            a+=pair.x*radio
-            stereo=pair.y*radio
+            if mix.deck?.parked==true {
+                // A short tail on the old stereo sample avoids a hard edge
+                // without turning the record under a long spoken break.
+                recordTail*=max(0,1-1190*dt)
+                radio=0
+            } else {
+                let target=mix.deck?.gain ?? 1
+                radio+=(target-radio)*min(1,(target<radio ? 58:13)*dt)
+                recordTail=slipwayRadio.sample(dt,noise,mid,7)*radio
+            }
+            a+=recordTail.x
+            stereo=recordTail.y
         } else if station==7 {
             radio+=(1-radio)*0.00025
             let pair=breakers.sample(dt,noise,mid)

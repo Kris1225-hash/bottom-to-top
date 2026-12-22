@@ -24,6 +24,9 @@ extension Assemblies {
         try bank.save(g.state,nil)
         try check((try? bank.load())==nil,"locked station is rejected by road-book validation")
         g.state.slipwayOpen=true
+        var listener=Panels();listener.page = .play
+        try check(Mix(g,listener).station != dial,"unlock flag alone cannot bypass the ticket window")
+        g.state.done.append(Platers.job)
         g.state.station=PoliceBand.dial
         g.state.cycleRadioStation()
         try check(g.state.station==dial,"normal radio input tunes the unlocked station")
@@ -126,6 +129,29 @@ extension Assemblies {
         g.startSlipwaySet()
         g.restore(saved)
         try check(g.slipwaySet==nil && g.state.station==dial,"restoring a road book clears only the unsaved live set")
+        var slot=SlipwayStory(loud:true),m=selected
+        slot.playhead=32.625
+        let origin=Double(slot.playhead)*BeatSync.beatsPerSecond
+        m.deck=SlipwayDeck(slot,8,false)
+        radio.set(m)
+        try check(abs(radio.slipwayRadio.beat-origin)<1e-5,"tuning to a saved record position")
+        for _ in 0..<12_000 {_=radio.sample()}
+        try check(radio.slipwayRadio.beat>origin+0.1,"record moves under programme")
+        let held=radio.slipwayRadio.beat
+        slot.breakLinks=[.hello];slot.active = .hello
+        m.deck=SlipwayDeck(slot,8,false);radio.set(m)
+        for _ in 0..<4_800 {_=radio.sample()}
+        try check(radio.slipwayRadio.beat==held && radio.radio==0,"spoken break stops record")
+        slot.active=nil;slot.breakLinks=[];slot.restart=1;slot.playhead=0
+        m.deck=SlipwayDeck(slot,8,false);radio.set(m)
+        try check(radio.slipwayRadio.beat==0,"end of break restarts record even for a short break")
+        for _ in 0..<4_800 {_=radio.sample()}
+        m.deck=SlipwayDeck(slot,9,false);radio.set(m)
+        try check(radio.slipwayRadio.beat==0,"load re-cues even within a beat")
+        slot.active = .caller;slot.line=1
+        m.deck=SlipwayDeck(slot,9,false);radio.set(m)
+        for _ in 0..<24_000 {_=radio.sample()}
+        try check(abs(radio.radio-0.18)<0.01,"caller ducks instead of stopping the deck")
         try hallMixer(c,bank,ui)
         print("PASS • Slipway • dial and legacy saves, HUD-hidden radio, separate live set, mask, pause, seek and resume")
     }

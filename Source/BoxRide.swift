@@ -164,12 +164,12 @@ final class BoxRide {
             if b.stage == .hall {
                 if pages==[0,1,2,3] {next("back seat • four leaves")}
                 else {stop(g,"book \(pages)")}
-            } else if b.age>3.81 {pages.append(b.page);key(g,"e")}
+            } else if b.age>3.81 && g.boxQuiet {pages.append(b.page);key(g,"e")}
         case .performance:
             guard let b=s.boxOffice else {stop(g,"gig missing");return Control()}
             if held>265 {stop(g,"band timed out");return Control()}
             switch b.stage {
-            case .check:if b.age>3.8 {key(g,"e")}
+            case .check:if b.age>3.8 && g.boxQuiet {key(g,"e")}
             case .song:
                 if let cue=b.panel.next,b.panel.beat>=cue.beat-0.011 {
                     key(g,String(cue.lane+1))

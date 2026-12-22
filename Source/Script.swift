@@ -12,12 +12,13 @@ struct AirLine:Codable,Equatable {
         guard let radioUnit else {return true}
         return (0...6).contains(radioUnit) && ["nettle","burdock","dandelion","thistle","kite","thistle","thistle"][radioUnit]==voice
     }
-    static let cast=["jo","nel","mags","finn","kit","ash","sol","iona","mae","rona","maz","joss","ray","sal","bev","tape","control","nettle","burdock","dandelion","thistle","kite","win","senga","rafferty"]
+    static let cast=["jo","nel","mags","finn","kit","ash","sol","iona","mae","rona","maz","joss","ray","sal","bev","tape","control","nettle","burdock","dandelion","thistle","kite","win","senga","rafferty","dot","shug","beattie","donnie"]
     var name:String {
         switch voice {
         case "tape":return "AIR CHECK"
         case "control":return "CONTROL"
         case "rafferty":return "MRS RAFFERTY"
+        case "beattie":return "MRS BEATTIE"
         default:return voice.uppercased()
         }
     }

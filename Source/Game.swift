@@ -156,6 +156,8 @@ final class Game {
     var slipwaySet:SlipwaySet?
     var beatSync=BeatSync()
     var hallBits=0,hallSerial=0
+    var tramBits=0,tramSerial=0
+    func tramSound(_ events:Int) {tramSerial &+= 1;tramBits=events}
     private var slipwayTicket:UInt64=0
     let gulls:Seabirds
     var lens:SurveyLens?
@@ -209,7 +211,7 @@ final class Game {
     // Camera-side transient effects must never survive a load or retry.
     private(set) var sceneNumber:UInt=0
     func resetScene(){
-        outbound=nil;band=PoliceBand();resetBank();stopSlipwaySet();resetHall();loft=Doocot()
+        outbound=nil;band=PoliceBand();resetBank();stopSlipwaySet();resetHall();tramSound(0);loft=Doocot()
         liftFarewell=nil;workshop=Workshop()
         displacedDrivers.removeAll(keepingCapacity:true)
         sceneNumber &+= 1
@@ -825,6 +827,7 @@ final class Game {
         } else {mode = .street}
     }
     func recover(penalty:Bool=true){
+        state.story?.slipway?.interrupt()
         if state.boxOffice != nil {fail("The taxi needs a driver");return}
         if state.penny != nil {fail("Left the keys behind");return}
         if state.tow?.page != nil {finishInspection();return}

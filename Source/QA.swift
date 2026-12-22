@@ -30,7 +30,7 @@ final class QA {
         let cb=try require(r.queue.makeCommandBuffer(),"no command buffer")
         r.phases?.mark(.prepare)
         let start=ProcessInfo.processInfo.systemUptime
-        let flags=(disableRT ? 1:0) | (skipBounce ? 2:0) | ((omitLampShadows & 3)<<2) | (omitStreet ? 16:0) | ((omitKite || opt.has("--unshadowed-kite")) ? 32:0)
+        let flags=(disableRT ? 1:0) | (skipBounce ? 2:0) | ((omitLampShadows & 3)<<2) | (omitStreet ? 16:0) | ((omitKite || opt.has("--unshadowed-kite")) ? 32:0) | (opt.has("--unshadowed-stage") ? 64:0)
         try s.draw(cb,0,sync:sync,forceWidth:Int(opt.read("--width")),forceHeight:Int(opt.read("--height")),test:Float(flags))
         let cpu=(ProcessInfo.processInfo.systemUptime-start)*1000
         r.phases?.mark(.hud)

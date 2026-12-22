@@ -45,6 +45,7 @@ check_step loft Build/Sim --doo
 check_step basin-signs Build/Atlas --clyde-signs
 check_step small-change Build/Sim --ope-ride
 check_step box-office Build/Sim --box-ride
+check_step slipway Build/Jobs --slipway
 check_step fifteen Build/Sim --grid
 check_step wheel Build/Sim --wheel
 check_step bells Build/Sim --bells

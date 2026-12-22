@@ -32,6 +32,26 @@ extension QA {
             }
             try saveLog("clyde.txt");return
         }
+        if opt.has("--band") {
+            if !opt.has("--board") {s.ui.page = .photo;s.ui.photoGuide=false}
+            g.state.hours=21.15
+            var show=BoxRun(prior:HallDiary(),stage:.song,front:false)
+            for cue in HallDesk.song where cue.beat<=60 {
+                _=show.panel.advance(to:cue.beat,dt:1/60)
+                _=show.panel.punch(cue.lane)
+            }
+            _=show.panel.advance(to:60.025,dt:1/60)
+            g.state.job=ActiveJob(id:Platers.job,time:125,stage:BoxStage.song.rawValue,boxOffice:show)
+            try take("51-band",Platers.xyz(0,2.22,1.19),Platers.xyz(0,2.29,-5.32),1.08)
+            for role in PlayerRole.allCases {
+                let base=role.stand,drum=role == .drums
+                try take("5\(role.rawValue+2)-"+role.name,
+                         base.at(V3(drum ? 1.65:-0.73,drum ? 1.62:1.53,drum ? 1.83:1.763)),
+                         base.at(V3(0,drum ? 0.85:1.288,0.128)),0.941)
+            }
+            try saveLog("clyde.txt")
+            return
+        }
         let lots=g.catalog.tiles.values.flatMap{$0}
         func address(_ key:String,_ n:Int,_ eye:V3,_ target:V3,_ fov:Float) throws {
             let plot=try require(lots.first{$0.seed==n},"Missing address \(n)")

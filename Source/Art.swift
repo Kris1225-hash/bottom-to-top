@@ -153,6 +153,7 @@ struct ArtPack {
 }
 
 enum Portrait:String,CaseIterable {
+    case senga="portraitsenga",rafferty="portraitrafferty"
     case win="portraitwin",keast="portraitkeast"
     case courier="portraitlead",dock="portraitdock",town="portraittown"
     case mix="portraitmix",satchel="portraitsatchel",isla="portraitisla"
@@ -218,6 +219,7 @@ struct ArtLibrary {
             (["elm","oak","pine","spruce"],3),(["outcrop","heather","gorse"],2),
             (["bentgrass","sedge","buttercup"],1),(["timingarch","pennant"],2),
             (["weighhouse","forklift","stillage","skip","pallet"],2),
+            (["senga","rafferty","donnie","aggie","maryhill"],2),
             (["wincopper","wincardy","keast","crossingstick"],2),
             (["boxbass","boxbow","boxfiddle","boxguitar","boxhorn","boxvoice","raffkit","ticketlight"],3),
             (["platers","bandstand","frontmix","mirrorball","stackbox"],3),(["pennybank","tuppence"],3),(["closehouse","closebar","closeshop"],3),(["puffer","doohoose","clydebollard","swivel","quayladder"],3),
@@ -333,7 +335,7 @@ struct ArtLibrary {
                 }
                 if let kind=Portrait(rawValue:key.name) {
                     let pivot=V3(0,1.50,-0.005)
-                    guard m.triangles<=([Portrait.win,.keast].contains(kind) ? 2600:kind == .isla ? 1720:1500),m.parts.count==3,
+                    guard m.triangles<=([Portrait.senga,.rafferty].contains(kind) ? 2900:[Portrait.win,.keast].contains(kind) ? 2600:kind == .isla ? 1720:1500),m.parts.count==3,
                           Set(m.parts.map(\.name))==["head","eyes","closed"],
                           m.parts.allSatisfy({distance($0.pivot,pivot)<0.0002}) else {
                         throw GameError.message("Incorrect eye or neck rig for \(key.name)")
@@ -408,9 +410,9 @@ struct ArtLibrary {
                         throw GameError.message("Incorrect Freehub bicycle joint or triangle count")
                     }
                 }
-                let localActor=["wincopper","wincardy","keast"].firstIndex(of:key.name)
+                let localActor=["wincopper","wincardy","keast","senga","rafferty","donnie","aggie","maryhill"].firstIndex(of:key.name)
                 if let i=localActor {
-                    guard (0...1).contains(key.level),m.triangles<=[[9000,1500],[4700,1300],[4900,1350]][i][key.level],m.parts.count==13 else {
+                    guard (0...1).contains(key.level),m.triangles<=[[9000,1500],[4700,1300],[4900,1350],[5100,1200],[5100,1200],[3600,930],[3600,930],[3600,930]][i][key.level],m.parts.count==13 else {
                         throw GameError.message("Check the figure budget for "+key.name)
                     }
                     if i==0 && key.level==0 {

@@ -130,7 +130,7 @@ extension Canvas {
         let dial=dispatch ? (playback ? "CONTROL    /    TAPE":"CONTROL    /    08"):((g.visible.story?.queue.count ?? 0)>1 ? "ON AIR   »":"ON AIR")
         text(dial,x+w-18,y+17,11.5,dispatch ? tint:grayText,.black,.right,1,1.15)
         _=airText(line.words,left,y+45,w-149,60,16.8,parchment,.bold,1.48)
-        let progress=1-sat((dispatch && !playback ? g.band.remaining:(g.visible.story?.remaining ?? 0))/line.seconds)
+        let progress=1-sat((dispatch && !playback ? g.band.remaining:(g.visible.story?.captionRemaining ?? 0))/line.seconds)
         box(left,y+h-5,(w-146)*progress,1.8,tint,0.69)
     }
 

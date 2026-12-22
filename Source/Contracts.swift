@@ -233,6 +233,7 @@ struct Run:Codable {
     var practice:Pressing?
     var flipUnlocked:Bool?
     var slipwayOpen:Bool?
+    var canTuneSlipway:Bool {slipwayOpen==true && done.contains(Platers.job)}
     var darts:DartLeg?
     var show:Projector?
     var prints:Int?

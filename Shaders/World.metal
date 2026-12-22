@@ -374,7 +374,17 @@ float3 arcadeWash(float3 p,float3 n,float3 c,float3 r,float shine,constant Frame
     return result;
 }
 
-float3 boothLighting(float3 p,float3 n,float3 c,float3 shaded,constant Frame &fr) {
+bool underGrid(float3 p) {
+    return abs(p.x)<14.69 && abs(p.z)<8.51 && p.y<6.22;
+}
+float3 houseKey(float3 q) {
+    // Centre stand lamp, then the two ceiling strips over the floor.
+    float3 stage=float3(1.24,5.12,-1.45);
+    float3 house=float3(clamp(q.x*.79-1.41,-11.29,11.33),5.32,clamp(q.z*.88+2.06,1.16,6.98));
+    float weight=smoothstep(-2.92,-1.55,q.z)+(1.-smoothstep(-2.92,-1.55,q.z))*smoothstep(6.74,7.44,abs(q.x));
+    return mix(stage,house,weight);
+}
+float3 boothLighting(float3 p,float3 n,float3 c,float3 shaded,constant Frame &fr,float keyVisibility) {
     if(fr.studio.w==0.) return shaded;
     float3 r=p-fr.studio.xyz;
     if(fr.studio.w < -5.5) {
@@ -395,13 +405,17 @@ float3 boothLighting(float3 p,float3 n,float3 c,float3 shaded,constant Frame &fr
         float wash=mixerLamp(float3(-.37,2.04,3.39)-q,nn);
         col+=float3(.98,.76,.53)*1.1*wash;
         float stage=(1.-smoothstep(5.45,7.32,ax))*(1.-smoothstep(-3.45,1.4,q.z));
-        float3 key=float3(clamp(q.x,-4.8,4.8),4.02,-2.81)-q;
+        float3 key=houseKey(q)-q;
+        float wrap=saturate(.23+.77*dot(nn,normalize(key)));
+        float direct=keyVisibility*wrap;
+        col*=.78+.22*keyVisibility;
+        col+=float3(.308,.231,.162)*direct*(1.-stage);
         float3 foot=float3(clamp(round(q.x),-5.82,5.82),.956,-3.015)-q;
         float3 left=float3(5.59,3.18,-4.02)-q,right=float3(-5.59,3.18,-4.02)-q;
-        float3 level=peach*(mixerLamp(left,nn)*2.3)+blue*(mixerLamp(right,nn)*2.3);
-        level+=float3(1.36,1.05,.82)*(2.19*mixerLamp(key,nn)+.79*mixerLamp(foot,nn));
+        float3 level=peach*(mixerLamp(left,nn)*1.37)+blue*(mixerLamp(right,nn)*1.4);
+        level+=float3(1.36,1.05,.82)*(.16+.56*direct+.47*mixerLamp(foot,nn));
         float edge=saturate(.41-.61*nn.z)*smoothstep(.8,2.6,q.y);
-        col+=stage*(level+blue*.68*edge+float3(.297,.226,.14));
+        col+=stage*(level+blue*.64*edge+float3(.124,.098,.069));
         // Rotating mirror facets throw small broken ellipses around the hall.
         // Only the room's lit surfaces get the pattern, including the dancers.
         float3 ray=normalize(q-float3(0,6.15,0)+.0001);
@@ -415,7 +429,11 @@ float3 boothLighting(float3 p,float3 n,float3 c,float3 shaded,constant Frame &fr
           (1.-smoothstep(.004,.074,dot(dotpos,dotpos)))*saturate(-dot(ray,nn));
         float3 spill=mix(blue,amber,rnd);
         float occlusion=.73+.27*smoothstep(.02,.47,min(edgeX,edgeZ)+max(0.,q.y)*.68);
-        return (shaded*.39+c*col+(c+.19)*spill*shine*1.89)*occlusion;
+        float3 lit=(shaded*.34+c*col+(c+.19)*spill*shine*1.35)*occlusion;
+        // The front wash, footlights and side spots overlap on the players.
+        // Preserve skin detail before the 8-bit target clips to white.
+        float3 high=max(lit-.45,0.);
+        return min(lit,.45)+high*.53/(high+.53);
     }
     if(fr.studio.w < -3.5) {
         // Little Ope. The change booth has its own emergency bulb.
@@ -809,7 +827,7 @@ float3 roofSlates(float3 c,float3 p,float3 n,float distanceToEye,float wet) {
     return c*(1.-wet*.137);
 }
 
-half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,float2 beams,uint occluded) {
+half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,float2 beams,uint occluded,float keyVisibility=1.) {
     const uint m=in.mat;
     float3 p=in.world,c=float3(in.tint),n=float3(in.normal);
     float3 d=p-fr.eyeTime.xyz;
@@ -1034,7 +1052,7 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
         float3 sky=float3(.069,.081,.097)*max(0.,n.y);
         shaded+=c*(warm+sky+rim*.163)*(.27+.73*daylight);
     }
-    shaded=boothLighting(p,n,c,shaded,fr);
+    shaded=boothLighting(p,n,c,shaded,fr,keyVisibility);
     if(m==49u) {
         // Independently oriented coin faces. The little stamped numeral,
         // raised rim and milling stay attached through the waterfall.
@@ -1164,6 +1182,9 @@ fragment half4 raster_fragment(Vary in [[stage_in]],constant Frame &fr [[buffer(
     float3 n=float3(in.normal);
     float shade=mappedShadow(in.world,n,fr,sh);
     if(dot(n,in.world-fr.eyeTime.xyz)>0.) n=-n;
+    if(fr.studio.w< -5.5 && underGrid(fr.eyeTime.xyz-fr.studio.xyz)) {
+        return shadeSurface(in,fr,1.,float4(0.),headlamps(in.world,n,fr),0u,shade);
+    }
     return shadeSurface(in,fr,shade,float4(0.),headlamps(in.world,n,fr),0u);
 }
 // Single sheet, two-sided, with no depth writes or shadow occlusion.
@@ -1352,7 +1373,24 @@ fragment half4 ray_fragment(Vary in [[stage_in]], constant Frame &fr [[buffer(1)
         ray toLens(origin,segment/reach,.005,reach-.117);
         if(aerial.intersect(toLens,scene,0xff).type==intersection_type::triangle) mask|=4096u;
     }
-    return shadeSurface(in,fr,visibility,bounce,beams,mask);
+    float keyVisibility=1.;
+    // The ceiling blocks the sun. Trace directly to the real local key,
+    // using the same current-frame acceleration structure as the cars.
+    if(fr.studio.w< -5.5 && (uint(fr.weather.w)&64u)==0u && underGrid(in.world-fr.studio.xyz)) {
+        const float3 flip=float3(-1,1,-1);
+        float3 source=fr.studio.xyz+houseKey((in.world-fr.studio.xyz)*flip)*flip;
+        float3 origin=in.world+n*.012;
+        float3 vKey=source-origin;
+        float span=length(vKey);
+        if(span>.15 && dot(vKey,n)>0.) {
+            intersector<triangle_data,instancing> hand;
+            hand.assume_geometry_type(geometry_type::triangle);
+            hand.accept_any_intersection(true);
+            ray toLamp(origin,vKey/span,.004,span-.101);
+            if(hand.intersect(toLamp,scene,0xff).type==intersection_type::triangle) keyVisibility=0.;
+        }
+    }
+    return shadeSurface(in,fr,visibility,bounce,beams,mask,keyVisibility);
 }
 #endif
 

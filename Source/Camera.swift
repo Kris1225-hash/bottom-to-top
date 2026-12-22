@@ -447,6 +447,16 @@ struct FrameUniforms {
             let desk=s.boxOffice
             let energy=desk?.stage == .song ? desk?.panel.energy ?? 0:0
             studio=V4(v3(Platers.centre,Platers.level),-6-energy)
+            if !quality.ray && Platers.sheltered(view.eye) {
+                // Use the raster shadow map for the downstage light while
+                // inside. Clip the roof, grid and lamps above the cast.
+                let origin=Platers.xyz(0,0,-1.3)
+                let proj=simd_float4x4(V4(1/18,0,0,0),V4(0.19/18,0.52/13,-1/7,0),
+                                      V4(0,1/13,0,0),V4(0,0,5.4/7,1))
+                var offset=matrix_identity_float4x4
+                offset.columns.3=V4(-origin,1)
+                lightVP=proj*offset
+            }
         } else if distance_squared(xz(view.eye),PennyBank.centre)<sq(26) {
             studio=V4(v3(PennyBank.centre,PennyBank.level),g.change.current ? -4:-5)
         } else if let room=g.catalog.studio(xz(view.eye),134) {
@@ -523,7 +533,7 @@ extension Mesh {
             let b=s.boxOffice,entry=b?.entry ?? 0
             tramMachine(b?.angle ?? pi,b?.carriage ?? 0,b?.front==true ? entry:0,b?.front==false ? entry:0,b?.shutters ?? 0,TramWorks.near(eye,54))
         }
-        if distance_squared(eye,Platers.centre)<sq(30) {houseShow(s,cam)}
+        if distance_squared(eye,Platers.centre)<sq(30) {houseShow(s,cam);ayeRights(s,cam)}
         if distance_squared(eye,PennyBank.centre)<sq(160) {liveArcade(g,cam)}
         if eye.y<2890 {harbourLife(g,eye,panes)}
         if FirthBank.near(eye,338) {

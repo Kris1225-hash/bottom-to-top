@@ -93,7 +93,7 @@ extension Run {
         if story?.ending != nil {ids.append(6)}
         if hasBreakers {ids.append(7)}
         ids.append(PoliceBand.dial)
-        if slipwayOpen==true {ids.append(SlipwayRadio.dial)}
+        if canTuneSlipway {ids.append(SlipwayRadio.dial)}
         return ids
     }
     mutating func cycleRadioStation() {

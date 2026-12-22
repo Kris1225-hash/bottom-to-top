@@ -717,6 +717,8 @@ extension Assemblies {
             let head=try require(library[id.rawValue,0],id.rawValue)
             let body:String
             switch id {
+            case .senga:body="senga"
+            case .rafferty:body="rafferty"
             case .win:body="wincardy"
             case .keast:body="keast"
             case .courier:body="courier"
@@ -733,7 +735,7 @@ extension Assemblies {
             // Win has a 46 cm beehive measured from the neck pivot. Compare
             // its crown to her actual street head and the 2.29 m side door.
             // BankPassengersCheck tests both seated levels against the roof.
-            let top:Float=id == .win ? 0.465:0.333
+            let top:Float=id == .win ? 0.465:id == .senga || id == .rafferty ? 0.38:0.333
             try check(points.allSatisfy{abs($0.x)<0.165 && $0.y > -0.065 && $0.y<top && abs($0.z)<0.195},
                       id.rawValue+" hat and collar clearance")
             if id == .win || id == .keast {

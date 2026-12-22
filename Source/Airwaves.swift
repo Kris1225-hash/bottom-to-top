@@ -21,23 +21,28 @@ struct AirStory:Codable {
     var queue=[AirLine]()
     var remaining:Float=0
     var muted=false
-    var nextLine:AirLine? {muted ? nil:queue.first}
+    var slipway:SlipwayStory?
+    var nextLine:AirLine? {muted ? nil:queue.first ?? slipway?.cue}
+    var captionRemaining:Float {queue.isEmpty ? slipway?.remaining ?? 0:remaining}
 
     // Journal and playback are separate. Timers stop on a relay board or
     // in the atlas. A cut interrupted by another call can always be read.
     mutating func log(_ title:String,_ lines:[AirLine],playFrom:Int,interrupt:Bool) {
         guard !lines.isEmpty else {return}
-        let entry=TapeCut(title:title,lines:lines)
-        if tape.last != entry {
-            tape.append(entry)
-            if tape.count>96 {tape.removeFirst(tape.count-96)}
-        }
+        file(TapeCut(title:title,lines:lines))
         if interrupt {stop()}
         if muted || playFrom>=lines.count {return}
+        slipway?.interrupt()
         queue+=lines.dropFirst(max(0,playFrom)).prefix(max(0,10-queue.count))
         if remaining<=0 {remaining=queue.first?.seconds ?? 0}
     }
-    mutating func stop(){queue.removeAll(keepingCapacity:true);remaining=0}
+    mutating func file(_ cut:TapeCut) {
+        if tape.last != cut {
+            tape.append(cut)
+            if tape.count>96 {tape.removeFirst(tape.count-96)}
+        }
+    }
+    mutating func stop(){queue.removeAll(keepingCapacity:true);remaining=0;slipway?.interrupt()}
     mutating func advance(_ dt:Float) {
         guard !queue.isEmpty else {return}
         remaining-=dt
@@ -56,6 +61,9 @@ extension Run {
     var validStory:Bool {
         if let story {
             guard story.valid,story.ending==nil || done.contains(7) else {return false}
+            if let slipway=story.slipway {
+                guard canTuneSlipway,slipway.valid else {return false}
+            }
         }
         if let job {
             if let answer=job.reply {
@@ -194,10 +202,16 @@ extension Game {
         }
     }
     func tickAir(_ dt:Float,_ input:Control) {
-        guard mode == .street,!state.atDeck,!state.atScope,!state.atOche,!state.projecting,!flightView,lens==nil else {return}
-        if littleLight != nil {return}
+        guard mode == .street,!state.atDeck,!state.atScope,!state.atOche,!state.projecting,
+              !flightView,lens==nil,littleLight==nil else {
+            state.story?.slipway?.interrupt()
+            return
+        }
         if state.story?.queue.isEmpty==false {state.story?.advance(dt)}
-        if state.penny != nil || state.boxOffice != nil {return}
+        if state.penny != nil || state.boxOffice != nil {
+            tickSlipway(dt)
+            return
+        }
         if Canting.near(state.pos,520) {beforeHall()}
         if state.job != nil {airCheckpoint()} else {beforeBank()}
         if state.story?.ending != nil && state.job==nil && state.story?.queue.isEmpty==true {pamOnLineTwo()}
@@ -216,6 +230,7 @@ extension Game {
             onceOnAir("block","Control",AirLine("control","Unit three in position. One lane blocked. Watch for a change of vehicle."))
         }
         if state.station==7 {broadcastFromYard()}
+        tickSlipway(dt)
         if state.driving && state.ride==nil && state.law.level==0 && state.story?.ending != nil && state.station==6 {
             let slot=Int(state.clock/82)%6
             if state.story?.queue.isEmpty==true {

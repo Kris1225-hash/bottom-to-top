@@ -26,6 +26,10 @@ extension TramWorks {
 extension Game {
     func ticketTalk(_ key:String,_ cut:Bool=false) {
         guard let part=BoxLines.scenes[key] else {return}
+        if key=="again/quiet/pen" {
+            prepareSlipway()
+            state.story?.slipway?.quietReprise()
+        }
         let script=part.filter{$0.0 != "print"}.map {AirLine($0.0,$0.1)}
         for index in stride(from:0,to:script.count,by:6) {
             let lines=Array(script[index..<min(script.count,index+6)])
@@ -148,6 +152,7 @@ extension Game {
     func boxBoarded(_ cab:Parked) {
         guard let b=state.boxOffice,cab.id==Platers.cabID,b.stage == .inside else {return}
         boxChange(.cab)
+        tramSound(512)
         ticketTalk("cab/in",true);ticketTalk("exit/two")
         say("Accelerate to shunt   /   E turns the table",5)
     }
@@ -202,7 +207,7 @@ extension Game {
                 sound?(.latch)
             } else {
                 say("Missed the notch   /   Catch the gold sector",1.4)
-                boxOnce("table/again")
+                tramSound(4);boxOnce("table/again")
             }
             return
         }
@@ -214,7 +219,7 @@ extension Game {
         state.job?.boxOffice?.spinning=true
         state.job?.boxOffice?.turn=0
         state.job?.plan=1;jobChoice=1
-        ticketTalk("table/on",true);sound?(.accept)
+        tramSound(1);ticketTalk("table/on",true);sound?(.accept)
         say("Catch the gold notch as you face the alley",3.23)
     }
     func holdCab() {
@@ -237,7 +242,7 @@ extension Game {
                     state.job?.boxOffice?.turned=true
                     state.job?.plan=0;jobChoice=0
                     say("Straight on   /   Slip road",2.8);sound?(.latch)
-                    emit("caught the east notch")
+                    tramSound(2);emit("caught the east notch")
                 }
             } else {
                 let speed:Float=0.69+0.48*ease(0.21,0.81,abs(z-pi/2))
@@ -258,7 +263,7 @@ extension Game {
             if fraction>=1 {
                 state.job?.boxOffice?.sliding=false
                 state.job?.boxOffice?.shoved=true
-                sound?(.vanDoor);ticketTalk("shunt/two")
+                tramSound(16);ticketTalk("shunt/two")
                 say("Front gate   /   Foot down",2.2)
                 emit("cross carriage latched")
             }
@@ -279,7 +284,7 @@ extension Game {
                 state.pos.y=TramWorks.axle.y-5.125
                 holdCab();camShake=0.279
                 if shove>0.001 {impact(min(6,shove*0.64),"Cross slide",from:state.direction)}
-                ticketTalk("shunt/one",true);sound?(.vanDoor)
+                ticketTalk("shunt/one",true);tramSound(8)
                 return true
             }
         }
@@ -297,7 +302,7 @@ extension Game {
             state.job?.boxOffice?.front=front
             boxChange(.inside)
             ticketTalk(b.reunion ? b.prior.reprise+(front ? "/front":"/back"):front ? "front/row":"back/bolt",true)
-            sound?(front ? .beep:.latch)
+            tramSound(front ? 32|64:128)
             say(front ? "Get in while she’s on the line":"In under the old railway",3.2)
             emit(front ? "at the intercom":"back bolt lifted")
             refresh();store(true)
@@ -315,7 +320,7 @@ extension Game {
             boxChange(.pages)
             state.job?.boxOffice?.seatTurn=0
             state.velocity = .zero
-            sound?(.door);ticketTalk(b.reunion ? b.prior.reprise+"/docket":"door/seat",true)
+            tramSound(256);ticketTalk(b.reunion ? b.prior.reprise+"/docket":"door/seat",true)
         case .pages:readTicket()
         case .hall,.desk:
             if closest?.id==Platers.desk || boxNear(catalog.site(Platers.desk),state.pos) {
@@ -343,7 +348,7 @@ extension Game {
             let back=b.front==false
             let key=next==1 ? (back ? "book/one/back":"book/one"):next==2 ? "book/two":back ? "book/last/back":"book/last"
             ticketTalk(b.reunion ? b.prior.reprise+"/door":key,true)
-            hallSound(256)
+            tramSound(1024)
         }
     }
     func startTaxiChase(_ b:BoxRun) {

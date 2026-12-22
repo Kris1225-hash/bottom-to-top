@@ -11,6 +11,12 @@ enum JobTestError:Error {case fail(String)}
             if !condition {print("FAIL",name);failed+=1}
             else {print("ok    "+name);passes+=1}
         }
+        if CommandLine.arguments.contains("--slipway") {
+            try SlipwayStoriesTests.run(c,check)
+            print("\(passes) Slipway checks • \(failed) failed")
+            if failed>0 {exit(1)}
+            return
+        }
         if CommandLine.arguments.contains("--ferry-traffic") {
             try bankTraffic(c)
             return

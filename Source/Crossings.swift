@@ -83,6 +83,9 @@ extension Game {
         state.car?.yaw=yaw
         state.hours=(state.hours+0.5).truncatingRemainder(dividingBy:24)
         if !state.ferries.contains(v.site) {state.ferries.append(v.site)}
+        prepareSlipway()
+        state.story?.slipway?.interrupt()
+        state.story?.slipway?.signal(.ferry,state.clock)
         if v.returning {state.maxZ=max(state.maxZ,state.pos.y)}
         resetScene();showIntro=0
         say("Arrived  /  "+v.destination,4.5)
