@@ -24,6 +24,9 @@ extension Mesh {
             let ticket=rehearsal?.lot ?? RingPoses.Lot(ticket:47)
             let price=rehearsal?.remaining ?? 300
             auctionFace(ticket,price,clock,live?.card ?? true)
+            if rehearsal?.audience==true || live?.stage == .yard || live?.stage == .holding {
+                callingAtTheRail(book,clock,eye)
+            }
             if distance_squared(walk,SaleRoom.seat(6))<sq(31) {
                 let active=rehearsal?.audience==true
                 let buyer=rehearsal?.ring==true
@@ -69,6 +72,17 @@ extension Mesh {
         if distance_squared(walk,SaleRoom.cake)<sq(37),live?.stage != .darkness,rehearsal?.inside==nil {
             let course=rehearsal?.course ?? PartyCourse.live(g.visible)
             penrynTable(book,course,distance(walk,SaleRoom.cake),clock)
+        }
+        if rehearsal?.actors==true || live?.stage == .holding || rehearsal?.audience==true {
+            let spot=SaleRoom.table+V2(-0.735,0.126)
+            let distance=distance_squared(walk,spot)
+            if distance<sq(26),let man=book["nance",distance<sq(10) ? 0:1] {
+                let hand=Basis(v3(spot,SaleRoom.level),pi*0.5+0.12)
+                let tap=0.3+0.12*sin(clock*2.7)
+                let seek=0.19+0.07*sin(clock*1.37)
+                pose(man,hand,0,0,0,ArtPaint(),clock,seek,nil,nil,false,nil,.nance,42,
+                     false,nil,1,tap,palms:(nil,hand.at(V3(0.164,1.014,0.442))))
+            }
         }
         if rehearsal?.actors != false && distance_squared(walk,SaleRoom.cake)<sq(45) {
             for (i,person) in ["dace","hedley"].enumerated() {
@@ -177,6 +191,17 @@ extension Mesh {
         t = .identity
     }
 
+    func callingAtTheRail(_ library:ArtLibrary,_ clock:Float,_ eye:V3) {
+        let p=Basis(v3(SaleRoom.hood,SaleRoom.level+0.96),pi/2)
+        guard let man=library["jory",distance_squared(p.p,eye)<sq(17) ? 0:1] else {return}
+        let phase=clock.truncatingRemainder(dividingBy:8.2)
+        let atEar=phase>4.31 && phase<6.23
+        let lean=0.23+0.17*sin(clock*1.54)
+        let body=p.moved(V3(0.0,0,0.379))
+        let phone=body.at(V3(0.139,1.55,0.094))
+        pose(man,body,0,0,0,ArtPaint(),clock,0.28*sin(clock*0.83),nil,nil,false,nil,.jory,38,
+             false,nil,1,lean,palms:(nil,atEar ? phone:nil))
+    }
     func bidder(_ k:Int,_ active:Bool,_ lib:ArtLibrary,_ lot:RingPoses.Lot,_ clock:Float,_ eye:V2) {
         let p=SaleRoom.seat(k)
         let person=active ? RingPoses.pose(k,lot,clock):nil
@@ -191,10 +216,16 @@ extension Mesh {
         let dancer=lead && lot.lead == .dace
         let player=lead && !dancer
         let outfits=[0x344f67,0xbc6c30,0x223735,0x77807f,0xba4140,0x4b6b3e,0x162b43,0x4e5866,0x29343b,0xb45528,0x87453e,0x405067]
-        let paint=player ? joRig.fabric:ArtPaint(skin:rgb([0xbd785c,0xd29c75,0x8b5139,0xae7150][k%4]),hair:rgb(k%3==0 ? 0xc2b599:0x352720),
+        let challenger=k==RingPoses.treve
+        var paint=player ? joRig.fabric:ArtPaint(skin:rgb([0xbd785c,0xd29c75,0x8b5139,0xae7150][k%4]),hair:rgb(k%3==0 ? 0xc2b599:0x352720),
                                               coat:rgb(outfits[k-1]),trousers:rgb(0x303d44),accent:rgb(0xe2aa4c))
-        let id=player ? joRig.coat.asset:dancer ? "dace":"walker"+String((k-1)%4)
-        let face:Portrait=player ? .courier:dancer ? .dace:Portrait.local(k-1)
+        if challenger {
+            let off=lot.bare(clock)
+            paint.accent=rgb(off ? 0xc88a67:0x2a9d96)
+            paint.door=rgb(off ? 0xd9d3c1:0x23857f)
+        }
+        let id=player ? joRig.coat.asset:dancer ? "dace":challenger ? "treve":"walker"+String((k-1)%4)
+        let face:Portrait=player ? .courier:dancer ? .dace:challenger ? .treve:Portrait.local(k-1)
         guard let model=lib[id,near || player ? 0:1] else {return}
         for part in model.parts {
             guard let frame=keyframe[part.name] else {continue}

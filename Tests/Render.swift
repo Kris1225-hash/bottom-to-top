@@ -7,7 +7,7 @@ import simd
     }
     static func run()throws{
         if CommandLine.arguments.contains("--half-board") {try HalfBoardArtTests.run(Catalog(Network()));return}
-        if CommandLine.arguments.contains("--parade-coach") {try ParadeCoachTests.run();return}
+        if CommandLine.arguments.contains("--parade-coach") {try ParadeCoachTests.run();try HedleyBoardingTests.run();return}
         if CommandLine.arguments.contains("--price") {
             let issues=PriceChecks.all()
             if !issues.isEmpty {throw GameError.message(issues.joined(separator:" • "))}

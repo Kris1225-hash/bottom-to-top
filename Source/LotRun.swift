@@ -95,6 +95,8 @@ struct LotRun:Codable {
     var nosed=false
     var turned=false
     var met=false
+    var approach:Float?
+    var boarding:Float?
     var drop:Float=0
     var loadIndex=0
     var ready=false
@@ -149,6 +151,8 @@ struct LotRun:Codable {
     }
     var valid:Bool {
         guard (0...1_000_000).contains(clock),(0...clock).contains(age),
+              (0...4.31).contains(approach ?? 0),(0...45).contains(boarding ?? 0),
+              boarding==nil || (stage == .curtain && deal == .away),
               (0...60).contains(ring),(0...100).contains(lastHealth),
               (0...60).contains(reply),(0...10).contains(knock),(-1...1).contains(lifting),
               (0...50_000).contains(restart),(0...18).contains(drips),

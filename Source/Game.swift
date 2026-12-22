@@ -103,6 +103,7 @@ enum Sound:Int {
 final class Game {
     let world:Network
     let catalog:Catalog
+    lazy var boarding = catalog.harbourStop.map { HedleyBoarding.Plan($0,catalog) }
     var saves:SaveBank
     var state:Run
     var displayed:Run?

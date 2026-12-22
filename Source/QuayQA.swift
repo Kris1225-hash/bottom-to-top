@@ -16,6 +16,24 @@ extension QA {
             s.view=Viewpoint(eye:eye,target:centre,fov:fov)
             try autoreleasepool {try snap("quay-"+id)}
         }
+        if opt.has("--callers") {
+            var p=QuayProof()
+            defer {g.quayProof=nil}
+            let h=SaleRoom.level
+            p.audience=true;p.ring=true;p.time=4.38;p.lot.called=1;p.lot.glove=3.64;p.lot.reach=5.44
+            p.remaining=66;p.quality=0;g.quayProof=p
+            let check=Basis(v3(SaleRoom.table,h),pi/2)
+            try shot("nance",6.16,0.34,check.at(V3(-0.701,1.531,1.072)),check.at(V3(0,1.26,-0.582)),0.75)
+            let hood=Basis(v3(SaleRoom.hood,h),pi/2)
+            try shot("jory",6.22,0.34,hood.at(V3(0.926,2.216,2.677)),hood.at(V3(0,2.136,0.27)),0.731)
+            let challenger=Basis(v3(SaleRoom.seat(8),h),-pi/2)
+            for (name,t) in [("treve",Float(3.67)),("undress",4.51),("ticket",5.98)] {
+                p.time=t;g.quayProof=p
+                try shot(name,6.25,0.34,challenger.at(V3(-0.72,1.393,1.411)),
+                         challenger.at(V3(0.08,1.244,0.057)),0.822)
+            }
+            try saveLog("callers.txt");return
+        }
         if opt.has("--table") {
             var p=QuayProof()
             defer {g.quayProof=nil}

@@ -199,8 +199,8 @@ enum RingPoses {
         // How much they're getting on with their own business, from 1 to 0. They
         // stop when something happens, and start again as it blows over.
         var calm: Float {
-            let caught = RingPoses.glide(0, 0.4, going)*(1 - RingPoses.glide(1.5, 2.3, since))
-            return (1 - caught)*(1 - RingPoses.spell(since, 0, 1.5, 0.4, 0.8))
+            let caught = RingPoses.glide(0, 0.8, going)*(1 - RingPoses.glide(1.5, 2.3, since))
+            return (1 - caught)*(1 - RingPoses.spell(since, 0, 1.5, 0.8, 0.8))
         }
 
         // Seconds since it ended one way, or -1 if it didn't.
@@ -219,10 +219,9 @@ enum RingPoses {
 
     // MARK: One moment
 
-    // `seat` is 1 to 12, and `clock` is seconds on a clock that never goes back.
-    static func pose(_ seat: Int, _ lot: Lot, _ clock: Float) -> Pose {
-        let seat = clamp(seat, 1, seats)
-        let now = Scene(lot, clock)
+    // `number` is 1 to 12, and `clock` is seconds on a clock that never goes back.
+    static func pose(_ number: Int, _ lot: Lot, _ clock: Float) -> Pose {
+        let seat = clamp(number, 1, seats), now = Scene(lot, clock)
         // Their shoulders follow their head round a moment later.
         let act = self.act(seat, now, Scene(lot, clock - 0.12))
         let shoeR = act.footR.shoe, shoeL = act.footL.shoe
@@ -274,9 +273,10 @@ enum RingPoses {
 
         // Nobody holds their head quite straight, or quite still.
         let eyes = gaze(seat, now), chase = gaze(seat, before)
-        act.look = eyes.x + 0.03*sin(0.6*t + 5*own)
+        let wander = sin(0.6*t + 5*own), loll = sin(0.37*t + 11*own)
+        act.look = eyes.x + 0.03*wander
         act.nod = eyes.y + 0.05*(luck(seat, 5) - 0.4) + 0.008*breath
-        act.cock = eyes.z + 0.09*(luck(seat, 6) - 0.5) + 0.02*sin(0.37*t + 11*own)
+        act.cock = eyes.z + 0.09*(luck(seat, 6) - 0.5) + 0.02*loll
         act.turn = 0.1*chase.x
         act.twist = 0.34*chase.x
         act.lean += 0.05*chase.y
@@ -300,12 +300,13 @@ enum RingPoses {
         switch seat {
         case 1:                                 // asleep on the rail
             if s.fixed {return}
+            // The rail's holding them up, so it's nearly all in their neck.
             let deep = drowsy(s), jump = spell(won, 0.03, 0.9, 0.16, 1.1)
-            act.ahead -= 0.085
-            act.sink = 0.012 + 0.012*deep
-            act.lean += 0.365 + 0.06*deep - 0.06*jump
-            act.turn *= 0.3
-            act.twist = 0.16 + 0.35*act.twist
+            act.ahead -= 0.05
+            act.sink = 0.012 + 0.004*deep
+            act.lean += 0.365 + 0.015*deep - 0.02*jump
+            act.turn = 0
+            act.twist = 0.16 + 0.1*act.twist
             act.footR.at.z -= 0.05
             act.footL.at.z -= 0.1
             act.left = 1
@@ -341,7 +342,7 @@ enum RingPoses {
             act.footR.pitch += 0.055*tap*(1 - cos(12*t))
         case 7:                                 // as far from Treve as they can get, and delighted when he loses
             let laugh = spell(won, 0.7, 1.7, 0.3, 0.4)
-            act.left = spell(c, 4.7, 8.5, 0.6, 0.7)*busy
+            act.left = spell(c, 4.6, 8.5, 0.8, 0.8)*busy
             act.sway -= 0.045*rising
             act.tilt -= 0.06*rising
             act.footR.at.x -= 0.045*rising
@@ -361,24 +362,31 @@ enum RingPoses {
             let peer = hold*spell(won, 0.5, 1.3, 0.45, 0.7)
             act.right = hold
             act.left = hold
+            // They can't turn far without letting go.
+            act.look *= 1 - 0.15*hold
+            act.turn *= 1 - 0.5*hold
+            act.twist *= 1 - 0.65*hold
             act.lean += 0.12*hold + 0.15*back + 0.16*peer
-            act.ahead -= 0.03*hold + 0.08*back + 0.05*peer
+            act.ahead -= 0.08*back + 0.05*peer
         }
     }
 
-    // Treve hardly moves at all, so it shows when he does.
+    // Treve hardly moves at all, so it shows when he does. He draws himself up
+    // with his hand, and then all of him goes down after it.
     private static func loom(_ s: Scene, _ act: inout Act) {
         let g = grab(s), out = 1 - g.home
         act.left = spell(s.glove, 0.05, 1.5, 0.5, 0.55)*(1 - glide(0, 0.5, s.since))
-        act.lean += (0.1*g.up + 0.06*g.blow)*out + 0.03*act.left - 0.015
-        act.twist -= 0.2*g.up*out
+        act.lean += (0.19*g.blow - 0.03*g.up)*out + 0.03*act.left - 0.015
+        act.twist += (0.08*g.up - 0.28*g.blow)*out
         act.sway += 0.02*g.up*out
     }
 
     private static func play(_ s: Scene, _ act: inout Act) {
         let p = aimed(s), won = s.landed
         act.lean += 0.04*p.out + 0.045*p.hold
-        act.twist -= 0.2*p.out
+        // Dace has got a hand on the rail as well, so she can't turn far.
+        act.turn *= s.fixed ? 0.5 : 1
+        act.twist = (s.fixed ? 0.35 : 0.6)*act.twist - 0.2*p.out
         act.sway += 0.008*p.out
         // Losing takes the air out of them.
         act.lean += 0.06*spell(s.after(.lost), 0.9, 1.5, 0.45, 0.6)
@@ -399,10 +407,12 @@ enum RingPoses {
     // to the right. Straight ahead's the clock.
     private static func gaze(_ seat: Int, _ s: Scene) -> V3 {
         if seat == 1 && !s.fixed {return dozing(s)}
-        let own = idle(seat, s)*(1 - s.live(0.05*Float(seat % 4)))
+        // Once Dace has won they go on looking at her, so nothing else comes back.
+        let hers: Float = s.fixed ? glide(0, 0.5, s.after(.won)) : 0
+        let own = idle(seat, s)*((1 - s.live(0.05*Float(seat % 4)))*(1 - hers))
         if seat == treve {return own + scheming(s)}
         if seat == nine {return own + playing(s)}
-        return own + watching(seat, s)
+        return watching(seat, s, own)
     }
     private static func face(_ yaw: Float, _ nod: Float, _ k: Float) -> V3 {V3(yaw*k, nod*k, 0)}
 
@@ -468,8 +478,9 @@ enum RingPoses {
     }
 
     // While there's a lot on. Treve and number nine are both the same way from
-    // everybody else, except from each other.
-    private static func watching(_ seat: Int, _ s: Scene) -> V3 {
+    // everybody else, except from each other. `own` is what they were looking at
+    // anyway.
+    private static func watching(_ seat: Int, _ s: Scene, _ own: V3) -> V3 {
         let way: Float = seat < treve ? rising : -rising
         let far = Float(abs(seat - treve)), late: Float = 0.12 + 0.07*far
         // His glove, and then his hand. The ones at the ends don't see that.
@@ -481,8 +492,11 @@ enum RingPoses {
         let won = s.after(.won), bored: Float = 1.35 + 0.03*far
         let back: Float = s.fixed ? 0 : glide(bored, bored + 0.7, won)
         let turned = glide(late + 0.1, late + 0.42, won)*(1 - back)
+        // They look round instead of whatever else they were doing, not as well as
+        // it. They could be looking at Treve already.
         let round = 1 - (1 - glove)*(1 - hand)*(1 - turned)
-        var eyes = face(way*1.27, 0, round) + face(0, 0.16, hand*(1 - turned))
+        var eyes = own*(1 - round) + face(way*1.27, 0, round)
+        eyes += face(0, 0.16, hand*(1 - turned))
 
         // Nobody looks at him when he wins. They've all got shoes.
         eyes += face(0, 0.34, spell(s.after(.lost), 0.45 + 0.04*far, 1.3, 0.45, 0.7))
@@ -514,17 +528,17 @@ enum RingPoses {
     private static func tempted(_ s: Scene) -> (hand: Float, seen: Float) {
         if s.fixed {return (0, 0)}
         let c = loop(max(0, s.called - 1.2 - 1.6*luck(s.ticket, 7)), 8.6)
-        let on = s.tense*(1 - glide(0.05, 0.45, s.glove))*(1 - glide(0.05, 0.45, s.going))
-        return (spell(c, 0.1, 1.7, 1.1, 0.45)*on, spell(c, 0.95, 2.6, 0.35, 0.6)*on)
+        let on = s.tense*(1 - glide(0.05, 0.65, s.glove))*(1 - glide(0.05, 0.65, s.going))
+        return (spell(c, 0.1, 1.7, 1.1, 0.6)*on, spell(c, 0.95, 2.6, 0.35, 0.6)*on)
     }
 
     // Number one sleeps through all of it, unless Treve loses. Then they wake up
     // and look the wrong way.
     private static func dozing(_ s: Scene) -> V3 {
-        let c = beat(1, s.t), won = s.after(.won)
-        let shake: Float = 0.14*hump((c - 8.85)/1.2)*sin(11*(c - 8.9))
+        let c = beat(1, s.t), won = s.after(.won), still = 1 - spell(won, 0, 1.7, 0.15, 0.6)
+        let shake: Float = 0.14*still*hump((c - 8.85)/1.2)*sin(11*(c - 8.9))
         let eyes = V3(shake, 0.12 + 0.6*drowsy(s), 0)
-        let wrong = face(-rising*0.95, 0, spell(won, 0.15, 0.75, 0.25, 0.3))
+        let wrong = face(-rising*0.85, 0, spell(won, 0.15, 0.75, 0.25, 0.3))
         return eyes + wrong + face(rising*1.2, 0, spell(won, 0.9, 1.55, 0.35, 0.5))
     }
     // From 0 awake to 1 with their chin on their chest.
@@ -573,13 +587,17 @@ enum RingPoses {
         var pitch: Float                        // toes up
 
         // It turns on the back of the heel or the tip of the toe, so neither goes
-        // through the floor.
+        // through the floor. One takes over from the other gradually, a
+        // millimetre up, because a leg's nearly straight and any jerk at the
+        // ankle is four times as big at the knee.
         var shoe: Basis {
-            let c = cos(pitch), s = sin(pitch), toe = pitch < -0.041
-            let high: Float = toe ? 0.118*c - 0.186*s : 0.13*c + 0.106*s
-            let along: Float = toe ? 0.186 - 0.186*c - 0.118*s : 0.106*c - 0.13*s - 0.106
+            let c = cos(pitch), s = sin(pitch)
+            let heel: Float = 0.13*c + 0.106*s, toe: Float = 0.118*c - 0.186*s
+            let k: Float = sat(0.5 + (toe - heel)/0.008)
+            let high: Float = mix(heel, toe, k) + 0.004*k*(1 - k)
+            let back: Float = 0.106*c - 0.13*s - 0.106, front: Float = 0.186 - 0.186*c - 0.118*s
             let way = V3(sin(yaw), 0, cos(yaw))
-            return Basis(at + way*along + up*high, yaw, pitch)
+            return Basis(at + way*mix(back, front, k) + up*high, yaw, pitch)
         }
     }
 
@@ -618,18 +636,25 @@ enum RingPoses {
         Hand(at: chest.at(V3(side*0.1256, 0.09, 0.0755)), turn: 1.5, grip: V3(0.012, -0.25, 0.028), elbow: V3(1, 0, 0.05))
     }
     // On the way out of it, just clear.
-    private static func leaving(_ side: Float, _ chest: Basis) -> V3 {chest.at(V3(side*0.235, 0.17, 0.065))}
+    private static func leaving(_ side: Float, _ chest: Basis) -> V3 {chest.at(V3(side*0.235, 0.17, 0.08))}
 
     // From one place to another. It sets off towards `out` and comes in from
-    // `over`, and turns itself round on the way.
+    // `over`. Coming out of a pocket the thumb tips away from their coat, and
+    // the hand doesn't turn over until it's well clear.
     private static func arc(_ a: Hand, _ out: V3, _ over: V3, _ b: Hand, _ u: Float) -> Hand {
         if u <= 0 {return a}
         if u >= 1 {return b}
         let v = 1 - u
         let first = a.at*(v*v*v) + out*(3*v*v*u)
         let last = over*(3*v*u*u) + b.at*(u*u*u)
-        var hand = between(a, b, u*u*(3 - 2*u))
+        let k = u*u*(3 - 2*u)
+        var hand = between(a, b, k)
         hand.at = first + last
+        // It doesn't tip if it's hardly leaving, and it doesn't wait if it's
+        // turning that way anyway.
+        let tip: Float = 0.3*sat(distance(a.at, out)/0.135)*hump(u/0.7)
+        let turned: Float = b.turn > a.turn ? k : ease(0.4, 1, u)
+        hand.turn = mix(a.turn*(1 + tip), b.turn, turned)
         return hand
     }
     // Part of the way from one to the other, with all of it at the same rate.
@@ -642,9 +667,10 @@ enum RingPoses {
         return hand
     }
 
-    // Flat on the rail.
+    // The heel of a hand on the rail, with the fingers over the far side. Any
+    // further forward and the thumb would be in the rail.
     private static func holding(_ x: Float) -> Hand {
-        Hand(at: V3(x, railTop, 0.382), turn: 0, grip: V3(-0.0102, -0.325, 0.048), elbow: V3(0.5, -0.75, -0.35))
+        Hand(at: V3(x, railTop, 0.382), turn: 0.08, grip: V3(-0.0108, -0.265, 0.034), elbow: V3(0.5, -0.75, -0.35))
     }
 
     // Where each of them has a hand when it's out, and which way it comes in from.
@@ -652,19 +678,23 @@ enum RingPoses {
         let t = s.t, c = beat(seat, t)
         let tips = V3(0.006, -0.39, 0.045)
         switch seat {
-        case 1:                                 // the whole forearm along the rail
-            let to = Hand(at: V3(side*0.185, railTop + 0.0495, 0.38), turn: 0, grip: V3(0.008, -0.12, 0.0145),
-                          elbow: V3(0.87, -0.48, -0.08))
+        case 1:                                 // the whole forearm flat on the rail, wherever their shoulder is
+            // Their thumb and their elbow are both over the rail too. Rolling it
+            // any further lifts one and sinks the other.
+            var to = Hand(at: V3(side*0.185, railTop + 0.046, 0.38), turn: 0.05, grip: V3(0.008, -0.12, 0.0145), elbow: V3(1, 0, 0))
+            to.elbow = level(to, side, to.at.y + 0.0013, chest)
             return (to, to.at + V3(side*0.04, 0.1, -0.1))
         case 3:                                 // both at their mouth to be blown on, and then a rub
-            let mouth = Hand(at: head.at(V3(side*0.027, 0.045, 0.16)), turn: -0.3, grip: tips, elbow: V3(0.25, -1, 0.35))
+            let mouth = Hand(at: head.at(V3(side*0.027, 0.045, 0.16)), turn: 0, grip: tips, elbow: V3(0.25, -1, 0.35))
             var rub = mouth
-            rub.at = chest.at(V3(side*0.027, 0.38, 0.25)) + V3(0, 0.021, 0.008)*(side*sin(13*t))
+            rub.at = chest.at(V3(side*0.022, 0.38, 0.25)) + V3(0, 0.021, 0.008)*(side*sin(13*t))
+            rub.turn = 0.95
             let to = between(mouth, rub, glide(5.3, 6.1, c))
-            return (to, to.at + chest.rotate(V3(side*0.06, -0.05, 0.06)))
+            // In from well out in front, or their elbow would have to fold flat.
+            return (to, to.at + chest.rotate(V3(side*0.03, -0.13, 0.16)))
         case 4:                                 // it was this big
-            let wave = V3(0.04*sin(1.9*t), 0.03*sin(2.7*t + 1), 0.02*sin(1.3*t))
-            let to = Hand(at: chest.at(V3(side*0.235, 0.27, 0.25) + wave), turn: 2.3 + 0.35*sin(1.9*t + 0.6),
+            let across: Float = 0.04*sin(1.9*t), high: Float = 0.03*sin(2.7*t + 1), out: Float = 0.02*sin(1.3*t)
+            let to = Hand(at: chest.at(V3(side*0.235 + across, 0.27 + high, 0.25 + out)), turn: 2.3 + 0.35*sin(1.9*t + 0.6),
                           grip: V3(0.004, -0.3, 0.046), elbow: V3(0.35, -1, -0.4))
             return (to, to.at + chest.rotate(V3(side*0.05, -0.04, -0.05)))
         case 6:                                 // a watch
@@ -672,8 +702,8 @@ enum RingPoses {
                           elbow: V3(0.9, -0.5, 0.1))
             return (to, to.at + chest.rotate(V3(side*0.08, -0.05, 0.04)))
         case 7:                                 // their nose
-            let to = Hand(at: head.at(V3(side*0.018, 0.075, 0.148)), turn: 1.12, grip: tips, elbow: V3(0.5, -1, 0.3))
-            return (to, to.at + chest.rotate(V3(side*0.05, -0.08, 0.05)))
+            let to = Hand(at: head.at(V3(side*0.018, 0.075, 0.148)), turn: 0.9, grip: tips, elbow: V3(0.5, -1, 0.3))
+            return (to, to.at + chest.rotate(V3(-side*0.02, -0.17, 0.2)))
         case 8:                                 // Treve's left, pulling his right glove off by the fingers
             let g = s.glove
             let tugs = hump((g - 0.5)/0.22) + hump((g - 0.72)/0.22) + hump((g - 0.94)/0.24)
@@ -694,7 +724,7 @@ enum RingPoses {
             let to = Hand(at: chest.at(at), turn: r ? 1.5 : 2.2, grip: tips, elbow: r ? V3(0.54, -0.83, 0.13) : V3(0.7, -0.71, 0.04))
             return (to, to.at + chest.rotate(V3(side*0.1, -0.02, 0.1)))
         default:                                // a good wide hold of the rail
-            let to = holding(side*0.37)
+            let to = holding(side*0.34)
             return (to, to.at + V3(side*0.02, 0.1, -0.1))
         }
     }
@@ -732,14 +762,20 @@ enum RingPoses {
             from = between(from, bare, glide(1.3, glove, s.glove))
             lift = lerp(out, from.at + V3(0.01, 0.1, -0.04), bared)
         }
-        // The heel of his hand's over the button, and his fingers are past it.
-        let flat = Hand(at: button + V3(-0.025, -depth, 0.041), turn: 0, grip: V3(-0.0117, -0.38, 0.046), elbow: V3(0.8, -0.5, -0.55))
+        // The flat of his hand, with his fingertips past the edge. It's turned
+        // up a bit on one side to keep his thumb out of the button.
+        var flat = Hand(at: button + V3(-0.014, -depth, 0.051), turn: 0.2, grip: V3(-0.0117, -0.38, 0.032), elbow: V3(0.5, -0.85, -0.55))
         var high = flat
         high.at += V3(0.03, 0.212, -0.07)
         high.turn = 0.25
+        // Whoever's won, it comes straight up before it goes anywhere else. His
+        // forearm stays as flat as it was, even when he turns round to gloat.
+        let clear = 0.05*g.off
+        flat.at.y += clear
+        flat.elbow = level(flat, 1, flat.at.y + 0.03, chest)
+        flat.at.y -= clear
         var hand = between(arc(from, lift, high.at + V3(0.03, -0.04, -0.1), high, g.up), flat, g.blow)
-        // Whoever's won, it comes straight up before it goes anywhere else.
-        hand.at.y += 0.05*g.off
+        hand.at.y += clear
         let down: Float = g.blow > 0 && g.home == 0 ? clamp(button.y - hand.at.y, 0, depth) : 0
         // The further it's been, the further round it goes to get home.
         let far = max(g.up, bared)
@@ -762,14 +798,16 @@ enum RingPoses {
         let p = aimed(s)
         if s.fixed {
             let lift = 0.02*spell(s.after(.lost), 0.25, 1.3, 0.3, 0.7)
-            let at = button + V3(0, 0.0138 + lift - depth*p.hold, 0.005)
+            let at = button + V3(0, 0.0125 + lift - depth*p.hold, 0.005)
             return (Hand(at: at, turn: -0.4, grip: V3(-0.012, -0.35, 0.094), elbow: V3(0.8, -0.5, -0.5)), depth*p.hold)
         }
         let near = mix(0.075, 0.045, ease(0, 7, s.called)) + 0.003*sin(2.1*s.t)
         let flinch = 0.05*hump((s.after(.lost) - 0.02)/0.4)
+        // Their fingertips, turned up a bit on one side to keep their thumb clear.
         let high = mix(near, -depth, p.hold) + flinch
-        let to = Hand(at: button + V3(-0.0105, high, 0.017), turn: 0, grip: V3(-0.013, -0.395, 0.042), elbow: V3(0.5, -0.75, -0.5))
-        return (arc(rest, leaving(1, chest), to.at + V3(0.03, 0.09, -0.1), to, p.out), clamp(-high, 0, depth))
+        let to = Hand(at: button + V3(0, high, 0.023), turn: 0.2, grip: V3(-0.013, -0.395, 0.03), elbow: V3(0.5, -0.75, -0.5))
+        // Up and back, so their little finger clears the button on the way home.
+        return (arc(rest, leaving(1, chest), to.at + V3(0.04, 0.09, -0.06), to, p.out), clamp(-high, 0, depth))
     }
 
     // MARK: Joints
@@ -800,6 +838,17 @@ enum RingPoses {
         let palm = under*cos(hand.turn) + inward*sin(hand.turn)
         let upper = aim(shoulder, rest, V3(1, 0, 0), to: elbow.at - shoulder, -elbow.hinge)
         return (upper, aim(elbow.at, grip, V3(-side, 0, 0), to: line, palm))
+    }
+
+    // Which way an elbow has to point to be at some height, out to its own side.
+    private static func level(_ hand: Hand, _ side: Float, _ height: Float, _ chest: Basis) -> V3 {
+        let shoulder = chest.at(V3(0.228*side, 0.48, 0)), rest = V3(0.022, -0.29, 0.004)
+        let line = unit(hand.at - shoulder), above = unit(up - line*line.y), across = cross(above, line)*side
+        let flat = bend(shoulder, hand.at, length(rest), length(hand.grip), across)
+        let wide = max(0.001, dot(flat.at - shoulder, across))
+        let k = clamp((height - flat.at.y)/(wide*above.y), -1, 1)
+        let out = above*k + across*(1 - k*k).squareRoot()
+        return V3(side*dot(out, chest.x), dot(out, chest.y), dot(out, chest.z))
     }
 
     private static func leg(_ hips: Basis, _ shoe: Basis, _ side: Float) -> (thigh: Basis, shin: Basis) {

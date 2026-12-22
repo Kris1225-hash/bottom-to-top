@@ -176,7 +176,7 @@ extension ArtModel {
     }
 }
 extension Mesh {
-    func pose(_ model:ArtModel,_ origin:Basis,_ phase:Float,_ speed:Float,_ jump:Float,_ paint:ArtPaint,_ time:Float,_ glance:Float=0,_ carry:FlowerBox?=nil,_ helm:Float?=nil,_ perched:Bool=false,_ throwing:DartLeg?=nil,_ portrait:Portrait = .courier,_ seed:Int=0,_ cinema:Bool=false,_ busSeat:Int?=nil,_ sit:Float=1,_ tap:Float=0,_ staff:Bool=false,_ contact:String?=nil,_ prop:OpeHand?=nil) {
+    func pose(_ model:ArtModel,_ origin:Basis,_ phase:Float,_ speed:Float,_ jump:Float,_ paint:ArtPaint,_ time:Float,_ glance:Float=0,_ carry:FlowerBox?=nil,_ helm:Float?=nil,_ perched:Bool=false,_ throwing:DartLeg?=nil,_ portrait:Portrait = .courier,_ seed:Int=0,_ cinema:Bool=false,_ busSeat:Int?=nil,_ sit:Float=1,_ tap:Float=0,_ staff:Bool=false,_ contact:String?=nil,_ prop:OpeHand?=nil,palms:(left:V3?,right:V3?)?=nil) {
         let gait=Gait(speed),air=ease(0,0.47,jump)
         let run=gait.run,motion=gait.moving
         let left=LegTarget(model[joint:"thighL"].pivot,model[joint:"shinL"].pivot,model[joint:"shoeL"].pivot,gait,phase,air,-1)
@@ -234,6 +234,18 @@ extension Mesh {
             drawPart(model[joint:l ? "shinL":"shinR"],b,paint)
             drawPart(model[joint:l ? "shoeL":"shoeR"],c,paint)
             let arm=model[joint:l ? "armL":"armR"],sleeve=model[joint:l ? "forearmL":"forearmR"]
+            if let palms,let goal=l ? palms.left:palms.right {
+                // The contact point is a world-space grip. Both bone
+                // lengths come from the selected costume and actor scale.
+                let span=sleeve.pivot-arm.pivot,hand=V3(0.012*s,-0.309,0.027)
+                let shoulder=chest.at(arm.pivot-spine.pivot)
+                let h=length(root.y),fit=V3(repeating:h)
+                let reach=Reach(shoulder,goal,root.rotate(V3(0.58*s,-0.81,-0.24)),
+                                length(span)*h,length(hand)*h,unit(root.z))
+                drawPart(arm,CourierSleeve.align(reach.upper,span).scaled(fit),paint)
+                drawPart(sleeve,CourierSleeve.align(reach.lower,hand).scaled(fit),paint)
+                continue
+            }
             if let prop,prop.draw(self,s,arm,sleeve,chest,spine.pivot,root,paint,time,motion) {continue}
             if let contact,contactArm(contact,s,arm,sleeve,chest,spine.pivot,paint,time) {continue}
             if !l && staff {

@@ -26,7 +26,7 @@ extension LotRun {
         default:return .release
         }
     }
-    var hidden:Bool {ling != nil || mount || hammers || stage == .darkness || stage == .strapping && age<=3.52}
+    var hidden:Bool {watchingCoach || ling != nil || mount || hammers || stage == .darkness || stage == .strapping && age<=3.52}
     var nearsideWindow:Float {
         if birds.usesWindow {return 1}
         if stage == .van {return bung ? ease(1.9,2.75,age):ease(296,312,distance)}
@@ -294,7 +294,11 @@ extension Game {
                 if b.stage == .bell && (!saleClear || !b.talk.isEmpty) {say("Wait for Martin",1.6);return true}
                 if b.time<=0 {missLot("coach",&b);return true}
                 b.ready=false
-                lastCall(&b,["away/coach","away/last","twice/offer"])
+                if let plan=boarding {
+                    state.pos=xz(plan.jo.p);state.yaw=yawOf(xz(plan.jo.z));state.velocity = .zero
+                    state.lift=0;state.airborne=0
+                }
+                lastCall(&b,["away/coach"])
             } else {say(b.task)}
         case .camp:
             guard let c=catalog.halfBoard else {return true}
@@ -380,6 +384,12 @@ extension Game {
     }
 
     func advanceGate(_ b:inout LotRun,_ dt:Float,_ input:Control,_ metres:Float) {
+        if b.deal == .away {
+            if b.approach==nil,b.stage == .run,let stop=catalog.harbourStop,
+               distance_squared(state.pos,stop.coach.p)<sq(103) {b.approach=0}
+            if let t=b.approach {b.approach=min(4.30,t+dt)}
+            if b.stage == .curtain,b.boarding != nil {advanceCoach(&b,dt)}
+        }
         if state.driving {cargoTest(&b,dt,input,metres)}
         if b.invalid != nil {return}
         lotTime(&b,dt)
@@ -426,12 +436,52 @@ extension Game {
         case .curtain:
             if saleClear && b.talk.isEmpty {
                 if b.deal == .away && !b.turned {
+                    if b.boarding==nil && !b.ready {b.boarding=0;return}
+                    if (b.boarding ?? 45)<LotRun.whitingTime {return}
                     if !b.ready {b.ready=true;b.reply=8.8}
                     b.reply=max(0,b.reply-dt)
                     if b.reply<=0 {b.turned=true;sayLot("twice/no",&b,cut:true)}
                 } else {finishLot(b)}
             }
         default:break
+        }
+    }
+}
+
+extension LotRun {
+    static let whitingTime:Float=17.31
+    var watchingCoach:Bool {deal == .away && stage == .curtain}
+    var coachPresent:Bool {
+        deal == .away && (stage == .run || stage == .bell || stage == .coach ||
+            stage == .curtain && (boarding ?? 0)<HedleyBoarding.departure+11)
+    }
+}
+
+extension Game {
+    func parade(_ b:LotRun)->ParadeCoach.Pose? {
+        guard b.coachPresent,let stop=catalog.harbourStop,let plan=boarding else {return nil}
+        if let t=b.approach,t<4.3,!b.watchingCoach {
+            return ParadeCoach.moving(stop,catalog,ParadeCoach.arrival,elapsed:t)
+        }
+        if b.boarding==nil {return ParadeCoach.Pose(basis:plan.parked,distance:ParadeCoach.arrival.length)}
+        return plan.coach(stop,catalog,elapsed:b.boarding)
+    }
+
+    var coachOnStreet:ParadeCoach.Pose? {
+        guard let b=state.sale,b.coachPresent,let stop=catalog.harbourStop,
+              distance_squared(state.pos,stop.coach.p)<sq(280) else {return nil}
+        return parade(b)
+    }
+
+    func advanceCoach(_ b:inout LotRun,_ dt:Float) {
+        guard let old=b.boarding else {return}
+        let t=min(45,old+dt)
+        b.boarding=t
+        func crosses(_ point:Float)->Bool {old<point && t>=point}
+        if crosses(HedleyBoarding.doorOpens) || crosses(HedleyBoarding.seatedAt) {sound?(.door)}
+        if crosses(HedleyBoarding.latch) {sound?(.pickup)}
+        if crosses(LotRun.whitingTime) {
+            b.queue("away/last","twice/offer")
         }
     }
 }

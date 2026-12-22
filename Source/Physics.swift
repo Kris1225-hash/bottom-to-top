@@ -223,6 +223,7 @@ extension Game {
         if state.cabJump != nil {p+=CabJump.footPush(p,0.37)}
         if state.visitor != nil {p+=visitorFoot(p,0.37)}
         let deck=state.storey != nil || MultiStorey.near(old,8)
+        if !deck,let coach=coachOnStreet {p+=coach.vehicleBox.push(p,radius:0.38)}
         if !deck,let bike=state.cycleObstacle(p),state.lift<1.1 {p+=bike.push(p,radius:0.37)}
         for e in state.parked where !deck && abs(e.p.y-p.y)<5 && distance_squared(e.p,p)<25 {
             p+=e.box.push(p,radius:0.39)
@@ -325,6 +326,7 @@ extension Game {
         var moment:Float=0
         let across=right(yawForward)
         let rack=deck ? nil:state.cycleObstacle(old,7)
+        let coach=deck ? nil:coachOnStreet?.vehicleBox
         let striking=length_squared(motion)>=sq(LampStrike.minimum-1.2) && state.lampStreet &&
             !deck && MiltonBoulevards.bounds.distanceTo(old)<9
         let turn=striking ? (yawForward-dir(oldYaw))*(span/dt):.zero
@@ -337,6 +339,7 @@ extension Game {
             if surface.edge>0 || surface.id<0 {contact+=catalog.countryCollision(probe+contact,radius)}
             if TramWorks.near(probe,3) {contact+=TramWorks.pushes(state.boxOffice,probe+contact,radius)}
             if let rack {contact+=rack.push(probe+contact,radius:radius)}
+            if let coach {contact+=coach.push(probe+contact,radius:radius)}
             if state.tow != nil {contact+=haulingObstacle(probe+contact,radius)}
             p+=contact;push+=contact
             moment+=ray*dot(across,contact)

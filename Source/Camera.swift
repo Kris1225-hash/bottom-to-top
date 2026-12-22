@@ -674,7 +674,10 @@ extension Mesh {
         rackStock(g.catalog,eye)
         penrynSale(g,cam.eye)
         penrynBoat(g,cam.eye,panes)
-        if let sale=s.sale {fishTraffic(g,sale,eye,dark:fr.lampPower>0.015)}
+        if let sale=s.sale {
+            fishTraffic(g,sale,eye,dark:fr.lampPower>0.015)
+            lastCoach(g,sale,cam,panes)
+        }
         cairnCity(g.catalog,g.sheetPresentation,g.sheetMotion,cam,aspect:fr.info.y/max(1,fr.info.z),daylight:fr.sun.w)
         if let aircraft=g.observer {kite(aircraft,cam.eye,panes)}
         showroomPeople(g,cam)

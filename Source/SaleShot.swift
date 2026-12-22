@@ -62,6 +62,8 @@ extension Run {
             pose.cab=Skipper.Cab(rider:rider,action:action,reach:Skipper.Cab.practiceBeat(b.journey),
                                   window:glass,gullThrough:b.birds.usesWindow,recoil:b.birds.cabThreat)
         }
+        if b.watchingCoach {pose.cab=Skipper.Cab()}
+        if b.stage == .bell {pose.cab=Skipper.Cab(rider:.hedley,action:.listen,window:0.34)}
         return pose
     }
 }
@@ -70,6 +72,8 @@ extension Game {
     func saleCamera(back:Bool,angle:Int)->Viewpoint? {
         guard let b=visible.sale else {return nil}
         if let hold=b.ling {return hold.view}
+        if b.watchingCoach {return lastCoachShot(b)}
+        if let house=houseShot(b) {return house}
         let h=SaleRoom.level
         if b.hammers {
             let d=b.dial
@@ -137,6 +141,7 @@ extension Mesh {
                       strap:b.unwrapped<0.1,bung:plug,open:b.unwrapped,sealing:shot)
             if let shot {drainScene(model,q,shot)}
         }
+        if b.watchingCoach {lotBoardingFish(van,lod:level)}
         if drawBirds && !b.shown {lotGulls(b.birds,shell:van,eye:eye)}
     }
 }

@@ -153,6 +153,7 @@ struct ArtPack {
 }
 
 enum Portrait:String,CaseIterable {
+    case treve="portraittreve",nance="portraitnance",jory="portraitjory",martin="portraitmartin"
     case comfort="portraitcomfort",reg="portraitreg",imogen="portraitimogen"
     case senga="portraitsenga",rafferty="portraitrafferty"
     case win="portraitwin",keast="portraitkeast"
@@ -221,7 +222,7 @@ struct ArtLibrary {
             (["elm","oak","pine","spruce"],3),(["outcrop","heather","gorse"],2),
             (["bentgrass","sedge","buttercup"],1),(["timingarch","pennant"],2),
             (["weighhouse","forklift","stillage","skip","pallet"],2),
-            (["fisherlift","dace","hedley"],2),(["lotbin"],3),
+            (["fisherlift","dace","hedley","treve","nance","jory","martin"],2),(["lotbin"],3),
             (["senga","rafferty","donnie","aggie","maryhill","comfort","reg","imogen"],2),
             (["wincopper","wincardy","keast","crossingstick"],2),
             (["boxbass","boxbow","boxfiddle","boxguitar","boxhorn","boxvoice","raffkit","ticketlight"],3),
@@ -344,6 +345,7 @@ struct ArtLibrary {
                     let pivot=V3(0,1.50,-0.005)
                     let budget:Int
                     switch kind {
+                    case .treve,.nance,.jory,.martin:budget=2500
                     case .senga,.rafferty,.comfort,.reg,.imogen,.dace,.hedley,.halves:budget=2900
                     case .win,.keast:budget=2600
                     case .isla:budget=1720
@@ -425,9 +427,9 @@ struct ArtLibrary {
                         throw GameError.message("Incorrect Freehub bicycle joint or triangle count")
                     }
                 }
-                let localActor=["wincopper","wincardy","keast","senga","rafferty","donnie","aggie","maryhill","comfort","reg","imogen","dace","hedley"].firstIndex(of:key.name)
+                let localActor=["wincopper","wincardy","keast","senga","rafferty","donnie","aggie","maryhill","comfort","reg","imogen","dace","hedley","treve","nance","jory","martin"].firstIndex(of:key.name)
                 if let i=localActor {
-                    guard (0...1).contains(key.level),m.triangles<=[[9000,1500],[4700,1300],[4900,1350],[5100,1200],[5100,1200],[3600,930],[3600,930],[3600,930],[5100,1200],[5100,1200],[5100,1200],[5150,1200],[5150,1200]][i][key.level],m.parts.count==13 else {
+                    guard (0...1).contains(key.level),m.triangles<=[[9000,1500],[4700,1300],[4900,1350],[5100,1200],[5100,1200],[3600,930],[3600,930],[3600,930],[5100,1200],[5100,1200],[5100,1200],[5150,1200],[5150,1200],[4200,1200],[4200,1200],[4200,1200],[4200,1200]][i][key.level],m.parts.count==13 else {
                         throw GameError.message("Check the figure budget for "+key.name)
                     }
                     if i==0 && key.level==0 {

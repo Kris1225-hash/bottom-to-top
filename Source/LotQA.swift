@@ -133,13 +133,28 @@ extension QA {
                 try photo("33-cut",b.age>43)
             case .coach:try photo("34-coach",b.age>1.95)
             case .camp:try photo("34-camp",b.age>1.26)
-            case .bell:try photo("34-bell",b.age>1.32)
+            case .bell:
+                try photo("34-bell",b.age>1.32)
+                try photo("34a-door",b.line=="away/bell")
+                try photo("34b-martin",b.line=="away/step")
+                try photo("34c-envelope",b.line=="away/ringed")
             case .entrance:try photo("35-back",b.age>2.93)
             case .lastSale:
                 try photo("36-card",b.dial.card && b.dial.canBuy)
                 try photo("37-pound",b.dial.pounds && b.dial.now>2.72)
             case .name:try photo("38-name",b.age>1.59)
-            case .curtain:try photo("39-curtain",b.age>1.29)
+            case .curtain:
+                try photo("39-curtain",b.age>1.29)
+                if let t=b.boarding {
+                    try photo("40-exchange",t>=0.54)
+                    try photo("41-tuck",t>=4.76)
+                    try photo("42-stairs",t>=7.77)
+                    try photo("43-seat",t>=10.93)
+                    try photo("44-street",t>=13.88)
+                    try photo("45-glass",t>=HedleyBoarding.acknowledgment)
+                    try photo("46-whiting",t>=18.38)
+                    try photo("47-second",b.ready)
+                }
             default:break
             }
         }

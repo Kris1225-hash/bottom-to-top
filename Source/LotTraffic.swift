@@ -1,3 +1,5 @@
+import simd
+
 /// Street-side adapter for the Half Board vans. The sale owns only the
 /// encounter state, when to arm it and what a reported jolt does to its load.
 enum LotTraffic {
@@ -128,6 +130,7 @@ extension Game {
     /// Reserve room for newly streamed vehicles and people. An actor
     /// already advancing on the street must instead use its swept stop.
     func lotSpawnClear(_ p:V2,radius:Float,convoy:LotRivals?)->Bool {
+        if let coach=coachOnStreet,coach.vehicleBox.distanceTo(p)<radius {return false}
         guard let convoy,!convoy.actors.isEmpty,mode == .street else {return true}
         return !convoy.actors.contains{car in
             LotTraffic.near(p,car.p,radius+4) && lotSameLevel(p,car.p) && car.box.distanceTo(p)<radius
@@ -250,5 +253,23 @@ extension Game {
             // the normal braking response so reversing away still works.
             lotCarVelocity(original-hit.outward*min(0,LotTraffic.dot(original,hit.outward)))
         }
+    }
+}
+
+extension ParadeCoach.Pose {
+    /// Intersect the car's lane ahead with the moving coach footprint,
+    /// including oblique approaches while it pulls off the apron.
+    func limit(_ car:Traffic)->Float? {
+        let delta=xz(basis.p)-car.p
+        let look=max(18,car.speed*car.speed/12+11)
+        guard length_squared(delta)<sq(look+8) else {return nil}
+        let f=dir(car.yaw),side=right(f)
+        let front=dot(delta,f)
+        guard front>0 else {return nil}
+        let along=dot(f,xz(basis.z)),cross=abs(dot(side,xz(basis.z)))
+        let wide=ParadeCoach.width*0.5*abs(along)+ParadeCoach.length*0.5*cross
+        guard abs(dot(delta,side))<wide+car.model.width*0.5+0.17 else {return nil}
+        let nose=ParadeCoach.length*0.5*abs(along)+ParadeCoach.width*0.5*cross
+        return Traffic.following(front-nose-car.model.length*0.5,max(0,speed*along),car.speed)
     }
 }

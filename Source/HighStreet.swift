@@ -227,6 +227,11 @@ extension Catalog {
         }
         // Kiosks go in after the gardens. Leave a clear walking line
         // between the future back of a kiosk and the lip of a tub.
+        // The van bay, front step and coach stop are registered with
+        // the job markers later. Leave the same pedestrian clearance now
+        // and let the planter try the other end of this shop.
+        let parade=HarbourStop(self)
+        let approach=parade.map{[$0.van.p,$0.bellPress.p,$0.board.p]} ?? []
         let news=PaperRoute.places(self).flatMap { [$0.box]+($0.boardBox.map{[$0]} ?? []) }
         var beds=[V2]()
         for lot in shops.sorted(by:{$0.seed<$1.seed}) {
@@ -239,6 +244,7 @@ extension Catalog {
                       world.span(p,margin:8)==nil,
                       !beds.contains(where:{abs($0.y-p.y)<16 && distance_squared($0,p)<sq(16)}),
                       !markers.contains(where:{distance_squared(p,$0.p)<sq(4.35)}),
+                      !approach.contains(where:{distance_squared(p,$0)<sq(4.35)}),
                       !vehicles.contains(where:{abs($0.p.y-p.y)<9 && $0.box.distanceTo(p)<2.13}),
                       !driveways.contains(where:{$0.footprint.distanceTo(p)<1.07}),
                       !studios.contains(where:{distance_squared($0.origin,p)<sq(14)}),

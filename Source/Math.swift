@@ -118,3 +118,13 @@ struct Basis {
         return Basis(p:at(pos),x:rotate(r.x),y:rotate(r.y),z:rotate(r.z))
     }
 }
+
+extension Basis {
+    func applied(to child:Basis)->Basis {
+        Basis(p:at(child.p),x:rotate(child.x),y:rotate(child.y),z:rotate(child.z))
+    }
+    func localPoint(_ q:V3)->V3 {
+        let d=q-p
+        return V3(dot(d,x),dot(d,y),dot(d,z))
+    }
+}

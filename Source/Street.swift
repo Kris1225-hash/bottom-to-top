@@ -367,6 +367,7 @@ extension Game {
         return choices[0]
     }
     func updateTraffic(_ dt:Float) {
+        let coach=coachOnStreet
         updateCairnSaleMode()
         crowdClock-=dt
         if crowdClock<=0 {
@@ -495,6 +496,7 @@ extension Game {
                 }
 
             }
+            if let coach,let cap=coach.limit(car) {wish=min(wish,cap)}
             if let vans=state.sale?.chase,!vans.actors.isEmpty {
                 if let cap=lotStreetLimit(car.p,car.yaw,car.model,car.speed,convoy:vans) {wish=min(wish,cap)}
                 if let turn=car.turn,let cap=lotJunctionLimit(car,turn,gap,convoy:vans) {wish=min(wish,cap)}
@@ -697,6 +699,7 @@ extension Game {
             }
             var correction=catalog.obstruction(dest,0.29,absent:state.roadLampFalls)
             if state.lampFalls != nil {correction+=fallingLampPush(dest+correction,0.29,w.height*1.74)}
+            if let coach {correction+=coach.vehicleBox.push(dest,radius:0.34)}
             if let rack=state.streetCycleObstacle(dest) {correction+=rack.push(dest,radius:0.34)}
             for a in state.parked where a.onStreet && abs(a.p.y-dest.y)<5 && abs(a.p.x-dest.x)<4 {correction+=a.box.push(dest,radius:0.34)}
             if MeridianSentries.enters(wish,radius:0.34) || length_squared(correction)>0.0001 ||
