@@ -155,6 +155,7 @@ enum JobTestError:Error {case fail(String)}
             g.abandon()
             check(g.state.job==nil && g.state.pos==p && g.state.law.level==0,"\(id) abandon returns clean state")
         }
+        try changeTests(c,fixture,check)
         highlandTests(c,fixture,check)
         try craneTests(c,fixture,check)
         try gridTests(c,check)

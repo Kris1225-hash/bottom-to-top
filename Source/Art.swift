@@ -153,6 +153,7 @@ struct ArtPack {
 }
 
 enum Portrait:String,CaseIterable {
+    case win="portraitwin",keast="portraitkeast"
     case courier="portraitlead",dock="portraitdock",town="portraittown"
     case mix="portraitmix",satchel="portraitsatchel",isla="portraitisla"
     static func local(_ kind:Int)->Portrait {
@@ -217,6 +218,7 @@ struct ArtLibrary {
             (["elm","oak","pine","spruce"],3),(["outcrop","heather","gorse"],2),
             (["bentgrass","sedge","buttercup"],1),(["timingarch","pennant"],2),
             (["weighhouse","forklift","stillage","skip","pallet"],2),
+            (["wincopper","wincardy","keast","crossingstick"],2),
             (["pennybank","tuppence"],3),
             (["gull"],3),(["quaygull"],2),
             (["kelham"],3),(["gantry","hoist","magnet","toolchest"],2),
@@ -236,7 +238,7 @@ struct ArtLibrary {
         return library
     }
     static let rigidBudgets:[String:[Int]]=[
-        "tuppence":[7600,1680,260],"pennybank":[10800,3600,850],
+        "crossingstick":[1120,156],"tuppence":[7600,1680,260],"pennybank":[10800,3600,850],
         "cutlers":[2150,350,84],"rolling":[1780,324,76],
         "grinders":[1960,336,84],"forge":[400,156,70],
         "dayoffice":[4400,830,140],"yardstock":[1300,210]
@@ -320,7 +322,7 @@ struct ArtLibrary {
                 }
                 if let kind=Portrait(rawValue:key.name) {
                     let pivot=V3(0,1.50,-0.005)
-                    guard m.triangles<=(kind == .isla ? 1720:1500),m.parts.count==3,
+                    guard m.triangles<=([Portrait.win,.keast].contains(kind) ? 2600:kind == .isla ? 1720:1500),m.parts.count==3,
                           Set(m.parts.map(\.name))==["head","eyes","closed"],
                           m.parts.allSatisfy({distance($0.pivot,pivot)<0.0002}) else {
                         throw GameError.message("Incorrect eye or neck rig for \(key.name)")
@@ -395,7 +397,18 @@ struct ArtLibrary {
                         throw GameError.message("Incorrect Freehub bicycle joint or triangle count")
                     }
                 }
-                if key.name=="courier" || key.name.hasPrefix("walker") {
+                let localActor=["wincopper","wincardy","keast"].firstIndex(of:key.name)
+                if let i=localActor {
+                    guard (0...1).contains(key.level),m.triangles<=[[9000,1500],[4700,1300],[4900,1350]][i][key.level],m.parts.count==13 else {
+                        throw GameError.message("Check the figure budget for "+key.name)
+                    }
+                    if i==0 && key.level==0 {
+                        let inks=[0x8a4a2b,0xb3653a,0xe39a62].map(rgb)
+                        let discs=m.parts.flatMap(\.pieces).filter{inks.contains($0.color)}.reduce(0){$0+$1.faces.count}
+                        guard discs==412*14 else {throw GameError.message("Win has lost a penny • "+String(discs)+" triangles")}
+                    }
+                }
+                if key.name=="courier" || key.name.hasPrefix("walker") || localActor != nil {
                     let required=["body","torso","head","armL","armR","forearmL","forearmR",
                                   "thighL","shinL","shoeL","thighR","shinR","shoeR"]
                     let joints=Dictionary(uniqueKeysWithValues:m.parts.map{($0.name,$0.pivot)})

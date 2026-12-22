@@ -133,9 +133,11 @@ extension Game {
             obstacles.append(.walker(w.p,PavementContact.walkerRadius))
         }
         let radius=PavementContact.joRadius
-        return PavementContact.step(from:from,to:to,radius:radius,around:obstacles) {
+        let made=PavementContact.step(from:from,to:to,radius:radius,around:obstacles) {
             streetFooting(from,$0,radius,state.lift)
         }
+        cornerFootStep(from,to,made)
+        return made
     }
 
     func keepWalkerOnFoot(from:V2,to:V2,sidestep:Bool=false)->V2 {
@@ -209,7 +211,10 @@ extension Game {
     }
 
     func streetVehicleReaction(_ stop:StreetVehicleStop,_ normal:V2,_ speed:Float,joDriving:Bool) {
-        if let i=stop.walker {people[i].panic=max(people[i].panic,speed>2.35 ? 1.75:0.55)}
+        if let i=stop.walker {
+            people[i].panic=max(people[i].panic,speed>2.35 ? 1.75:0.55)
+            if joDriving && speed>1.5 {cornerReaction(.car,i)}
+        }
         guard speed>2.35 && (stop.jo || joDriving),state.clock>=streetContactDue else {return}
         streetContactDue=state.clock+0.65
         camShake=max(camShake,min(0.28,0.033*speed))

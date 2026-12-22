@@ -91,7 +91,7 @@ struct Options {
             }
             return
         }
-        let testing=["--penny","--pad-edges","--gulls","--control","--kite-proof","--kite","--home","--headland","--blues","--double","--panels","--workshop","--lifts","--story","--bus","--bus-plates","--long-cut","--prints","--plover","--darts","--kessock","--market","--soundings","--pilot","--flowers","--doors","--cockpit","--wildlife","--forge","--grid","--streetlights","--weather","--field","--walking","--headlamps","--album","--studio","--controller-check","--smoke","--lookbook","--benchmark-window","--gallery","--crossings","--verify","--bench","--clip","--audit","--record"].contains(where:options.has)
+        let testing=["--corners","--penny","--pad-edges","--gulls","--control","--kite-proof","--kite","--home","--headland","--blues","--double","--panels","--workshop","--lifts","--story","--bus","--bus-plates","--long-cut","--prints","--plover","--darts","--kessock","--market","--soundings","--pilot","--flowers","--doors","--cockpit","--wildlife","--forge","--grid","--streetlights","--weather","--field","--walking","--headlamps","--album","--studio","--controller-check","--smoke","--lookbook","--benchmark-window","--gallery","--crossings","--verify","--bench","--clip","--audit","--record"].contains(where:options.has)
         if testing {try FileManager.default.createDirectory(at:options.out,withIntermediateDirectories:true)}
         let bank=SaveBank(testing ? options.out.appendingPathComponent("TestProfile"):nil)
         let c=Catalog(Network()),session=try Session(c,bank)
@@ -129,6 +129,7 @@ struct Options {
         if options.has("--streetlights") {try QA(session,options).streetlights();return}
         if options.has("--weather") {try QA(session,options).showers();return}
         if options.has("--field") {try QA(session,options).fieldRecording();return}
+        if options.has("--corners") {try QA(session,options).cornersProof();return}
         if options.has("--walking") {try QA(session,options).crossingProof();return}
         if options.has("--headlamps") {try QA(session,options).headlamps();return}
         if options.has("--album") {try QA(session,options).albumProof();return}

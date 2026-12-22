@@ -109,6 +109,7 @@ final class Game {
     var displacedDrivers=[DisplacedDriver]()
     var liftFarewell:(index:Int,p:V2,yaw:Float)?
     var people=[Walker]()
+    var corners=CornerLife()
     var dust=[Fleck]()
     var random=RNG(93587)
     var walkers=RNG(73061)
@@ -189,7 +190,7 @@ final class Game {
         liftFarewell=nil;workshop=Workshop()
         displacedDrivers.removeAll(keepingCapacity:true)
         sceneNumber &+= 1
-        hornClock=0;heldBell=false;streetContactDue=0
+        hornClock=0;heldBell=false;streetContactDue=0;corners=CornerLife()
         airChoice=0;routeSheet=false;pipGap=0;pipHeld=false;coastPip=0;littleLight=nil
         transfer=nil;mounting=nil
         herds=DeerGround.all.map(Herd.init);lens=nil;flightView=false;gulls.reset()

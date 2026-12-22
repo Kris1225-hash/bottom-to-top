@@ -15,6 +15,10 @@ extension QA {
         }
         log("Hard Shoulder FM • Little Ope • "+r.device.name+" • "+s.ui.preset.name)
         try pose("01-win",V3(4.54,1.65,12.26),V3(0,2.97,1.78),0.93)
+        g.state.hours=15.64
+        g.state.pos=PennyBank.point(0.71,5.41)
+        try pose("11-coat",V3(3.22,1.25,6.7),V3(2.66,0.84,3.841),0.785)
+        try pose("12-smile",V3(2.27,1.532,5.25),V3(2.865,1.566,3.78),0.597)
         g.state.hours=20.13
         g.change.entry = .motor
         g.change.viewing=true
@@ -42,6 +46,10 @@ extension QA {
             try snap("09-keast")
             s.view=Viewpoint(eye:lane.frame.world(V3(5.06,1.79,0.19)),target:lane.frame.world(V3(12.16,1.58,-0.72)),fov:1.04)
             try snap("10-wash")
+            s.view=Viewpoint(eye:lane.frame.world(V3(3.95,1.44,-0.36)),target:lane.frame.world(V3(7.13,1.09,-0.42)),fov:0.801)
+            try snap("13-crossing")
+            s.view=Viewpoint(eye:lane.frame.world(V3(5.81,1.638,-0.92)),target:lane.frame.world(V3(7.14,1.616,-0.59)),fov:0.59)
+            try snap("14-cap")
         }
         try saveLog("penny.txt")
     }

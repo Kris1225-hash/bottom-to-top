@@ -216,6 +216,7 @@ struct Walker {
     var quay:Int?
     var garden:Int?
     var verge:Float=0
+    var cornerID:UInt=0
 }
 extension Game {
     func carSample(_ ref:LaneRef,_ along:Float,_ lane:Int=0)->RoadSample {

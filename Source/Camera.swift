@@ -510,6 +510,7 @@ extension Mesh {
         if distance_squared(eye,Coinage.centre)<sq(124) {marketLife(g,eye)}
         peopleOnCall(g,eye)
         liftPeople(g,eye)
+        pennyPeople(g,cam)
         let power=fr.lampPower
         let dark=power>0.015
         if s.tow != nil {recoveryVehicle(g,eye,dark,panes)}
@@ -575,6 +576,7 @@ extension Mesh {
                 let attention=ped.panic>0 ? 1:ease(0.52,0.93,glancePeriod)
                 glance=clamp(turn,-0.68,0.68)*interest*attention
             }
+            if let talk=g.cornerGlance(ped) {glance=mix(glance,talk.angle,talk.weight)}
             human(v3(ped.p,g.catalog.contactY(ped.p)+0.006),ped.yaw,ped.phase,ped.strideSpeed,ped.clothing,ped.height,detail:d<sq(28),time:s.clock,glance:glance)
         }
         if g.displacementBlocksEntry,let waiting=g.transfer,

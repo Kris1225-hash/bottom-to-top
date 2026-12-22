@@ -36,6 +36,7 @@ check_step keepers Build/Sim keepers
 check_step ferry-road Build/Jobs --ferry-traffic
 check_step junctions Build/Sim --junctions
 check_step street-contact Build/Sim --street-contact
+check_step corners Build/Sim --corner-life
 check_step fifteen Build/Sim --grid
 check_step wheel Build/Sim --wheel
 check_step bells Build/Sim --bells

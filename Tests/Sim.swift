@@ -5,6 +5,7 @@ import simd
         let w=Network(),c=Catalog(w)
         let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/SimSaves",isDirectory:true)))
         let part=CommandLine.arguments.dropFirst().first ?? "full"
+        if part=="--corner-life" {CornerLifeTests.run(c);return}
         if part=="--street-contact" {
             PavementContactTests.run(c)
             var failed=0

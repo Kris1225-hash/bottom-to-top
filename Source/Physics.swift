@@ -47,7 +47,7 @@ extension Game {
         if let t=overrideHour {state.hours=t}
         showIntro-=dt;noticeClock-=dt;regionClock-=dt;saveClock+=dt
         flash=max(0,flash-dt*2.8);damageClock-=dt;camShake=max(0,camShake-dt*2.4);hornClock-=dt
-        let before=state.pos
+        let before=state.pos,beforeSpeed=state.speed
         if state.atBank || state.atDeck || state.atScope || state.atOche || state.projecting || state.shift?.insert != nil || state.tow?.step == .lower {state.velocity = .zero}
         else if state.aboard {pilot(dt,input)}
         else if littleLight != nil || handingOver || state.ride?.stopping==true || state.busLocked || state.driving && state.shift?.finished==true {
@@ -67,6 +67,7 @@ extension Game {
         if !state.projecting && input.horn && hornClock<0 && (!(deliveringFilm || atSmallLight) || !heldBell) {
             hornClock=deliveringFilm ? 0.29:0.55;sound?(state.cycling ? .cycleBell:.beep)
             if deliveringFilm {ringArchive()}
+            if !heldBell {cornerHorn()}
         }
         heldBell=input.horn
         if !state.aboard && floorHazard(state.pos) {
@@ -119,6 +120,7 @@ extension Game {
         liftStep(dt,moved)
         tickAir(dt,input)
         if state.station==PoliceBand.dial || band.exchange != nil {band.advance(dt,self)}
+        advanceCorners(before,beforeSpeed)
         refresh()
         if let lap=state.trial {guideLap(lap,dt)}
         else if deliveringFilm && routeEnabled {guideRedway(dt)}

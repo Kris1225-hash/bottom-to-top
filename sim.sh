@@ -3,11 +3,11 @@ set -euo pipefail
 cd "${0:A:h}"
 mkdir -p Build
 export CLANG_MODULE_CACHE_PATH="$PWD/Build/Modules"
-core=(Source/{Math,MetalSupport,District,Offshore,Roads,Mainland,Land,SeaBed,Harbour,Highland,BlackIsle,OldFerry,PennyBank,Keast,Wildlife,Gulls,SafeHarbour,SmallChange,SmallChangeLines,Pastures,Canopy,HighStreet,Market,Zebras,PanelWear,NorthHead,RecoveryRoute,Recovery,TowLane,Catalog,BlockPlans,Household,Redway,Wayfinding,SteelValley,Terminus,BusShift,GridCourse,Kelham,Navigation,Contracts,Getaway,Kite,WeedBank,PoliceBand,Blackbird,Displaced,Script,Airwaves,SmallLight,Callboxes,ServiceStops,Lifts,Workshop,FlipSide,FirthSave,Darts,GridLap,Game,Plover,Film,Seamanship,Soundings,Pilotage,Freight,Survey,Crane,Relay,Radio,Fieldwork,Crossings,Street,PavementContact,Patrol,Driveline,Walking,Weather,Physics,Replay}.swift)
+core=(Source/{Math,MetalSupport,District,Offshore,Roads,Mainland,Land,SeaBed,Harbour,Highland,BlackIsle,OldFerry,PennyBank,Keast,Wildlife,Gulls,SafeHarbour,SmallChange,SmallChangeLines,Pastures,Canopy,HighStreet,Market,Zebras,PanelWear,NorthHead,RecoveryRoute,Recovery,TowLane,Catalog,BlockPlans,Household,Redway,Wayfinding,SteelValley,Terminus,BusShift,GridCourse,Kelham,Navigation,Contracts,Getaway,Kite,WeedBank,PoliceBand,Blackbird,Displaced,Script,Airwaves,SmallLight,Callboxes,ServiceStops,Lifts,Workshop,FlipSide,FirthSave,Darts,GridLap,Game,Plover,Film,Seamanship,Soundings,Pilotage,Freight,Survey,Crane,Relay,Radio,Fieldwork,Crossings,Street,PavementContact,CornerLines,CornerLife,Patrol,Driveline,Walking,Weather,Physics,Replay}.swift)
 if [[ "${1:-}" == "--guide-data" ]]; then
     mkdir -p Build/tmp/pdfs
     swiftc -j 3 -swift-version 5 "${core[@]}" Tools/RouteGuide.swift -o Build/RouteGuide
     exec Build/RouteGuide Build/tmp/pdfs/roads.json
 fi
-swiftc -O -whole-module-optimization -num-threads 10 -swift-version 5 "${core[@]}" Tests/{Sim,Traffic,ZebraTraffic,PavementContactTests,StreetLifeTests}.swift -o Build/Sim
+swiftc -O -whole-module-optimization -num-threads 10 -swift-version 5 "${core[@]}" Tests/{Sim,Traffic,ZebraTraffic,PavementContactTests,StreetLifeTests,CornerLifeTests}.swift -o Build/Sim
 Build/Sim "$@"

@@ -407,3 +407,59 @@ private extension Mesh {
         for x:Float in [-0.045,-0.008,0.028] {disc(V3(x,-0.003,0.005),0.0064,blackwood)}
     }
 }
+
+extension Mesh {
+    func pennyPeople(_ g:Game,_ cam:Viewpoint) {
+        let c=g.catalog,s=g.visible,t0=s.clock,eye=xz(cam.eye)
+        let before=t
+        defer {t=before}
+        func actor(_ name:String,_ p:V2,_ yaw:Float,_ glance:Float=0,_ speed:Float=0,_ stick:Bool=false) {
+            let d=distance_squared(p,eye),win=name != "keast"
+            guard d<sq(67),let m=ArtLibrary.shared?[name,d<sq(19) ? 0:1] else {return}
+            let floor=c.contactY(p)+0.009
+            let root=Basis(v3(p,floor),yaw)
+            let scale:Float=win ? 0.924:0.987
+            let with=speed>0.13 ? speed*0.71:0
+            let phase=t0*5.88
+            pose(m,root.scaled(V3(repeating:scale)),phase,with,0,ArtPaint(),t0,glance,
+                 nil,nil,false,nil,win ? .win:.keast,win ? 17:23)
+            if stick,let sign=ArtLibrary.shared?["crossingstick",d<sq(29) ? 0:1] {
+                t=root.moved(V3(-0.301,0.001,0.19),0.19,-0.078,0.036)
+                drawModel(sign,t,ArtPaint())
+                box(V3(0,1.728,0.0147),V3(0.347,0.049,0.005),blackwood)
+                label("STOP",V3(0,1.814,0.016),V2(0.237,0.076),0x30281c,0xf1db72)
+                label("CHILDREN",V3(0,1.655,0.016),V2(0.266,0.05),0x30281c,0xf1db72)
+            }
+        }
+        let job=s.penny
+        if distance_squared(eye,PennyBank.centre)<sq(82) {
+            let own=s.pennyBook?.paid ?? 0
+            if job?.lockedOut==true {
+                if job?.stage == .yard || job?.stage == .escape,let yard=c.shillingYard {
+                    actor("wincardy",yard.frame.point(V2(9.54,3.8)),yard.carYaw+pi)
+                }
+            } else {
+                let indoors=job?.hand != nil && (s.job?.reply==1 || job?.stage != .cabinet)
+                let spots=indoors ? PennyBank.point(2.393,-0.597):PennyBank.point(2.881,3.789)
+                let facing=PennyBank.yaw+(indoors ? -1.70:-0.368)
+                let diff=angle(yawOf(s.pos-spots)-facing)
+                let look=clamp(diff,-0.82,0.82)*(1-ease(2,9,distance(s.pos,spots)))
+                let noCoat=job?.stage == .keys && job!.waited>2 || own != 0
+                actor(noCoat ? "wincardy":"wincopper",spots,facing+look*0.45,look*0.52)
+            }
+        }
+        guard let lane=c.keastLane,distance_squared(lane.footGate,eye)<sq(81) else {return}
+        let closing=job?.stage == .ending,visit=closing && job?.money==false
+        let clock=closing ? job?.curtain ?? 0:0
+        let sweep=sin(clamp(clock-0.67,0,2.7)*2.327)*0.72
+        let step=ease(0.9,5.5,clock)-ease(11.15,17.3,clock)
+        let base=lane.frame.point(V2(7.1-5.01*(visit ? step:0),-0.60))
+        let walking=visit && ((clock>1.1 && clock<5.5) || (clock>11 && clock<17.3))
+        actor("keast",base,lane.houseYaw+(visit ? ease(8.9,11.03,clock)*pi:0),sweep,walking ? 1.33:0,true)
+        if visit || job?.stage == .delivery && job?.money==false {
+            let cross=ease(7.1,15.25,clock)
+            let feet=lane.frame.point(V2(-4.841+10.45*cross,0.453))
+            actor("wincardy",feet,lane.houseYaw+pi,-sweep*0.52,cross>0 && cross<1 ? 1.375:0)
+        }
+    }
+}

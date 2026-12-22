@@ -168,7 +168,7 @@ extension Canvas {
             else if g.state.atScope && g.mode == .street,let r=g.state.sounds {receiver(g,ui,r)}
             else if let page=g.state.tow?.page,g.mode == .street {carbonCopy(ui,page)}
             else if ui.showHUD && g.flightView && g.mode == .street {flightCard(g,ui)}
-            else if ui.showHUD && g.mode == .street {street(g,view,ui);airCaption(g,ui,view)}
+            else if ui.showHUD && g.mode == .street {street(g,view,ui);cornerCaption(g,view);airCaption(g,ui,view)}
             if let machine=g.crane,let j=g.state.job {craneBoard(g,view,ui,machine,j)}
             else if let board=g.relay,let j=g.state.job {circuit(board,j,ui)}
             else if let tape=g.recorder,let j=g.state.job {fieldPanel(tape,j,ui)}
