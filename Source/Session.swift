@@ -45,7 +45,7 @@ final class Session {
         case .play:
             switch game.mode {
             case .street:
-                if game.state.atBank {return .harbour}
+                if game.state.atBank || game.atLoft {return .harbour}
                 return game.state.atOche ? .darts:game.state.atDeck ? .turntable:game.lens==nil ? .street:.survey
             case .shop:return .workshop
             case .relay:return .relay
@@ -362,6 +362,13 @@ final class Session {
                 jump=false
                 return
             }
+            if g.atLoft && g.mode == .street {
+                if key=="pause" {show(.pause)}
+                else if back || key=="f" {g.leaveLoft()}
+                else if forward {g.dooButton()}
+                if !g.atLoft {held.removeAll();pad=PadInput();lastPose=nil;time=0;camera.recenter(g)}
+                jump=false;return
+            }
             if g.state.atBank && g.mode == .street {
                 if key=="pause" {show(.pause)}
                 else if back || key=="f" {
@@ -456,7 +463,7 @@ final class Session {
             case "escape":show(.pause)
             case "e","return":
                 g.action()
-                if g.mode != .street || g.lens != nil || g.state.atScope || g.state.atDeck || g.state.atOche || g.state.atBank || g.state.projecting {held.removeAll();jump=false;lastPose=nil;time=0}
+                if g.mode != .street || g.lens != nil || g.state.atScope || g.state.atDeck || g.state.atOche || g.state.atBank || g.atLoft || g.state.projecting {held.removeAll();jump=false;lastPose=nil;time=0}
             case "f":
                 let afloat=g.state.aboard,biking=g.state.cycling
                 g.toggleVehicle()
@@ -500,7 +507,7 @@ final class Session {
         case .photo:camera.photoYaw-=x*0.008;camera.photoLift=clamp(camera.photoLift+y*0.005,-0.15,1.42)
         case .atlas:ui.pan+=V2(-x,y)/(ui.zoom*0.54)
         case .play:
-            if game.state.atBank {return}
+            if game.state.atBank || game.atLoft {return}
             if game.mode == .shop {game.workshop.turn(-x*0.008,y*0.006)}
             else if game.lens != nil {game.lens?.aim(V2(x,-y)*0.00178)}
             else {camera.spin(x*0.006,y*0.004,game.state.motoring)}
@@ -588,19 +595,19 @@ final class Session {
                 if driving != lastDriving {
                     camera.recenter(g);lastDriving=driving
                 }
-                if !driving && !g.state.atDeck && !g.state.atScope && !g.state.atOche && !g.state.atBank && !g.state.projecting && (h != 0 || v != 0) {camera.spin(h*dt*2.55,-v*dt*0.87,false)}
-                if !g.state.atDeck && !g.state.atScope && !g.state.atOche && !g.state.atBank && !g.state.projecting && pad.right != .zero {camera.spin(pad.right.x*dt*2.85,-pad.right.y*dt*1.23,driving)}
+                if !driving && !g.state.atDeck && !g.state.atScope && !g.state.atOche && !g.state.atBank && !g.atLoft && !g.state.projecting && (h != 0 || v != 0) {camera.spin(h*dt*2.55,-v*dt*0.87,false)}
+                if !g.state.atDeck && !g.state.atScope && !g.state.atOche && !g.state.atBank && !g.atLoft && !g.state.projecting && pad.right != .zero {camera.spin(pad.right.x*dt*2.85,-pad.right.y*dt*1.23,driving)}
                 camera.back=held.contains("x") || pad.rear
                 var input=Control()
                 input.gas=clamp(y+(driving ? v+pad.gas:pad.left.y),-1,1)
                 input.steer=clamp(x+pad.left.x+(driving ? h:0),-1,1)
-                if g.state.atScope || g.state.atOche || g.state.atBank {
+                if g.state.atScope || g.state.atOche || g.state.atBank || g.atLoft {
                     input.gas=clamp(y+v+pad.left.y,-1,1)
                     input.steer=clamp(x+h+pad.left.x,-1,1)
                 }
                 if g.state.projecting {input.gas=clamp(y+v+pad.gas+pad.left.y,-1,1)}
                 input.brake=held.contains("space") || pad.brake
-                input.horn = !g.state.atBank && (held.contains("b") || pad.horn)
+                input.horn = !g.atLoft && !g.state.atBank && (held.contains("b") || pad.horn)
                 input.run=held.contains("shift") || pad.run
                 input.boost=held.contains("shift") || pad.sprint
                 input.camera=camera.yaw

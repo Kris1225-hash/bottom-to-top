@@ -48,7 +48,7 @@ extension Game {
         showIntro-=dt;noticeClock-=dt;regionClock-=dt;saveClock+=dt
         flash=max(0,flash-dt*2.8);damageClock-=dt;camShake=max(0,camShake-dt*2.4);hornClock-=dt
         let before=state.pos,beforeSpeed=state.speed
-        if state.atBank || state.atDeck || state.atScope || state.atOche || state.projecting || state.shift?.insert != nil || state.tow?.step == .lower {state.velocity = .zero}
+        if atLoft || state.atBank || state.atDeck || state.atScope || state.atOche || state.projecting || state.shift?.insert != nil || state.tow?.step == .lower {state.velocity = .zero}
         else if state.aboard {pilot(dt,input)}
         else if littleLight != nil || handingOver || state.ride?.stopping==true || state.busLocked || state.driving && state.shift?.finished==true {
             state.speed=0;state.velocity = .zero;state.slide=0;brakeLights=true
@@ -95,6 +95,7 @@ extension Game {
         }
         updateWildlife(dt)
         gulls.step(self,dt)
+        if atLoft || Canting.near(state.pos,192) {quayLife(dt,input)} else {loft.lastHour=nil}
         if state.projecting || deliveringFilm {tickCinema(dt,input)}
         if mode != .street {return}
         if state.atDeck {advanceDeck(dt)}

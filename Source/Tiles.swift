@@ -94,7 +94,7 @@ final class TileBuilder {
         if detail && HighlandWoods.region(tile.mid) {
             duff(&nodes,steps)
         }
-        let n=steps+1
+        let n=steps+1,works=Canting.here(tile.mid,Tile.side)
         for j in 0..<steps {for i in 0..<steps {
             let k=j*n+i
             let a=nodes[k],b=nodes[k+n],c=nodes[k+n+1],d=nodes[k+1]
@@ -102,6 +102,13 @@ final class TileBuilder {
             // sides and tunnel lining replace the hillside all the way
             // to the next row of four metre terrain vertices.
             if pitch==4 && a.p.x==SteelEnd.mouth-4 && a.p.z>=13960 && a.p.z<13972 {continue}
+            if works && Canting.yardFloor(xz((a.p+c.p)*0.5)) {
+                let weathering:Float=0.86+noise(xz(a.p)*0.074)*0.21
+                let tint=rgb(0x887f72)*weathering
+                mesh.facet(a.p,b.p,c.p,tint,tint,tint,.millFloor)
+                mesh.facet(a.p,c.p,d.p,tint,tint,tint,.millFloor)
+                continue
+            }
             mesh.facet(a.p,b.p,c.p,a.color,b.color,c.color,.field)
             mesh.facet(a.p,c.p,d.p,a.color,c.color,d.color,.field)
         }}

@@ -345,6 +345,8 @@ extension Canvas {
             if m.callBox {hint="ON FOOT   /   CALL MAGS"}
             if Blackbird.depots.contains(m.id) {hint="GARAGE   /   MEET BEV ON FOOT"}
             if m.id==Blackbird.pickup || m.id==Blackbird.handover {hint="BLACKBIRD SALVAGE"}
+            if m.id==Doocot.south {hint="GLASGOW   /   SOUTH LOFT   /   ON FOOT"}
+            if m.id==Doocot.north {hint=s.loftBook?.errand == .fetch ? "FETCH RUSTY":"BRING THE BRASS RING   /   £45"}
             if m.id==OldFerry.id {hint=s.darts==nil ? "NORTH KESSOCK   /   301 DOUBLE OUT":"NORTH KESSOCK   /   RESUME 301"}
             if m.id.hasPrefix("jetty/") {hint=s.aboard ? "BERTH    /    ALONGSIDE UNDER 4 KT":"ON FOOT    /    USE SIDE PONTOON"}
             else if s.aboard {hint=m.id==Fairway.archID ? "TIGHT PASSAGE    /    SLOW TO 12 KT":"STOP    /    LISTEN BELOW 2.6 KT"}

@@ -167,3 +167,97 @@ extension Canting {
         for q in cleats {fixture(q,V2(0.64,0.37),0.72)}
     }
 }
+
+extension Canting {
+    /// Custom plots around the working dock. An address lives in its own
+    /// number range even when a row has to step round an existing house.
+    /// This keeps a save's vehicle IDs and all original city plots stable.
+    static func streets(_ c:Catalog) {
+        let w=c.world
+        c.reserve(OBB(hall,V2(33,21)))
+        c.reserve(OBB(yard,V2(108,79)))
+        c.reserve(OBB(at(70,48.3),V2(39,22)))
+        var built=[OBB]()
+        let existing=c.tiles.values.flatMap{$0}.filter{here($0.p)}.map(\.body)
+        var address=540_000
+        func vacant(_ body:OBB)->Bool {
+            if c.conflictsWithReservation(body,0.32) {return false}
+            if c.driveways.contains(where:{$0.intersects(body)}) {return false}
+            if built.contains(where:{$0.penetration(body) > -0.014}) {return false}
+            if existing.contains(where:{length_squared(body.p-$0.p)<sq(68) && $0.penetration(body) > -0.62}) {return false}
+            let x=body.r*body.half.x,z = -right(body.r)*body.half.y
+            for a:Float in [-1,0,1] {for b:Float in [-1,0,1] {
+                let p=body.p+x*a+z*b
+                if w.edgeDistance(p)<3.14 || !c.clearForFoot(p,0.016) {return false}
+            }}
+            return true
+        }
+        func row(_ x:Float,_ z:Float,_ yaw:Float,_ names:[String],_ width:Float=15.6,_ depth:Float=11.6) {
+            let mid=V2(x,z),across=right(dir(yaw))
+            for (i,name) in names.enumerated() {
+                let p=mid+across*((Float(i)-Float(names.count-1)*0.5)*(width+0.058))
+                let key=address
+                address+=1
+                let parcel=OBB(p,V2(width,depth),yaw)
+                guard vacant(parcel) else {continue}
+                let iron=name.hasPrefix("W ")
+                let kind:Feature=iron ? .works:(name.isEmpty ? .office:.city)
+                let sign=iron ? String(name.dropFirst(2)):name
+                c.lot(kind,p,yaw,V3(width,iron ? 8.17:12.65,depth),sign,
+                      special:false,seed:key,keepsSkyline:true)
+                built.append(parcel)
+            }
+        }
+        let h="",s="SHOP"
+        // Ferry Rd and the two sides of Finnie St. The walls share
+        // gables, leaving a lane behind the west side of the parade.
+        row(883.5,22970,pi/2,["THE DANCING BELLE",s,h,s],15.2)
+        row(918.9,22966,-pi/2,[s,h,s],14.52,10.4)
+        row(883.4,23064,pi/2,[h,"THE WEE GEAR",s,s,h])
+        row(885.1,23162,pi/2,[h,s,h,s])
+        row(919.9,23159,-pi/2,[s,h,"THE RIVETER"])
+        row(843,23130,pi,[h,h,s,s],15.4)
+        row(970,23132.1,pi,[s,h,h,"THE SECOND SHIFT",s])
+        row(815.9,22999.5,pi,[s,h,h,s])
+        row(841.8,23034.4,0,[h,s,h,"THE RED DOO"],14.3,11.04)
+        row(839,23091.4,pi-0.36,[s,h,h],14.82,11.18)
+        row(1058.7,23054,-pi/2,["W FINNIE WIRE","W DUNLOP","W RIVETS","W IRONWORKS"],18.7,11.95)
+        row(969,22989,0,["W GLASGOW IRON","W THE CUT","W SCREW WORKS"],20.2,12.71)
+        // Platers' Hall and the approach from the boulevard. Leave a
+        // real cut between the two groups for the cab on its way home.
+        row(968,22844.2,pi,[s,h,s,"THE LAST LAUNCH"],15.36)
+        row(923,22808.2,pi,["W ROPE STORE","W FITTERS"],20.25,12.25)
+        row(870.2,22825.7,2.48,["W DIESEL"],17.94,12.92)
+        row(1034,22835.4,3.75,[h,h],15.38)
+        row(1049.73,22763,-pi/2,["W CAULK & CO","W WEIGHTS","W GIRDER YARD","W THE SLIP"],17.81,11.73)
+        // Workshops face in towards the cranes. Four red stone stairs
+        // look over the dock from the outside of the south road.
+        row(993,22676.6,0,[s,h,h,"THE PLATE"],15.02)
+        row(886,22676.9,0,["THE FERRY MAN",s,h,h],14.85)
+        row(980,22710.62,pi,["W COPPERSMITH","W RIVET SHOP","W BLACKSMITH"],18.65,11.76)
+        row(889,22710.51,pi,["W LAUNCH CO","W TALLYS","W LINEN WORKS"],18.14,11.68)
+        row(962.4,22638.36,-1.45,[h,s,s],15.21)
+        row(918.6,22643.71,1.41,[h,s,"THE GRAVING DOCK"],14.62)
+        row(1025,22670,-0.73,[h,h])
+        row(806,22782,2.32,["W DENNY","W FITTINGS"],17.92,12.61)
+        row(814,22708,0.74,["W DRUMS","W BOILERS"],17.3,10.99)
+    }
+}
+
+extension Canting {
+    /// Setts continue around the sheds and the tram works, where the
+    /// street grid leaves triangles of land between the partners' closes.
+    @inline(__always) static func yardFloor(_ p:V2)->Bool {
+        if p.y<22660 || p.y>23128 || p.x<765 || p.x>1070 {return false}
+        let q=p-centre
+        if q.y<85 {
+            if q.y < -78 {return false}
+            let end=abs(q.y)
+            let east=min(116,132-max(0,end-36)*0.88)
+            let west=min(114,135-max(0,end-16)*0.84)
+            return q.x<=east && q.x >= -west
+        }
+        let t=p-yard
+        return t.x >= -66 && t.x < 87 && t.y >= -53 && t.y < 61
+    }
+}

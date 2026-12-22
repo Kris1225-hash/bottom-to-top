@@ -28,6 +28,7 @@ function check_pair {
 }
 check_pair atlas ./check-world.sh import ./test-art.sh
 check_step north Build/Atlas --north-survey
+check_step stairs Build/Atlas --stair-clearance
 check_step arcade ./test-penny.sh
 check_pair jobs ./jobs.sh sailing ./sailing.sh
 check_pair trip ./sim.sh controls ./test-pad.sh
@@ -40,6 +41,7 @@ check_step street-contact Build/Sim --street-contact
 check_step corners Build/Sim --corner-life
 check_step penryn Build/Sim --keast-crossing
 check_step bank-parking Build/Sim --bank-parking
+check_step loft Build/Sim --doo
 check_step small-change Build/Sim --ope-ride
 check_step fifteen Build/Sim --grid
 check_step wheel Build/Sim --wheel

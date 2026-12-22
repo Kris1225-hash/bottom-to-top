@@ -103,14 +103,14 @@ extension Mesh {
     }
     func quayWatch() {
         let paint=rgb(0x24423f),lamp=rgb(0xffe8b3),steel=rgb(0x454b44)
-        cylinder(.zero,0.187,0.62,paint,lod==0 ? 9:6,.paint,top:0.148)
-        cylinder(V3(0,0.614,0),0.113,5.511,steel,lod==0 ? 9:6,.metal,top:0.06)
+        cylinder(V3(0,0.31,0),0.187,0.62,paint,lod==0 ? 9:6,.paint,top:0.148)
+        cylinder(V3(0,3.3695,0),0.113,5.511,steel,lod==0 ? 9:6,.metal,top:0.06)
         box(V3(0,6.1,0.26),V3(0.094,0.118,0.68),steel,.metal)
         box(V3(0,6.169,0.575),V3(0.813,0.233,0.429),paint,.paint)
         box(V3(0,6.035,0.595),V3(0.717,0.092,0.376),lamp,.lamp)
         if lod<2 {
             lamps.append(t.at(V3(0,5.888,0.705)))
-            cylinder(V3(0,0.62,0),0.123,0.28,rgb(0xd59523),7,.paint)
+            cylinder(V3(0,0.76,0),0.123,0.28,rgb(0xd59523),7,.paint)
             beam(V3(0,5.41,0),V3(0,6.097,0.462),0.05,steel,.metal)
         }
     }

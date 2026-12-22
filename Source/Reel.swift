@@ -72,6 +72,7 @@ final class ReelWriter {
 
 extension QA {
     func clip()throws {
+        if opt.has("--doo") {try dooReel();return}
         if opt.has("--penny") {try changeReel();return}
         if opt.has("--double") {try recoveryReel();return}
         if opt.has("--home") {try homeReel();return}

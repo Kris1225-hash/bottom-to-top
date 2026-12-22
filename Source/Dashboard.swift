@@ -88,7 +88,8 @@ struct Panels {
         let available:[Site]
         switch atlasGroup {
         case 1:
-            let nearby=g.berthSites+c.markers.filter{$0.type == .studio || $0.id==OldFerry.id}
+            let nearLoft=g.state.loftBook?.errand==nil ? Doocot.south:Doocot.north
+            let nearby=g.berthSites+c.markers.filter{$0.type == .studio || $0.id==OldFerry.id || $0.id==nearLoft}
             available=nearby+g.liftSites+c.markers.filter{$0.type == .garage}.map(g.blackbirdAtlasSite)+c.markers.filter{$0.callBox}
         case 2:available=c.markers.filter{$0.type == .postcard}
         case 3:available=c.markers.filter{$0.type == .port}
@@ -136,7 +137,7 @@ func siteCode(_ m:Site)->String {
     case .garage:return "+"
     case .postcard:return "*"
     case .port:return "F"
-    case .board:return m.id==OldFerry.id ? "D":"P"
+    case .board:return Doocot.isLoft(m.id) ? "L":m.id==OldFerry.id ? "D":"P"
     default:return "!"
     }
 }
@@ -170,6 +171,7 @@ extension Canvas {
             if let lens=g.lens {surveyPanel(g,view,ui,lens)}
             else if let lamp=g.state.show,g.mode == .street {showPanel(ui,g.state,lamp)}
             else if g.mode == .street,let b=g.state.penny,b.moving {bankPanel(g,ui,b,view)}
+            else if g.atLoft && g.mode == .street,let round=g.loft.round {loftCard(g,ui,round,view)}
             else if g.state.atOche && g.mode == .street,let d=g.state.darts {dartPanel(g,ui,d,view)}
             else if g.state.atDeck && g.mode == .street,let disc=g.state.pressing {sleeveBoard(g,ui,disc,view)}
             else if g.state.atScope && g.mode == .street,let r=g.state.sounds {receiver(g,ui,r)}
@@ -584,6 +586,8 @@ extension Canvas {
         } else if let m=g.closest,m.callBox {
             if s.driving {keyName="F";prompt="Get out   /   Wick line"}
             else {prompt="Call Mags   /   Wick"}
+        } else if let m=g.closest,Doocot.isLoft(m.id) {
+            if s.driving {keyName="F";prompt="Step out at the loft"} else {prompt=g.loftPrompt(m)}
         } else if let m=g.closest,m.id==OldFerry.id {
             prompt=s.darts==nil ? "Play darts with Isla":"Resume 301 with Isla"
         } else if let m=g.closest,m.id==Pressing.flip {

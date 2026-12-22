@@ -46,14 +46,18 @@ extension StreetPlan {
     }
 }
 extension Catalog {
-    func placeYardProps() {
+    // Dockyard infill changes the surface under older gardens. Scatter on
+    // that side of Glasgow only after the last new tenement is graded.
+    func placeYardProps(clyde:Bool=false) {
         var access=[Tile:[OBB]]()
         var homes=[(Lot,StreetPlan)]()
         for key in tiles.keys.sorted() {
             for lot in tiles[key]! {
                 guard let home=lot.frontage,home != .grid,home != .forge else {continue}
                 let plan=StreetPlan(lot,home)
-                homes.append((lot,plan))
+                let inDistrict=Canting.here(lot.p)
+                if clyde && !Canting.here(lot.p,80) {continue}
+                if clyde==inDistrict {homes.append((lot,plan))}
                 for i in 0..<plan.bays {
                     for door in plan.doors(lot,i) {
                         let walk=door.approach(lot.yaw+pi)
@@ -68,6 +72,7 @@ extension Catalog {
         func put(_ kind:YardKind,_ p:V2,_ yaw:Float,_ home:Frontage,_ seed:Int)->Bool {
             let size=kind.size
             let box=OBB(p,xz(size),yaw),sector=Tile(p,32)
+            if clyde && conflictsWithReservation(box,0.09) {return false}
             guard !(access[sector] ?? []).contains(where:{$0.penetration(box) > -0.10}),
                 !(walls[sector] ?? []).contains(where:{$0.shape.penetration(box) > -0.25}),
                 world.edgeDistance(p)>6.65,inlet(p)>12,!isBridge(p),!paved(p),

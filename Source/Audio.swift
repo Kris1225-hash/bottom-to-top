@@ -84,6 +84,7 @@ struct Mix {
     var rotor=RotorField()
     var gull=GullMic()
     var pier=PierField()
+    var quay=Quayside.Field()
     var mill=MillField()
     var scanner=SquelchField()
     var keeper=LastPostField()
@@ -152,8 +153,9 @@ struct Mix {
         }
         if moving && ui.audio {
             pier=PierField(g,view)
+            quay=Quayside.Field(g,view)
             if PennyBank.inside(s.pos) || s.atBank {station=0;wind*=0.08}
-        } else {pier.serial=g.change.serial}
+        } else {pier.serial=g.change.serial;quay.id=g.loft.serial}
         if let lamp=s.show,moving {station=0;projector=lamp.started ? lamp.speed:0}
         recording=s.cut ?? RadioCut()
         held=ui.page != .play && (g.desk != nil || g.recorder != nil || g.relay != nil || g.crane != nil)
@@ -242,6 +244,7 @@ final class Synth {
     private var combustion=Mill()
     private var seabird=GullCall()
     private var arcade=PierSound()
+    private var docks=Quayside()
     private var openMic:Float=0
     private var scanner=Squelch()
     private var backChannel=BackChannel()
@@ -288,6 +291,7 @@ final class Synth {
         inside.set(m)
         street.set(m.field)
         monitor.set(m.mic)
+        docks.set(m.quay)
         mix=m
         if let note=m.cue {cue=note;cueTime=0;cuePhase=0}
         if station != m.station {station=m.station;radio=0;beat=0}
@@ -357,7 +361,7 @@ final class Synth {
         hornGain+=(mix.horn-hornGain)*(mix.horn>0 ? 0.012:0.004)
         if hornGain>0.00001 {a+=hornGain*(0.108*wave(&beepPhase,335)+0.047*sin(beepPhase*tau*1.25))}
         let patrol=V2(siren.x-siren.y,siren.x+siren.y)+flight.sample(dt,mix.rotor)
-        let exterior=street.next(mix.field,dt)+patrol
+        let exterior=street.next(mix.field,dt)+patrol+docks.sample(dt,noise,mid)
         let world=exterior+combustion.sample(dt,mix.mill)+seabird.sample(dt,mix.gull)+arcade.sample(dt,mix.pier)
         let roadside=inside.filter(a,world,dt,noise,mid,low)
         a=0

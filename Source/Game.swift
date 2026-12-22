@@ -152,6 +152,7 @@ final class Game {
     var heldBell=false
     var herds=DeerGround.all.map(Herd.init)
     var change=BankRoom()
+    var loft=Doocot()
     var slipwaySet:SlipwaySet?
     private var slipwayTicket:UInt64=0
     let gulls:Seabirds
@@ -206,7 +207,7 @@ final class Game {
     // Camera-side transient effects must never survive a load or retry.
     private(set) var sceneNumber:UInt=0
     func resetScene(){
-        outbound=nil;band=PoliceBand();resetBank();stopSlipwaySet()
+        outbound=nil;band=PoliceBand();resetBank();stopSlipwaySet();loft=Doocot()
         liftFarewell=nil;workshop=Workshop()
         displacedDrivers.removeAll(keepingCapacity:true)
         sceneNumber &+= 1
@@ -342,6 +343,7 @@ final class Game {
         if m.story==BusShift.job && m.id != BusShift.start {return false}
         if deliveringFilm {return state.job?.goals.contains(m.id)==true}
         if m.id==Redway.finish && state.hasReel {return state.job==nil}
+        if Doocot.isLoft(m.id) {return loftVisible && (m.id==Doocot.south || state.loftBook?.errand != nil)}
         if m.id==OldFerry.id {return state.job==nil && state.trial==nil}
         if m.id==Pressing.flip && state.job==nil {return true}
         switch m.type {
@@ -376,6 +378,7 @@ final class Game {
             if !bankNear(site,p) {continue}
             if site.cargoOffice && dot(p-site.till,dir(site.yaw))<0.24 {continue}
             if site.id==Pressing.voss && !Trader.escapement.atCounter(p) {continue}
+            if Doocot.isLoft(site.id) && !Doocot.approach(p,site.id==Doocot.north) {continue}
             if site.id==OldFerry.id && !OldFerry.inReach(p) {continue}
             if site.id==Pressing.flip && !Trader.recordfair.atCounter(p) {continue}
             if site.id==BusShift.start && !catalog.steel.atClock(p) {continue}
@@ -445,6 +448,7 @@ final class Game {
         nav.choice="";sound?(.beep)
     }
     func toggleVehicle(){
+        if atLoft {leaveLoft();return}
         guard mode == .street,!displacementBlocksEntry,state.tow?.step != .lower else {return}
         if state.penny != nil && bankWheel() {return}
         if state.tow?.page != nil {finishInspection();return}
@@ -595,6 +599,7 @@ final class Game {
             if atLiftEnd && state.law.level==0 {dropLift(true);return}
             if closest?.type != .garage {say("Drop your passenger off first");return}
         }
+        if atLoft {dooButton();return}
         if useBank() {return}
         if state.tow != nil && tailAction() {return}
         if state.shift != nil {dutyAction();return}
@@ -621,6 +626,7 @@ final class Game {
             mode = .call;sound?(.beep);return
         }
         if site.story==Redway.job && site.id != Redway.start {useCinema(site);return}
+        if Doocot.isLoft(site.id) {dooButton();return}
         if site.id==OldFerry.id {useOche();return}
         if site.id==Pressing.flip {useDeck();return}
         switch site.type {

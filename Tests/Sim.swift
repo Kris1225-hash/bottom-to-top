@@ -5,6 +5,15 @@ import simd
         let w=Network(),c=Catalog(w)
         let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/SimSaves",isDirectory:true)))
         let part=CommandLine.arguments.dropFirst().first ?? "full"
+        if part=="--doo" {
+            var total=0,failed=0
+            DooFlightQA.checks{ok,label in
+                total+=1
+                if !ok {failed+=1;print("FAIL • "+label)}
+            }
+            print("Doo • \(total) flight checks • \(failed) failures")
+            exit(failed==0 ? 0:1)
+        }
         if part=="--bank-parking" {
             do {try BankParkingTest.run(c)} catch {print(error);exit(1)}
             return

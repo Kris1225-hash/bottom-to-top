@@ -79,6 +79,11 @@ final class Camera {
             return viewpoint
         }
         coastSeconds=0
+        if g.mode == .street,let flight=g.loft.round {
+            last=nil
+            viewpoint=Doocot.view(g,flight)
+            return viewpoint
+        }
         if g.mode == .street,let light=g.littleLight,let frame=coastView(g,light) {
             last=nil
             viewpoint=frame
@@ -504,7 +509,7 @@ extension Mesh {
         if Redway.near(eye,246) {pictureShow(s,eye)}
         ferries(g,eye)
         seagulls(g.gulls,cam)
-        if Canting.near(eye,335) {dancingBelle(s.clock,eye)}
+        if Canting.near(eye,335) {dancingBelle(s.clock,eye);loftFlock(g,cam)}
         if distance_squared(eye,PennyBank.centre)<sq(160) {liveArcade(g,cam)}
         if eye.y<2890 {harbourLife(g,eye,panes)}
         if FirthBank.near(eye,338) {

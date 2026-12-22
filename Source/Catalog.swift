@@ -280,7 +280,10 @@ final class Catalog {
         keastLane?.install(self)
         PennyBank.sites(self)
         Canting.install(self)
+        Canting.streets(self)
+        Doocot.register(self)
         layStairFlagstones()
+        placeYardProps(clyde:true)
         // Every plot and terrain modifier must be present for the LOD survey.
         protectFoundations()
     }
@@ -810,7 +813,7 @@ struct Forecourt {
 }
 extension Catalog {
     func paved(_ p:V2)->Bool {
-        if Canting.surface(p) != nil {return true}
+        if Canting.yardFloor(p) || Canting.surface(p) != nil {return true}
         if redways && Redway.near(p,4) {
             if Redway.onPath(p) || redwayWalks.contains(where:{$0.shape.distanceTo(p)<=0}) {return true}
         }
