@@ -5,6 +5,7 @@ import simd
 /// walkable shell, the clock, twelve sets of hands, and the mission.
 enum SaleRoom {
     static let level=FishQuay.level
+    static let openingStock=Gently(correct:4)
     static let entrance=FishQuay.publicDoor
     static let threshold=V2(428.9,1006.36)
     static let bath=V2(428.9,1001.96)

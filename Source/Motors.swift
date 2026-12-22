@@ -2,10 +2,15 @@ import Foundation
 import simd
 
 extension Mesh {
-    func motor(_ model:Vehicle,_ color:Int,_ root:Basis,detail:Int=0,steer:Float=0,spin:Float=0,stop:Bool=false,lights:Bool=false,time:Float=0,hp:Float=100,number:Int=7,suspension:V2 = .zero,cab:CarTrim?=nil,rim:Int=0,wear:PanelWear?=nil) {
+    func motor(_ model:Vehicle,_ color:Int,_ root:Basis,detail:Int=0,steer:Float=0,spin:Float=0,stop:Bool=false,lights:Bool=false,time:Float=0,hp:Float=100,number:Int=7,suspension:V2 = .zero,cab:CarTrim?=nil,rim:Int=0,wear:PanelWear?=nil,skipper:Skipper.Pose?=nil) {
         let rig=Chassis(root,suspension,steer,spin*0.35)
-        guard let asset=ArtLibrary.shared?[model.asset,detail] else {return}
-        let tint=ArtPaint(paint:rgb(color)*(hp<30 ? 0.78:1),car:true,lights:lights,stop:stop,response:model == .patrol,clock:time)
+        guard let stock=ArtLibrary.shared?[model.asset,detail] else {return}
+        let skin=model == .van && skipper != nil ? Skipper.fleet[detail]:nil
+        let asset=skin?.model ?? stock
+        var trim=cab
+        if let front=skin?.front {trim?.skin=front}
+        let finish=skin == nil ? color:skipper?.livery.color ?? color
+        let tint=ArtPaint(paint:rgb(finish)*(hp<30 ? 0.78:1),car:true,lights:lights,stop:stop,response:model == .patrol,clock:time)
         if model == .taxi,number==Platers.cabID,let sign=ArtLibrary.shared?["ticketlight",detail] {
             let lamp=rig.shell.moved(V3(0,1.545,0.100))
             drawModel(sign,lamp,ArtPaint())
@@ -22,12 +27,15 @@ extension Mesh {
             }
         }
         if let wear,wear.worst>0,detail<=1 {
-            let shell=BodyRepair.asset(model,asset,wear,detail,marked:number==Vane.clone,pennyLoad:cab?.pennyLoad==true)
-            var damaged=cab
-            if let cut=shell.cut {damaged?.skin=cut}
-            bodywork(model,shell.model,rig,tint,detail,number,damaged,rim:rim)
+            let shell=BodyRepair.asset(model,asset,wear,detail,marked:number==Vane.clone,
+                                       pennyLoad:trim?.pennyLoad==true,customVan:skin != nil)
+            if let cut=shell.cut {trim?.skin=cut}
+            bodywork(model,shell.model,rig,tint,detail,number,trim,rim:rim,customVan:skin != nil)
         } else {
-            bodywork(model,asset,rig,tint,detail,number,cab,rim:rim)
+            bodywork(model,asset,rig,tint,detail,number,trim,rim:rim,customVan:skin != nil)
+        }
+        if let skipper,skin != nil {
+            Skipper.draw(self,trim?.glass,rig.shell,skipper,tint,detail:detail,time:time,number:number)
         }
     }
     static func fabrics(_ skin:Int,_ hero:Bool=false)->ArtPaint {

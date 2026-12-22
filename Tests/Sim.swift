@@ -10,6 +10,10 @@ import simd
             catch {print(error);exit(1)}
             return
         }
+        if part=="--lot-rivals" {
+            do {try LotRivalsTests.main()} catch {print(error);exit(1)}
+            return
+        }
         if part=="--fish-quay" {exit(FishQuayTests.checks(g)==0 ? 0:1)}
         if part=="--box-ride" {
             var failed=false

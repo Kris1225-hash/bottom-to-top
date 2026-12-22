@@ -1,0 +1,26 @@
+import simd
+
+// Poses used by the game camera's figure tests. Pure data. Never included
+// in the player's save and never consulted by collision or job progress.
+struct QuayProof {
+    var fork=Gently(correct:4)
+    var lot=RingPoses.Lot(ticket:47)
+    var remaining:Float=264
+    var time:Float=0
+    var stands=true
+    var driver=false
+    var rival=false
+    var leaves:Float=0
+    var pull:Float=0
+    var papers=0
+    var turn:Float=0
+    var loaded=false
+    var lid:Float=0
+    var ring=false
+    var faces=false
+    var audience=false
+    var actors=true
+    var van=true
+    var birds:LotGulls?
+    var quality:Int?
+}

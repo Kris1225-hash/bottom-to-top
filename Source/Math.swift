@@ -94,3 +94,27 @@ struct OBB {
         return shift.x*r-shift.y*right(r)
     }
 }
+
+// Joint and vehicle frames, also used for collision and motion tests.
+struct Basis {
+    var p:V3
+    var x:V3
+    var y:V3
+    var z:V3
+    static let identity=Basis(.zero,0)
+    init(_ p:V3,_ yaw:Float=0,_ pitch:Float=0,_ roll:Float=0) {
+        self.p=p
+        let right=V3(cos(yaw),0,-sin(yaw)),forwards=V3(sin(yaw),0,cos(yaw))
+        let above=up*cos(pitch)-forwards*sin(pitch)
+        x=right*cos(roll)+above*sin(roll)
+        y=above*cos(roll)-right*sin(roll)
+        z=forwards*cos(pitch)+up*sin(pitch)
+    }
+    init(p:V3,x:V3,y:V3,z:V3){self.p=p;self.x=x;self.y=y;self.z=z}
+    @inline(__always) func at(_ q:V3)->V3 {p+x*q.x+y*q.y+z*q.z}
+    @inline(__always) func rotate(_ q:V3)->V3 {x*q.x+y*q.y+z*q.z}
+    func moved(_ pos:V3,_ yaw:Float=0,_ pitch:Float=0,_ roll:Float=0)->Basis {
+        let r=Basis(pos,yaw,pitch,roll)
+        return Basis(p:at(pos),x:rotate(r.x),y:rotate(r.y),z:rotate(r.z))
+    }
+}

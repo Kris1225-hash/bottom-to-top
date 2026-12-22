@@ -126,6 +126,7 @@ final class Game {
     var paperNoise=PaperNoise()
     var biscuitVisit:BiscuitVisit?
     var fitting:Fitting?
+    var quayProof:QuayProof?
     var cairnSaleTraffic=CairnSaleTraffic()
     var dust=[Fleck]()
     var random=RNG(93587)

@@ -666,6 +666,7 @@ extension Mesh {
         joRig=g.dressed
         let s=g.visible,eye=xz(cam.eye)
         rackStock(g.catalog,eye)
+        penrynSale(g,cam.eye)
         cairnCity(g.catalog,g.sheetPresentation,g.sheetMotion,cam,aspect:fr.info.y/max(1,fr.info.z),daylight:fr.sun.w)
         if let aircraft=g.observer {kite(aircraft,cam.eye,panes)}
         showroomPeople(g,cam)

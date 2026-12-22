@@ -55,7 +55,7 @@ struct BodySkin {
         if b.count==points.count && points.allSatisfy({dot(plane,V4($0,1))==0}) {b.removeAll()}
         return (a,b)
     }
-    private static func trim(_ face:ArtFace,_ planes:[V4],_ inside:inout [ArtFace],_ outside:inout [ArtFace]) {
+    static func trim(_ face:ArtFace,_ planes:[V4],_ inside:inout [ArtFace],_ outside:inout [ArtFace]) {
         func fan(_ pts:[V3],_ list:inout [ArtFace]) {
             if pts.count<3 {return}
             for i in 2..<pts.count {

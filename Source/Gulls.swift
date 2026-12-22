@@ -207,8 +207,10 @@ struct GullGround {
         for j in c.world.landings {
             let a=Roost(j.at(1.588,3.84,0.097),j.outward,25,1,0.31)
             let b=Roost(j.at(1.588,-3.36,0.097),j.outward,30,-1,1.5)
-            let quay=j.port == .penryn ? FishQuay.gullFeet.enumerated().map {i,p in
-                Roost(p,V2(-0.06,-1),23.0+Float(i)*4,i==2 ? 1:-1,0.21+Float(i)*0.58)
+            let quay:[Roost]=j.port == .penryn ? FishQuay.gullFeet.enumerated().map {i,p in
+                // Follow the inlet southeast past the two high headlands.
+                let aim=V2(i==0 ? 1.15:i==2 ? 0.19:-0.06,-1)
+                return Roost(p,aim,23.0+Float(i)*4,i==2 ? 1:-1,0.21+Float(i)*0.58)
             }:[]
             list.append(GullGround(j.title,j.at(0),j.outward,38,[a,b]+quay,Float(list.count)))
         }

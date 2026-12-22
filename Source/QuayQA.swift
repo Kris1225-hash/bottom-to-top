@@ -16,6 +16,81 @@ extension QA {
             s.view=Viewpoint(eye:eye,target:centre,fov:fov)
             try autoreleasepool {try snap("quay-"+id)}
         }
+        if opt.has("--crew") {
+            var p=QuayProof()
+            p.faces=true;p.time=2.02
+            g.quayProof=p
+            let h=SaleRoom.level
+            defer {g.quayProof=nil}
+            try shot("hands",7.46,0.43,V3(423.38,h+1.637,975.59),V3(423.62,h+1.33,978.96),0.68)
+            try shot("dace",9.48,0.3,V3(423.08,h+1.615,977.68),V3(422.75,h+1.527,978.96),0.498)
+            try shot("hedley",9.48,0.3,V3(424.22,h+1.65,977.83),V3(424.51,h+1.587,978.95),0.512)
+            let van=Skipper.parked
+            func vanShot(_ id:String,_ from:V3,_ to:V3,_ fov:Float=0.681)throws {
+                g.quayProof=p
+                try shot(id,7.83,0.48,van.at(from),van.at(to),fov)
+            }
+            try vanShot("delivery",V3(-5.41,1.78,3.65),V3(0,1.21,-0.19))
+            for step in [0,5,11,12] {
+                p.papers=step;p.turn=step==5 ? 0.62:0
+                try vanShot("kraft-"+String(step),V3(-6.4,2.3,0.4),V3(0,1.26,0))
+            }
+            p.loaded=true;p.leaves=1;p.pull=1
+            try vanShot("deck",V3(-2.15,2.41,-6.48),V3(0,1.17,-1.28))
+            try vanShot("bung",V3(0.60,1.29,-4.14),V3(0.405,0.855,-3.1545))
+            try vanShot("skipper",V3(-2.13,1.80,-2.15),Skipper.thumbFrame(.identity).p,0.593)
+            p.leaves=0;p.pull=0;p.rival=true;p.loaded=false
+            try vanShot("halves",V3(-6.4,2.3,0.4),V3(0,1.26,0))
+            p.rival=false
+            var flock=LotGulls()
+            for i in 0..<590 {
+                var at=LotGulls.Input(position:van.p,yaw:FishQuay.bayYaw)
+                at.fish=i<90 && i%15==0 ? 3:0
+                at.windowOpen=true
+                _=flock.step(1.0/60,at)
+            }
+            p.birds=flock
+            try vanShot("flock",V3(2.61,2.73,5.87),V3(0,1.71,1))
+            p.birds=nil;p.papers=0;p.leaves=1
+            p.audience=true;p.ring=true
+            p.lot.called=1;p.lot.glove=4;p.lot.reach=5.8
+            for (i,time) in [Float(2),5.01,6.18,6.61,7.46].enumerated() {
+                p.time=time;p.lot.press=i<3 ? nil:6.51
+                p.remaining=max(48,268-36*time)
+                g.quayProof=p
+                let mark=SaleRoom.seat(9)
+                let frame=Basis(v3(mark,h),-pi/2)
+                if i==0 {try shot("crowd",8.3,0,V3(417.69,h+2.61,1002.54),V3(420.34,h+1.1,994.28),0.76)}
+                if i==1 {try shot("hands-on",8.3,0,frame.at(V3(0.33,1.88,-1.13)),frame.at(V3(-1.04,1.34,0.34)),0.92)}
+                if i==4 {try shot("sold",8.3,0,V3(412.73,h+2.16,995.63),SaleRoom.dial.p)}
+                try shot("bid-"+String(i),8.3,0,frame.at(V3(-0.31,1.31,1.82)),frame.at(V3(-0.63,1.31,0.03)),0.78)
+            }
+            p.ring=false;p.audience=false;p.driver=true;p.faces=false
+            g.quayProof=p
+            try shot("tubs",9.7,0.34,V3(434.2,h+2.55,993.32),V3(444.5,h+0.67,988.5))
+            try shot("gently",9.7,0.34,V3(439.28,h+1.54,1003.11),V3(436.02,h+1.07,1000.80),0.709)
+            var fork=p.fork
+            var drive=GentlyPilot(target:fork.correct,from:fork)
+            var met=false,docked=false
+            for i in 0..<4800 where !drive.finished {
+                let dt:Float=1/60
+                let u=drive.control(fork,dt)
+                _=fork.step(dt,u)
+                p.fork=fork;p.time=Float(i)*dt
+                if fork.carried==fork.correct && fork.lift>0.36 && !met {
+                    met=true;g.quayProof=p
+                    let base=Basis(v3(fork.p,h),fork.yaw)
+                    try shot("carry",9.7,0.34,base.at(V3(2.24,1.94,3.94)),base.at(V3(0,1.06,0.86)),0.84)
+                }
+                if !docked && fork.p.x>455.35 && met {
+                    docked=true;g.quayProof=p
+                    try shot("load",9.7,0.34,V3(453.87,h+2.07,1000.64),V3(457.06,h+1.26,998.32),0.819)
+                }
+            }
+            guard fork.delivered==fork.correct && met && docked else {throw GameError.message("Unfinished cold store • "+drive.diagnostic)}
+            log("PASS • Lot 47 crew • driver delivered tub "+String(fork.correct+1))
+            return
+        }
         if opt.has("--bank-line") {
             try shot("bank",13.54,0.12,V3(401.2,6.1,982.2),V3(400.6,6.2,969.04))
             try shot("west",12.2,0.24,V3(406.12,6.20,982.5),V3(389,6.65,982),0.96)

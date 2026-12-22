@@ -7,6 +7,13 @@ import simd
     }
     static func run()throws{
         if CommandLine.arguments.contains("--half-board") {try HalfBoardArtTests.run(Catalog(Network()));return}
+        if CommandLine.arguments.contains("--skipper") {
+            guard RingPoseTests.run()==0 else {throw GameError.message("Bidding ring poses")}
+            try SkipperTests.run()
+            try LotGullTests.flight()
+            try LotGullTests.art(ArtLibrary.bundled.get())
+            return
+        }
         if CommandLine.arguments.contains("--fish-quay") {try FishQuayArtTests.run();return}
         if CommandLine.arguments.contains("--folds") {
             guard MugTests.run()==0 else {throw GameError.message("Mug motion")}
