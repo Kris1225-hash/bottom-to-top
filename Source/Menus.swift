@@ -39,7 +39,7 @@ extension Canvas {
         text("THE LIZARD     ↑     DUNNET HEAD",89,377,15,parchment,.black,.left,1,2.15)
         let choices=ui.titleItems
         for (i,item) in choices.enumerated() {
-            let y=468+Float(i)*58
+            let y=DayTicketBook.titleY+Float(i)*DayTicketBook.titleStep
             let active=ui.cursor==i
             if active {
                 box(82,y,344,50,lemon,1,9)
@@ -65,6 +65,9 @@ extension Canvas {
         box(0,0,1600,900,0x06131f,0.51)
         panel(66,54,585,792,16,tar,0.967)
         text("ON HOLD",110,102,50,parchment,.black,.left,1,-1.5,0.14)
+        if let id=ui.day.playing {
+            text("DAY TICKET  /  "+String(format:"%02d",id+1),603,122,14,lemon,.black,.right,1,1.13)
+        }
         text(g.world.area(g.state.pos).uppercased()+"    /    "+clockString(g.state.hours),113,179,14,mint,.black,.left,1,1.66)
         for (i,item) in choices.enumerated() {
             let y=233+Float(i)*ui.rowHeight(g)

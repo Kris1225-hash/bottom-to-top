@@ -91,12 +91,13 @@ struct Options {
             }
             return
         }
-        let testing=["--box","--doo","--clyde","--corners","--penny","--pad-edges","--gulls","--control","--kite-proof","--kite","--home","--headland","--blues","--double","--panels","--workshop","--lifts","--story","--bus","--bus-plates","--long-cut","--prints","--plover","--darts","--kessock","--market","--soundings","--pilot","--flowers","--doors","--cockpit","--wildlife","--forge","--grid","--streetlights","--weather","--field","--walking","--headlamps","--album","--studio","--controller-check","--smoke","--lookbook","--benchmark-window","--gallery","--crossings","--verify","--bench","--clip","--audit","--record"].contains(where:options.has)
+        let testing=["--tickets","--box","--doo","--clyde","--corners","--penny","--pad-edges","--gulls","--control","--kite-proof","--kite","--home","--headland","--blues","--double","--panels","--workshop","--lifts","--story","--bus","--bus-plates","--long-cut","--prints","--plover","--darts","--kessock","--market","--soundings","--pilot","--flowers","--doors","--cockpit","--wildlife","--forge","--grid","--streetlights","--weather","--field","--walking","--headlamps","--album","--studio","--controller-check","--smoke","--lookbook","--benchmark-window","--gallery","--crossings","--verify","--bench","--clip","--audit","--record"].contains(where:options.has)
         if testing {try FileManager.default.createDirectory(at:options.out,withIntermediateDirectories:true)}
         let bank=SaveBank(testing ? options.out.appendingPathComponent("TestProfile"):nil)
         let c=Catalog(Network()),session=try Session(c,bank)
         let r=session.composer.renderer
         if !r.warning.isEmpty {print(r.warning)}
+        if options.has("--tickets") {try QA(session,options).ticketAudit();return}
         if options.has("--pad-edges") {try QA(session,options).padEdges();return}
         if options.has("--box") && !options.has("--clip") {try QA(session,options).boxOffice();return}
         if options.has("--doo") && !options.has("--clip") {try QA(session,options).dooProof();return}

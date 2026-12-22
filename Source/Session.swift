@@ -4,6 +4,7 @@ import simd
 
 final class Session {
     let game:Game
+    let journeyBank:SaveBank
     let composer:Composer
     let camera=Camera()
     var ui=Panels()
@@ -18,7 +19,7 @@ final class Session {
     // abandon a job, change the radio or start another journey.
     private func acceptPad(_ key:String,_ context:PadContext,_ hardware:PadSample?)->Bool {
         switch ui.page {
-        case .confirm:return key != "return" || ui.modalTime>=0.34
+        case .confirm,.tickets:return key != "return" || ui.modalTime>=0.34
         case .tapes:return key != "t" || ui.modalTime>=0.34
         case .play:break
         default:return true
@@ -36,7 +37,7 @@ final class Session {
     }
     var padContext:PadContext {
         switch ui.page {
-        case .title,.pause,.confirm:return .menu
+        case .title,.pause,.tickets,.confirm:return .menu
         case .help:return .help
         case .tapes:return .tapes
         case .photo:return .photo
@@ -110,11 +111,15 @@ final class Session {
     var saveQueue=DispatchQueue(label:"Hard Shoulder FM • Road book",qos:.utility)
     var screenshotSave:URL?
     init(_ c:Catalog,_ bank:SaveBank)throws {
+        journeyBank=bank
         game=Game(c,bank);composer=try Composer(c)
         ui.latest=bank.latest();ui.hasSave=ui.latest != nil
         ui.supportsRT=composer.renderer.ray != nil
         view=Viewpoint(eye:V3(-12,18,24),target:V3(4,17,-8))
         game.saveRequested={ [weak self] run,checkpoint in
+            // Resolve the slot on the simulation thread. A pending day trip
+            // write must not follow the player back to the main road book.
+            guard let bank=self?.game.saves else {return}
             self?.saveQueue.async { [weak self] in
                 do {try bank.save(run,checkpoint,auto:true)}
                 catch {
@@ -134,10 +139,14 @@ final class Session {
     }
     func show(_ page:Page){
         if page != .play {game.lens?.shutter=false;game.littleLight=nil;game.coastPip=0}
+        if page == .title {ui.statusSeconds=0}
         ui.page=page;ui.cursor=0;ui.modalTime=0;held.removeAll();jump=false
     }
-    func start(_ archive:Archive?=nil){
+    func start(_ archive:Archive?=nil,day:Int?=nil){
+        ui.day.playing=day
+        game.saves=day.map(dayBank) ?? journeyBank
         if let a=archive {game.restore(a)}
+        else if let day {game.dayOut(day)}
         else {game.fresh()}
         show(.play)
         game.refresh()
@@ -147,7 +156,7 @@ final class Session {
         ui.showHUD=true
     }
     func leave(){
-        if ui.page != .title && !(ui.page == .help && ui.previous == .title) && ui.page != .confirm && game.mode == .street {
+        if ui.page != .title && ui.page != .tickets && !(ui.page == .help && ui.previous == .title) && ui.page != .confirm && game.mode == .street {
             game.store(true)
         }
         saveQueue.sync{}
@@ -156,6 +165,9 @@ final class Session {
         switch what {
         case "Continue":if let a=ui.latest {start(a)}
         case "New journey":show(.confirm)
+        case "Day tickets":
+            show(.tickets)
+            chooseDay(ui.day.row)
         case "Start journey":start()
         case "Resume":show(.play)
         case "Controls":ui.previous=ui.page;show(.help)
@@ -175,7 +187,12 @@ final class Session {
         case "Cancel Bev’s order":game.cancelBlackbird();show(.play)
         case "End lift":game.endLiftEarly();show(.play)
         case "Title screen":
-            leave();ui.latest=game.saves.latest();ui.hasSave=ui.latest != nil;game.fresh();show(.title)
+            leave()
+            let fromTrip=ui.day.playing != nil
+            ui.day.playing=nil;game.saves=journeyBank
+            ui.latest=journeyBank.latest();ui.hasSave=ui.latest != nil;game.fresh()
+            show(.title)
+            if fromTrip {ui.cursor=ui.titleItems.firstIndex(of:"Day tickets") ?? 0}
         default:break
         }
     }
@@ -219,6 +236,7 @@ final class Session {
             return
         }
         if ui.page == .play && game.mode == .shop {if down {workshopPoint(p)};return}
+        if ui.page == .tickets {ticketPoint(p,down);return}
         if ui.page == .tapes {if down {tapePoint(p)};return}
         if down,ui.page == .play,game.conversation != nil {conversationPoint(p);return}
         if ui.page == .album {if down {albumPoint(p)};return}
@@ -241,7 +259,7 @@ final class Session {
             } else if down && p.x>=294 && p.x<=707 && p.y>548 && p.y<622 {game.relayInput("space")}
         } else if ui.page == .title || ui.page == .pause {
             let isTitle=ui.page == .title
-            let row=Int(floor((p.y-(isTitle ? 468:233))/(isTitle ? 58:ui.rowHeight(game))))
+            let row=Int(floor((p.y-(isTitle ? DayTicketBook.titleY:233))/(isTitle ? DayTicketBook.titleStep:ui.rowHeight(game))))
             let choices=isTitle ? ui.titleItems:ui.pauseItems(game)
             if p.x>77 && p.x<(isTitle ? 444:590) && choices.indices.contains(row) {
                 ui.cursor=row
@@ -285,6 +303,8 @@ final class Session {
         if key=="i" {ui.timing.toggle();return}
         if key=="v" {ui.audio.toggle();toast(ui.audio ? "Sound on":"Muted");return}
         switch ui.page {
+        case .tickets:
+            ticketKey(key,up,dn,forward,back)
         case .title,.pause:
             let choices=ui.page == .title ? ui.titleItems:ui.pauseItems(g)
             if up || dn {
@@ -534,7 +554,8 @@ final class Session {
     func scroll(_ amount:Float){
         guard !padPanel.visible else {return}
         ui.padActive=false
-        if ui.page == .play && game.mode == .shop {game.workshop.zoom=clamp(game.workshop.zoom*exp(-amount*0.042),0.64,1.21)}
+        if ui.page == .tickets {ticketWheel(amount)}
+        else if ui.page == .play && game.mode == .shop {game.workshop.zoom=clamp(game.workshop.zoom*exp(-amount*0.042),0.64,1.21)}
         else if ui.page == .play && game.lens != nil {game.lens?.zoom(amount*0.062)}
         else if ui.page == .atlas {ui.zoom=clamp(ui.zoom*exp(amount*0.048),0.035,7)}
         else if ui.page == .photo {camera.photoDist=clamp(camera.photoDist-amount*0.26,2,42)}
@@ -582,7 +603,7 @@ final class Session {
         func axis(_ pos:String,_ neg:String)->Float {(held.contains(pos) ? 1:0)-(held.contains(neg) ? 1:0)}
         let x=axis("d","a"),y=axis("w","s"),h=axis("right","left"),v=axis("up","down")
         switch ui.page {
-        case .title:
+        case .title,.tickets:
             view=titleView()
         case .play:
             if g.lens != nil {

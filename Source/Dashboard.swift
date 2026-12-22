@@ -1,7 +1,7 @@
 import Foundation
 import simd
 
-enum Page:Equatable {case title,play,pause,atlas,album,tapes,help,photo,confirm}
+enum Page:Equatable {case title,tickets,play,pause,atlas,album,tapes,help,photo,confirm}
 struct Panels {
     var page:Page = .title
     var previous:Page = .title
@@ -10,6 +10,7 @@ struct Panels {
     var quality=1
     var hasSave=false
     var latest:Archive?
+    var day=DayTicketBook()
     var album=Album()
     var tapeArchive=false
     var tapeRow=0
@@ -62,7 +63,7 @@ struct Panels {
         if original.hasPrefix("F   /   ") {return padName("Y")+original.dropFirst()}
         return original
     }
-    var titleItems:[String] {hasSave ? ["Continue","New journey","Controls","Quality","Quit"]:["Start journey","Controls","Quality","Quit"]}
+    var titleItems:[String] {(hasSave ? ["Continue","New journey"]:["Start journey"])+["Day tickets","Controls","Quality","Quit"]}
     func pauseItems(_ g:Game)->[String] {
         if g.mode != .street || g.lens != nil {
             var items=["Resume","Controls","Quality","Audio"]
@@ -146,6 +147,7 @@ extension Canvas {
     func draw(_ g:Game,_ view:Viewpoint,_ ui:Panels) {
         switch ui.page {
         case .title:title(g,ui)
+        case .tickets:dayTickets(g,ui)
         case .pause,.confirm:pause(g,ui)
         case .help:help(ui)
         case .atlas:atlas(g,ui)

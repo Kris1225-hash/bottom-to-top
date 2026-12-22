@@ -101,7 +101,7 @@ enum Sound:Int {
 final class Game {
     let world:Network
     let catalog:Catalog
-    let saves:SaveBank
+    var saves:SaveBank
     var state:Run
     var displayed:Run?
     var visible:Run {displayed ?? state}
