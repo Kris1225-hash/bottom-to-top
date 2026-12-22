@@ -40,7 +40,8 @@ extension QA {
 
         var signatures=Set<Int>()
         let stamp=Canvas(s.composer.letterpress)
-        for key in ["senga","rafferty","donnie","dot","shug","beattie"] {
+        for key in ["senga","rafferty","donnie","dot","shug","beattie",
+                    "hedley","dace","halves","jory","nance","treve","martin","loveday"] {
             stamp.clear();stamp.airPortrait(key,0,0,256)
             try check(stamp.v.count>350 && stamp.v.count<46000 && stamp.v.count%3==0,"Bad print size • "+key)
             try check(stamp.v.allSatisfy{(-0.01...256.01).contains($0.pos.x) && (-0.01...256.01).contains($0.pos.y)},"Crop • "+key)

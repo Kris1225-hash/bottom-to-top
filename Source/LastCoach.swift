@@ -112,11 +112,11 @@ extension Game {
         let a=Basis(stop.martin.world,stop.martin.yaw)
         switch b.line {
         case "away/bell","away/ringed":
-            return Viewpoint(eye:a.at(V3(-1.19,1.65,1.166)),
-                             target:a.at(V3(0.019,1.457,0.16)),fov:0.816)
+            return Viewpoint(eye:a.at(V3(0.072,1.67,1.697)),
+                             target:a.at(V3(0.117,1.401,0.116)),fov:0.764)
         case "away/step","away/duck":
-            return Viewpoint(eye:a.at(V3(-1.987,1.50,1.67)),
-                             target:a.at(V3(0.116,1.26,0.476)),fov:0.786)
+            return Viewpoint(eye:a.at(V3(-0.465,1.605,2.636)),
+                             target:a.at(V3(0.413,1.223,0.546)),fov:0.791)
         default:return nil
         }
     }
@@ -126,18 +126,53 @@ extension Mesh {
     func blueStep(_ g:Game,_ b:LotRun,_ stop:HarbourStop,_ view:Viewpoint) {
         guard b.line != "away/house" && b.line != "away/after",let art=ArtLibrary.shared,
               let man=art["martin",distance_squared(view.eye,stop.martin.world)<sq(11) ? 0:1] else {return}
-        let a=Basis(stop.martin.world,stop.martin.yaw)
+        let a=Basis(stop.martin.world,stop.martin.yaw).moved(V3(0.028,0,0.17))
+        openBlueDoor(stop)
         let clock=g.visible.clock
         let eye=a.localPoint(v3(g.visible.pos,a.p.y+1.6))
         let presenting=b.line=="away/step" || b.line=="away/ringed"
         let taking=presenting || b.line=="away/duck"
         let focus=clamp(atan2(eye.x,max(0.1,eye.z)),-0.76,0.76)
-        let turn=focus*0.55
+        let turn=focus*0.71
         let person=a.moved(.zero,turn)
-        let page=person.moved(V3(0.177,1.113+0.022*sin(clock*1.90),0.355),-0.317,0.64,-0.206)
+        let page=person.moved(V3(0.154,1.141+0.027*sin(clock*1.90),0.36),-0.117,0.32,-0.21)
         let peek=b.line=="away/duck"
-        pose(man,person,0,0,0,ArtPaint(),clock,peek ? -0.72:focus-turn,nil,nil,false,nil,.martin,47,
-             false,nil,1,presenting ? 0.47:0,palms:(nil,taking ? page.at(V3(0.057,0.015,0)):nil))
+        pose(man,person,0,0,0,ArtPaint(),clock,peek ? -0.62:focus-turn,nil,nil,false,nil,.martin,47,
+             false,nil,1,presenting ? 0.47:0,palms:(presenting ? person.at(V3(-0.23,0.844,0.12)):nil,taking ? page.at(V3(0.057,0.015,0)):nil))
         if taking,let paper=art["airletter",0] {drawModel(paper,page,ArtPaint())}
+    }
+}
+
+extension Mesh {
+    /// The blue door opens out across its own granite step. The home
+    /// behind the threshold stays private.
+    func openBlueDoor(_ stop:HarbourStop) {
+        let was=t
+        defer {t=was}
+        let mouth=stop.home.basis.moved(V3(HarbourStop.doorX,HarbourStop.sillY,HarbourStop.frontZ+0.278))
+        t=mouth
+        box(V3(0,0.975,0),V3(0.963,1.952,0.024),rgb(0x2c2420),.rubber)
+        for k in 0..<9 {
+            let n=Float(k)
+            let brightness:Float=0.15+0.029*n
+            box(V3(-0.111,0.104+n*0.133,0.014),
+                V3(0.694-n*0.024,0.097,0.009),rgb(0x826254)*brightness,.matte)
+        }
+        box(V3(0.412,0.954,0.027),V3(0.121,1.914,0.049),rgb(0x665443),.matte)
+        box(V3(0.334,1.515,0.043),V3(0.017,0.820,0.017),rgb(0xf4c16f),.beacon)
+        let leaf=mouth.moved(V3(-0.47,0,0.046),-1.744).moved(V3(0.469,0.976,0))
+        t=leaf
+        box(.zero,V3(0.938,1.941,0.041),rgb(0x20445e),.paint)
+        for side:Float in [-1,1] {
+            for x:Float in [-0.211,0.211] {
+                for y:Float in [-0.492,0.374] {
+                    box(V3(x,y,side*0.025),V3(0.331,0.635,0.025),rgb(0x234d66),.paint)
+                    box(V3(x,y,side*0.04),V3(0.277,0.566,0.017),rgb(0x2d6485),.paint)
+                }
+            }
+            box(V3(0.327,-0.076,0.044*side),V3(0.067,0.181,0.031),rgb(0xb88648),.metal)
+            box(V3(0.282,-0.04,0.073*side),V3(0.149,0.038,0.057),rgb(0xe5b779),.metal)
+            box(V3(0,0.062,0.036*side),V3(0.263,0.081,0.024),rgb(0xb68750),.metal)
+        }
     }
 }

@@ -85,6 +85,7 @@ if [[ "${1:-}" == --metal ]]; then
     check_step skipper ./Build/Render --skipper
     check_step parade-coach ./Build/Render --parade-coach
     check_step tide-price ./Build/Render --price
+    check_step opening-sound ./Build/Render --pilot-sound
     check_step fish-art ./Build/Render --fish-quay
     check_step holiday-art ./Build/Render --half-board
     check_step coach-art ./Build/Render --harbour-stop

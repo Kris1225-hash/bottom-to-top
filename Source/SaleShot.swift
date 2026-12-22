@@ -24,6 +24,7 @@ extension LotRun {
     }
     var slideOut:Float {
         switch stage {
+        case .strapping:return ByTheBoot.pull(age)
         case .breath:return ease(1.24,2.75,age)
         case .truth,.quiet,.choice:return 1
         case .loaded:return 1-ease(0,0.61,age)
@@ -112,13 +113,7 @@ extension Game {
         if b.stage == .strapping || b.stage == .darkness {
             let body=Chassis.frame(catalog,Skipper.bay,Skipper.bayYaw,.van,true)
             if b.stage == .darkness {return DrainShot.eye(body,b.age)}
-            if b.age<3.72 {
-                return Viewpoint(eye:body.at(V3(2.7,2.41,-6.87)),target:body.at(V3(-0.10,1.03,-3.01)),fov:0.862)
-            }
-            if b.age<7.72 {
-                return Viewpoint(eye:body.at(V3(-0.49,1.74,-4.34)),target:body.at(V3(0.12,1.22,-2.573)),fov:0.896)
-            }
-            return Viewpoint(eye:body.at(V3(0.623,1.16,-3.44)),target:body.at(V3(0.261,0.991,-2.063)),fov:0.549)
+            return ByTheBoot.strapView(body,b.age)
         }
         if b.stage == .curtain && b.deal == .clock {
             return Viewpoint(eye:V3(417.74,h+1.79,999.49),target:V3(420.48,h+1.27,996.47),fov:0.891)
@@ -133,7 +128,7 @@ extension Mesh {
         let s=g.visible
         guard let b=s.sale,let model=ArtLibrary.shared else {return}
         let throughPort=cab?.action == .listen && distance_squared(van.p,eye)<sq(Skipper.Cab.near)
-        if b.fork.delivered != nil && (throughPort || b.doorFraction>0.016 || b.stage == .strapping || b.stage == .darkness) {
+        if b.hasTrailer && (throughPort || b.doorFraction>0.016 || b.stage == .strapping || b.stage == .darkness) {
             let q=Skipper.tubFrame(van,pull:b.slideOut)
             let shot:Float?=b.stage == .darkness ? b.age:nil
             let plug=b.stage != .strapping && !b.noBung
@@ -142,6 +137,7 @@ extension Mesh {
             if let shot {drainScene(model,q,shot)}
         }
         if b.watchingCoach {lotBoardingFish(van,lod:level)}
+        atTheBoot(g,b,van,model,level)
         if drawBirds && !b.shown {lotGulls(b.birds,shell:van,eye:eye)}
     }
 }

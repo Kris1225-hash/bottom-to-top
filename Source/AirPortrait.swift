@@ -12,6 +12,7 @@ extension Canvas {
     ]
     func airPortrait(_ key:String,_ x:Float,_ y:Float,_ side:Float,_ beat:Float=0) {
         guard side>0 else {return}
+        if quayPrint(key,x,y,side) {return}
         if key=="win" {winPrint(x,y,side);return}
         if ["senga","rafferty","donnie","dot","shug","beattie"].contains(key) {slipPrint(key,x,y,side);return}
         if Canvas.sixIDs.contains(key) {sixPrint(key,x,y,side);return}

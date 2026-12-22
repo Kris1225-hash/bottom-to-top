@@ -90,10 +90,12 @@ enum Skipper {
 
         init(_ stock:ArtModel,level:Int) {
             let shell=stock[joint:"body"]
-            // Remove the closing wall, the dummy leaves and their glazing.
+            // The stock shell is capped at waist height all the way to
+            // the cab. Clear the hold up to the bulkhead too, otherwise a
+            // green shelf slices through the tub as the rack slides home.
             // Keep the two tail-light towers, the structural header and the bumper.
             let opening=[V4(1,0,0,0.874),V4(-1,0,0,0.874),V4(0,1,0,-0.535),
-                         V4(0,-1,0,apertureTop),V4(0,0,-1,-2.550)]
+                         V4(0,-1,0,apertureTop),V4(0,0,-1,-0.146)]
             var all:Float=0,kept:Float=0
             let parts=shell.pieces.compactMap {group -> ArtBatch? in
                 var keep=[ArtFace](),cut=[ArtFace]()

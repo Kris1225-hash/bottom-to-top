@@ -8,6 +8,12 @@ import simd
     static func run()throws{
         if CommandLine.arguments.contains("--half-board") {try HalfBoardArtTests.run(Catalog(Network()));return}
         if CommandLine.arguments.contains("--parade-coach") {try ParadeCoachTests.run();try HedleyBoardingTests.run();return}
+        if CommandLine.arguments.contains("--pilot-sound") {
+            let issues=PilotChecks.all()
+            if !issues.isEmpty {throw GameError.message(issues.joined(separator:" • "))}
+            print("PASS • first radio and two pips • 44.1, 48 and 96 kHz")
+            return
+        }
         if CommandLine.arguments.contains("--price") {
             let issues=PriceChecks.all()
             if !issues.isEmpty {throw GameError.message(issues.joined(separator:" • "))}

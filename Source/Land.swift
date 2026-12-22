@@ -198,6 +198,10 @@ extension Network {
         return nil
     }
     func area(_ p:V2)->String {
+        if abs(p.y-994)<34 && abs(p.x-433)<55 &&
+            (FishQuay.insideDeck(p) || FishQuay.loading.distanceTo(p)<1.5 || distance_squared(p,FishQuay.boat)<sq(11)) {
+            return "Penryn Quay"
+        }
         if FirthBank.near(p) && (FirthBank.frontage.distanceTo(p)<24 || FirthBank.nearest(p).edge<11) {return "North Kessock"}
         if SoundWatch.onIsland(p) {return "Tresco"}
         if let place=town(p)?.name ?? district(p)?.name {return place}

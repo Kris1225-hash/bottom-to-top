@@ -287,6 +287,10 @@ extension Game {
             guard let h=catalog.harbourStop else {return true}
             if !b.met && distance_squared(feet,h.bellPress.p)<sq(1.79) {
                 goLot(&b,.bell);b.met=true;b.slow=true
+                // Take half a step back from the brass to let Martin
+                // open the leaf. Movement remains live during the call.
+                state.pos=xz(Basis(h.martin.world,h.martin.yaw).at(V3(0.881,0,0.94)))
+                state.yaw=yawOf(h.martin.p-state.pos);state.velocity = .zero
                 sayLot("away/house",&b,cut:true)
                 b.queue("away/bell","away/step","away/ringed","away/duck","away/after")
                 sound?(.beep)

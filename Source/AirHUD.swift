@@ -55,7 +55,9 @@ extension Canvas {
         // The left half is a printed contact card. The same colour and
         // silhouette reappear in the smaller radio captions on the road.
         box(193,117,354,584,0xf6e6bd)
-        airPortrait(scene.first.voice,left,top,side,phase)
+        // His printed portrait would give the tub away before the first lift.
+        let voice=id==SaleRoom.job && g.state.lotBook==nil ? "tape":scene.first.voice
+        airPortrait(voice,left,top,side,phase)
         for corner in [V2(left+19,top+side-21),V2(left+side-21,top+20)] {
             ring(corner,8,2,parchment,0.78,16)
             line(corner-V2(11,0),corner+V2(11,0),1.5,parchment)
@@ -124,7 +126,9 @@ extension Canvas {
         panel(x+3,y+5,w,h,8,0x051018,0.33)
         panel(x,y,w,h,8,tar,0.948)
         let side:Float=99
-        airPortrait(line.voice,x+11,y+11,side,ui.seconds)
+        let masked=line.voice=="hedley" && g.visible.lotBook==nil &&
+                   (g.visible.sale?.stage.rawValue ?? .max)<LotStage.truth.rawValue
+        airPortrait(masked ? "tape":line.voice,x+11,y+11,side,ui.seconds)
         let left=x+128
         text(line.name,left,y+16,13.6,tint,.black,.left,1,1.7,0,215)
         dialBars(left+font.width(line.name,13.6,.black,1.7)+14,y+23,54,16,line.words.count%23,tint,ui.seconds)

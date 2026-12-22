@@ -22,6 +22,16 @@ enum SkipperTests {
             let body=stock[joint:"body"],prepared=cut.model[joint:"body"]
             let source=body.pieces.flatMap(\.faces)
             let clean=prepared.pieces.flatMap(\.faces)
+            // A rearward probe alone cannot see a horizontal face
+            // crossing the label. Intersect the entire swept rack volume.
+            let channel:[V4]=[V4(1,0,0,0.617),V4(-1,0,0,0.617),
+                              V4(0,1,0,-0.646),V4(0,-1,0,1.575),
+                              V4(0,0,1,2.679),V4(0,0,-1,-0.99)]
+            var trapped=[ArtFace](),discard=[ArtFace]()
+            for face in clean {
+                BodySkin.trim(face,channel,&trapped,&discard)
+            }
+            try require(trapped.isEmpty,"stock cap crosses the fish tub in LOD \(lod)")
             try require(crosses(V2(0.30,1.22),source),"fixture missed stock rear wall")
             for x in points {for y in heights {
                 try require(!crosses(V2(x,y),clean),"stock rear wall remains at \(x), \(y) at LOD \(lod)")

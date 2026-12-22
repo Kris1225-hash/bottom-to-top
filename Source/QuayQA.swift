@@ -16,6 +16,66 @@ extension QA {
             s.view=Viewpoint(eye:eye,target:centre,fov:fov)
             try autoreleasepool {try snap("quay-"+id)}
         }
+        if opt.has("--coach") {
+            g.state.job=ActiveJob(id:SaleRoom.job,time:300)
+            g.marketCall()
+            guard var b=g.state.sale,let stop=g.catalog.harbourStop,let plan=g.boarding else {
+                throw GameError.message("No Harbour Parade")
+            }
+            g.state.parked.removeAll{$0.id==SaleRoom.vanID}
+            g.state.parked.append(Parked(id:SaleRoom.vanID,p:stop.van.p,yaw:stop.van.yaw,model:.van,color:0x244c3c))
+            b.deal = .away;b.time=143;b.approach=4.3
+            g.state.hours=7.39;g.state.wet=0.91;g.state.precipitation=0.63
+            func snapStage(_ key:String)throws {
+                g.setLot(b);g.refresh()
+                s.view=try require(g.saleCamera(back:false,angle:0),"missing coach view")
+                try autoreleasepool {try snap("quay-stop-"+key)}
+            }
+            b.stage = .bell;b.met=true;b.slow=true
+            g.state.pos=xz(Basis(stop.martin.world,stop.martin.yaw).at(V3(0.881,0,0.94)))
+            g.state.yaw=yawOf(stop.martin.p-g.state.pos)
+            for (index,key) in ["bell","step","ringed","duck"].enumerated() {
+                b.line="away/"+key;b.age=31+Float(index)*5
+                g.state.clock=359+b.age
+                try snapStage(key)
+            }
+            b.stage = .curtain;b.line="away/coach"
+            g.state.pos=xz(plan.jo.p);g.state.yaw=yawOf(xz(plan.jo.z))
+            let marks:[(String,Float)]=[("count",-1),("bag",0.49),("kerb",4.853),("rail",6.98),("stepup",7.94),
+                ("sit",11.51),("street",13.63),("bye",HedleyBoarding.acknowledgment),
+                ("fish",19.44),("offer",26)]
+            for (key,t) in marks {
+                b.age=18+t;b.clock=391+t;g.state.clock=548+t
+                b.boarding=t<0 ? nil:t
+                try snapStage(key)
+            }
+            try saveLog("last-coach.txt");return
+        }
+        if opt.has("--bay-two") {
+            g.state.job=ActiveJob(id:SaleRoom.job,time:300)
+            g.marketCall()
+            guard var b=g.state.sale else {throw GameError.message("No market for blocking")}
+            let bay=Skipper.parked
+            g.state.pos=xz(bay.at(V3(-1.441,0,-3.79)));g.state.yaw=pi
+            let marks:[(String,LotStage,Float)]=[
+                ("approach",.strapping,1.62),("push",.strapping,3.97),
+                ("wipe",.strapping,5.83),("check",.strapping,7.24),("back",.strapping,8.81),
+                ("drop",.strapping,10.59),("dry",.strapping,13.49),("return",.chance,3.33),
+                ("dace",.keys,1.35),("branch",.choice,2.26)]
+            let old=g.state.pos
+            for (n,stage,age) in marks {
+                b.stage=stage;b.age=age;b.clock=age+161.01
+                g.setLot(b)
+                g.state.hours=6.41;g.state.clock=276+age;g.state.pos=old;g.state.wet=0.34
+                g.refresh()
+                let van=Chassis.frame(g.catalog,Skipper.bay,Skipper.bayYaw,.van,true)
+                let cam=stage == .choice ? V3(2.461,2.49,-6.33):V3(-4.478,1.764,-4.37)
+                let at=stage == .choice ? V3(0.05,0.96,-3.59):V3(-1.403,1.027,stage == .keys ? 0.58:-3.052)
+                s.view=g.saleCamera(back:false,angle:0) ?? Viewpoint(eye:van.at(cam),target:van.at(at),fov:0.846)
+                try autoreleasepool {try snap("quay-load-"+n)}
+            }
+            try saveLog("bay-two.txt");return
+        }
         if opt.has("--callers") {
             var p=QuayProof()
             defer {g.quayProof=nil}

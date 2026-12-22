@@ -65,8 +65,8 @@ extension LotRun {
         case .run:
             if deal == .saw && reply>0 {return "Pull over for Dace or keep going"}
             goal=deal == .away ? "coach":deal == .clock ? "home":"half"
-        case .bell:goal="step"
-        case .coach:return "Walk Hedley to the coach or ring the blue door"
+        case .bell:return line=="away/house" ? "Wait at the blue door":"Listen to Martin"
+        case .coach:return met ? "Walk Hedley to the 07:55":"Walk Hedley to the coach or ring the blue door"
         case .camp:return "Press for reception"
         case .entrance:goal="rail"
         case .lastSale:return dial.card ? "Dace said sixty-four":"The card’s off"
