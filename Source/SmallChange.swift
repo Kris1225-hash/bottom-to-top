@@ -56,6 +56,7 @@ struct ChangeRun:Codable {
     var waited:Float=0
     var gap:Float=0
     var curtain:Float=0
+    var crossingWait:Float?
     var journey:Float=0
     var jolts=0
     var wonByHand=false
@@ -110,6 +111,7 @@ extension Run {
               (0...3).contains(b.bangs),b.seen.count<=128,b.seen.allSatisfy({$0.utf8.count<=90}),
               b.page.map({(0...2).contains($0)}) != false,
               b.page==nil || b.stage == .ledger, !b.playing || b.stage == .cabinet || b.stage == .telephone,
+              b.crossingWait.map({$0.isFinite && $0>=0 && $0<=KeastCrossing.giveUpAfter}) != false,
               [b.waited,b.gap,b.curtain,b.journey,b.cabinetBeat].allSatisfy({$0.isFinite && $0>=0 && $0<=100000}),
               (0...4096).contains(b.missed),(0...3).contains(b.courtesy),(0...2).contains(b.jolts),
               (0...203).contains(j.time),(!motoring || b.stage == .driving),!projecting,trial==nil else {return false}
@@ -209,7 +211,10 @@ extension Game {
 
     func useBank()->Bool {
         guard let job=state.job,let b=job.change else {return false}
-        if b.stage == .ending {if b.curtain>=2.5 {finishChange(job)};return true}
+        if b.stage == .ending {
+            if let money=b.money,b.curtain>=KeastCrossing.finishAt(money) {finishChange(job)}
+            return true
+        }
         if b.playing {
             if b.stage == .telephone {stepBackFromBank()}
             else {releaseCoin()}
@@ -288,10 +293,17 @@ extension Game {
             bankStage(.yard);sound?(.latch)
         case .delivery:
             if state.law.level>0 {say("Keep them away from the house");return true}
+            if let lane=catalog.keastLane,let money=b.money,
+               let parked=state.parked.first(where:{$0.id==job.carID}),
+               KeastCrossing(lane:lane,protected:false).parkedBlocks(parked.box,money) {
+                say(keastParkingHint);return true
+            }
             if b.money==false && !b.seen.contains("face") && b.prior.paid != 3 {
                 state.job?.change?.seen.insert("face")
                 bankSpeech("win/face",true)
             }
+            state.job?.change?.curtain=0
+            state.job?.change?.crossingWait=nil
             bankStage(.ending)
             bankSpeech(b.money==true ? "end/money":"end/win",true)
             noticeClock=0
@@ -425,14 +437,16 @@ extension Game {
         collectChimes()
         state.job?.change?.board=m.snapshot()
     }
+    func bankParking() -> (ShillingYard.BankParking,ShillingYard.BankParking)? {
+        catalog.shillingYard?.bankParking(catalog,around:state.parked)
+    }
+
     func liftBankKeys() {
-        guard let yard=catalog.shillingYard else {return}
-        let van=Parked(id:PennyBank.van,p:yard.van,yaw:yard.carYaw,model:.van,color:0xcebf8f)
-        let car=Parked(id:PennyBank.car,p:yard.kestrel,yaw:yard.carYaw,model:.classic,color:0x338c91)
-        for v in [car,van] where state.parked.contains(where:{$0.box.penetration(v.box)>0}) {
-            say("Clear the parking space in the yard first");return
+        guard let (van,car)=bankParking() else {
+            fail("Loading yard blocked • cancel the job and clear the yard")
+            return
         }
-        state.parked += [van,car]
+        state.parked += [van.car,car.car]
         change.unlocked=true;bankCue(8)
         let again=state.penny?.prior.paid ?? 0
         bankStage(.escape)
@@ -445,7 +459,10 @@ extension Game {
         if b.moving {stepBackFromBank();return true}
         if state.driving {
             if let lane=catalog.keastLane,distance_squared(state.pos,lane.bay)<sq(3.42),
-               abs(state.speed)<1.49,b.called,state.law.level==0 {return false}
+               abs(state.speed)<1.49,b.called,state.law.level==0 {
+                if let money=b.money,keastWouldBlock(lane,money) {say(keastParkingHint);return true}
+                return false
+            }
             say(!b.called ? "Make it out of Truro first":state.law.level>0 ? "Lose the patrol first":"Stop in the lay-by opposite the blue gate",2.56)
             return true
         }
@@ -483,9 +500,7 @@ extension Game {
         state.job?.change?.waited=min(86400,b.waited+dt)
         state.job?.change?.gap=max(0,b.gap-dt)
         if b.stage == .ending {
-            state.job?.change?.curtain=b.curtain+dt
-            let minimum:Float=b.money==true ? 7.6:13.4
-            if b.curtain>minimum && (state.story?.queue.isEmpty != false || b.curtain>42) {finishChange(job)}
+            if advanceKeastEnding(b,dt) {finishChange(job)}
             return
         }
         if b.stage == .keys && b.waited>=2 {change.powerCut=true;state.job?.change?.mainsOff=true}
@@ -521,7 +536,9 @@ extension Game {
         if state.integrity<28 {fail(money ? "The last sack split":"Win asked to get out");return}
         if state.law.level>0 && d<87 {bankAside(money ? "van/wait":"win/wait")}
         if d<6 && state.law.level==0 && abs(state.speed)<3.6 && b.called {
-            if noticeClock<0 {say("Step out and cross on foot",2)}
+            if noticeClock<0 {
+                say(keastWouldBlock(lane,money) ? keastParkingHint:"Step out and cross on foot",2)
+            }
         }
         if b.prior.paid==3 {bankAside(money ? "drill/van":"drill/win");return}
         let name=money ? "van/":"win/"
@@ -547,5 +564,151 @@ extension Game {
         state.parked.removeAll{$0.id==PennyBank.van || $0.id==PennyBank.car}
         change=BankRoom()
         complete(j)
+    }
+}
+
+// The loading pad is wide enough to keep two nose-out bays when a player
+// leaves a vehicle here. Only the mission cars are assigned spaces.
+extension ShillingYard {
+    struct BankParking {
+        let car: Parked
+        let exit: [V2]
+
+        var driverDoor: V2 {
+            let door = DoorShape(car.model), f = dir(car.yaw)
+            return car.p + right(f)*(door.x+0.65) + f*(door.back-0.175)
+        }
+
+        // Reserve the complete body with room for low-speed steering error.
+        var corridor: [OBB] {
+            let size = V2(car.model.width+0.57,car.model.length+0.57)
+            return exit.indices.map { i in
+                let f = exit[min(i+1,exit.count-1)]-exit[max(0,i-1)]
+                return OBB(exit[i],size,i == 0 ? car.yaw:yawOf(f))
+            }
+        }
+    }
+
+    func bankParking(_ c: Catalog, around parked: [Parked]) -> (BankParking,BankParking)? {
+        guard let road = c.world.roads.first(where: { $0.a == "carland" && $0.code == "B3274" }),
+              !parked.contains(where: { $0.id == PennyBank.van || $0.id == PennyBank.car }) else {return nil}
+        let nearby = parked.filter { distance_squared($0.p,gate)<sq(40) }
+        let occupied = nearby.map(\.box)
+        let anchor = xz(frame.origin)
+        let walls = [-1,0,1].flatMap { x in
+            [-1,0,1].flatMap { z in c.walls[Tile(anchor,32).offset(x,z)] ?? [] }
+        }
+        let fixed = walls.filter { distance_squared($0.shape.p,gate)<sq(45) || $0.shape.half.max()>18 }.map(\.shape)
+        let solid = fixed+occupied
+
+        struct Bay {
+            let point: V2
+            let angle: Float
+            let station: Float
+            let leads: [Float]
+        }
+        let normal = carYaw-frame.yaw
+        let vanSlots = [
+            Bay(point:Self.vanLocal,angle:normal,station:10,leads:[9]),
+            Bay(point:V2(14.45,0.30),angle:-0.40,station:13,leads:[6,9,12]),
+            Bay(point:V2(12.50,5.50),angle:-0.40,station:16,leads:[6,9,12])
+        ]
+        let carSlots = [
+            Bay(point:Self.kestrelLocal,angle:normal,station:13,leads:[9]),
+            Bay(point:V2(13.15,2.90),angle:-0.40,station:13,leads:[6,9,12]),
+            Bay(point:V2(7.95,5.50),angle:-0.65,station:10,leads:[6,9,12]),
+            Bay(point:V2(11.20,9.40),angle:-0.65,station:16,leads:[6,9,12])
+        ]
+        func options(_ model: Vehicle,_ slots: [Bay]) -> [(BankParking,[OBB])] {
+            let money = model == .van
+            return slots.flatMap { slot -> [(BankParking,[OBB])] in
+                let car = Parked(id:money ? PennyBank.van:PennyBank.car,
+                    p:frame.point(slot.point),yaw:frame.yaw+slot.angle,model:model,color:money ? 0xcebf8f:0x338c91)
+                guard solid.allSatisfy({ $0.penetration(car.box)<0 }) else {return []}
+                let merge = road.sample(slot.station)
+                let end = merge.p+right(merge.f)*road.style.lane
+                return slot.leads.compactMap { lead in
+                    let a = car.p+dir(car.yaw)*lead, b = end+merge.f*8
+                    let openTurn=(0...16).allSatisfy { i -> Bool in
+                        let u=Float(i)/16,v=1-u
+                        let d=(a-car.p)*(3*v*v)+(b-a)*(6*u*v)+(end-b)*(3*u*u)
+                        let dd=(b-2*a+car.p)*(6*v)+(end-2*b+a)*(6*u)
+                        return length_squared(d)>1 && length(d)*length_squared(d)>4.65*abs(cross2(d,dd))
+                    }
+                    guard openTurn else {return nil}
+                    // Authored nose-out curves reach the left lane facing
+                    // Carland. Sample the padded body through the gate.
+                    var exit = (0...110).map { i -> V2 in
+                        let u=Float(i)/110,v=1-u
+                        return car.p*(v*v*v)+a*(3*v*v*u)+b*(3*v*u*u)+end*(u*u*u)
+                    }
+                    for i in 1...8 {
+                        let next = road.sample(slot.station-Float(i)*0.25)
+                        exit.append(next.p+right(next.f)*road.style.lane)
+                    }
+                    let bay = BankParking(car:car,exit:exit)
+                    let hulls = bay.corridor
+                    guard hulls.allSatisfy({ hull in
+                        solid.allSatisfy { $0.penetration(hull)<0 } &&
+                        length_squared(c.countryCollision(hull.p,model.width*0.5+0.25))<0.000001
+                    }) else {return nil}
+                    return (bay,hulls)
+                }
+            }
+        }
+        let vans = options(.van,vanSlots), cars = options(.classic,carSlots)
+        // Consider the original pair first, then keep either original bay
+        // independently where the blocking car still leaves its route clear.
+        for (van,vanExit) in vans {
+            for (car,carExit) in cars where vanExit.allSatisfy({ $0.penetration(car.car.box)<0 }) &&
+                                           carExit.allSatisfy({ $0.penetration(van.car.box)<0 }) {
+                let fleet = nearby+[van.car,car.car]
+                // The standard F interaction selects the closest centre
+                // among cars in reach. Leave a door where it selects the
+                // intended car even if the player parked beside it.
+                guard [van,car].allSatisfy({ bay in
+                    let door=bay.driverDoor
+                    let reach=distance_squared(door,bay.car.p)
+                    return fleet.allSatisfy {
+                        $0.id==bay.car.id || $0.box.distanceTo(door)>=2.4 || distance_squared(door,$0.p)>reach
+                    }
+                }) else {continue}
+                if bankDoorAccess(c,fleet.map(\.box),[van.driverDoor,car.driverDoor]) {
+                    return (van,car)
+                }
+            }
+        }
+        return nil
+    }
+
+    private func bankDoorAccess(_ c:Catalog,_ occupied:[OBB],_ doors:[V2])->Bool {
+        let spacing:Float=0.46, clearance:Float=0.63
+        let half=36, side=half*2+1, start=half*side+half
+        var open=[start], head=0, visited=Set([start]), reached=Set<Int>()
+        func point(_ i:Int)->V2 {
+            footEntry + frame.rightward*(Float(i%side-half)*spacing)
+                      + frame.forward*(Float(i/side-half)*spacing)
+        }
+        func clear(_ p:V2,_ radius:Float)->Bool {
+            c.clearForFoot(p,radius) && length_squared(c.countryCollision(p,radius))<0.000001 &&
+            occupied.allSatisfy { $0.distanceTo(p)>radius }
+        }
+        guard clear(footEntry,clearance),doors.allSatisfy({clear($0,0.45)}) else {return false}
+        while head<open.count {
+            let i=open[head], p=point(i)
+            head+=1
+            for j in doors.indices where distance_squared(doors[j],p)<sq(0.33) {reached.insert(j)}
+            if reached.count==doors.count {return true}
+            for q in [i-1,i+1,i-side,i+side] where !visited.contains(q) {
+                let x=q%side, z=q/side
+                guard x>0,x<side-1,z>0,z<side-1 else {continue}
+                let next=point(q),local=frame.local(v3(next))
+                guard (4.0...17.7).contains(local.x),(-6.5...16.6).contains(local.z),
+                      clear(next,clearance),abs(c.contactY(next)-c.contactY(p))<0.32 else {continue}
+                visited.insert(q)
+                open.append(q)
+            }
+        }
+        return false
     }
 }

@@ -350,8 +350,10 @@ final class Game {
             return
         }
         for marker in catalog.markers where abs(p.y-marker.p.y)<32 && streetSite(marker) {
-            if !tailApproach(marker) || !bankNear(marker,p) {continue}
-            let site=marker.id=="getaway" ? objective(marker.id):marker
+            if !tailApproach(marker) {continue}
+            let moving = marker.id=="getaway" || marker.id==PennyBank.first || marker.id==PennyBank.second
+            let site = moving ? objective(marker.id):marker
+            if !bankNear(site,p) {continue}
             if site.cargoOffice && dot(p-site.till,dir(site.yaw))<0.24 {continue}
             if site.id==Pressing.voss && !Trader.escapement.atCounter(p) {continue}
             if site.id==OldFerry.id && !OldFerry.inReach(p) {continue}
@@ -638,6 +640,9 @@ final class Game {
         if id==PennyBank.job && (state.motoring || state.law.level>0 || !bankNear(catalog.site(PennyBank.start),state.pos)) {
             mode = .street;say("Meet Win on foot outside the Penny Bank");return
         }
+        if id==PennyBank.job && bankParking()==nil {
+            mode = .street;say("Clear the loading yard before meeting Win",5);return
+        }
         if id==Vane.job && state.motoring {mode = .street;say("Meet Bev on foot");return}
         if id==GridCourse.job {
             guard state.driving,abs(state.speed)<2.81,distance(state.pos,catalog.grid[0].start.p)<6.05 else {
@@ -762,7 +767,8 @@ final class Game {
             if let run=state.shift {viaWicker=run.east}
             let market=id==Pressing.contract && state.job?.pressing != nil
             let reply=state.job?.reply ?? 0
-            state=start;checkpoint=nil;resetScene();airChoice=reply;startJob(id,extra:market);say("Fresh attempt • "+contracts[id].name)
+            state=start;checkpoint=nil;resetScene();airChoice=reply;startJob(id,extra:market)
+            if id != PennyBank.job || state.job != nil {say("Fresh attempt • "+contracts[id].name)}
         } else {
             let busted=(mode == .busted)
             if busted || mode == .wrecked {blackbirdInterrupted();interruptLift()}

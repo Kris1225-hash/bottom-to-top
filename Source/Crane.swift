@@ -193,6 +193,12 @@ extension Game {
         if state.tow != nil,let moving=tailTarget(key) {return moving}
         if let marine=marineSite(key) {return marine}
         let site=catalog.site(key)
+        if key==PennyBank.first || key==PennyBank.second {
+            let id = key==PennyBank.first ? PennyBank.van:PennyBank.car
+            if let car=state.parked.first(where:{$0.id==id}) {
+                return Site(id:key,type:site.type,title:site.title,p:car.p,yaw:car.yaw,story:site.story)
+            }
+        }
         guard key=="getaway",let car=state.parked.first(where:{$0.id==catalog.theftID}) else {return site}
         return Site(id:key,type:site.type,title:"Kestrel ’71",p:car.p,yaw:car.yaw,story:site.story)
     }

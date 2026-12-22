@@ -247,19 +247,26 @@ extension Game {
         return lerp(from,to,stop.t)
     }
 
-    func keepTrafficClear(_ car:inout Traffic,_ before:Traffic,_ oldShoulder:Float,_ dt:Float) {
+    func keepTrafficClear(_ car:inout Traffic,_ before:Traffic,_ oldShoulder:Float,_ dt:Float,keast:KeastCrossing?=nil) {
         let path=PavementContact.Motion(from:before.p,to:car.p,yaw:before.yaw,endYaw:car.yaw,model:car.model)
-        guard let stop=streetVehicleStop(path,includeJo:true) else {return}
-        let n=stop.normal(path),speed=max(0,dot(dir(car.yaw)*car.speed,n))
-        streetVehicleReaction(stop,n,speed,joDriving:false)
+        let contact=streetVehicleStop(path,includeJo:true)
+        let hold=keast?.stop(path)
+        let t=min(contact?.t ?? 1,hold ?? 1)
+        guard t<1 else {return}
+        var speed:Float=0
+        if let contact,contact.t<=t {
+            let n=contact.normal(path)
+            speed=max(0,dot(dir(car.yaw)*car.speed,n))
+            streetVehicleReaction(contact,n,speed,joDriving:false)
+        }
         // Rewind the spline cursor as well as the physical body, including
         // across the midpoint or final sample of a junction turn.
         var pathState=before
-        let travelled=car.speed*dt*stop.t
+        let travelled=car.speed*dt*t
         if travelled>0 {_=advanceTraffic(&pathState,travelled)}
         car.ref=pathState.ref;car.s=pathState.s;car.turn=pathState.turn
-        car.p=lerp(path.from,path.to,stop.t);car.yaw=angle(path.yaw+path.spin*stop.t)
-        car.shoulder=mix(oldShoulder,car.shoulder,stop.t)
+        car.p=lerp(path.from,path.to,t);car.yaw=angle(path.yaw+path.spin*t)
+        car.shoulder=mix(oldShoulder,car.shoulder,t)
         car.travelled=before.travelled+travelled
         car.speed=0;car.braking=true
         car.stun=max(car.stun,speed>2.35 ? 0.45:0.16)
@@ -275,11 +282,17 @@ extension Game {
         sound?(.beep)
     }
 
-    func keepPatrolClear(_ car:inout Police,_ before:Police) {
+    func keepPatrolClear(_ car:inout Police,_ before:Police,keast:KeastCrossing?=nil) {
         let path=PavementContact.Motion(from:before.p,to:car.p,yaw:before.yaw,endYaw:car.yaw,model:.patrol)
-        guard let stop=streetVehicleStop(path,includeJo:true) else {return}
-        let normal=stop.normal(path),speed=max(0,dot(dir(car.yaw)*car.speed,normal))
-        streetVehicleReaction(stop,normal,speed,joDriving:false)
-        car.p=lerp(path.from,path.to,stop.t);car.yaw=angle(path.yaw+path.spin*stop.t);car.speed=0
+        let contact=streetVehicleStop(path,includeJo:true)
+        let hold=keast?.stop(path)
+        let t=min(contact?.t ?? 1,hold ?? 1)
+        guard t<1 else {return}
+        if let contact,contact.t<=t {
+            let n=contact.normal(path)
+            let speed=max(0,dot(dir(car.yaw)*car.speed,n))
+            streetVehicleReaction(contact,n,speed,joDriving:false)
+        }
+        car.p=lerp(path.from,path.to,t);car.yaw=angle(path.yaw+path.spin*t);car.speed=0
     }
 }

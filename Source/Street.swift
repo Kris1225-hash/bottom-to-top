@@ -342,6 +342,7 @@ extension Game {
             if Redway.near(state.pos,139) {startGardenWalks()}
         }
         let playerP=state.pos
+        let keast=keastReservation()
         let localRoad=world.nearest(playerP)
         var offences=false
         for idx in traffic.indices {
@@ -545,8 +546,10 @@ extension Game {
             if !displacedDrivers.isEmpty,let cap=displacedDriverTrafficLimit(car) {wish=min(wish,cap)}
             let zebra=zebraLimit(car,r)
             if let zebra {wish=min(wish,zebra)}
+            let crossing=keast?.yieldLimit(car.box,f,car.speed)
+            if let crossing {wish=min(wish,crossing)}
             if car.stun>0 {wish=0}
-            car.braking=car.speed>wish+1 || (zebra != nil && wish<0.5)
+            car.braking=car.speed>wish+1 || ((zebra != nil || crossing != nil) && wish<0.5)
             car.speed+=clamp(wish-car.speed,-dt*14,dt*4.1)
             car.wait=car.speed<0.25 ? car.wait+dt:0
             car.time+=dt
@@ -560,7 +563,7 @@ extension Game {
             car.wheelTurn=mix(car.wheelTurn,clamp(desiredSteer*2.3,-1,1),min(1,dt*9))
             car.travelled+=car.speed*dt
             car.p+=unit(target.p-car.p)*min(distance(target.p,car.p),dt*(car.speed+min(4,car.speed*0.6)))
-            keepTrafficClear(&car,before,traffic[idx].shoulder,dt)
+            keepTrafficClear(&car,before,traffic[idx].shoulder,dt,keast:keast)
             maybeHonkAtJo(&car)
             if let model=state.car?.model,distance_squared(state.pos,car.p)<sq(9) {
                 let hero=OBB(state.pos,V2(model.width,model.length),state.yaw)
@@ -681,6 +684,7 @@ extension Game {
         state.law.grace=max(0,state.law.grace-dt)
         guard state.law.level>0 else {return}
         var law=state.law
+        let keast=keastReservation()
         law.elapsed+=dt;law.spawn-=dt
         let p=state.pos
         let f=state.direction
@@ -788,6 +792,7 @@ extension Game {
             if !displacedDrivers.isEmpty,let cap=displacedDriverTrafficLimit(v,unitCar.yaw,.patrol,unitCar.speed) {
                 desired=min(desired,cap)
             }
+            if let cap=keast?.yieldLimit(unitCar.hull,dir(unitCar.yaw),unitCar.speed) {desired=min(desired,cap)}
             unitCar.speed+=clamp(desired-unitCar.speed,-dt*15,dt*8.8)
             // The same steering rack as a player-driven Division 6. At
             // speed the crew can no longer pirouette at 124 degrees/sec.
@@ -822,7 +827,7 @@ extension Game {
                 }
             }
             confinePatrol(&unitCar,law.cops,k,state.motoring ? hero:nil,v)
-            keepPatrolClear(&unitCar,before)
+            keepPatrolClear(&unitCar,before,keast:keast)
             unitCar.travelled=(unitCar.travelled ?? 0)+distance(unitCar.p,v)
             unitCar.wheelTurn=clamp(turn*2.1,-1,1)
             law.cops[k]=unitCar

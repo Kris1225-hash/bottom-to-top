@@ -258,7 +258,9 @@ extension Jobs {
 
         guard let lane = c.keastLane, var car = again.state.car else { return }
         car.p = lane.bay
+        car.yaw = lane.bayYaw
         again.state.pos = lane.bay
+        again.state.yaw = lane.bayYaw
         again.state.speed = 0
         again.state.car = car
         again.toggleVehicle()
@@ -274,6 +276,10 @@ extension Jobs {
         check(again.mode == .street && again.state.penny?.stage == .ending, "immediate advance cannot skip the ending protection")
         again.advanceSmallChange(2.6)
         again.action()
+        check(again.mode == .street && again.state.penny?.stage == .ending,
+              "an advance during the crossing cannot skip to the receipt")
+        frames(again,Int((KeastCrossing.finishAt(false)+1)/tick))
+        if again.mode == .street {again.action()}
         check(again.mode == .summary(P.job, contracts[P.job].payment) &&
               again.state.pennyBook?.paid == 3 && again.state.pennyBook?.choice == "drill" &&
               again.state.pennyBook?.last == coins && again.state.pennyBook?.best == coins &&

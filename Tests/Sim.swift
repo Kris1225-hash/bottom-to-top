@@ -5,6 +5,26 @@ import simd
         let w=Network(),c=Catalog(w)
         let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/SimSaves",isDirectory:true)))
         let part=CommandLine.arguments.dropFirst().first ?? "full"
+        if part=="--bank-parking" {
+            do {try BankParkingTest.run(c)} catch {print(error);exit(1)}
+            return
+        }
+        if part=="--keast-crossing" {KeastCrossingTests.run(c);return}
+        if part=="--ope-ride" {
+            for version in OpeRide.Version.allCases {
+                do {
+                    let ride=try OpeRide(g,version)
+                    ride.onEvent={print($0);fflush(stdout)}
+                    while !ride.finished && ride.issue==nil && ride.frames<56000 {
+                        let input=ride.tick(g)
+                        if !ride.finished && ride.issue==nil {g.step(1/60,input)}
+                    }
+                    print(version.rawValue,ride.frames,"frames",ride.finished ? "PASS":"FAIL",ride.issue ?? "")
+                    if !ride.finished || ride.issue != nil {exit(1)}
+                } catch {print(error);exit(1)}
+            }
+            return
+        }
         if part=="--corner-life" {CornerLifeTests.run(c);return}
         if part=="--street-contact" {
             PavementContactTests.run(c)
