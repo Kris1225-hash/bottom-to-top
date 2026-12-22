@@ -66,6 +66,14 @@ struct VehicleTransfer {
     }
 }
 
+/// One game-thread request to start, seek, or mix the separate live set.
+struct SlipwaySet {
+    let ticket:UInt64
+    let startBeat:Double
+    var channels:Int
+    var paused:Bool
+}
+
 struct Control {
     var gas:Float=0
     var steer:Float=0
@@ -144,6 +152,8 @@ final class Game {
     var heldBell=false
     var herds=DeerGround.all.map(Herd.init)
     var change=BankRoom()
+    var slipwaySet:SlipwaySet?
+    private var slipwayTicket:UInt64=0
     let gulls:Seabirds
     var lens:SurveyLens?
     var flightView=false
@@ -178,6 +188,16 @@ final class Game {
     }
     func say(_ s:String,_ seconds:Float=3) {notice=s;noticeClock=seconds}
     func emit(_ s:String) {event?(s)}
+    func startSlipwaySet(at beat:Double=0,channels:Int=7) {
+        slipwayTicket &+= 1
+        slipwaySet=SlipwaySet(ticket:slipwayTicket,startBeat:beat.isFinite ? beat:0,channels:channels&7,paused:false)
+    }
+    func seekSlipwaySet(to beat:Double) {
+        guard let current=slipwaySet,beat.isFinite else {return}
+        startSlipwaySet(at:beat,channels:current.channels)
+        slipwaySet?.paused=current.paused
+    }
+    func stopSlipwaySet() {slipwaySet=nil}
     func fresh(){
         state=Run(catalog);checkpoint=nil;showIntro=14;random=RNG(93587)
         walkers=RNG(73061);effects=RNG(458701)
@@ -186,7 +206,7 @@ final class Game {
     // Camera-side transient effects must never survive a load or retry.
     private(set) var sceneNumber:UInt=0
     func resetScene(){
-        outbound=nil;band=PoliceBand();resetBank()
+        outbound=nil;band=PoliceBand();resetBank();stopSlipwaySet()
         liftFarewell=nil;workshop=Workshop()
         displacedDrivers.removeAll(keepingCapacity:true)
         sceneNumber &+= 1

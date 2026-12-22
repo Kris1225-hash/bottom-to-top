@@ -724,6 +724,9 @@ float3 streetWall(float3 base, uint m, float3 p, float3 n, float floorHeight,
 // facade the changing ramp and pier faces have no common door threshold.
 float3 quayStone(float3 c,float3 p,float3 n,float dist,float incidence,float wet) {
     if(abs(n.y)>.76) return c;
+    // The Clyde timber fenders sit in an impounded basin. Age and
+    // marine growth follow the local water level, including RT hits.
+    if(p.z>22694. && p.z<22820. && abs(p.x-930.)<101.) p.y-=8.98;
     float2 side=normalize(float2(n.z,-n.x));
     float u=dot(side,p.xz);
     float gap=dist/max(.23,incidence);

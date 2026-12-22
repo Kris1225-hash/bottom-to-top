@@ -76,6 +76,12 @@ struct Pressing:Codable,Equatable {
     }
 }
 
+enum SlipwayRadio {
+    static let dial=9
+    static let label="Slipway 98.5"
+    static let tuneNotice=label+"  /  Senga Quinn and the Aye Rights  •  Just the Wan"
+}
+
 extension Run {
     var pressing:Pressing? {job?.pressing ?? practice}
     var atDeck:Bool {pressing?.onDeck==true}
@@ -87,7 +93,12 @@ extension Run {
         if story?.ending != nil {ids.append(6)}
         if hasBreakers {ids.append(7)}
         ids.append(PoliceBand.dial)
+        if slipwayOpen==true {ids.append(SlipwayRadio.dial)}
         return ids
+    }
+    mutating func cycleRadioStation() {
+        let previous=station
+        station=availableStations.first{ $0>previous } ?? 0
     }
     var validPressing:Bool {
         if let practice {

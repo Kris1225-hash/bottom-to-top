@@ -226,6 +226,7 @@ struct Run:Codable {
     var cut:RadioCut?
     var practice:Pressing?
     var flipUnlocked:Bool?
+    var slipwayOpen:Bool?
     var darts:DartLeg?
     var show:Projector?
     var prints:Int?

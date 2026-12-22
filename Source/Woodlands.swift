@@ -117,6 +117,7 @@ extension TileBuilder {
                 guard h>1.72,h<153 else {continue}
                 let main=i==0 && roll>0.78
                 let size=radius*(1-Float(i)*0.15)
+                if atlas.stairCovers(u,size*1.42) {continue}
                 mesh.heath(main ? "outcrop":name,v3(u,h),turn+Float(i)*2.4,size,strength,
                            i==0 || i==1 ? lod:1)
             }

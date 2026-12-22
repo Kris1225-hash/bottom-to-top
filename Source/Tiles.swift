@@ -25,6 +25,7 @@ final class TileBuilder {
         if medium {pavement();stripes();links();lizardYards();shopPaving(atlas.aprons[tile]);bayLines()}
         shopPaving(atlas.cornishFootways[tile],seated:true)
         shillingPlots()
+        if Canting.near(tile.mid,Tile.side/2+18) {cantingQuay()}
         if tile==Tile(PennyBank.centre) {mesh.pennyBank(lod)}
         if tile==Tile(atlas.keeper.post) {northEnd(atlas.keeper)}
         if medium,let bays=atlas.recoveryLots[tile] {for bay in bays {compound(bay)}}
@@ -112,7 +113,7 @@ final class TileBuilder {
             skirt(j,j+1);skirt(n*steps+j,n*steps+j+1)
             skirt(j*n,j*n+n);skirt(j*n+steps,(j+1)*n+steps)
         }
-        if medium {kitchenPaths(nodes,steps);redway(nodes,steps);millSurfaces(nodes,steps)}
+        if medium {kitchenPaths(nodes,steps);redway(nodes,steps);millSurfaces(nodes,steps);stairPaving(nodes,steps)}
         if HighlandWoods.region(tile.mid) {pinewood(nodes,steps)}
         if wet {tidalSurface(nodes,steps,0)}
         if HillLoch.contains(tile.mid,Tile.side/2) {tidalSurface(nodes,steps,HillLoch.level)}
@@ -482,7 +483,7 @@ final class TileBuilder {
                 let tint=rng.f()
                 if !atlas.busy(p,2.66+size) && e>2.6 && !DeerGround.reserved(p,1.2) {
                     let root=v3(p,atlas.groundMesh(p,pitch))
-                    mesh.heath("outcrop",root,tint*tau,size*1.94,tint,1)
+                    if !atlas.stairCovers(p,size*2.70) {mesh.heath("outcrop",root,tint*tau,size*1.94,tint,1)}
                 }
             } else {
                 // Keep the old terrain scattering sequence for the tors.
@@ -500,7 +501,7 @@ final class TileBuilder {
                     let scale=size*(i==0 ? 1.74:meadow.range(0.94,1.54))
                     let name=(i==0 && bloom) ? "buttercup":(meadow.chance(north ? 0.67:0.35) ? "sedge":"bentgrass")
                     let root=v3(whereAt,atlas.groundMesh(whereAt,pitch))
-                    mesh.meadow(name,root,turn,scale,mid,blossom)
+                    if !atlas.stairCovers(whereAt,scale*0.58) {mesh.meadow(name,root,turn,scale,mid,blossom)}
                 }
             }
         }

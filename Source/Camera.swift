@@ -504,6 +504,7 @@ extension Mesh {
         if Redway.near(eye,246) {pictureShow(s,eye)}
         ferries(g,eye)
         seagulls(g.gulls,cam)
+        if Canting.near(eye,335) {dancingBelle(s.clock,eye)}
         if distance_squared(eye,PennyBank.centre)<sq(160) {liveArcade(g,cam)}
         if eye.y<2890 {harbourLife(g,eye,panes)}
         if FirthBank.near(eye,338) {

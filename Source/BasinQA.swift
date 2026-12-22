@@ -54,6 +54,14 @@ extension QA {
         try take("11-loft",base+V3(-4.41,1.712,-26.14),base+V3(0,2.15,-29.765),0.911)
         try take("12-hall",base+V3(32,1.798,37),base+V3(45,4.83,56),0.932)
         try take("13-tram",base+V3(67,45,249),base+V3(22,3.6,303),1.011)
+        try take("14-port",base+V3(57,3.14,12.55),base+V3(71.94,1.76,-1.46),0.914)
+        try take("15-rail",base+V3(74.68,1.592,-9.748),base+V3(71.54,0.346,-4.672),0.703)
+        try take("16-ladder",base+V3(36.682,0.427,-24.13),base+V3(39,-0.70,-26),0.896)
+        try take("17-swivel",base+V3(-54.34,1.412,-25.428),base+V3(-56,0.85,-28.12),0.744)
+        try take("18-hemp",base+V3(9.56,1.138,-28.442),base+V3(7.965,0.316,-27.104),0.704)
+        g.state.hours=19.88;g.state.wet=0.947
+        try take("19-steam",base+V3(46.11,1.429,25.97),base+V3(65.716,1.82,2.71),0.616)
+        try take("20-ward",base+V3(-10.821,1.612,-26.165),base+V3(3.03,2.241,-30.06),0.639)
         try saveLog("clyde.txt")
     }
 }

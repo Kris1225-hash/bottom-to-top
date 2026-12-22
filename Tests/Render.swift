@@ -19,7 +19,10 @@ import simd
         }
         if CommandLine.arguments.contains("--audio") {
             try Assemblies.radio()
-            try Assemblies.acoustics(Catalog(Network()))
+            let c=Catalog(Network())
+            try Assemblies.clyde()
+            try Assemblies.slipway(c)
+            try Assemblies.acoustics(c)
             try Assemblies.kite()
             try Assemblies.scanner();try Assemblies.backChannel();try Assemblies.gulls();try Assemblies.mills();try Assemblies.pier()
             return
@@ -66,6 +69,8 @@ import simd
         try Assemblies.industrial(c)
         try Assemblies.cornwall(c)
         try Assemblies.radio()
+        try Assemblies.clyde()
+        try Assemblies.slipway(c)
         try Assemblies.kite()
         try Assemblies.scanner();try Assemblies.backChannel();try Assemblies.gulls();try Assemblies.mills();try Assemblies.pier()
         let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/TestSaves")))

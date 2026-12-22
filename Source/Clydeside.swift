@@ -10,7 +10,7 @@ enum Canting {
     static let water:Float=deck-2.40
     static let doocot=V2(0,-29.765)
     static let yard=V2(964,23053)
-    static let hall=V2(975,22813)
+    static let hall=V2(975,22807.5)
     static func here(_ p:V2,_ margin:Float=0)->Bool {
         let d=abs(p-centre)
         return d.x<366+margin && d.y<649+margin
@@ -112,5 +112,58 @@ enum ClydesideShop {
         let first=owners[(n*13)%owners.count]+" "+goods[(n/3+bay*5)%goods.count]
         let stock=shopfronts[n%3]
         return [first,stock[(n*17+n/29)%stock.count]]
+    }
+}
+
+extension Canting {
+    static let apron=V2(87,36)
+    static let berth=V2(71.51,-0.75)
+    static let footprint=OBB(centre,apron*2)
+    static let pool=OBB(centre,half*2)
+    static let lofts=[doocot,-doocot]
+    static let rollers=[V2(-56,-28.18),V2(37,28.18),V2(-78,-12.39)]
+    static let smallPosts:[V2]={
+        var posts=[V2]()
+        for s:Float in [-1,1] {
+            for x:Float in [-72,-48,-24,-8,8,24,48,72] {posts.append(V2(x,s*27.10))}
+            for z:Float in [-20,-7,7,20] {posts.append(V2(s*76.04,z))}
+        }
+        return posts
+    }()
+    static let cleats:[V2]=[V2(-38,-26),V2(39,-26),V2(-37,26),V2(56,26),V2(-75,6),V2(75,-16)]
+    static let watch:[V2]=[V2(-82,-31),V2(82,-31),V2(-82,31),V2(82,31),V2(-40,-33.8),V2(40,-33.8),V2(-39,33.8),V2(40,33.8)]
+    static func inward(_ q:V2)->Float {
+        if abs(q.x)>=half.x {return q.x<0 ? pi/2:-pi/2}
+        return q.y<0 ? 0:pi
+    }
+    static func surface(_ p:V2)->Float? {
+        if !near(p,12.1) {return nil}
+        let d=abs(p-centre)
+        guard d.x<=apron.x && d.y<=apron.y else {return nil}
+        return d.x<half.x && d.y<half.y ? water:deck
+    }
+    /// Make a real hole. All grid vertices beneath the vertical quay
+    /// masonry lie below the water plane however they are triangulated.
+    static func ground(_ p:V2,_ edge:Float,_ old:Float)->Float {
+        let delta=abs(p-centre)
+        let d=max(delta.x-half.x,delta.y-half.y)
+        if d<4 {return water-4.6}
+        let outer=max(delta.x-apron.x,delta.y-apron.y)
+        let surface=mix(water-4.6,deck-0.033,ease(4,8,d))
+        let blend=(1-ease(1.2,9.1,outer))*ease(2.6,6.8,edge)
+        return mix(old,surface,blend)
+    }
+    static func install(_ c:Catalog) {
+        c.reserve(footprint)
+        c.addWall(pool,2.54,water,4)
+        func fixture(_ q:V2,_ size:V2,_ h:Float,_ solid:Bool=false) {
+            let b=OBB(centre+q,size,inward(q))
+            c.addWall(b,h,deck,4,solid:solid)
+        }
+        for q in lofts {fixture(q,V2(4.35,2.49),4.21,true)}
+        for q in rollers {fixture(q,V2(2.58,1.36),1.56)}
+        for q in smallPosts {fixture(q,V2(1.02,0.91),0.77)}
+        for q in watch {fixture(q,V2(0.42,0.42),6.3)}
+        for q in cleats {fixture(q,V2(0.64,0.37),0.72)}
     }
 }

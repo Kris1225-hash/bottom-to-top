@@ -481,10 +481,10 @@ final class Session {
                 if g.state.aboard || g.state.job != nil || g.state.goal != nil {g.target(nil)}
                 else {g.target(g.world.district(g.state.pos)?.localPier ?? "end")}
             case "t":
-                let available=g.state.availableStations
-                g.state.station=available.first(where:{$0>g.state.station}) ?? 0
+                g.state.cycleRadioStation()
                 g.band.tune(g)
-                g.say(stations[g.state.station]);g.sound?(.blip)
+                g.say(g.state.station==SlipwayRadio.dial ? SlipwayRadio.tuneNotice : stations[g.state.station])
+                g.sound?(.blip)
             case "p":camera.startPhoto(g);ui.photoGuide=true;show(.photo)
             case "h":ui.showHUD.toggle()
             case "space":jump=true

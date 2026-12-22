@@ -29,7 +29,7 @@ extension RotorField {
     }
 }
 
-let stations=["Radio off","Tide FM  /  97.4","Moorland  /  103.2","Relay  /  88.6","Your mix  /  95.7","Flip Side  /  91.8","After Hours  /  89.1","Breakers  /  105.8","Control  /  Police band"]
+let stations=["Radio off","Tide FM  /  97.4","Moorland  /  103.2","Relay  /  88.6","Your mix  /  95.7","Flip Side  /  91.8","After Hours  /  89.1","Breakers  /  105.8","Control  /  Police band",SlipwayRadio.label]
 extension PierField {
     init(_ g:Game,_ view:Viewpoint?) {
         self.init()
@@ -93,6 +93,7 @@ struct Mix {
     var projector:Float=0
     var horn:Float=0
     var station:Int=0
+    var slipwaySet:SlipwaySet?
     var recording=RadioCut()
     var cut:Broadcast = .confession
     var call=0
@@ -135,7 +136,8 @@ struct Mix {
         slip=g.drift
         step=s.motoring ? 0:length(s.velocity)
         if s.cycling {freewheel=abs(s.speed)*(1-sat((s.bike?.effort ?? 0)*1.76))}
-        station=ui.page == .title ? 1:s.station
+        let dial=s.station==SlipwayRadio.dial && s.slipwayOpen != true ? 0:s.station
+        station=ui.page == .title ? 1:dial
         if s.station==PoliceBand.dial {
             let receive=ui.audio && moving && ui.showHUD && g.receiverOpen
             scanner=SquelchField(tuned:receive,serial:g.band.serial,unit:g.band.caller,active:receive && g.dispatchLine != nil)
@@ -216,7 +218,18 @@ struct Mix {
             engine=1;wind=0.92;pitch=39;strain=0.72;step=0;slip=0;speed=0.27
             running=ui.audio ? 0.92:0;horn=trip.elapsed<0.79 ? 1:0
         }
+        if var set=g.slipwaySet,ui.page != .title,!s.motoring,s.ride==nil {
+            set.paused=set.paused || !moving || !ui.audio
+            slipwaySet=set
+            scanner.tuned=false
+        }
     }
+}
+
+struct SlipwayPosition {
+    let ticket:UInt64
+    let beat:Double
+    let stems:V4
 }
 // All oscillators and sequences are original. The capture path uses the same mixer as AVAudioEngine.
 final class Synth {
@@ -247,6 +260,11 @@ final class Synth {
     private var single=MarketSingle()
     private var afterHours=AfterHours()
     private var breakers=Breakers()
+    private(set) var slipwayRadio=Clyde()
+    private var liveSlipway=Clyde()
+    private var liveTicket:UInt64?
+    private var liveLevel:Float=0,liveTail:Float=0
+    private var liveLast=V2.zero
     private var winch=YardSound()
     private var link=RadioLink()
     var cueTime:Float=99,cue=Sound.blip
@@ -256,6 +274,14 @@ final class Synth {
     let melodies:[Float]=[1,1.1892,1.4983,2,2.3784,2,1.4983,1.3348]
     func set(_ m:Mix){
         if m.station==7 && station != 7 {breakers=Breakers()}
+        if m.station==SlipwayRadio.dial && station != SlipwayRadio.dial {slipwayRadio=Clyde()}
+        if let set=m.slipwaySet,set.ticket != liveTicket {
+            liveSlipway=Clyde(beat:set.startBeat,channels:set.channels)
+            liveTicket=set.ticket
+            liveLevel=0;liveTail=0;liveLast = .zero
+        } else if m.slipwaySet==nil {
+            liveLevel=0;liveTail=0;liveLast = .zero
+        }
         if m.station==6 && (station != 6 || m.cut != mix.cut) {afterHours=AfterHours()}
         link.set(m.call)
         if m.station==4 && (station != 4 || m.monitoring != mix.monitoring) {groove=Groove()}
@@ -265,6 +291,22 @@ final class Synth {
         mix=m
         if let note=m.cue {cue=note;cueTime=0;cuePhase=0}
         if station != m.station {station=m.station;radio=0;beat=0}
+    }
+    var slipwayPosition:SlipwayPosition? {
+        guard let set=mix.slipwaySet else {return nil}
+        return SlipwayPosition(ticket:set.ticket,beat:liveSlipway.beat,stems:set.paused ? .zero:liveSlipway.stems)
+    }
+    @inline(__always) private func concert(_ set:SlipwaySet,_ dt:Float,_ noise:Float,_ mid:Float)->V2 {
+        if set.paused {
+            // Briefly release the last sample without moving the transport.
+            liveLevel=0
+            liveTail=max(0,liveTail-dt*250)
+            return liveLast*liveTail
+        }
+        liveLevel=min(1,liveLevel+dt*125)
+        liveTail=1
+        liveLast=liveSlipway.sample(dt,noise,mid,set.channels&7)*liveLevel
+        return liveLast
     }
     @inline(__always) func wave(_ phase:inout Float,_ hz:Float)->Float {
         phase+=hz/sampleRate
@@ -381,7 +423,15 @@ final class Synth {
         // Mix the radio and interface sounds downstream of the closed
         // windows, preserving the recorded stereo field.
         var stereo:Float=0
-        if station==7 {
+        if let set=mix.slipwaySet {
+            let pair=concert(set,dt,noise,mid)
+            a+=pair.x;stereo=pair.y
+        } else if station==SlipwayRadio.dial {
+            radio+=(1-radio)*0.00025
+            let pair=slipwayRadio.sample(dt,noise,mid,7)
+            a+=pair.x*radio
+            stereo=pair.y*radio
+        } else if station==7 {
             radio+=(1-radio)*0.00025
             let pair=breakers.sample(dt,noise,mid)
             a+=pair.x*radio
@@ -449,6 +499,7 @@ final class AudioBus {
     private var source:AVAudioSourceNode?
     private let synth=Synth()
     private var pending=Mix()
+    private var livePosition:SlipwayPosition?
     private var guardLock=NSLock()
     private var okay=false
     func begin()throws {
@@ -456,6 +507,7 @@ final class AudioBus {
         let node=AVAudioSourceNode(format:format){[weak self] _,_,count,list in
             guard let self else{return noErr}
             if self.guardLock.try() {
+                self.livePosition=self.synth.slipwayPosition
                 self.synth.set(self.pending)
                 self.pending.cue=nil
                 self.guardLock.unlock()
@@ -479,6 +531,13 @@ final class AudioBus {
         guard okay else {return}
         var m=Mix(g,ui,view)
         guardLock.lock();m.cue=pending.cue;pending=m;guardLock.unlock()
+    }
+    /// Latest completed audio buffer. A new start or seek invalidates the previous position.
+    func slipwayPosition()->SlipwayPosition? {
+        guard okay,guardLock.try() else {return nil}
+        defer {guardLock.unlock()}
+        guard let position=livePosition,position.ticket==pending.slipwaySet?.ticket else {return nil}
+        return position
     }
     func end(){engine.stop();okay=false}
 }

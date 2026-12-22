@@ -108,6 +108,7 @@ final class Catalog {
     let world:Network
     var tiles=[Tile:[Lot]]()
     var aprons=[Tile:[Forecourt]]()
+    var stairFlagstones=[Tile:[StairFlagstones]]()
     var cornishFootways=[Tile:[Forecourt]]()
     private(set) var shillingYard:ShillingYard?
     private(set) var keastLane:KeastLane?
@@ -126,7 +127,7 @@ final class Catalog {
     private(set) var keeper:HeadKeeper!
     var recoveryLots=[Tile:[RecoveryLot]]()
     let pastures=PastureCache()
-    private var walkSurfaces=[Tile:[Forecourt]]()
+    private(set) var walkSurfaces=[Tile:[Forecourt]]()
     private var terraces=[Tile:[SiteLevel]]()
     private var contourLimit=[Tile:Int]()
     var walls=[Tile:[Wall]]()
@@ -278,6 +279,8 @@ final class Catalog {
         keastLane=KeastLane(self)
         keastLane?.install(self)
         PennyBank.sites(self)
+        Canting.install(self)
+        layStairFlagstones()
         // Every plot and terrain modifier must be present for the LOD survey.
         protectFoundations()
     }
@@ -807,6 +810,7 @@ struct Forecourt {
 }
 extension Catalog {
     func paved(_ p:V2)->Bool {
+        if Canting.surface(p) != nil {return true}
         if redways && Redway.near(p,4) {
             if Redway.onPath(p) || redwayWalks.contains(where:{$0.shape.distanceTo(p)<=0}) {return true}
         }
@@ -815,6 +819,7 @@ extension Catalog {
         return walkSurfaces[Tile(p,32)]?.contains(where:{$0.height(at:p) != nil})==true
     }
     func contactY(_ p:V2)->Float {
+        if let y=Canting.surface(p) {return y}
         if let deck=FirthBank.surface(p) {return deck}
         if HillLoch.contains(p,5) || (Headland.reach(p)>0 && inlet(p)<42) {return groundMesh(p)}
         if let deck=world.walkway(p) {return deck}
@@ -1041,6 +1046,7 @@ extension Catalog {
     }
     func ground(_ p:V2,_ edge:Float)->Float {
         let ground=graded(p,edge)
+        if Canting.near(p,23) {return Canting.ground(p,edge,ground)}
         if riverStreet && SteelValley.nearby(p,28) {return steel.landscape(p,ground)}
         if redways && edge>2.62 && Redway.near(p) {return Redway.ground(p,ground)}
         if edge>2.7 && FirthBank.near(p) {return FirthBank.depth(p,ground)}
@@ -1105,6 +1111,7 @@ extension Catalog {
     }
     func terrainLOD(_ key:Tile,_ lod:Int)->Int {
         let p=key.mid
+        if Canting.near(p,Tile.side*0.5+19) {return 0}
         if (p.y<153 && p.y > -183 && abs(p.x)<417) ||
             (p.y>35700 && p.y<36534 && abs(p.x-1440)<451 && abs(inlet(p))<324) {return 0}
         return min(lod,contourLimit[key] ?? 2)
