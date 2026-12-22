@@ -225,6 +225,9 @@ extension Catalog {
                 if lift<0.68 {tiles[key]?[i].basketLift=lift}
             }
         }
+        // Kiosks go in after the gardens. Leave a clear walking line
+        // between the future back of a kiosk and the lip of a tub.
+        let news=PaperRoute.places(self).flatMap { [$0.box]+($0.boardBox.map{[$0]} ?? []) }
         var beds=[V2]()
         for lot in shops.sorted(by:{$0.seed<$1.seed}) {
             let f=dir(lot.yaw),r=right(f),front=lot.p+f*lot.size.z*0.5
@@ -242,7 +245,9 @@ extension Catalog {
                       !(walls[Tile(p,32)] ?? []).contains(where:{$0.shape.distanceTo(p)<($0.type==5 ? 2:1.01)})
                 else {continue}
                 let pot=TownPlanter(p:p,yaw:lot.yaw,height:contactY(p),seed:lot.seed)
-                guard pot.rim.allSatisfy({paved($0) && abs(contactY($0)-pot.height)<0.058}),
+                let pass=p+f*1.24
+                guard !news.contains(where:{$0.distanceTo(pass)<0.61 || $0.distanceTo(p)<0.87}),
+                      pot.rim.allSatisfy({paved($0) && abs(contactY($0)-pot.height)<0.058}),
                       length_squared(obstruction(p+f*1.24,0.59))<0.0001 else {continue}
                 planters[Tile(p),default:[]].append(pot)
                 addWall(pot.body,0.83,pot.height,5)
