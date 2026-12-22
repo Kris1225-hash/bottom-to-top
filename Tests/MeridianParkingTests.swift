@@ -237,7 +237,7 @@ enum MeridianParkingChecks {
         guard migrated.revision>=25,migrated.validDeck,migrated.storey == .deck(0),
               migrated.pos==start,migrated.car?.p==start,migrated.car?.id==hero.id,
               migrated.car?.color==hero.color,migrated.car?.storey==migrated.storey,
-              migrated.parked.count==MultiStorey.stock.count+1,
+              migrated.parked.count==MultiStorey.stock.count+ComfortZone.fleet.count+1,
               let kept=migrated.parked.first(where:{$0.id==guest.id}),
               kept.color==guest.color,kept.model==guest.model,distance(kept.p,p)<80 else {
             throw GameError.message("Meridian road book • revision 24 migration lost a car, paint or support")

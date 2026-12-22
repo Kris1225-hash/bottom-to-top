@@ -43,6 +43,132 @@ extension QA {
             fix(M.at(x,z),floor,bearing,true)
             try follow(name,seat)
         }
+        if opt.has("--jump") {
+            typealias J=CabJump
+            weather(16.86,0.058)
+            g.crowdClock=900
+            let p=J.at(0,-32)
+            g.enter(Parked(id:9797,p:p,yaw:J.yaw,model:.cairn,color:CairnSix.factoryColour,storey:.deck(0)))
+            g.state.cabJump=J(carID:9797)
+            let contacts=g.state.contacts
+            var queue:[Float]=[5833.6,5841.6,5845.9,5849.3,5855.36,5867.19,5883.83,5896]
+            func still(_ name:String,_ a:V3,_ b:V3,_ f:Float=0.816)throws {
+                s.view=Viewpoint(eye:a,target:b,fov:f)
+                try autoreleasepool {try snap(name)}
+            }
+            for _ in 0..<860 where !queue.isEmpty && g.mode == .street {
+                let j=g.state.cabJump,grade=g.state.carrierPose.map{sin($0.pitch)*0.52} ?? 0
+                let pedal=clamp((32/2.23694-g.state.speed)*0.55+0.04+grade,-0.65,1)
+                let steer=clamp(-J.local(g.state.pos).x*0.22,-0.25,0.25)
+                let drive=j?.result==nil ? Control(gas:pedal,steer:j?.phase == .airborne ? 0:steer):Control(gas:1)
+                g.step(1/60,drive)
+                if let x=queue.first,g.state.pos.x>=x {
+                    queue.removeFirst()
+                    let n=8-queue.count,h=g.state.carrierPose?.y ?? g.catalog.contactY(g.state.pos)
+                    let middle=v3(g.state.pos,h+0.698)
+                    try follow("v8-"+String(n))
+                    if n==2 {try still("v8-ramps",middle+V3(-4,1.233,-6.24),middle+V3(1,0.29,0))}
+                    if n==4 {
+                        try check(g.state.carrierElevated,"in flight over truck")
+                        try still("v8-cab",V3(5854.211,17.894,8548.3),middle-V3(1.22,1.19,0),0.734)
+                        try still("v8-clear",V3(5855.19,16.681,8558.83),middle-V3(0.522,0.43,0),1.062)
+                    }
+                    if n==5 {try still("v8-leap",V3(5865,17.17,8544),middle-V3(4.086,1.859,0),0.717)}
+                    if n==7 {try still("v8-arcade",V3(5861,17.12,8552),middle-V3(0,-0.96,1.5),0.743)}
+                    log("V8 • "+String(n)+" position "+String(describing:middle)+" mph "+String(g.state.mph))
+                }
+            }
+            try check(queue.isEmpty && g.state.contacts==contacts && g.state.cabJump?.result == .clean,"full V8 escape through the passage")
+            g.state.cabJump=nil
+            fix(CodShop.counter,nil,pi/2)
+            weather(21.33,0.832)
+            try still("cod-shop",V3(5864.89,16.772,8544),V3(5875,16.98,8548.11),0.762)
+            try check(g.chipOrder,"chippy counter reachable")
+            log("PASS • V8 full jump and escape, "+String(captures)+" angles")
+            try saveLog("jump.txt")
+            return
+        }
+        if opt.has("--basin") {
+            typealias L=LongStay
+            weather(16.67)
+            fix(L.lookout,nil,-pi/2+L.yaw)
+            let hull=L.hull(g.state.clock)
+            func berth(_ name:String,_ a:V3,_ b:V3,_ f:Float=0.812)throws {
+                s.view=Viewpoint(eye:hull.at(a),target:hull.at(b),fov:f)
+                try autoreleasepool {try snap(name)}
+            }
+            try check(ArtLibrary.shared?["longstay",0] != nil,"boat mesh")
+            try berth("marina",V3(8.9,13.75,-5.53),V3(2.96,0.90,-0.08),0.964)
+            try berth("mooring",V3(3.11,2.51,9.27),V3(-0.38,1.053,3.854),0.944)
+            try berth("longstay",V3(3.19,2.46,-7.73),V3(0.046,1.525,-4.862),0.846)
+            try berth("stern",V3(-2.91,2.01,-9.931),V3(0.509,1.323,-5.942),0.802)
+            try berth("basket",V3(2.5,2.941,0.248),V3(0.412,1.583,-1.086),0.988)
+            try follow("basin-walk")
+            let (bird,_,_)=L.mallard(0,g.state.clock)
+            s.view=Viewpoint(eye:bird.at(V3(-1.07,0.56,0.842)),target:bird.at(V3(0,0.061,-0.516)),fov:0.844)
+            try snap("mallards")
+            try check(abs(L.local(xz(bird.p)).x+15.87)>0.95 && L.isWater(xz(bird.p)),"duck in basin")
+            fix(L.gangway,nil,L.yaw-pi/2)
+            for _ in 0..<57 {g.step(1/60,Control(gas:1,camera:L.yaw-pi/2))}
+            try check(g.atLongStay && length(g.state.velocity)<0.079,"walked across the aft gate and stopped at the rail")
+            for _ in 0..<18 {g.step(1/60,Control())}
+            try follow("aboard")
+            try berth("tiller",V3(-1.989,2.127,-9.964),V3(0.31,1.614,-5.968),0.814)
+            weather(20.6,0.159)
+            try berth("evening",V3(-5.71,1.65,-6.3),V3(-0.063,1.52,-1.521),0.926)
+            try berth("basin-approach",V3(21.379,2.67,-6.32),V3(12.51,1.815,0.122),0.847)
+            log("PASS • Long Stay • "+String(captures)+" angles")
+            try saveLog("basin.txt")
+            return
+        }
+        if opt.has("--boulevards") {
+            func town(_ name:String,_ a:V3,_ b:V3,_ f:Float)throws {
+                fix(xz(a),nil,yawOf(xz(b-a)))
+                s.view=Viewpoint(eye:a,target:b,fov:f)
+                try autoreleasepool {try snap(name)}
+            }
+            weather(15.84)
+            try town("mk-h6",V3(5814,18.27,8619),V3(5798,17.48,8590),0.749)
+            try town("mk-court",V3(5317.83,21,8753.61),V3(5290,16.39,8723),0.859)
+            try town("mk-garden",V3(5801.5,42,8577.1),V3(5748.5,15.35,8539.3),0.779)
+            try town("mk-kerb",V3(5852.86,16.8,8511.45),V3(5855.23,15.25,8509.1),0.889)
+            try town("mk-walk",V3(5756.51,16.7,8608.4),V3(5756.62,16.35,8550.8),0.839)
+            weather(22.27,0.872)
+            try town("mk-v8",V3(5853.38,17.65,8574.74),V3(5841.06,15.93,8571.27),0.799)
+            try town("mk-wet",V3(5816,17.70,8617),V3(5798.79,17.57,8590),0.811)
+            log("PASS • Boulevards • "+String(captures)+" angles")
+            try saveLog("boulevards.txt")
+            return
+        }
+        if opt.has("--pitch") {
+            typealias Z=ComfortZone
+            let local=v3(Z.centre,Z.level)
+            func shot(_ name:String,_ a:V3,_ b:V3,_ fov:Float=0.9)throws {
+                s.view=Viewpoint(eye:local+a,target:local+b,fov:fov)
+                try autoreleasepool {try snap(name)}
+            }
+            for name in ["comfortzone","salesdesk","clubchair","zonecup","plipper"] {
+                try check(ArtLibrary.shared?[name,0] != nil,name+" on disk")
+            }
+            weather(15.76)
+            fix(Z.meet,nil,0)
+            try shot("pitch-gate",V3(-1.78,2.27,-23.67),V3(0,1.54,1.76),0.891)
+            try shot("pitch-stock",V3(13.04,8.26,-13.681),V3(-3.83,1,2.86),1.045)
+            try shot("pitch-front",V3(-4.17,2.26,-1.37),V3(0,1.867,7.7),0.824)
+            try shot("pitch-desk",V3(-1.68,1.49,7.78),V3(-0.016,1.233,10.42),0.841)
+            try shot("pitch-cups",V3(0.212,1.22,8.409),V3(-0.034,0.783,9.251),0.741)
+            try shot("pitch-rack",V3(1.079,1.631,12.44),V3(1.351,1.61,13.498),1.021)
+            fix(Z.startFeet,nil,0)
+            try follow("pitch-door")
+            fix(Z.meet,nil,0)
+            try follow("pitch-host")
+            weather(22.16,0.881)
+            try shot("pitch-late",V3(-8.176,2.29,-10.84),V3(1.586,1.221,5.544),0.884)
+            try shot("pitch-shut",V3(2.553,1.536,8.119),V3(-0.58,1.146,10.115),0.916)
+            log("PASS • \(captures) showroom views")
+            try saveLog("pitch.txt")
+            return
+        }
         if opt.has("--cast") {
             weather(15.21)
             for actor in g.showroomActors {

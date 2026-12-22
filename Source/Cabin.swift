@@ -83,7 +83,7 @@ struct DrivingSeat {
     init(_ game:Game,_ vehicle:Vehicle,_ orbit:Float,_ lift:Float) {
         let s=game.visible
         model=vehicle
-        let root=Chassis.frame(game.catalog,s.pos,s.yaw,vehicle,true,s.storey)
+        let root=s.carrierPose?.frame(at:s.pos,yaw:s.yaw) ?? Chassis.frame(game.catalog,s.pos,s.yaw,vehicle,true,s.storey)
         shell=Chassis(root,V2(game.pitch,game.lean),s.steer,game.tireSpin*0.35).shell
         let head=clamp(orbit,-1.236,1.236)
         let look=clamp(-0.125-lift,-0.501,0.307)

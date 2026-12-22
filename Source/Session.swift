@@ -581,6 +581,7 @@ final class Session {
                 drawing.bike=bike
             }
             drawing.lift=mix(lastPose.lift,g.state.lift,ratio)
+            drawing.cabJump=drawing.cabJump?.shown(from:lastPose.cabJump,ratio)
             g.displayed=drawing
         }
     }

@@ -74,7 +74,7 @@ extension MultiStorey.Support {
 }
 
 extension Catalog {
-    var initialFleet:[Parked] {vehicles+MultiStorey.stock}
+    var initialFleet:[Parked] {vehicles+MultiStorey.stock+ComfortZone.fleet}
     /// A wheel/foot probe beside a landing must inherit its owner's support,
     /// never the highest triangle under its projected point.
     func floorProbe(_ q:V2,_ p:V2,_ support:MultiStorey.Support?,walking:Bool=false)->Float {

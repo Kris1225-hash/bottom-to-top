@@ -322,6 +322,22 @@ float3 water(float3 p,float3 d,float dist,float3 mask,float shadow,constant Fram
     c=mix(c,white*(.22+.78*sun),foam);
     return c*(1.-.23*sun*(1.-shadow));
 }
+
+// A narrow pound with stone walls. In still water the chimney and lamps
+// keep their reflected shapes instead of breaking up in coastal surf.
+float3 canal(float3 p,float3 d,float3 mask,float shadow,constant Frame &fr,float4 bounce){
+    float phase;
+    float3 n=normalize(mix(float3(0,1,0),ripple(p,fr,phase),.18));
+    float3 reflected=reflect(d,n);
+    float fresnel=pow(saturate(1.+dot(d,n)),4.);
+    float sun=fr.sun.w;
+    float3 sky=atmosphere(reflected,fr);
+    float3 env=mix(sky*.73,bounce.xyz,bounce.w);
+    float3 peat=mask*(.18+.63*sun)*(.89+.15*smoothNoise(p.xz*.36+fr.eyeTime.w*.04));
+    float3 colour=mix(peat,env,.17+.53*fresnel+.52*bounce.w*(1.-fresnel));
+    float glint=pow(saturate(dot(reflected,fr.sun.xyz)),512.);
+    return colour+float3(.92,.80,.57)*glint*.78*sun*shadow*(1.-.77*fr.storm.x);
+}
 // Local light from the console strip and two pendants modelled in Blender.
 float mixerLamp(float3 v,float3 normal) {
     float l2=max(.025,dot(v,v));
@@ -829,7 +845,13 @@ float3 roofSlates(float3 c,float3 p,float3 n,float distanceToEye,float wet) {
 
 // Analytic ambient fill for car park 4. Direct light is accumulated
 // separately from the CPU-selected steel fixtures and their RT masks.
+bool pitchCeiling(float3 p) {
+    float3 q=p-float3(5812.,15.04,8869.4);
+    return abs(q.x)<5.32 && abs(q.z)<3.19 && q.y>=-.04 && q.y<2.99;
+}
 bool meridianCeiling(float3 p) {
+    if(p.z>8800.) return pitchCeiling(p);
+    if(p.x>5873.97 && p.x<5890.46 && p.z>8551.54 && p.z<8562.08 && p.y<19.409) return true;
     float3 q=p-float3(5803.,15.06,8557.);
     if(abs(q.x)>32.36 || abs(q.z)>32.84 || q.y<-.09 || q.y>=6.61) return false;
     float z=q.x>0. ? q.z+24. : 24.-q.z;
@@ -1080,7 +1102,13 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
         float3 sky=float3(.069,.081,.097)*max(0.,n.y);
         shaded+=c*(warm+sky+rim*.163)*(.27+.73*daylight);
     }
-    if(indoor) {
+    if(indoor && p.z>8800.) {
+        float3 q=p-float3(5812.,15.04,8869.4);
+        float door=1.-smoothstep(.22,4.7,length(q.xz-float2(0.,-3.1)));
+        float3 fill=float3(.462,.383,.304)+float3(.123,.151,.173)*daylight;
+        shaded=mix(c*fill,shaded,.284+.47*door);
+        shaded+=float3(.041,.034,.03)*saturate(-n.y);
+    } else if(indoor) {
         float3 q=p-float3(5803.,15.06,8557.);
         float edge=1.-smoothstep(1.3,12.,min(32.5-abs(q.x),33.-abs(q.z)));
         float high=saturate(-n.y);
@@ -1116,6 +1144,7 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
     if(fr.arcade[0].w!=0.)shaded+=arcadeWash(p,n,c,r,shine,fr);
     shaded+=glow;
     if(m==3) {shaded=water(p,d,dist,c,visibility,fr,bounce);c=float3(.099,.22,.28);}
+    if(m==50) {shaded=canal(p,d,c,visibility,fr,bounce);}
     if(fr.carPos.w>.5) {
         float2 v=p.xz-fr.carPos.xz,f=fr.forward.xz;
         float2 q=float2(dot(v,float2(f.y,-f.x)),dot(v,f));
@@ -1360,14 +1389,14 @@ fragment half4 ray_fragment(Vary in [[stage_in]], constant Frame &fr [[buffer(1)
     // and no screen-space sampling. A miss falls back to the procedural sky.
     float4 bounce=0.;
     const uint m=in.mat;
-    bool glossy=m==3 || m==4 || m==27 || m==5 || m==10 || m==13 || m==15 || m==49 || ((m==1 || m==28 || m==47) && fr.weather.y>.06);
+    bool glossy=m==3 || m==4 || m==27 || m==5 || m==10 || m==13 || m==15 || m==49 || m==50 || ((m==1 || m==28 || m==47) && fr.weather.y>.06);
     if(glossy && dist<126. && (uint(fr.weather.w)&2u)==0u) {
         float3 incident=v/max(dist,.001);
         float3 mirror=n;
-        if(m==3) {
+        if(m==3 || m==50) {
             float phase;
             float3 perturbed=ripple(in.world,fr,phase);
-            mirror=normalize(mix(float3(0,1,0),perturbed,.51));
+            mirror=normalize(mix(float3(0,1,0),perturbed,m==50 ? .18:.51));
         }
         if(m==1 || m==28 || m==47) {
             float2 waves=in.world.xz*2.1;

@@ -25,8 +25,12 @@ final class TileBuilder {
         if medium {pavement();stripes();links();lizardYards();shopPaving(atlas.aprons[tile]);bayLines()}
         shopPaving(atlas.cornishFootways[tile],seated:true)
         shillingPlots()
+        miltonStreetScenery()
         if Canting.near(tile.mid,Tile.side/2+18) {cantingQuay()}
         if tile==Tile(MultiStorey.centre) {mesh.meridian(lod)}
+        if tile==LongStay.tile {mesh.marinaBasin(lod)}
+        if tile==Tile(ComfortZone.centre) {mesh.comfortZone(lod)}
+        if tile==Tile(CodShop.site) {mesh.codShop(lod)}
         if tile==Tile(PennyBank.centre) {mesh.pennyBank(lod)}
         if tile==Tile(Platers.centre) {mesh.platersHall()}
         if medium && tile==Tile(Platers.parked) {ticketsBay()}
@@ -99,9 +103,11 @@ final class TileBuilder {
             duff(&nodes,steps)
         }
         let n=steps+1,works=Canting.here(tile.mid,Tile.side)
+        let cut=LongStayTerrain.crosses(tile)
         for j in 0..<steps {for i in 0..<steps {
             let k=j*n+i
             let a=nodes[k],b=nodes[k+n],c=nodes[k+n+1],d=nodes[k+1]
+            if cut && LongStayTerrain.replace(a,b,c,d,in:mesh) {continue}
             // The stone portal spans these three steep quads. The roof,
             // sides and tunnel lining replace the hillside all the way
             // to the next row of four metre terrain vertices.
@@ -118,6 +124,7 @@ final class TileBuilder {
         }}
         func skirt(_ a:Int,_ b:Int) {
             let p=nodes[a],q=nodes[b]
+            if cut && LongStayTerrain.replaceSkirt(p,q,in:mesh) {return}
             mesh.quad(p.p,q.p,q.p-up*9,p.p-up*9,(p.color+q.color)*0.46,.field,normal:up)
         }
         for j in 0..<steps {
@@ -211,12 +218,14 @@ final class TileBuilder {
                 }
                 if section.walk && !village {
                     let outer=edge+side*2.62
-                    strip(edge,outer,0.072,foot,.paving)
-                    strip(edge,edge+side*0.21,0.102,curb,.stone)
-                    let p=w.asphalt(a.p+r0*edge,h-0.076),q=w.asphalt(b.p+r1*edge,h-0.076)
-                    mesh.quad(p,q,q+up*0.18,p+up*0.18,curb,.stone)
-                    if i%4==0 && detail {
-                        strip(edge+side*0.27,outer,0.084,rgb(0x6e7171),.matte,0.01,0.028)
+                    if !miltonKerbWalk(road,a,b,side,h,foot,curb) {
+                        strip(edge,outer,0.072,foot,.paving)
+                        strip(edge,edge+side*0.21,0.102,curb,.stone)
+                        let p=w.asphalt(a.p+r0*edge,h-0.076),q=w.asphalt(b.p+r1*edge,h-0.076)
+                        mesh.quad(p,q,q+up*0.18,p+up*0.18,curb,.stone)
+                        if i%4==0 && detail {
+                            strip(edge+side*0.27,outer,0.084,rgb(0x6e7171),.matte,0.01,0.028)
+                        }
                     }
                 }
                 if bridge || (detail && style == .motorway && !intersection && !urban && !opening) {

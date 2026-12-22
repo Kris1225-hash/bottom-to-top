@@ -588,7 +588,9 @@ extension Canvas {
             text(ui.hint("SHIFT","RB") + "   "+pace+"      "+ui.hint("M","↑")+"   Map",1432,830,13,parchment,.bold,.center)
         }
         var prompt="",keyName="E"
-        if let (key,label)=g.ticketPrompt {(keyName,prompt)=(key,label)}
+        if g.atLongStay {prompt=g.nextWatch==6 ? "Long Stay   /   Tea at sunrise   •   06:00":"Long Stay   /   Tea at six   •   18:00"}
+        else if g.chipOrder {prompt=s.hotChips ? "Still hot   /   Sprint boost":"Cod Shop   /   Chips   £3   /   Sprint boost"}
+        else if let (key,label)=g.ticketPrompt {(keyName,prompt)=(key,label)}
         else if let (key,label)=g.pennyPrompt {(keyName,prompt)=(key,label)}
         else if let (key,label)=g.tailHint {(keyName,prompt)=(key,label)}
         else if let job=s.job,let trip=job.shift {(keyName,prompt)=dutyHint(g,job,trip)}

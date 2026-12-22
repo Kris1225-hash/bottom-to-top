@@ -171,7 +171,7 @@ extension Game {
         let cam=dir(i.camera)
         let input=i.movement ?? (cam*i.gas+right(cam)*i.steer)
         let carrying=state.job?.flowers != nil
-        let pace:Float=carrying ? (i.run ? 4.62:2.68):(i.run ? 7.4:3.95)
+        let pace:Float=carrying ? (i.run ? 4.62:2.68):(i.run ? (state.hotChips ? 8.82:7.4):3.95)
         let v=unit(input)*min(1,length(input))*pace
         state.velocity=lerp(state.velocity,v,min(1,dt*(state.lift>0 ? 5:15)))
         if length_squared(v)>0.02 {
@@ -193,7 +193,8 @@ extension Game {
             }
         }
         if state.tow != nil {p+=haulingObstacle(p,0.39)}
-        p+=catalog.obstruction(p,0.37)
+        if let onBoard=LongStay.step(old,p) {p=onBoard}
+        else {p+=catalog.obstruction(p,0.37)}
         if TramWorks.near(p,2) {p+=TramWorks.pushes(state.boxOffice,p,0.37)}
         if distance_squared(PennyBank.centre,p)<sq(5.8) {
             p+=change.obstacle(p,0.37)
@@ -202,6 +203,7 @@ extension Game {
             if q.x<3.96 && q.y<3.6 && state.lift>ceiling {state.lift=ceiling;state.airborne=min(0,state.airborne)}
         }
         p+=catalog.countryCollision(p,0.37,state.lift)
+        if state.cabJump != nil {p+=CabJump.footPush(p,0.37)}
         let deck=state.storey != nil || MultiStorey.near(old,8)
         if !deck,let bike=state.cycleObstacle(p),state.lift<1.1 {p+=bike.push(p,radius:0.37)}
         for e in state.parked where !deck && abs(e.p.y-p.y)<5 && distance_squared(e.p,p)<25 {
@@ -210,6 +212,12 @@ extension Game {
         if catalog.contactY(p)-catalog.contactY(old)>0.52 && state.lift<0.5 {p=old}
         if state.storey?.aboveGround != true {p=keepJoOnFoot(from:old,to:p)}
         if deck {p=onDeck(from:old,to:p)}
+        if LongStay.near(p),LongStay.walkHeight(p) != nil,dt>0 {
+            // A runner meets the taffrail well before their requested stride
+            // is spent. Stop the gait where their feet actually stopped.
+            let realised=(p-old)/dt
+            if length_squared(realised)<length_squared(state.velocity) {state.velocity=realised}
+        }
         state.pos=p
         state.stepPhase+=Gait(length(state.velocity)).advance(distance(p,old),1.02)
         state.speed=0;drift=0;lean=0;pitch=0;brakeLights=false
@@ -229,6 +237,7 @@ extension Game {
 
     func drive(_ dt:Float,_ i:Control){
         guard let car=state.car else{return}
+        if driveOverCab(dt,i) {return}
         let model=car.model
         let old=state.pos,oldYaw=state.yaw,f=state.direction
         let surface=world.nearest(old)
@@ -259,7 +268,8 @@ extension Game {
         let excess=min(8,max(abs(v)-cap,0)*2.4)
         let loss=(brake*max(traction,0.72)+resistance+(dirt ? 1.25:0)+excess)*dt
         let deck=state.storey != nil || MultiStorey.near(old,10)
-        let hill=(state.storey != nil ? deckGrade(old,f):gravityAlong(old,f,dirt))*ease(0.4,4,abs(v))
+        let grade=carrierGrade(f) ?? (state.storey != nil ? deckGrade(old,f):gravityAlong(old,f,dirt))
+        let hill=grade*ease(0.4,4,abs(v))
         v+=(accel+hill)*dt
         v=sign(v)*max(0,abs(v)-loss)
         v=clamp(v,-12,max(abs(state.speed),cap))
@@ -328,7 +338,8 @@ extension Game {
             if severity>3.0 {impact(severity*0.79/model.mass,"Impact",from:-normal)}
         }
         if state.storey?.aboveGround != true {p=keepDriverClear(from:old,yaw:oldYaw,to:p,model:model)}
-        if deck {p=constrainCar(old,p,oldYaw,model)}
+        if deck && !state.carrierElevated {p=constrainCar(old,p,oldYaw,model)}
+        if state.cabJump != nil {p=carrierGround(old,oldYaw,p,dt,model)}
         state.pos=p
         if (drift>0.47 || (dirt && av>6)) && dust.count<96 && effects.chance(0.72) {
             let puff=p-yawForward*span+right(yawForward)*(effects.chance(0.5) ? 0.81:-0.81)

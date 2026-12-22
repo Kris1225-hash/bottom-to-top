@@ -33,6 +33,14 @@ import simd
             print("Doo • \(total) flight checks • \(failed) failures")
             exit(failed==0 ? 0:1)
         }
+        if part=="--cab-jump" {
+            do {try CabJumpTests.run(c)} catch {print(error);exit(1)}
+            return
+        }
+        if part=="--marina" {
+            do {try LongStayChecks.run(c)} catch {print(error);exit(1)}
+            return
+        }
         if part=="--bank-parking" {
             do {try BankParkingTest.run(c)} catch {print(error);exit(1)}
             return

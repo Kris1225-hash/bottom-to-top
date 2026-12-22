@@ -179,7 +179,10 @@ extension Network {
             let top=grade(p.y)+0.095+road.surfaceLift
             if hit.edge<=0 {return top}
             let section=surface(road,hit.section)
-            if section.walk {return top+(hit.edge<0.21 ? 0.102:0.072)}
+            if section.walk {
+                let kerb:Float=hit.edge<0.21 ? 0.102:0.072
+                return top+kerb*MiltonKerbs.scale(road,p)
+            }
             if !section.urban && !road.ring && !section.bridge && hit.edge<0.54 {return top-0.042}
             if section.bridge && hit.edge<1.5 {return top}
         }

@@ -6,14 +6,25 @@ import simd
         do {try run()} catch {print(error);exit(1)}
     }
     static func run()throws{
+        if CommandLine.arguments.contains("--boulevards") {try Assemblies.miltonBoulevards();return}
         if CommandLine.arguments.contains("--vehicle-cpu") || CommandLine.arguments.contains("--cairn-art") {
             let c=Catalog(Network()),book=try ArtLibrary.bundled.get()
             try Assemblies.check()
+        try Assemblies.floorTests()
+        guard DanceTests.run()==0 else {throw GameError.message("Dance motion checks")}
             try Assemblies.cockpit(c)
             try Assemblies.hinges(c)
             if CommandLine.arguments.contains("--cairn-art") || book[Vehicle.cairn.asset,0] != nil {
                 try Assemblies.cairnArt(c,book)
             }
+            return
+        }
+        if CommandLine.arguments.contains("--cab-jump") {
+            try CabJumpArtTests.run(Catalog(Network()))
+            return
+        }
+        if CommandLine.arguments.contains("--marina") {
+            try MarinaArtChecks.run(Catalog(Network()))
             return
         }
         if CommandLine.arguments.contains("--bus-door") {try Assemblies.busCamera(Catalog(Network()));return}
@@ -27,6 +38,11 @@ import simd
             try SignSight.audit(Catalog(Network()),verbose:true)
             return
         }
+        if CommandLine.arguments.contains("--dance") {
+            try Assemblies.floorTests()
+            guard DanceTests.run()==0 else {throw GameError.message("Dance motion checks")}
+            return
+        }
         if CommandLine.arguments.contains("--audio") {
             try Assemblies.radio()
             let c=Catalog(Network())
@@ -35,6 +51,7 @@ import simd
             try Assemblies.slipway(c)
             try Assemblies.stage()
             try Assemblies.floorTests()
+            guard DanceTests.run()==0 else {throw GameError.message("Dance motion checks")}
             try WheelhouseChecks.run(c)
             try Assemblies.boxSeat(c)
             try Assemblies.turntable()

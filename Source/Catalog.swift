@@ -118,6 +118,7 @@ final class Catalog {
     var zebraTiles=[Tile:[Zebra]]()
     var stands=[Tile:[StreetStand]]()
     var planters=[Tile:[TownPlanter]]()
+    private(set) var miltonBoulevards=MiltonBoulevards()
     var household=[Tile:[HouseholdItem]]()
     private var redways=false,riverStreet=false
     var redwayProps=[Tile:[Redway.Prop]]()
@@ -288,11 +289,16 @@ final class Catalog {
         TramWorks.install(self)
         Doocot.register(self)
         MultiStorey.install(self)
+        ComfortZone.install(self)
+        CodShop.install(self)
         layStairFlagstones()
         placeYardProps(clyde:true)
+        LongStay.install(self)
         // Every plot and terrain modifier must be present for the LOD survey.
         protectFoundations()
         placeClydeSigns()
+        miltonBoulevards=MiltonBoulevards.make(self)
+        miltonBoulevards.reserveStreetFurniture(self)
     }
     func site(_ id:String)->Site { markers[lookup[id]!] }
     func reserve(_ shape:OBB) {
@@ -387,7 +393,7 @@ final class Catalog {
         let body=obj.body
         let key=Tile(p)
         for k in -1...1 {for j in -1...1 {occupied[parcelKey.offset(j,k),default:[]].append(parcel)}}
-        if !special && MultiStorey.replaces(p,kind) {return}
+        if !special && (MultiStorey.replaces(p,kind) || ComfortZone.replaces(p,kind) || CodShop.replaces(p,kind)) {return}
         // The access routes to the Clyde cross a few older tree belts.
         // Keep their survey reservations, never the trunks in a live lane.
         if (kind == .oak || kind == .pine || kind == .tree),Canting.here(p),
@@ -778,6 +784,7 @@ extension Catalog {
     // A wall and a narrow object can push in opposite directions. A
     // net correction of zero does not establish free space for a spawn.
     func clearForFoot(_ p:V2,_ radius:Float)->Bool {
+        if LongStay.blocks(p,radius) {return false}
         if world.circles.contains(where:{distance_squared($0.center,p)<sq($0.island+radius)}) {return false}
         return !(walls[Tile(p,32)] ?? []).contains{$0.type != 3 && $0.shape.distanceTo(p)<radius}
     }
@@ -791,7 +798,7 @@ extension Catalog {
         if let group=walls[Tile(p,32)] {
             for e in group where e.type != 3 || radius>0.7 {offset+=e.shape.push(p+offset,radius:radius)}
         }
-        return offset
+        return offset+LongStay.waterPush(p+offset,radius)
     }
 }
 
@@ -821,6 +828,8 @@ struct Forecourt {
 }
 extension Catalog {
     func paved(_ p:V2)->Bool {
+        if miltonBoulevards.height(p) != nil {return true}
+        if ComfortZone.surface(p) != nil || CodShop.surface(p) != nil {return true}
         if Canting.yardFloor(p) || Canting.surface(p) != nil {return true}
         if redways && Redway.near(p,4) {
             if Redway.onPath(p) || redwayWalks.contains(where:{$0.shape.distanceTo(p)<=0}) {return true}
@@ -830,7 +839,15 @@ extension Catalog {
         return walkSurfaces[Tile(p,32)]?.contains(where:{$0.height(at:p) != nil})==true
     }
     func contactY(_ p:V2)->Float {
+        let y=contactBeforeMilton(p)
+        if let walk=miltonBoulevards.height(p) {return max(y,walk)}
+        return y
+    }
+    func contactBeforeMilton(_ p:V2)->Float {
+        if let h=ComfortZone.surface(p) ?? CodShop.surface(p) {return h}
         if let s=MultiStorey.approach(p),let h=MultiStorey.height(at:.init(p:p,support:s)) {return h}
+        if let feet=LongStay.walkHeight(p) {return feet}
+        if LongStay.isWater(p) {return LongStay.bed}
         if let y=Canting.surface(p) {return y}
         if Platers.apron.distanceTo(p)<=0 {return Platers.level}
         if TramWorks.near(p) {return TramWorks.deck}
@@ -958,6 +975,7 @@ extension Catalog {
         }
     }
     func driveway(_ p:V2)->Bool {
+        if ComfortZone.surface(p) != nil || CodShop.surface(p) != nil {return true}
         if FirthBank.surface(p) != nil {return true}
         return walkSurfaces[Tile(p,32)]?.contains(where:{$0.service && $0.height(at:p) != nil})==true
     }
@@ -1060,6 +1078,8 @@ extension Catalog {
     }
     func ground(_ p:V2,_ edge:Float)->Float {
         let ground=graded(p,edge)
+        if edge>0.66,let h=CodShop.surface(p) {return min(h-0.119,ground)}
+        if ComfortZone.near(p,6),edge>0.4 {return ComfortZone.ground(p,ground)}
         if MultiStorey.near(p,5),edge>0.4 {return MultiStorey.ground(p,ground)}
         if TramWorks.near(p,11) {return TramWorks.ground(p,edge,ground)}
         if Canting.near(p,23) {return Canting.ground(p,edge,ground)}

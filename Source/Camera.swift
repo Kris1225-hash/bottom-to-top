@@ -186,7 +186,8 @@ final class Camera {
         }
         let s=g.visible,p=s.pos,drive=s.motoring
         let jump=last==nil || distance_squared(last ?? p,p)>sq(32)
-        let base=s.aboard ? 0:g.catalog.standingY(p,s.storey)
+        let carrier=s.carrierPose
+        let base=s.aboard ? 0:(carrier?.y ?? g.catalog.standingY(p,s.storey))
         let deck=MultiStorey.near(p,17),covered=s.storey?.sheltered == true
         if jump {smoothed=base;yaw=s.yaw}
         if deck && abs(smoothed-base)>0.9 {smoothed=base}
@@ -250,7 +251,7 @@ final class Camera {
         var radius:Float=drive ? (cam==1 ? 11.8:close ? 1.06:6.96)+moving*0.93+max(0,carHeight-1.6)*0.82:(cam==1 ? 5.67:cam==2 ? 2.61:3.85)
         if s.cycling {radius=cam==1 ? 7.4:cam==2 ? 2.41:4.27}
         let room=drive ? nil:g.catalog.studio(p)
-        let indoors=room?.inside(p)==true || MeltShop.inside(p) || SoundWatch.inside(p) || Coinage.inside(p) || OldFerry.inside(p) || PennyBank.inside(p) || Platers.inside(p)
+        let indoors=room?.inside(p)==true || MeltShop.inside(p) || SoundWatch.inside(p) || Coinage.inside(p) || OldFerry.inside(p) || PennyBank.inside(p) || Platers.inside(p) || ComfortZone.inside(p)
         if indoors {radius=min(radius,cam==2 ? 1.72:2.44)}
         if covered && !close {radius=min(radius,drive ? (s.cycling ? 3.65:cam==1 ? 6.18:5.72):3.61)}
         let offset:Float=s.cycling && cam==2 ? 0.54:drive ? 0:indoors ? 0.52:0.43
@@ -260,7 +261,10 @@ final class Camera {
         let upT=heightOffset+sin(extra)*radius
         let shoulder=v3(r*offset)
         var grade=gradeSlope(p.y)*f.y
-        if s.storey != nil {grade=clamp((g.catalog.floorProbe(p+f,p,s.storey)-g.catalog.floorProbe(p-f,p,s.storey))*0.5,-0.24,0.24)}
+        if let carrier {grade=sin(carrier.pitch)*0.42}
+        else if s.storey != nil {
+            grade=clamp((g.catalog.floorProbe(p+f,p,s.storey)-g.catalog.floorProbe(p-f,p,s.storey))*0.5,-0.24,0.24)
+        }
         var eye=basePos-v3(f*(radius*cos(extra)))+up*(upT-grade*radius)+shoulder
         var target=basePos+v3(f*(drive ? 4.3:2.7))+up*(drive ? 0.12+grade*4.3:0.075)+shoulder
         if covered && !close {
@@ -280,7 +284,7 @@ final class Camera {
             eye=basePos+up*(carHeight*0.28+0.14+grade*front)+v3(f*front)
             target=eye+v3(f*10,grade*10-1.56)
         } else if close && !back && s.car?.model == .cairn {
-            let base=Chassis.frame(g.catalog,p,s.yaw,.cairn,true,s.storey)
+            let base=carrier?.frame(at:p,yaw:s.yaw) ?? Chassis.frame(g.catalog,p,s.yaw,.cairn,true,s.storey)
             let shell=Chassis(base,V2(g.pitch,g.lean),s.steer,0).shell
             eye=shell.at(V3(0,1.44,0.836))
             target=eye+shell.rotate(v3(dir(angle(rotation-s.yaw))*10,-1.13+10*sin(extra)))
@@ -293,7 +297,7 @@ final class Camera {
             for j in 1...16 {
                 let t=Float(j)/16
                 let b=lerp(origin,eye,t)
-                if Platers.blockedCamera(b) || Coinage.overhang(b) || OldFerry.blockedCamera(b) || PennyBank.blockedCamera(b) || length_squared(g.change.obstacle(xz(b),0.14))>0 {
+                if LongStay.inCabin(b) || CodShop.blockedCamera(b) || ComfortZone.blockedCamera(b) || Platers.blockedCamera(b) || Coinage.overhang(b) || OldFerry.blockedCamera(b) || PennyBank.blockedCamera(b) || length_squared(g.change.obstacle(xz(b),0.14))>0 {
                     eye=lerp(origin,eye,max(0.04,t-0.092));break
                 }
                 if MeltShop.inside(xz(b)) && b.y>g.catalog.kelham.level+8.88 {
@@ -323,7 +327,12 @@ final class Camera {
                 target.y=base+1.06+grade*4.3
             }
         }
-        let final=Viewpoint(eye:eye,target:target,fov:fov,bank:drive ? -g.lean*0.34:0)
+        if s.cabJump != nil && !close {
+            let pivot=v3(p,base+min(2.41,height+0.43))
+            eye=CabJump.clipCamera(from:pivot,to:eye)
+        }
+        let bank=drive ? -g.lean*0.34-(carrier?.roll ?? 0)*0.33:0
+        let final=Viewpoint(eye:eye,target:target,fov:fov,bank:bank)
         if let pose=entering,let start=atDoor,!back,!close {
             viewpoint=doorCamera(g,pose,start,final)
         } else if let step=g.mounting,let first=atDoor,!back {
@@ -342,6 +351,14 @@ final class Camera {
                 let t=Float(j)/148,q=lerp(p,eye,t)
                 if OldFerry.blockedCamera(q) || !OldFerry.inside(xz(q)) {
                     eye=lerp(p,eye,max(0.003,t-0.008));break
+                }
+            }
+        }
+        if ComfortZone.inside(g.state.pos) {
+            for j in 1...38 {
+                let u=Float(j)/38,q=lerp(p,eye,u)
+                if ComfortZone.blockedCamera(q) || !ComfortZone.inside(xz(q)) {
+                    eye=lerp(p,eye,max(0.02,u-0.038));break
                 }
             }
         }
@@ -442,9 +459,22 @@ struct FrameUniforms {
         }
         let eye=V3(eyeTime.x,eyeTime.y,eyeTime.z)
         let ahead=V3(lookFov.x,lookFov.y,lookFov.z)
+        let arcade=CodShop.near(xz(eye))
+        let sales=distance_squared(xz(eye),ComfortZone.office.p)<sq(18)
         let local=MultiStorey.near(xz(eye),18) && eye.y<MultiStorey.level(2)+2
-        guard sun.w<0.97 || reader != nil || courtesy != nil || local else {return}
+        guard sun.w<0.97 || reader != nil || courtesy != nil || local || sales || arcade else {return}
         var close=[(Float,V3)]()
+        if arcade {
+            for i in -1...1 {
+                let pos=V3(CodShop.site.x+Float(i)*5.86,CodShop.soffit-0.225,CodShop.opening)
+                close.append((Float(-33+i),pos))
+            }
+        }
+        if sales {
+            let o=v3(ComfortZone.office.p,ComfortZone.level+2.676)
+            close.append((-39.5,o+V3(-2.50,0,0)))
+            close.append((-39,o+V3(2.50,0,0)))
+        }
         if local {
             // Each fitting is a real finite shadow emitter on Metal RT.
             // Keep the handful around the camera and the next bend,
@@ -581,15 +611,6 @@ struct TrafficPool {
     let front,rear,forward:V3
     let power,red,distance:Float
 }
-extension Game {
-    var showroomActors:[ShowroomActor] {
-        let m=MultiStorey.self
-        let reg=ShowroomActor(role:.reg,at:v3(m.at(10.286,28.69),m.datum+0.01),yaw:-1.985)
-        let comfort=ShowroomActor(role:.comfort,at:V3(5811.34,15.054,8869.36),yaw:pi-0.225)
-        let last=ShowroomActor(role:.imogen,at:v3(m.at(13.86,17.43),m.level(2)+0.008),yaw:pi-0.315)
-        return [reg,comfort,last]
-    }
-}
 
 extension Mesh {
     func animated(_ g:Game,_ cam:Viewpoint,_ fr:inout FrameUniforms,_ panes:Mesh?=nil,_ crowd:HallFloor?=nil) {
@@ -598,6 +619,7 @@ extension Mesh {
         let s=g.visible,eye=xz(cam.eye)
         if let aircraft=g.observer {kite(aircraft,cam.eye,panes)}
         showroomPeople(g,cam)
+        if LongStay.near(eye,248) {longStay(s,cam.eye);familyOnWater(s.clock,cam.eye)}
         if eye.y>35850 {littleLamp(g,eye)}
         if Redway.near(eye,246) {pictureShow(s,eye)}
         ferries(g,eye)
@@ -635,6 +657,7 @@ extension Mesh {
         let power=fr.lampPower
         let dark=power>0.015
         if s.tow != nil {recoveryVehicle(g,eye,dark,panes)}
+        if s.cabJump != nil {cabJumpTruck(eye,s,dark,panes)}
         var pools=[TrafficPool]()
         var driverVisible=false
         func drawCar(_ model:Vehicle,_ pos:V2,_ yaw:Float,_ color:Int,_ id:Int,_ owner:Bool,_ brake:Bool,_ hp:Float=100,travel:Float=0,wheelTurn:Float=0,running:Bool=true,rim:Int=0,wear:PanelWear?=nil,liveryTime:Float=0,support:MultiStorey.Support?=nil) {
@@ -642,7 +665,9 @@ extension Mesh {
             if d>219 && !owner {return}
             let behind:Float=cam.seat==nil ? (running && dark ? 27:11):154
             if !owner && dot(pos-eye,xz(cam.forward)) < -behind {return}
-            var root=Chassis.frame(g.catalog,pos,yaw,model,owner || d<42,owner ? s.storey:support)
+            let carrier=owner ? s.carrierPose:nil
+            var root=carrier?.frame(at:pos,yaw:yaw) ??
+                Chassis.frame(g.catalog,pos,yaw,model,owner || d<42,owner ? s.storey:support)
             if id==Platers.cabID && distance_squared(pos,TramWorks.axle)<sq(9) {
                 let radial=distance(pos,TramWorks.axle)
                 root.p.y+=0.105*(1-ease(2.9,6.14,radial))

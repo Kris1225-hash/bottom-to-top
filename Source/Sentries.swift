@@ -143,7 +143,7 @@ extension Run {
 }
 
 extension Game {
-    var onPublicStreet:Bool {state.storey?.inside != true}
+    var onPublicStreet:Bool {state.storey?.inside != true && !state.carrierElevated}
 
     func meridianPatrolSight(_ car:Police,_ p:V2,_ support:MultiStorey.Support?)->Bool {
         if !MeridianSentries.crosses(car.p,p) && support==nil {return catalog.clear(car.p,p)}

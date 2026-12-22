@@ -326,6 +326,11 @@ final class Game {
             }
             if run.revision==23 {run.revision=24}
             if run.revision==24 {run.openMeridian(catalog);run.revision=25}
+            if run.revision==25 {
+                run.openPitch(catalog)
+                LongStay.dryRoadBook(&run,catalog)
+                run.revision=26
+            }
             catalog.fitPlover(&run)
             return run
         }
@@ -397,7 +402,7 @@ final class Game {
         if let (link,q)=world.span(p),q.y<29 {
             closest=catalog.site(link.site)
         }
-        if !state.motoring && !Platers.inside(p) && !OldFerry.inside(p) && !PennyBank.inside(p) && catalog.studio(p)?.inside(p) != true {
+        if !state.motoring && !ComfortZone.inside(p) && !Platers.inside(p) && !OldFerry.inside(p) && !PennyBank.inside(p) && catalog.studio(p)?.inside(p) != true {
             for i in state.parked.indices where abs(state.parked[i].p.y-p.y)<6 {
                 let d=distance_squared(state.parked[i].p,p)
                 if d<carBest && state.parked[i].box.distanceTo(p)<2.4 && state.canReach(state.parked[i].p,on:state.parked[i].storey) {carBest=d;nearbyCar=i}
@@ -490,6 +495,7 @@ final class Game {
         if state.sounds != nil && landing == nil {say("Use the pilot boat on the pontoon");return}
         if let j=landing {boardLaunch(j);return}
         if var car=state.car {
+            if state.carrierSeatLocked {say("Roll off the ramps first");return}
             if abs(state.speed)>3 {say("Slow below 7 mph to get out");return}
             if state.trial != nil {fail("You left the timing car");return}
             car.p=state.pos;car.yaw=state.yaw
@@ -498,7 +504,7 @@ final class Game {
             let exits=state.shift==nil ? [r,-r,-f,f]:[-r,r,-f,f]
             func clear(_ pos:V2)->Bool {
                 (state.tow==nil || length_squared(haulingObstacle(pos,0.43))<0.00001) &&
-                !Platers.inside(pos) && length_squared(TramWorks.pushes(state.boxOffice,pos,0.44))<0.00001 &&
+                !ComfortZone.inside(pos) && !Platers.inside(pos) && length_squared(TramWorks.pushes(state.boxOffice,pos,0.44))<0.00001 &&
                 !OldFerry.inside(pos) && !PennyBank.inside(pos) && catalog.studio(pos)?.inside(pos) != true &&
                 catalog.clearForFoot(pos,0.39) && length(catalog.countryCollision(pos,0.4))<0.05 &&
                 world.floorY(pos)>0 && !floorHazard(pos) && (state.cycleObstacle(pos)?.distanceTo(pos) ?? 2)>0.48 &&
@@ -607,6 +613,8 @@ final class Game {
         case .street:break
         }
         refresh()
+        if atLongStay {waitAtStern();return}
+        if chipOrder {buyChips();return}
         if state.ride != nil {
             if state.ride?.stopping==true {return}
             if atLiftEnd && state.law.level==0 {dropLift(true);return}

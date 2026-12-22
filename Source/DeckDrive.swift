@@ -156,3 +156,80 @@ extension Game {
         return move.pose.p
     }
 }
+
+extension Run {
+    /// Reserve the car the player came in before placing new stock. A
+    /// card left in the old shop's footprint should survive the rebuild.
+    mutating func openPitch(_ c:Catalog) {
+        typealias Z=ComfortZone
+        let ids=Set(parked.map{$0.id}+[car?.id ?? -1])
+        var busy=Z.fleet.filter{!ids.contains($0.id)}
+        let stock=busy
+        func shift(_ p:V2,_ yaw:Float,_ size:V2)->V2 {
+            guard Z.near(p,6) else {return p}
+            func good(_ q:V2)->Bool {
+                let b=OBB(q,size,yaw)
+                if Z.office.penetration(b)>0 {return false}
+                if (c.walls[Tile(q,32)] ?? []).contains(where:{b.penetration($0.shape)>0}) {return false}
+                return !busy.contains{abs($0.p-q).max()<9 && b.penetration($0.box) > -0.08}
+            }
+            if good(p) {return p}
+            for z:Float in [0,-8,3.26,-11,11] {
+                for x:Float in [0,-4.8,4.8,-9.6,9.6,-12.4,12.4] {
+                    let q=Z.point(x,z)
+                    if good(q) {return q}
+                }
+            }
+            return Z.point(0,-18)
+        }
+        if Z.near(pos,6) {
+            let size=car.map{V2($0.model.width,$0.model.length)} ?? (cycling ? V2(0.75,1.88):V2(repeating:0.95))
+            let q=shift(pos,yaw,size)
+            if q != pos {pos=q;car?.p=q;speed=0;velocity = .zero;slide=0;lift=0;airborne=0}
+            if let car {busy.append(car)} else {busy.append(Parked(id:-1,p:pos,yaw:yaw,model:.hatch,color:0))}
+        }
+        for i in parked.indices where Z.near(parked[i].p,6) {
+            let parkedCar=parked[i]
+            let q=shift(parkedCar.p,parkedCar.yaw,parkedCar.box.half*2)
+            parked[i].p=q;busy.append(parked[i])
+        }
+        if let p=bike?.stand,Z.near(p,6) {
+            let end=shift(p,bike?.parkedYaw ?? 0,V2(0.76,1.82))
+            bike?.stand=end
+        }
+        parked+=stock
+    }
+}
+
+extension Run {
+    var hotChips:Bool {if let until=chipsUntil {return until>clock && until<=clock+91};return false}
+}
+extension Game {
+    var atLongStay:Bool {
+        !state.motoring && !state.aboard && state.job==nil && state.ride==nil && LongStay.aboard(state.pos)
+    }
+    var nextWatch:Float {state.hours>=6 && state.hours<18 ? 18:6}
+    func waitAtStern() {
+        guard atLongStay else {return}
+        guard state.law.level==0 else {say("Lose the patrol before putting the kettle on");return}
+        let t=nextWatch
+        overrideHour=nil;state.hours=t
+        state.velocity = .zero
+        state.yaw=LongStay.yaw+pi/2
+        say(t==6 ? "Long Stay   •   Morning tea at six":"Long Stay   •   Back by six",3.6)
+        sound?(.accept);store(true)
+    }
+    var chipOrder:Bool {
+        !state.motoring && !state.aboard && state.ride==nil && state.storey==nil &&
+        distance_squared(state.pos,CodShop.counter)<sq(1.69) && transfer==nil
+    }
+    func buyChips() {
+        guard chipOrder else {return}
+        if state.hotChips {say("Still hot   •   "+String(Int(ceil((state.chipsUntil ?? 0)-state.clock)))+"s of extra sprint");return}
+        guard state.cash>=3 else {say("A cone of chips costs £3");return}
+        state.cash-=3
+        state.chipsUntil=state.clock+90
+        say("Salt and vinegar   •   sprint boost for 90s",3.5)
+        store(true)
+    }
+}

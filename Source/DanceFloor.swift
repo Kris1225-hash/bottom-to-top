@@ -92,7 +92,7 @@ struct DanceFloor {
         let centre: V2          // hall axes
         let radius: Float       // clearance for the whole cast mesh
         let dancers: Range<Int>
-        fileprivate let reach: Float
+        fileprivate let reach: Float    // as far as a hand goes
         fileprivate let facing: Float
         fileprivate let frame: Basis
         fileprivate func local(_ hall: V2) -> V2 {
@@ -239,19 +239,19 @@ extension DanceFloor {
         add("the platers", 3.85, -0.15, 1.95, .line, [874, 902],
             [Person(8, 1.02, .pal, 1.1, 0.05), Person(4, 0.97, .wrong, 1.2, 0),
              Person(12, 1.05, .crew, 1, 0.1), Person(16, 1, .crew, 1.05, 0.1)])
-        add("the night shift", -3.6, -0.5, 1.6, .six, [611, 340, 863],
+        add("the night shift", -3.7, -0.28, 1.6, .six, [611, 340, 863],
             [Person(2, 0.98, .shift, 1.15, 0), Person(20, 1.04, .shift, 1, 0.1),
              Person(10, 1, .shift, 1.2, 0), Person(23, 0.95, .shift, 1.1, 0.05),
              Person(26, 1.02, .shift, 1.05, 0), Person(36, 0.99, .shift, 0.95, 0.15)])
-        add("the two halves", -2.85, 3.05, 1.2, .pair, [956],
+        add("the two halves", -2.85, 3.34, 1.2, .pair, [956],
             [Person(17, 1.01, .half, 0.8, 0.25), Person(43, 0.98, .other, 0.85, 0.25)])
-        add("the matchmakers", -5.95, 2.45, 1.15, .pair, [12],
+        add("the matchmakers", -6.1, 2.6, 1.15, .pair, [12],
             [Person(11, 0.94, .nudges, 1, 0.1), Person(44, 1, .nudged, 0.9, 0.15)])
         add("arms folded", 2.85, 3.6, 1.2, .pair, [233],
             [Person(28, 1.05, .folds, 0.9, 0), Person(31, 0.97, .waits, 1.1, 0)])
         add("the neighbours", 6.15, 2.95, 1.15, .pair, [871],
             [Person(5, 1.02, .neighbour, 1, 0.15), Person(6, 0.99, .neighbour, 1.05, 0.1)])
-        add("the crane", -7.25, -0.8, 1.3, .pair, [707],
+        add("the crane", -7.5, -0.8, 1.3, .pair, [707],
             [Person(24, 1.06, .crane, 1.25, 0), Person(19, 0.95, .hides, 0.85, 0.2)])
         add("headphones", 7.65, -0.95, 1.15, .pair, [920],
             [Person(22, 0.99, .ears, 1, 0), Person(30, 0.96, .ears, 1, 0)])
@@ -259,15 +259,15 @@ extension DanceFloor {
             [Person(13, 1, .offbeat, 1.1, 0), Person(39, 0.96, .mends, 1, 0.1)])
         add("the ballroom", -9.2, 2.6, 1.25, .pair, [40],
             [Person(45, 1.03, .ballroom, 0.8, 0), Person(15, 0.95, .ballroom, 0.8, 0)])
-        add("the yard four", -10.7, -0.7, 1.4, .four, [555, 689],
+        add("the yard four", -11.1, -0.48, 1.4, .four, [555, 689],
             [Person(32, 1.01, .four, 1.1, 0.1), Person(1, 0.98, .four, 1, 0.15),
              Person(34, 0.97, .four, 1.15, 0.05), Person(29, 1.04, .four, 0.95, 0.2)])
-        add("the quay four", 9.5, 2.9, 1.4, .four, [777, 931],
+        add("the quay four", 9.65, 2.9, 1.4, .four, [777, 931],
             [Person(48, 1.03, .four, 1, 0.1), Person(47, 0.96, .four, 1.1, 0.1),
              Person(37, 1, .four, 0.95, 0.2), Person(42, 0.98, .four, 1.15, 0.05)])
-        add("by the wall", -12.25, 2.7, 1.1, .pair, [266],
+        add("by the wall", -12.25, 2.75, 1.1, .pair, [266],
             [Person(21, 1.05, .wall, 0.75, 0.4), Person(35, 0.95, .wall, 0.8, 0.35)])
-        add("the back, left", -4.5, 5.65, 1.1, .pair, [850],
+        add("the back, left", -4.7, 5.65, 1.1, .pair, [850],
             [Person(0, 1.02, .wall, 0.85, 0.3), Person(46, 0.97, .wall, 0.9, 0.25)])
         add("the back, middle", -7.6, 5.6, 1.1, .pair, [503],
             [Person(41, 1, .cuddle, 0.8, 0.3), Person(49, 0.98, .cuddle, 0.8, 0.3)])
@@ -284,7 +284,7 @@ extension DanceFloor {
             let facing = yawOf(V2(-0.7*g.centre.x, -5.2 - g.centre.y))
             // Strip-the-willow elbows swing outside the hand targets.
             let sleeve: Float = g.shape == .four || g.shape == .six ? 0.25 : 0
-            all.append(Patch(name: g.name, centre: g.centre, radius: g.radius+sleeve,
+            all.append(Patch(name: g.name, centre: g.centre, radius: g.radius + sleeve,
                              dancers: first..<(first + g.people.count),
                              reach: g.radius,
                              facing: facing, frame: Basis(v3(g.centre), facing)))
@@ -315,8 +315,9 @@ extension DanceFloor {
             turn = -0.12*here.x
             inward = yawOf(V2(mid.x, 0.35) - here)
         case .four, .six:
+            // Nobody quite turns their back on the stage.
             turn = -0.42*here.x
-            inward = yawOf(-here)
+            inward = clamp(yawOf(-here), -1.9, 1.9)
         }
         let arm: Float
         switch who.role {
@@ -395,7 +396,7 @@ extension DanceFloor {
         var joined: Bool {
             switch self {
             case .birl, .strip, .hold, .hame, .huddle, .circle, .tickets, .shake,
-                 .together, .kneel, .asked, .hug: return true
+                 .together, .kneel, .asked, .hug, .joy: return true
             default: return false
             }
         }
@@ -404,31 +405,33 @@ extension DanceFloor {
     // A letter a bar and eight to a scene, the same scenes as Clyde's:
     // doors, first round, same again, chorus, round the back, chorus,
     // ceilidh, strip the willow, last orders, one for the road, everybody, hame.
+    // At the gig the band stop after the fourth, so nobody sets off round the
+    // back until they've heard a bar of it.
     private static func row(_ role: Role) -> String {
         switch role {
         case .pair:
-            return "aaoogggg ssssssss ssssrrrr WWWWWWWW pppppppp WWWWWWWW "
+            return "aaoogggg ssssssss ssssrrrr WWWWWWWW Wppppppp WWWWWWWW "
                 + "bkkkBBBB SSSSSSSS hhhhhhoo WWWWWWWW WWWWWWWW HHHHHHHH"
         case .settled:
-            return "aaoogggg ssssssss ssssrrrr WWWWWWWW pppppppp WWWWWWWW "
+            return "aaoogggg ssssssss ssssrrrr WWWWWWWW Wppppppp WWWWWWWW "
                 + "bkkkBBBB SSSSSSSS hhhhhhoo WWWWWWWW WWWWWWWW hhhhhhhh"
         case .asks:
-            return "aaoogggg ssssssss ssssrrrr WWWWWWWW pppppppp WWWWWWWW "
+            return "aaoogggg ssssssss ssssrrrr WWWWWWWW Wppppppp WWWWWWWW "
                 + "bkkkBBBB SSSSSSSS hhhhhhoo WWWWWWWW WWWWWWWW KKKKuuuu"
         case .asked:
-            return "aaoogggg ssssssss ssssrrrr WWWWWWWW pppppppp WWWWWWWW "
+            return "aaoogggg ssssssss ssssrrrr WWWWWWWW Wppppppp WWWWWWWW "
                 + "bkkkBBBB SSSSSSSS hhhhhhoo WWWWWWWW WWWWWWWW QQQQuuuu"
         case .crew, .wrong, .pal:
-            return "aaoogggg LLLLLLLL LLLLrrrr WWWWWWWW pppppppp WWWWWWWW "
+            return "aaoogggg LLLLLLLL LLLLrrrr WWWWWWWW Wppppppp WWWWWWWW "
                 + "bkkkBBBB SSSSSSSS hhhhhhoo LLLLLLLL LLLLWWWW HHHHHHHH"
         case .shift:
-            return "aaoogggg nnnnnnnn nnnnrrrr WWWWWWWW pppppppp WWWWWWWW "
+            return "aaoogggg nnnnnnnn nnnnrrrr WWWWWWWW Wppppppp WWWWWWWW "
                 + "cccccccc SSSSSSSS UUUUUUoo WWWWWWWW WWWWWWWW UUUUUUUU"
         case .half, .other:
-            return "aaaallll llllllll llllrrrr WttWyyyv pppppppp WWWWWWWW "
+            return "aaaallll llllllll llllrrrr WttWyyyv vppppppp WWWWWWWW "
                 + "bkkkBBBB SSSSSSSS hhhhhhoo yyyyBBBB WWWWWWWW HHHHHHHH"
         case .nudges, .nudged:
-            return "aaoogggg llllllll llllrrrr WjjWWWWW pppppppp WWWWWWWW "
+            return "aaoogggg llllllll llllrrrr WjjWWWWW Wppppppp WWWWWWWW "
                 + "bkkkBBBB SSSSSSSS hhhhhhoo WWWWWWWW WWWWWWWW HHHHHHHH"
         case .folds:
             return "ffffffff ffffffff ffffffff ffffffff ffffffff ffffffff "
@@ -437,31 +440,31 @@ extension DanceFloor {
             return "aaoogggg ssssssss ssssrrrr WWWWffff ffffffff WWWWWWWW "
                 + "dddddddd dddddddd ffffffff fWWWBBBB WWWWWWWW hhhhhhhh"
         case .neighbour:
-            return "aaoogggg ssssssss ssssrrrr WWWWWWWW pppppppp WWWWWWWW "
+            return "aaoogggg ssssssss ssssrrrr WWWWWWWW Wppppppp WWWWWWWW "
                 + "bkkkBBBB SSSSSSSS hhhhhhoo WWWWdddd WWWWWWWW HHHHHHHH"
         case .crane:
-            return "aaooXXXX XXXXXXXX XXXXrrrr WWWWWWWW XXXXXXXX WWWWWWWW "
+            return "aaooXXXX XXXXXXXX XXXXrrrr WWWWWWWW WXXXXXXX WWWWWWWW "
                 + "bkkkBBBB SSSSSSSS hhhhhhoo XXXXXXXX WWWWWWWW HHHHHHHH"
         case .hides:
-            return "aaoollll llllllll llllrrrr WWWWWWWW llllllll WWWWWWWW "
+            return "aaoollll llllllll llllrrrr WWWWWWWW Wlllllll WWWWWWWW "
                 + "bkkkBBBB SSSSSSSS hhhhhhoo XXXXXXXX WWWWWWWW HHHHHHHH"
         case .ears:
             return "eeeeeeee eeeeeeee eeeeeeee eeeeeeee eeeeeeee eeeeeeee "
                 + "eeeeeeee eeeeeeee eeeeeeee eeeeeeee eeeeeeee HHHHHHHH"
         case .offbeat, .mends:
-            return "aaoogggg ssssssss ssssrrrr WWWWyyyW pppppppp WWWWWWWW "
+            return "aaoogggg ssssssss ssssrrrr WWWWyyyW Wppppppp WWWWWWWW "
                 + "bkkkBBBB SSSSSSSS hhhhhhoo WWWWWWWW WWWWWWWW HHHHHHHH"
         case .ballroom:
             return "aaaahhhh hhhhhhhh hhhhhhhh hhhhhhhh hhhhhhhh hhhhhhhh "
                 + "hhhhhhhh hhhhhhhh hhhhhhhh hhhhhhhh hhhhhhhh hhhhhhhh"
         case .four:
-            return "aaoogggg nnnnnnnn nnnnrrrr WWWWWWWW pppppppp WWWWWWWW "
+            return "aaoogggg nnnnnnnn nnnnrrrr WWWWWWWW Wppppppp WWWWWWWW "
                 + "cccccccc SSSSSSSS hhhhhhoo WWWWWWWW WWWWWWWW HHHHHHHH"
         case .wall:
-            return "aaoollll llllllll llllrrrr WWWWWWWW llllllll WWWWWWWW "
+            return "aaoollll llllllll llllrrrr WWWWWWWW Wlllllll WWWWWWWW "
                 + "dddddddd dddddddd HHHHHHoo WWWWWWWW WWWWWWWW HHHHHHHH"
         case .cuddle:
-            return "aaooHHHH HHHHHHHH HHHHrrrr WWWWWWWW HHHHHHHH WWWWWWWW "
+            return "aaooHHHH HHHHHHHH HHHHrrrr WWWWWWWW WHHHHHHH WWWWWWWW "
                 + "dddddddd dddddddd HHHHHHoo WWWWWWWW WWWWWWWW HHHHHHHH"
         }
     }
@@ -495,6 +498,8 @@ extension DanceFloor {
             if d.role == .half || d.role == .other {return .alone}
             return d.role == .folds ? .fold : .chat
         case .more:
+            if d.role == .ballroom {return .hold}   // they haven't noticed
+            if d.role == .ears {return .ears}       // and these two can't hear it
             if again {return .more}
             if d.role == .half || d.role == .other {return bar < 3 ? .shake : .more}
             return d.role == .folds ? .fold : .more
@@ -594,6 +599,13 @@ extension DanceFloor {
             let ahead: Float = isLeft ? left : right
             return at + r*out + f*ahead
         }
+        // A place that's the same way from `o` as `p` is from here.
+        func carried(_ p: V3, _ o: Spot) -> V3 {
+            let v = xz(p) - at, turn = dir(o.yaw - yaw)
+            let x: Float = v.x*turn.y + v.y*turn.x
+            let z: Float = v.y*turn.y - v.x*turn.x
+            return v3(o.at + V2(x, z), p.y)
+        }
     }
 
     // 0 to 1 over `span` beats, getting going and slowing down over `ramp`.
@@ -645,8 +657,8 @@ extension DanceFloor {
         case .wan:
             return chorus(d, t)
         case .prowl:
-            // Once round in eight bars, right shoulders in.
-            let round: Float = tau*max(0, t.eight)/32
+            // Once round in seven bars, right shoulders in.
+            let round: Float = tau*max(0, t.eight - 4)/28
             if d.shape == .four || d.shape == .six {
                 let a = d.ring + round
                 return Spot(dir(a)*length(d.post), a + pi/2, 0.09)
@@ -673,15 +685,29 @@ extension DanceFloor {
             s.yaw += left ? side : -side
             return s
         case .hold:
-            // The ballroom pair never stop, so they count from when they began.
-            let from = d.role == .ballroom && t.part == .song ? 4 : t.bar & ~7
+            // The ballroom pair never stop, not even when the band do. They're
+            // on their twelfth time round when the song ends. The rest go round
+            // once, in six bars or eight.
+            let always = d.role == .ballroom && t.part != .after
+            let from: Int
+            switch t.part {
+            case .song: from = always ? 4 : t.bar & ~7
+            case .more: from = -28
+            default: from = 0
+            }
             let beats: Float = Float(t.bar - from)*4 + t.at
-            return facing(d, tau*max(0, beats)/32, 0.27)
+            let once: Float = always ? 368.0/12 : t.part == .song && t.bar > 87 ? 32 : 24
+            return facing(d, tau*max(0, beats)/once, 0.27)
         case .hame:
             return Spot(V2(d.slot*0.57, 0), 0)
         case .huddle:
             let a = d.ring + 0.16*sin(tau*t.eight/16)
-            return Spot(dir(a)*0.62, a + pi, 0.09)
+            let ring = Spot(dir(a)*0.62, a + pi, 0.09)
+            // After the willow they come in from wherever it left them, and
+            // turn to the middle on the way.
+            guard t.bar == 64 && t.at < 2 else {return ring}
+            let out = facing(d, 0, 0.34)
+            return out.blended(ring, ease(0, 2, t.at), turn: angle(ring.yaw - out.yaw))
         case .circle:
             // Half way round to the left and back, then in and out twice.
             let u = t.eight
@@ -704,7 +730,7 @@ extension DanceFloor {
             let yaw = mix(d.turn, way(d, t.bar, again)*pi/2, w)
             return Spot(d.post, yaw, 0.11, 0.15*w, -0.15*w)
         case .ears:
-            let x: Float = -0.1*cos(tau*(t.two - 0.5)*0.375)
+            let x: Float = -0.08*cos(tau*(t.two - 0.5)*0.375)
             return Spot(d.post + V2(x, 0), d.turn*0.6)
         case .tickets:
             return facing(d, 0, 0.36)
@@ -735,8 +761,10 @@ extension DanceFloor {
     private static func chorus(_ d: Dancer, _ t: Time) -> Spot {
         let line = t.bar & 3
         if line < 2 {
+            // The shy ones don't go as far.
             let fade: Float = line == 0 ? ease(0, 0.8, t.at) : ease(4, 3.2, t.at)
-            return Spot(d.post + V2(-0.12*sin(pi*t.at/2)*fade, 0), d.turn)
+            let out: Float = -0.12*(1 - d.shy)*fade
+            return Spot(d.post + V2(out*sin(pi*t.at/2), 0), d.turn)
         }
         guard line == 3 else {return Spot(d.post, d.turn)}
         // The band stops, and they say it to each other.
@@ -753,11 +781,17 @@ extension DanceFloor {
         guard t.at > 2 else {return here}
         let next = move(d, part, t.bar + 1, again)
         guard next != now else {return here}
-        let there = path(next, d, t.early, again)
         // Turn whichever way is shorter by the time they're there.
-        let last = path(now, d, Time(part, t.bar, 4), again).yaw
-        let first = path(next, d, Time(part, t.bar + 1, 0), again).yaw
-        let spare = ((first - last)/tau).rounded()*tau
+        let last = path(now, d, Time(part, t.bar, 4), again)
+        let first = path(next, d, Time(part, t.bar + 1, 0), again)
+        let spare = ((first.yaw - last.yaw)/tau).rounded()*tau
+        if now == .strip {
+            // The willow's still turning right up to the end. Nobody cuts it
+            // short, they only make up what's left between there and the next.
+            let w = ease(3, 4, t.at)
+            return Spot(here.at + (first.at - last.at)*w, here.yaw + (first.yaw - last.yaw - spare)*w)
+        }
+        let there = path(next, d, t.early, again)
         return here.blended(there, ease(2, 4, t.at), turn: there.yaw - here.yaw - spare)
     }
 
@@ -772,15 +806,32 @@ extension DanceFloor {
             at = spot.foot(left)
             yaw = spot.yaw
         }
-        // Part of the way through a step. A long one goes higher.
-        func stepped(_ to: Foot, _ s: Float, _ high: Float) -> Foot {
-            let w = ease(0, 1, s), far = length(to.at - at)
-            let top = max(high, min(far*0.3, 0.08))
+        // Part of the way through a step. `way` is where it'd be half way if it
+        // had stayed under them, so it turns the same way round as they do. When
+        // they're birling it goes round the outside too, because straight across
+        // is through whoever they're birling with. A long one goes higher, and a
+        // short one still clears the floor.
+        func stepped(_ to: Foot, by way: Foot, _ s: Float, _ high: Float) -> Foot {
+            let w = ease(0, 1, s), across = to.at - at
+            let far = length(across)
+            let top = max(high, min(far, 0.015), min(far*0.3, 0.08))
+            let turn = angle(way.yaw - yaw) + angle(to.yaw - way.yaw)
+            // Only the part that's out to the side, so the step keeps its time,
+            // and no wider than half a circle. When they sway away and back
+            // again the foot has nowhere to go, so it stays down.
+            var round = way.at - (at + to.at)*0.5
+            round -= across*(dot(round, across)/max(far*far, 0.0001))
+            let wide = length(round), most = far*0.5
+            if wide > most {round *= most/wide}
             var f = self
-            f.at = lerp(at, to.at, w)
-            f.yaw = yaw + angle(to.yaw - yaw)*w
+            f.at = lerp(at, to.at, w) + round*(4*w*(1 - w))
+            f.yaw = yaw + turn*w
             f.lift = mix(lift, to.lift, w) + top*sin(pi*s*s.squareRoot())
-            f.tip = mix(tip, to.tip, w) + min(far*1.2, 0.35)*sin(tau*s)
+            // Heel up as it leaves and toe up as it lands. It comes away gently
+            // and it's level for a moment half way. If it snapped from one to
+            // the other the hips would too.
+            let soft: Float = 4*s*(1 - s)*abs(cos(pi*s))
+            f.tip = mix(tip, to.tip, w) + min(far*0.9, 0.25)*sin(tau*s)*soft
             return f
         }
     }
@@ -801,6 +852,7 @@ extension DanceFloor {
         case .more: return .stop
         case .count: return bar & 1 == 0 ? .stand : .march
         case .circle: return bar & 7 < 4 ? .quick : .march
+        case .huddle: return bar == 64 ? .march : .stand
         case .crane: return bar & 3 == 1 ? .march : .stand
         case .wan:
             switch bar & 3 {
@@ -872,9 +924,10 @@ extension DanceFloor {
         var next = Landing(at: 1000, sample: 0, lift: 0)
         for k in -1...1 {
             let bar = t.bar + k, start = Float(k)*4
-            let m = move(d, t.part, bar, again)
-            let leaving = move(d, t.part, bar + 1, again) != m
-            let g = gait(m, bar)
+            let m = move(d, t.part, bar, again), g = gait(m, bar)
+            // They're still spinning at the end of the willow, so nobody skips
+            // a step to set off early or that leg gets left behind.
+            let leaving = g != .thirds && move(d, t.part, bar + 1, again) != m
             let all = landings(g, bar, left, leaving)
             for n in 0..<4 where all[n] < 90 {
                 let at = all[n], when = at + start
@@ -896,49 +949,60 @@ extension DanceFloor {
         let swing = min(0.62, (next.at - last.at)*0.5)
         let s = 1 - (next.at - t.at)/swing
         guard s > 0 else {return from}
+        let way = Foot(spot(d, part, start + Double(next.at - swing*0.5), again), left)
         let to = Foot(spot(d, part, start + Double(next.sample), again), left)
-        return from.stepped(to, s, next.lift)
+        return from.stepped(to, by: way, s, next.lift)
     }
 
     // MARK: Getting there after a jump
 
-    // Where somebody is `ahead` beats from now.
+    // Somebody and their partner, where they were going and where they are now.
+    private struct Change {
+        let old, new: Spot
+        let from, to: V2            // the middle of the two of them
+        // How far they've to turn, how far round each other, and how far round
+        // the patch.
+        var turns: V3 {
+            V3(new.yaw - old.yaw, yawOf(new.at - to) - yawOf(old.at - from), yawOf(to) - yawOf(from))
+        }
+    }
+    private func change(_ d: Dancer, _ x: Double) -> Change {
+        let other = DanceFloor.cast[d.partner]
+        let then = was.beat + x, now = beat + x - since
+        let old = DanceFloor.spot(d, was.part, then, again), new = DanceFloor.spot(d, part, now, again)
+        let a = DanceFloor.spot(other, was.part, then, again).at, b = DanceFloor.spot(other, part, now, again).at
+        return Change(old: old, new: new, from: (old.at + a)*0.5, to: (new.at + b)*0.5)
+    }
+    // Where somebody is `ahead` beats from now. It takes them nearly three beats
+    // to get there, because half way round a ring is a long way to run.
     private func place(_ d: Dancer, _ ahead: Float) -> Spot {
-        let destination = beat + Double(ahead)
-        let new = DanceFloor.spot(d, part, destination, again)
-        let s = since + Double(ahead)
-        guard s < 2.2 else {return new}
-        let origin = was.beat + s
-        let old = DanceFloor.spot(d, was.part, origin, again)
-        func course(_ x: Double) -> (Spot,Spot) {
-            (DanceFloor.spot(d, was.part, was.beat + x, again),
-             DanceFloor.spot(d, part, beat + x - since, again))
+        let s = since + Double(ahead), all = 2.8
+        guard s < all else {return DanceFloor.spot(d, part, beat + Double(ahead), again)}
+        // They might have swapped sides, so a couple go round each other and
+        // not through. Either end of it might be birling, so follow the turns
+        // back from the last one, or they'd change their minds half way about
+        // which way to go. If it's about half a turn they all go the same way.
+        var turn = DanceFloor.nearest(change(d, all).turns, V3(repeating: 0.25)), x = all*0.8
+        while x > s {
+            turn = DanceFloor.nearest(change(d, x).turns, turn)
+            x -= all*0.2
         }
-        // Follow each turn backwards from where it ends to avoid flipping
-        // direction when a moving pair passes the half-turn.
-        func unwrapped(_ delta: (Spot,Spot) -> Float) -> Float {
-            let end = course(2.2)
-            var turn = angle(delta(end.0,end.1)), x = 1.65
-            while x > s {
-                let sample = course(x)
-                turn += angle(delta(sample.0,sample.1)-turn)
-                x -= 0.55
-            }
-            return turn+angle(delta(old,new)-turn)
+        let c = change(d, s)
+        turn = DanceFloor.nearest(c.turns, turn)
+        let w = ease(0, Float(all), Float(s))
+        let a = c.old.at - c.from, b = c.new.at - c.to
+        var middle = lerp(c.from, c.to, w)
+        if d.shape == .four || d.shape == .six {
+            middle = dir(yawOf(c.from) + turn.z*w)*mix(length(c.from), length(c.to), w)
         }
-        let weight = ease(0, 2.2, Float(s))
-        var spot = old.blended(new, weight, turn: unwrapped { $1.yaw-$0.yaw })
-        if d.role == .ballroom && (
-            DanceFloor.move(d, was.part, Time(was.part,origin).bar, again) == .hold ||
-            DanceFloor.move(d, part, Time(part,destination).bar, again) == .hold) {
-            // Finish or enter a hold around the pair's shared centre.
-            let centre = DanceFloor.middle(d)
-            let from = old.at-centre
-            let to = new.at-centre
-            let turn = unwrapped {yawOf($1.at-centre)-yawOf($0.at-centre)}
-            spot.at = centre+dir(yawOf(from)+turn*weight)*mix(length(from),length(to),weight)
-        }
-        return spot
+        var p = c.old.blended(c.new, w, turn: turn.x)
+        p.at = middle + dir(yawOf(a) + turn.y*w)*mix(length(a), length(b), w)
+        return p
+    }
+    // The same turns, whichever way round is nearest to `to`.
+    private static func nearest(_ turns: V3, _ to: V3) -> V3 {
+        let v = turns - to
+        return to + V3(angle(v.x), angle(v.y), angle(v.z))
     }
     // Where a foot goes if it comes down `ahead` beats from now.
     private func mark(_ d: Dancer, _ ahead: Float, _ left: Bool) -> Foot {
@@ -955,8 +1019,16 @@ extension DanceFloor {
             let from = n == 0 ? DanceFloor.tread(d, was.part, was.beat + since, again, left)
                               : mark(d, land - 1 - s, left)
             let to = n == 2 ? f : mark(d, land - s, left)
-            let u = 1 - (land - s)*2
-            f = u > 0 ? from.stepped(to, u, 0.03) : from
+            // Long enough that both feet are off the floor for a moment, the
+            // way they are when anybody runs.
+            let swing = min(0.62, land)
+            let u = 1 - (land - s)/swing
+            if u > 0 {
+                let way = Foot(place(d, land - swing*0.5 - s), left)
+                f = from.stepped(to, by: way, u, 0.03)
+            } else {
+                f = from
+            }
         }
         f.lift *= 0.3 + 0.7*energy
         return f
@@ -986,28 +1058,53 @@ extension DanceFloor {
         static let wide = V3(1, -0.25, -0.35)
         static let back = V3(0.35, -0.3, -1)
         static let high = V3(1, 0.3, 0.1)
+        static let front = V3(0.5, -1, 0.4)         // for hands up at the face
     }
 
     fileprivate struct Hand {
+        let side: Float             // -1 on the left
         var at: V3                  // moves with the chest
         var elbow: V3
         var held = V3.zero          // or somewhere in the patch, in metres
         var grip: Float = 0         // and how much it's that
-        init(_ at: V3, _ elbow: V3) {
+        init(_ side: Float, _ at: V3, _ elbow: V3) {
+            self.side = side
             self.at = at
             self.elbow = elbow
         }
         mutating func go(_ p: V3, _ e: V3, _ w: Float) {
-            at = lerp(at, p, w)
+            at = swing(p, w)
             elbow = lerp(elbow, e, w)
         }
         func blended(_ o: Hand, _ w: Float) -> Hand {
-            var h = Hand(lerp(at, o.at, w), lerp(elbow, o.elbow, w))
+            var h = Hand(side, swing(o.at, w), lerp(elbow, o.elbow, w))
             let a = grip*(1 - w), b = o.grip*w
             h.grip = a + b
             h.held = h.grip > 0.0001 ? (held*a + o.held*b)/h.grip : o.held
             return h
         }
+        private func swing(_ p: V3, _ w: Float) -> V3 {
+            DanceFloor.swung(at, p, w, V3(0.228*side, 1.39, 0), V3(0.3*side, 0, 1))
+        }
+    }
+
+    // A hand on its way somewhere. Straight there, unless that takes it past
+    // its own shoulder, when the elbow would have to flip over. Then it goes
+    // round by the front.
+    fileprivate static func swung(_ a: V3, _ b: V3, _ w: Float, _ shoulder: V3, _ front: V3) -> V3 {
+        guard w > 0 else {return a}
+        guard w < 1 else {return b}
+        let p = a - shoulder, q = b - shoulder, across = q - p
+        let straight = p + across*w
+        // How near the shoulder a straight line would come. Inside about 30 cm
+        // the elbow's bent double and swings out faster than the hand goes.
+        let nearest = sat(-dot(p, across)/max(length_squared(across), 0.0001))
+        let round = ease(0.4, 0.25, length(p + across*nearest))
+        guard round > 0 else {return shoulder + straight}
+        let u = unit(p), v = unit(q)
+        let over = front*(1.2*(1 - dot(u, v))*w*(1 - w))
+        let arc = unit(lerp(u, v, w) + over)*mix(length(p), length(q), w)
+        return shoulder + lerp(straight, arc, round)
     }
 
     // How somebody's standing, from the floor up. Distances are in their own
@@ -1020,8 +1117,8 @@ extension DanceFloor {
         var head = V3.zero          // on top of the chest
         var tipL: Float = 0         // up on the toes, or back on the heel
         var tipR: Float = 0
-        var l = Hand(V3(-0.285, 0.77, 0.07), V3(-0.45, -1, -0.45))
-        var r = Hand(V3(0.285, 0.77, 0.07), V3(0.45, -1, -0.45))
+        var l = Hand(-1, V3(-0.285, 0.77, 0.07), V3(-0.45, -1, -0.45))
+        var r = Hand(1, V3(0.285, 0.77, 0.07), V3(0.45, -1, -0.45))
         var prop = Prop.none
         var propHand: Float = 1
 
@@ -1042,6 +1139,13 @@ extension DanceFloor {
                 l.held = p
                 l.grip = w
             }
+        }
+        // When they aren't quite where a move has them, what they're holding
+        // comes with them. If it stayed there they'd turn round and it'd be
+        // behind their own shoulder.
+        mutating func carry(_ from: Spot, _ to: Spot) {
+            l.held = from.carried(l.held, to)
+            r.held = from.carried(r.held, to)
         }
         mutating func show(_ it: Prop, _ side: Float = 1) {
             prop = it
@@ -1085,10 +1189,16 @@ extension DanceFloor {
         let front = Basis(.zero, area.facing + spot.yaw)
         let hips = V3(b.sway.x, 0.91 + b.sway.y + b.hop, b.sway.z)
         var pelvis = front.moved(hips, b.hips.x, b.hips.y, b.hips.z)
-        let shoeL = shoe(lf, b.tipL, b.hop, -1, area, spot, root, h)
-        let shoeR = shoe(rf, b.tipR, b.hop, 1, area, spot, root, h)
-        // Come down until both feet reach.
-        let high = max(spare(pelvis.at(V3(-d.hip, 0, 0)), shoeL.p), spare(pelvis.at(V3(d.hip, 0, 0)), shoeR.p))
+        let hipL = pelvis.at(V3(-d.hip, 0, 0)), hipR = pelvis.at(V3(d.hip, 0, 0))
+        let shoeL = shoe(lf, b.tipL, b.hop, -1, hipL, area, spot, root, h)
+        let shoeR = shoe(rf, b.tipR, b.hop, 1, hipR, area, spot, root, h)
+        // Come down until both feet reach, or would if they were on the floor.
+        // One in the air doesn't count for less, or the hips would drop as it
+        // landed. In a long stride one leg takes over from the other, and
+        // that's rounded off for the same reason.
+        let l = spare(hipL, shoeL.p - V3(0, lf.lift, 0)), r = spare(hipR, shoeR.p - V3(0, rf.lift, 0))
+        let soft: Float = 0.25*(l.far*l.far + r.far*r.far)
+        let high = softer(softer(l.high, r.high, soft), 0, soft)
         pelvis.p.y -= clamp(high, 0, 0.5)
 
         let legL = leg(pelvis, shoeL, d.hip, -1)
@@ -1112,25 +1222,37 @@ extension DanceFloor {
     }
 
     // On the floor or on its way. It tips up on its toe or back on its heel.
-    private static func shoe(_ f: Foot, _ tip: Float, _ hop: Float, _ side: Float,
+    private static func shoe(_ f: Foot, _ tip: Float, _ hop: Float, _ side: Float, _ hip: V3,
                              _ area: Patch, _ spot: Spot, _ root: V3, _ h: Float) -> Basis {
         // They'd turn on the ball of the foot before they'd twist a knee.
         let twist = clamp(angle(f.yaw - spot.yaw), -0.9, 0.9) + 0.14*side
         let yaw = area.facing + spot.yaw + twist
-        let tilt = f.tip + tip
+        let on = (area.frame.at(v3(f.at)) - root)/h
+        let way = dir(yaw)
+        // One they've walked past rolls onto its toe, unless they're down low
+        // or it's already up there.
+        let leg = hip - on - V3(0, 0.13 + f.lift + hop, 0)
+        let past = max(0, dot(xz(leg), way) - 0.08)
+        let roll: Float = 1.5*past*past/(past + 0.1)
+        let tilt = f.tip + tip + roll*ease(0.58, 0.7, length(leg))*sat(1 - 2*abs(tip))
         let s = Basis(.zero, yaw, -tilt)
         let pivot: Float = tilt > 0 ? 0.18 : -0.1
-        let on = (area.frame.at(v3(f.at)) - root)/h
-        let ahead = dir(yaw)*pivot
-        let touching = V3(on.x + ahead.x, f.lift + hop, on.z + ahead.y)
+        let touching = V3(on.x + way.x*pivot, f.lift + hop, on.z + way.y*pivot)
         return Basis(p: touching + s.y*0.13 - s.z*pivot, x: s.x, y: s.y, z: s.z)
     }
-    // How much too high a hip is for its foot. A leg is 0.78 long and they
-    // don't lock their knees.
-    private static func spare(_ hip: V3, _ ankle: V3) -> Float {
+    // How much too high a hip is for its foot, and how far off the foot is
+    // along the floor. A leg is 0.78 long and they don't lock their knees.
+    // Beyond 40 cm or so the foot drags, since nobody sits down to finish a
+    // step.
+    private static func spare(_ hip: V3, _ ankle: V3) -> (high: Float, far: Float) {
         let v = hip - ankle
-        let across = v.x*v.x + v.z*v.z
-        return v.y - max(0, 0.602 - across).squareRoot()
+        var far = length(xz(v))
+        if far > 0.3 {far = 0.3 + 0.15*tanh((far - 0.3)/0.15)}
+        return (v.y - (0.602 - far*far).squareRoot(), far)
+    }
+    // The bigger of two, with the corner taken off where they cross.
+    private static func softer(_ a: Float, _ b: Float, _ k: Float) -> Float {
+        (a + b + ((a - b)*(a - b) + k*k).squareRoot())*0.5
     }
 
     private struct Limb {
@@ -1145,17 +1267,19 @@ extension DanceFloor {
     }
     private static func arm(_ torso: Basis, _ hand: Hand, _ side: Float, _ d: Dancer, _ area: Patch, _ root: V3) -> Limb {
         let h = d.height
+        let shoulder = torso.at(V3(d.shoulder*side, 0.48, 0))
         var palm = torso.at(hand.at - V3(0, 0.91, 0))
         if hand.grip > 0 {
+            // They might be letting go of somebody while they turn away.
             let held = (area.frame.at(hand.held) - root)/h
-            palm = lerp(palm, held, min(1, hand.grip))
+            palm = swung(palm, held, hand.grip, shoulder, torso.rotate(V3(0.3*side, 0, 1)))
         }
         // The hands stay in the patch.
         let out = xz(root + palm*h) - area.centre
         let far = length(out), most = area.reach - 0.12
         if far > most {palm += v3(out*((most/far - 1)/h))}
         let upper = V3(0.022*side, -0.29, 0.004), fore = V3(0.012*side, -0.345, 0.05)
-        return limb(torso.at(V3(d.shoulder*side, 0.48, 0)), palm, torso.rotate(hand.elbow), upper, fore, -1)
+        return limb(shoulder, palm, torso.rotate(hand.elbow), upper, fore, -1)
     }
 
     // Two bones from `start` to `goal`, with the joint towards `pole`. `a` and
@@ -1215,11 +1339,15 @@ extension DanceFloor {
         let now = move(d, part, t.bar, again), next = move(d, part, t.bar + 1, again)
         let c = Cue(d, t, e, spot, again)
         var b = act(now, c)
+        if now.joined {b.carry(path(now, d, t, again), spot)}
         // The feet go first and the rest of them follows on the last beat.
-        // Nobody moves early out of the big stop.
-        let from: Float = now == .rise ? 3.6 : 3
+        // Nobody moves early out of the big stop, and if they're holding on to
+        // somebody they let go as they turn away.
+        let parting = now.joined && !next.joined
+        let from: Float = now == .rise ? 3.6 : parting ? 2 : 3
         if next != now && t.at > from {
-            let soon = act(next, Cue(d, t.early, e, spot, again))
+            var soon = act(next, Cue(d, t.early, e, spot, again))
+            if next.joined {soon.carry(path(next, d, t.early, again), spot)}
             b = b.blended(soon, ease(from, 4, t.at))
         }
         if part == .song && !again {story(&b, c)}
@@ -1508,12 +1636,13 @@ extension DanceFloor {
         b.head.y = 0.16*cry - 0.08*t.pulse*v - 0.2*aye.nod
         // The keen ones leave the floor every four bars.
         if d.verve > 1.04 && line == 3 && shouts(t.bar + 1) && t.at > 3.4 {
-            b.hop = 0.06*sin(pi*(t.at - 3.4)/0.6)*v
+            b.hop = 0.06*sq(sin(pi*(t.at - 3.4)/0.6))*v
         }
         clap(&b, palms(c), 1)
         if line == 2 {pump(&b, s*v, ease(0, 0.6, t.at)*ease(4, 3.4, t.at))}
         if line == 3 && t.bar != 87 {b.both(At.hip, Elbow.wide, window(t.at, 2.8, 3.1, 0.4))}
-        if line < 2 && d.style & 1 == 1 {
+        // Some of them have a hand free for the "aye, right".
+        if line < 2 && d.style & 1 == 1 && d.role != .offbeat && d.role != .mends {
             b.reach(-d.side, V3(0.4, 1.12, 0.3), Elbow.low, window(t.at, 1.95, 2.35, 0.35))
         }
         let up = max(cry, hey(t))
@@ -1537,7 +1666,7 @@ extension DanceFloor {
         b.reach(1, V3(0.16, 1.2 + 0.07*s*v, 0.34), Elbow.wide)
         b.reach(-1, V3(0.16, 1.2 - 0.07*s*v, 0.34), Elbow.wide)
         if c.d.style == 1 && c.t.bar & 3 == 3 {     // "Shh."
-            b.reach(c.d.arm, V3(0.02, 1.54, 0.18), Elbow.low, window(c.t.at, 1, 2.6, 0.5))
+            b.reach(c.d.arm, V3(0.02, 1.54, 0.18), Elbow.front, window(c.t.at, 1, 2.6, 0.5))
         }
         return b
     }
@@ -1556,7 +1685,8 @@ extension DanceFloor {
         var b = Body()
         let p = 0.5 + 0.5*cos(tau*c.t.two*0.75), v = c.v, d = c.d
         let s = -cos(tau*(c.t.two - 0.5)*0.375)
-        b.sway.y = -0.045*p*v
+        // Soft in the knees, or their legs run out at the top of the bounce.
+        b.sway.y = -0.02 - 0.055*p*v
         b.chest = V3(0.12*s*v, -0.03, -0.07*s*v)
         b.head = V3(0, -0.14*p*v, -0.05*s)
         b.reach(d.side, At.ear, Elbow.high)
@@ -1725,8 +1855,11 @@ extension DanceFloor {
         let w = ease(0.5, 1, t.at)*ease(3.5, 3, t.at)
         b.reach(k, V3(0.12, 1.14, 0.2), Elbow.low, w)
         b.take(k, v3(middle(c.d), 1.13*c.d.tall), w)
-        b.reach(-k, V3(0.28, 1.72, 0.02), Elbow.wide, w*min(1, c.v))
-        b.sway.y = -0.03 - 0.03*(0.5 + 0.5*cos(tau*0.75*t.at))*c.v
+        // The elbow goes in front, since there's somebody else on that side.
+        let other = ease(0.2, 1.1, t.at)*ease(3.8, 2.9, t.at)
+        b.reach(-k, V3(0.17, 1.84, 0.1), V3(0.4, -0.2, 1), other*min(1, c.v))
+        // Down on bent knees. The strides are too long for standing up.
+        b.sway.y = -0.05 - 0.02*(0.5 + 0.5*cos(tau*0.75*t.at))*c.v
         b.chest.z = 0.09*k*w
         b.head.x = 0.7*k*w
         return b
@@ -1780,14 +1913,13 @@ extension DanceFloor {
             free = -1
         }
         guard free != 0 else {return b}
-        // Whoever's got a hand free has their phone up for the last bit.
-        let torch = t.part == .song && d.style & 1 == 0 ? window(t.beat, 354, 380, 2) : 0
-        if torch > 0 {
-            b.reach(free, V3(0.25, 1.86, 0.12), Elbow.wide, torch)
-            if torch > 0.5 {b.show(.torch, free)}
-        } else {
-            b.reach(free, At.high, Elbow.wide, shouting(t)*min(1, c.v + 0.2))
-        }
+        b.reach(free, At.fist, Elbow.low)
+        // Whoever's got a hand free has their phone up for the last bit. The
+        // same arm's already up for "WAN" when it starts, so it's one reach.
+        let cry = shouting(t)*min(1, c.v + 0.2)
+        let torch: Float = t.part == .song && d.style & 1 == 0 ? window(t.beat, 354, 380, 2) : 0
+        b.reach(free, lerp(At.high, V3(0.25, 1.86, 0.12), torch), Elbow.wide, max(cry, torch))
+        if torch > 0.5 {b.show(.torch, free)}
         return b
     }
     // The same for six in a ring.
@@ -1798,10 +1930,12 @@ extension DanceFloor {
         b.sway.y = -0.025*c.t.pulse*c.v
         b.chest = V3(0, -0.1, -0.05*cos(tau*c.t.eight/16))
         b.head.y = -0.06*c.t.pulse
-        b.reach(1, V3(0.45, 1.38, 0), Elbow.back)
-        b.take(1, v3(dir(a - next)*0.74, 1.38))
-        b.reach(-1, V3(0.45, 1.1, 0), Elbow.back)
-        b.take(-1, v3(dir(a + next)*0.74, 1.1))
+        // After the willow they come in with their arms out.
+        let w: Float = c.t.bar == 64 ? ease(0.5, 2, c.t.at) : 1
+        b.reach(1, V3(0.6, 1.36, 0.24), Elbow.back)
+        b.take(1, v3(dir(a - next)*0.74, 1.38), w)
+        b.reach(-1, V3(0.6, 1.1, 0.24), Elbow.back)
+        b.take(-1, v3(dir(a + next)*0.74, 1.1), w)
         return b
     }
     private static func circling(_ c: Cue) -> Body {
@@ -1883,7 +2017,7 @@ extension DanceFloor {
     private static func answering(_ c: Cue) -> Body {
         var b = standing(c, 0)
         let down = ease(363.2, 364, c.t.beat)
-        b.both(V3(0.045, 1.53, 0.15), Elbow.low)
+        b.both(V3(0.045, 1.53, 0.15), Elbow.front)
         b.sway.y -= 0.01*(1 - cos(tau*2*c.t.at))*(1 - down)
         b.chest.y = 0.05
         b.head.y = -0.24 - 0.26*agreeing(c.t).nod
@@ -1941,7 +2075,7 @@ extension DanceFloor {
             let line = c.t.bar & 3, on = (4...19).contains(c.t.bar) || (32...39).contains(c.t.bar)
             if on && (line == 0 || line == 3) {
                 let w = window(c.t.at, 1.1, 3.1, 0.7)
-                b.both(V3(0.05, 1.58, 0.15), Elbow.low, w)
+                b.both(V3(0.05, 1.58, 0.15), Elbow.front, w)
                 b.head.x = mix(b.head.x, 0.35*d.side, w)
                 b.head.y -= 0.25*w
             }
@@ -1983,7 +2117,7 @@ extension DanceFloor {
         // Both hands on the head, or one over the face.
         let no = window(x, 75.2, 78, 0.6)
         if d.role == .nudges {
-            b.reach(1, At.face, Elbow.low, no)
+            b.reach(1, At.face, Elbow.front, no)
             b.head.y -= 0.3*no
         } else {
             b.both(V3(0.1, 1.74, 0.02), Elbow.high, no)

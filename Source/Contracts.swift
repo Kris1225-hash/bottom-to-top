@@ -175,7 +175,7 @@ struct Law:Codable {
     }
 }
 struct Run:Codable {
-    static let currentRevision=25
+    static let currentRevision=26
     var pennyBook:PennyDiary?
     var hallBook:HallDiary?
     var loftBook:DooBook?
@@ -184,6 +184,8 @@ struct Run:Codable {
     var yaw:Float=0
     var car:Parked?
     var storey:MultiStorey.Support?
+    var chipsUntil:Float?
+    var cabJump:CabJump?
     var bike:Bicycle?
     var helm:Helm?
     var leftAtTresco:Bool?
@@ -337,7 +339,7 @@ final class SaveBank {
                   r.job.map({contracts.indices.contains($0.id)}) ?? true, r.availableStations.contains(r.station),r.policeLog?.valid != false,r.validPressing,r.validDarts,
                   r.pin.map({abs($0.x)<50000 && abs($0.y)<50000}) ?? true,
                   r.railAge.map({(0...BranchTrain.finish).contains($0)}) ?? true,
-                  r.loftBook?.valid != false,r.validStory,r.validCairn,r.validDeck,r.goodTow,r.validBox,r.validChange,r.validRide,r.validBlackbird,r.validGridArchive,r.vesselOK,r.validSounding,r.validBike,r.validCinema,r.validShift,
+                  r.loftBook?.valid != false,r.validStory,r.validCairn,r.validDeck,r.validCabJump,r.goodTow,r.validBox,r.validChange,r.validRide,r.validBlackbird,r.validGridArchive,r.vesselOK,r.validSounding,r.validBike,r.validCinema,r.validShift,
                   r.parked.count<4000,r.parked.allSatisfy({abs($0.p.x)<50000 && abs($0.p.y)<50000}) else {
                 throw GameError.message("Incompatible road book")
             }
