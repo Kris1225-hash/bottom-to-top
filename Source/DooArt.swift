@@ -127,8 +127,11 @@ extension Mesh {
             let lift:Float=cos(bird.phase)*bird.amplitude
             let swept=1-fold*0.56
             if fold>0.01 {
-                let cover=root.moved(V3(0.047*side,0.003,-0.017),0,0.08)
-                plumage(cover,V3(0.016,0.054,0.097)*fold,c.wing,measure)
+                // The coarse breast has a flatter flank. Sink the inner
+                // side of its wing cover into the body at the distant level.
+                let overlap:Float=medium ? 0:0.010
+                let cover=root.moved(V3((0.047-overlap)*side,0.003,-0.017),0,0.08)
+                plumage(cover,V3(0.016*fold+overlap,0.054*fold,0.097*fold),c.wing,measure)
                 if near {
                     t=cover
                     for j in 0..<2 {

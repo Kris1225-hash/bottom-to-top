@@ -124,9 +124,29 @@ extension Mesh {
         p.door=rgb(home ? 0xb84930:0x235451)
         p.trim=rgb(home ? 0xf0ddc4:0xd9d7bd)
         drawModel(house,root,p)
+        t=root
+        // The quay lanterns are out of reach of both landing boards.
+        // A hood above each hatch puts a warm pool down onto the shelf.
+        let hood=V3(0,3.607,1.405),bulb=hood-up*0.082
+        box(hood,V3(0.207,0.122,0.149),rgb(0x263331),.paint)
+        box(bulb,V3(0.147,0.047,0.095),rgb(0xffdd9f),.lamp)
         if lod<2 {
-            t=root
+            beam(V3(0,3.637,1.228),hood,0.037,rgb(0x344743),.metal)
+            lamps.append(root.at(bulb-up*0.026))
             label(home ? "SOUTH ST":"NORTH ST",V3(-0.98,1.78,1.214),V2(0.753,0.117),0x1e2a29)
+            // The clerk's board and a chalk toe line face the approach
+            // from the street. The birds land on the far side.
+            t=root.moved(.zero,pi)
+            box(V3(-1.13,1.64,1.218),V3(1.51,0.59,0.10),rgb(0x95602f),.metal)
+            box(V3(-1.13,1.64,1.278),V3(1.461,0.529,0.032),rgb(0x173936),.paint)
+            label(home ? "FLYING A DOO":"TAM'S LOFT",V3(-1.13,1.713,1.304),V2(1.31,0.221),0xffe3a2)
+            label(home ? "SENGA   /   SOUTH":"RING OFFICE",V3(-1.13,1.507,1.304),V2(0.869,0.109),0xaedaca)
+            let chalk=rgb(0xe2dbc8)
+            for s:Float in [-1,1] {
+                box(V3(0.413*s,0.009,2.29),V3(0.44,0.016,0.049),chalk,.mark)
+                box(V3(0.612*s,0.009,2.143),V3(0.044,0.016,0.211),chalk,.mark)
+            }
+            t=root
         }
     }
 
