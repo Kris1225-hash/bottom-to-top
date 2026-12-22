@@ -170,7 +170,8 @@ extension Canvas {
             }
         case .play:
             if g.mode == .street && g.littleLight != nil {return}
-            if let tin=g.biscuitPage,let visit=g.biscuitVisit {tinMenu(g,ui,tin,visit)}
+            if let fit=g.fitting {clothesShop(g,ui,fit)}
+            else if let tin=g.biscuitPage,let visit=g.biscuitVisit {tinMenu(g,ui,tin,visit)}
             else if let sheet=g.reader {broadsheet(g,ui,sheet)}
             else if let lens=g.lens {surveyPanel(g,view,ui,lens)}
             else if g.mode == .street,let d=g.state.demo,let page=d.page {dealerPanel(g,ui,d,page,view)}
@@ -602,6 +603,7 @@ extension Canvas {
         var prompt="",keyName="E"
         if g.atLongStay {prompt=g.nextWatch==6 ? "Long Stay   /   Tea at sunrise   •   06:00":"Long Stay   /   Tea at six   •   18:00"}
         else if g.chipOrder {prompt=s.hotChips ? "Still hot   /   Sprint boost":"Cod Shop   /   Chips   £3   /   Sprint boost"}
+        else if let shop=g.ragNearby {prompt="Back on the Rail    /    "+shop.town+"    ·    Try on"}
         else if let (key,title)=g.biscuitPrompt {prompt=title;keyName=key}
         else if let place=g.paperPlace {prompt="The Wrapper    /    "+place.edition.name+"    ·    Free"}
         else if let (key,label)=g.demoPrompt {(keyName,prompt)=(key,label)}

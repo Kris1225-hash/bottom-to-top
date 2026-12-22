@@ -27,6 +27,7 @@ import simd
         if CommandLine.arguments.contains("--knockdown") {try Assemblies.knockdownMeshes();return}
         if CommandLine.arguments.contains("--mk-returns") {try MKReturnsArtTests.run(Catalog(Network()));return}
         if CommandLine.arguments.contains("--boulevards") {try Assemblies.miltonBoulevards();return}
+        if CommandLine.arguments.contains("--rag-market") {try Assemblies.ragMarket();return}
         if CommandLine.arguments.contains("--mooring-garden") {try Assemblies.mooringGarden();return}
         if CommandLine.arguments.contains("--meridian-way-in") {
             try Assemblies.meridianSigns()

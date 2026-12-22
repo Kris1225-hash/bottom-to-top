@@ -293,6 +293,18 @@ extension Mesh {
                 drawPart(sleeve,root.applied(to:reach.lower),paint)
                 continue
             }
+            if let fitting=joFitting {
+                // Check a cuff, relax the other hand and open out again. The
+                // shoulder carries the elbow, so the sleeves stay connected.
+                let beat=max(0,sin(fitting*1.14-0.9*s))
+                let inspect=ease(0.28,1,beat)
+                let yaw=s*(0.12+0.263*inspect)
+                let top=chest.moved(arm.pivot-spine.pivot,yaw,-0.28+0.31*inspect,
+                                     s*(0.107+0.199*inspect+0.014*breathing))
+                let bottom=top.moved(sleeve.pivot-arm.pivot,0,0.44+0.714*inspect,-s*(0.119+0.32*inspect))
+                drawPart(arm,top,paint);drawPart(sleeve,bottom,paint)
+                continue
+            }
             let swing = -s*turn*(0.44+0.46*run)
             let shoulder=chest.moved(arm.pivot-spine.pivot,0,swing-0.12-run*0.23+air*0.37,s*(0.035+air*0.75))
             let elbow=shoulder.moved(sleeve.pivot-arm.pivot,0,0.185+0.17*motion+0.90*run+0.39*air)

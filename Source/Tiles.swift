@@ -31,6 +31,7 @@ final class TileBuilder {
         newsStands()
         biscuitStonework()
         mooringGardenScenery()
+        ragMarketScenery()
         miltonParkingDirections()
         if Canting.near(tile.mid,Tile.side/2+18) {cantingQuay()}
         if tile==Tile(MultiStorey.centre) {mesh.meridian(lod)}

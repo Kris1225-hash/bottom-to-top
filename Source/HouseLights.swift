@@ -142,9 +142,9 @@ extension HallDesk {
 
 extension Mesh {
     func operatorAtDesk(_ b:BoxRun,_ cam:Viewpoint,_ clock:Float) {
-        guard let actor=ArtLibrary.shared?["courier",0] else {return}
+        guard let actor=ArtLibrary.shared?[joRig.coat.asset,0] else {return}
         let desk=Platers.console
-        let player=Mesh.fabrics(0,true)
+        let player=joRig.fabric
         let song=b.stage == .song,talk=b.stage == .answer
         let step=talk ? ease(0.01,0.67,b.age):0
         let seat=Basis(V3(-0.552*step,0.007,0.836),pi)

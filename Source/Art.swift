@@ -233,7 +233,7 @@ struct ArtLibrary {
             (["lanternegress","lightmosaic","railfrieze","maytree","hebe"],2),
             (["routeboard","countyplate","skygantry","kerbspan"],2),
             (["picturehouse","lantern","filmcan","reelpost","clubseat","sheffieldrack","rushbox","courtlamp","courtbed"],2),
-            (["courier","grip"],1),(["walker0","walker1","walker2","walker3"],2)
+            (["courier","grip","oilcloth","chequer","prince"],1),(["walker0","walker1","walker2","walker3"],2)
         ]
         for (names,levels) in required {
             for id in names {
@@ -426,7 +426,11 @@ struct ArtLibrary {
                         guard discs==412*14 else {throw GameError.message("Win has lost a penny • "+String(discs)+" triangles")}
                     }
                 }
-                if key.name=="courier" || key.name.hasPrefix("walker") || localActor != nil {
+                let outfit=["oilcloth","chequer","prince"].contains(key.name)
+                if outfit && (m.triangles>4800 || m.parts.count != 13 || key.level != 0) {
+                    throw GameError.message("Wardrobe rig exceeds the fitted level budget")
+                }
+                if outfit || key.name=="courier" || key.name.hasPrefix("walker") || localActor != nil {
                     let required=["body","torso","head","armL","armR","forearmL","forearmR",
                                   "thighL","shinL","shoeL","thighR","shinR","shoeR"]
                     let joints=Dictionary(uniqueKeysWithValues:m.parts.map{($0.name,$0.pivot)})

@@ -80,6 +80,12 @@ final class Camera {
             return viewpoint
         }
         coastSeconds=0
+        if g.mode == .street,let visit=g.fitting {
+            last=nil
+            let root=Basis(v3(visit.stall.spot,visit.stall.spotY),visit.stall.yaw)
+            viewpoint=Viewpoint(eye:root.at(V3(0.49,1.268,2.578)),target:root.at(V3(-0.648,0.944,0.018)),fov:0.858)
+            return viewpoint
+        }
         if g.mode == .street,let visit=g.biscuitVisit,!visit.closing,let site=g.biscuitNearby {
             let rack=Basis(v3(site.p,site.h),site.yaw)
             let u=ease(0,1,visit.lift)
@@ -657,7 +663,9 @@ extension Mesh {
     func animated(_ g:Game,_ cam:Viewpoint,_ fr:inout FrameUniforms,_ panes:Mesh?=nil,_ crowd:HallFloor?=nil) {
         reset()
         eyeForPortraits=cam.eye
+        joRig=g.dressed
         let s=g.visible,eye=xz(cam.eye)
+        rackStock(g.catalog,eye)
         cairnCity(g.catalog,g.sheetPresentation,g.sheetMotion,cam,aspect:fr.info.y/max(1,fr.info.z),daylight:fr.sun.w)
         if let aircraft=g.observer {kite(aircraft,cam.eye,panes)}
         showroomPeople(g,cam)
@@ -822,6 +830,12 @@ extension Mesh {
         plover(s,g.catalog,eye,&fr,power,g.mounting)
         if s.aboard {pilotLaunch(s,panes)}
         else if let player=s.car {drawCar(player.model,s.pos,s.yaw,player.color,player.id,true,g.brakeLights && g.littleLight==nil,player.hp,running:g.littleLight==nil,rim:player.rimID,wear:player.wear)}
+        else if let fit=g.fitting {
+            joFitting=fit.duration
+            human(v3(fit.stall.spot,fit.stall.spotY+0.008),fit.stall.yaw+fit.yaw,0,0,0,1.02,
+                  hero:true,time:s.clock+fit.duration,glance:0.22*sin(1.34*fit.duration))
+            joFitting=nil
+        }
         else if !cam.salesInsert && g.reader?.source==nil && g.biscuitPage==nil && !s.cycling && !s.seatedAtDesk && !s.atGig && (!PennyBank.inside(s.pos) || distance_squared(s.pos,eye)>sq(0.78)) && s.shift?.insert==nil && g.mounting==nil && !s.atDeck && !s.atScope && !s.atOche && !g.change.viewing && g.recorder==nil && g.lens==nil && !driverVisible && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.standingY(s.pos,s.storey))>2.24) {human(v3(s.pos,g.catalog.standingY(s.pos,s.storey)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock,carry:s.job?.flowers,staff:s.shift != nil && s.job?.stage==2,prop:s.answering>0.01 ? .handset(s.answering):nil)}
         t = .identity
         for d in g.dust {

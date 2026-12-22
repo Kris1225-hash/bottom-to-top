@@ -126,6 +126,8 @@ final class Catalog {
     private(set) var mkReturns=MKReturns()
     private(set) var paperPlaces=[PaperPlace]()
     private(set) var biscuitSites=[BiscuitSite]()
+    private(set) var ragStalls=[RagStall]()
+    private(set) var ragStallTiles=[Tile:[RagStall]]()
     var household=[Tile:[HouseholdItem]]()
     private var redways=false,riverStreet=false
     var redwayProps=[Tile:[Redway.Prop]]()
@@ -316,6 +318,8 @@ final class Catalog {
         PaperRoute.installWalls(paperPlaces,in:self)
         biscuitSites=BiscuitSites.places(self)
         BiscuitSites.install(biscuitSites,in:self)
+        ragStalls=RagMarket.install(in:self)
+        ragStallTiles=Dictionary(grouping:ragStalls,by:{Tile(xz($0.origin))})
     }
     func site(_ id:String)->Site { markers[lookup[id]!] }
     func reserve(_ shape:OBB) {

@@ -431,9 +431,8 @@ extension CarTrim {
         let actorID=formerDriver ?? id
         let hero=formerDriver==nil && (owner || change != nil)
         let kind=abs(actorID)%4
-        guard let model=ArtLibrary.shared?[hero ? "courier":"walker"+String(kind),hero ? 0:1] else {return}
-        let palette=hero ? ArtPaint(skin:rgb(0xa86844),hair:rgb(0x211e26),coat:rgb(0xf9a32b),
-                                    trousers:rgb(0x203146),accent:rgb(0x288c85)):Self.wardrobe(actorID,d.vehicle)
+        guard let model=ArtLibrary.shared?[hero ? mesh.joRig.coat.asset:"walker"+String(kind),hero ? 0:1] else {return}
+        let palette=hero ? mesh.joRig.fabric:Self.wardrobe(actorID,d.vehicle)
         let heroScale:Float=hero ? 1.02:1
         let a=change?.seated ?? 1,side=change?.side ?? 1
         if let move=change,move.walking {

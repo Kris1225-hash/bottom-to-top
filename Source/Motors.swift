@@ -39,9 +39,9 @@ extension Mesh {
         return ArtPaint(skin:tan,hair:hair,coat:jacket,trousers:denim,accent:accent)
     }
     func human(_ p:V3,_ yaw:Float,_ phase:Float,_ pace:Float,_ skin:Int,_ scale:Float=1,hero:Bool=false,jump:Float=0,detail:Bool=true,time:Float=0,deck:Basis?=nil,glance:Float=0,carry:FlowerBox?=nil,helm:Float?=nil,perched:Bool=false,throwing:DartLeg?=nil,isla:Bool=false,seated:Bool=false,busSeat:Int?=nil,sit:Float=1,tap:Float=0,staff:Bool=false,prop:OpeHand?=nil) {
-        let asset=hero ? "courier":"walker"+String(skin%4)
+        let asset=hero ? joRig.coat.asset:"walker"+String(skin%4)
         guard let actor=ArtLibrary.shared?[asset,hero || detail ? 0:1] else {return}
-        let palette=Self.fabrics(skin,hero)
+        let palette=hero ? joRig.fabric:Self.fabrics(skin,false)
         let origin=(deck ?? Basis(p,yaw)).scaled(V3(repeating:scale))
         let face:Portrait=hero ? .courier:isla ? .isla:Portrait.local(skin)
         pose(actor,origin,phase,pace,jump,palette,time,glance,carry,helm,perched,throwing,face,skin,seated,busSeat,sit,tap,staff,nil,prop)

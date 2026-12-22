@@ -350,9 +350,9 @@ extension Mesh {
         }
         if let t=s.shift?.insert {
             let grip=StaffInsert(t)
-            let paint=ArtPaint(skin:rgb(0xa86844),coat:rgb(0xf9a32b),accent:rgb(0x288c85))
+            let paint=joRig.fabric
             carryStaff(grip.key,grip.palm,grip.open,paint)
-            if let actor=ArtLibrary.shared?["courier",0] {
+            if let actor=ArtLibrary.shared?[joRig.coat.asset,0] {
                 drawPart(CourierSleeve.jacket(actor[joint:"forearmR"]),grip.sleeve,paint)
             }
         } else if (inserted || train.running),let staff=ArtLibrary.shared?["brassstaff",0] {

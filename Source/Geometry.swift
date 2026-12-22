@@ -20,7 +20,7 @@ enum Paint:UInt32 {
     case matte=0,road,field,water,window,auto,lamp,tail,paint,leaf,metal,rubber,roof,office,beacon,trim,contact,mark,glow,sign,gravel,stone,grass,sand,police,lit,screen,windscreen,paving,crag,belisha,mirror,instrument
     // Renderer-only surface classes. Blender batches keep the original
     // material and colour role so old packs remain byte-compatible.
-    case limewash=33,harling,redBrick,graniteBlock,gritstone,flagstone,encaustic,quayStone,complexion,bark,crown,neon,lightbox,reflectiveInk,millFloor,rotorWash,penny,canal
+    case limewash=33,harling,redBrick,graniteBlock,gritstone,flagstone,encaustic,quayStone,complexion,bark,crown,neon,lightbox,reflectiveInk,millFloor,rotorWash,penny,canal,silver
 }
 struct Basis {
     var p:V3
@@ -62,6 +62,10 @@ struct PastureAnimal {
     let paint:Int
 }
 final class Mesh {
+    // The transient actor batch owns this choice. Static batches use the
+    // standard fabric and never reach into the running simulation.
+    var joRig=RigOut()
+    var joFitting:Float?
     var v=[Vertex]()
     var labels=[Label3D]()
     var lamps=[V3]()
@@ -157,5 +161,5 @@ final class Mesh {
         if s.isEmpty {return}
         labels.append(Label3D(text:s,pos:t.at(at),f:unit(t.z)*(back ? -1:1),top:unit(t.y),size:size,color:color,bg:bg,highway:highway))
     }
-    func reset() {eyeForPortraits=nil;v.removeAll(keepingCapacity:true);labels.removeAll(keepingCapacity:true);lamps.removeAll(keepingCapacity:true);fittings.removeAll(keepingCapacity:true);flock.removeAll(keepingCapacity:true);t = .identity}
+    func reset() {joFitting=nil;joRig=RigOut();eyeForPortraits=nil;v.removeAll(keepingCapacity:true);labels.removeAll(keepingCapacity:true);lamps.removeAll(keepingCapacity:true);fittings.removeAll(keepingCapacity:true);flock.removeAll(keepingCapacity:true);t = .identity}
 }

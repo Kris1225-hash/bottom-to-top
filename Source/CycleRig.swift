@@ -175,8 +175,7 @@ struct PloverPose {
 }
 extension Mesh {
     func cyclist(_ actor:ArtModel,_ body:Basis,_ pose:PloverPose,_ time:Float) {
-        let suit=ArtPaint(skin:rgb(0xa86844),hair:rgb(0x211e26),coat:rgb(0xf9a32b),
-                          trousers:rgb(0x203146),accent:rgb(0x288c85))
+        let suit=joRig.fabric
         let hips=actor[joint:"body"]
         drawPart(hips,body.applied(to:pose.pelvis.moved(hips.pivot)),suit)
         drawPart(actor[joint:"torso"],body.applied(to:pose.chest),suit)
@@ -234,7 +233,7 @@ extension Mesh {
             let turn=yaw+change.yaw*(1-ease(0,1,u))
             let angle=u*change.walk*2.94
             human(v3(at,c.floorProbe(at,p,bike.storey,walking:true)+0.008),turn,angle,3.38*sin(pi*u),0,1.02,hero:true,time:s.clock)
-        } else if bike.mounted || mounting != nil,let hero=ArtLibrary.shared?["courier",0] {
+        } else if bike.mounted || mounting != nil,let hero=ArtLibrary.shared?[joRig.coat.asset,0] {
             cyclist(hero,root,pose,s.clock)
         }
         if bike.mounted {

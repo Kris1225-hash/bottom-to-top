@@ -1145,6 +1145,12 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
     shaded+=glow;
     if(m==3) {shaded=water(p,d,dist,c,visibility,fr,bounce);c=float3(.099,.22,.28);}
     if(m==50) {shaded=canal(p,d,c,visibility,fr,bounce);}
+    if(m==51) {
+        // Silvered wardrobe glass. The dynamic actor and street are in the
+        // same nearest-hit query as the windows. Raster gets a tinted panel.
+        float3 pewter=mix(shaded,atmosphere(r,fr),.31);
+        shaded=mix(pewter,bounce.rgb*float3(.902,.99,1.)+.012,.965*bounce.a);
+    }
     if(fr.carPos.w>.5) {
         float2 v=p.xz-fr.carPos.xz,f=fr.forward.xz;
         float2 q=float2(dot(v,float2(f.y,-f.x)),dot(v,f));
@@ -1399,7 +1405,7 @@ fragment half4 ray_fragment(Vary in [[stage_in]], constant Frame &fr [[buffer(1)
     // and no screen-space sampling. A miss falls back to the procedural sky.
     float4 bounce=0.;
     const uint m=in.mat;
-    bool glossy=m==3 || m==4 || m==27 || m==5 || m==10 || m==13 || m==15 || m==49 || m==50 || ((m==1 || m==28 || m==47) && fr.weather.y>.06);
+    bool glossy=m==3 || m==4 || m==27 || m==5 || m==10 || m==13 || m==15 || m==49 || m==50 || m==51 || ((m==1 || m==28 || m==47) && fr.weather.y>.06);
     if(glossy && dist<126. && (uint(fr.weather.w)&2u)==0u) {
         float3 incident=v/max(dist,.001);
         float3 mirror=n;

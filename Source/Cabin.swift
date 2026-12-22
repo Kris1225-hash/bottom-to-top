@@ -135,7 +135,7 @@ extension Mesh {
         drawPart(asset[joint:"body"],.identity,palette)
         let wheel=asset[joint:"wheel"]
         drawPart(wheel,DrivingSeat.wheelBasis(s.steer),palette)
-        driver(s,palette)
+        driver(s,s.clothes.wearing.fabric)
         if car.model == .wren {
             driverPod(s,palette)
         } else {
@@ -417,7 +417,9 @@ extension Mesh {
             let axis=unit(arm.elbow-arm.wrist)
             let u=unit(cross(axis,abs(axis.x)<0.8 ? V3(1,0,0):up))
             let v=cross(axis,u)
-            let wool=rgb(0x19283b),gold=palette.coat
+            let style=s.clothes.wearing.coat.cut
+            let wool=style==1 ? rgb(0xddd0b4):style==0 ? rgb(0x19283b):palette.accent
+            let gold=palette.coat
             let start=arm.wrist
             // Ribbed inner cuff, elastic binding, weatherproof canvas and
             // the same dark stripe as the courier's jacket. All in metres.
@@ -428,11 +430,16 @@ extension Mesh {
             band(0.014,0.022,0.038,0.044,0.78*gold)
             band(0.022,0.037,0.044,0.046,gold)
             band(0.037,0.044,0.046,0.0455,0.74*gold)
-            band(0.044,0.078,0.0455,0.054,gold)
+            band(0.044,0.078,0.0455,0.054,style==1 || style==3 ? palette.accent:gold)
             band(0.078,0.085,0.054,0.056,0.78*gold)
             band(0.085,0.103,0.056,0.056,wool)
             band(0.103,0.107,0.056,0.057,rgb(0xb9c9cb))
-            band(0.107,0.124,0.057,0.054,gold*0.87)
+            if style==2 {
+                for k in 0..<4 {
+                    let begin=0.107+Float(k)*0.00425
+                    band(begin,begin+0.00425,0.057,0.057,k%2==0 ? rgb(0xfdf6e4):rgb(0x161828))
+                }
+            } else {band(0.107,0.124,0.057,0.054,style==3 ? rgb(0xb18b48):gold*0.87)}
             band(0.124,0.19,0.054,0.061,gold)
             band(0.19,0.305,0.061,0.065,gold*0.95,true)
             let ua=unit(arm.shoulder-arm.elbow)
