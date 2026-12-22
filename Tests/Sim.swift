@@ -7,14 +7,18 @@ import simd
         let part=CommandLine.arguments.dropFirst().first ?? "full"
         if part=="--box-ride" {
             var failed=false
-            for version in BoxRide.Version.allCases {
+            // The film driver keeps the first set unbroken, while normal
+            // controls also exercise one mid-song save and restore.
+            let variants=BoxRide.Version.allCases.map{($0,true)}+[(.arch,false)]
+            for (version,reload) in variants {
                 let trip=BoxRide(g,version)
+                trip.reloadDuringSong=reload
                 trip.onEvent={print($0);fflush(stdout)}
                 while !trip.finished && trip.issue==nil && trip.frames<41000 {
                     let input=trip.tick(g)
                     if !trip.finished && trip.issue==nil {g.step(1/60,input)}
                 }
-                let ok=trip.finished && trip.issue==nil && trip.contacts==0 && trip.pay>=1280
+                let ok=trip.finished && trip.issue==nil && trip.contacts==0 && trip.pay>=1280 && trip.saved==(reload ? 2:1) && trip.hits==11
                 print(version.rawValue,trip.frames,"frames",trip.peak,"alerts",trip.saved,"resumes",trip.contacts,"contacts",ok ? "PASS":"FAIL",trip.issue ?? "")
                 failed=failed || !ok
             }

@@ -191,7 +191,8 @@ final class BoxRide {
             guard case let .summary(id,amount)=g.mode,id==Platers.job,
                   g.state.hallBook?.loud==version.loud,g.state.hallBook?.hits==11,
                   g.state.slipwayOpen==true,g.state.station==SlipwayRadio.dial,
-                  g.state.redCab != nil,saved==2 else {stop(g,"no receipt");return Control()}
+                  g.state.redCab != nil,savedRoad,savedGig==reloadDuringSong,
+                  saved==(reloadDuringSong ? 2:1) else {stop(g,"no receipt");return Control()}
             pay=amount;next("Slipway 98.5   /   £\(pay)")
         }
         return Control()
