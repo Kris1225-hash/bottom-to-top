@@ -48,6 +48,7 @@ check_step silent-six Build/Sim --demo-drive --roll
 check_step covers Build/Sim --cairn-sheets
 check_step volunteer Build/Sim lift
 check_step keepers Build/Sim keepers
+check_step knockdown Build/Jobs --knockdown
 check_step ferry-road Build/Jobs --ferry-traffic
 check_step junctions Build/Sim --junctions
 check_step street-contact Build/Sim --street-contact
@@ -65,6 +66,7 @@ check_step wheel Build/Sim --wheel
 check_step bells Build/Sim --bells
 if [[ "${1:-}" == --metal ]]; then
     check_step renderer-build ./test-render.sh
+    check_step breakaway ./Build/Render --knockdown
     check_step boulevards ./Build/Render --boulevards
     check_step narrowboat ./Build/Render --marina
     check_step chair ./Build/Render --visitor-pass

@@ -60,8 +60,14 @@ struct StreamKey:Hashable {
 struct StreamItem {
     let key:StreamKey
     let batch:Batch
+    let poles:Batch?
     let ms:Double
 }
+struct PoleRenderState {
+    var settled=[Tile:Batch]()
+    var moving=[Tile:Int]()
+}
+
 final class WorldStream {
     let atlas:Catalog
     let device:MTLDevice
@@ -71,6 +77,7 @@ final class WorldStream {
     private var live=[Tile:StreamItem]()
     private let lock=NSLock()
     private var needed=[Tile:Int]()
+    private var poleCache=[Tile:(lod:Int,damage:[Int:LampFall],batch:Batch)]()
     private var last:Tile?
     private var radius:Float=0
     var generated=0, buildsMs:Double=0
@@ -115,10 +122,19 @@ final class WorldStream {
                     autoreleasepool {
                         let start=ProcessInfo.processInfo.systemUptime
                         let builder=TileBuilder(self.atlas,key.tile,key.level)
+                        builder.separatesMiltonPoles=true
                         let mesh=builder.build()
                         if let batch=Batch(self.device,mesh) {
+                            var poles:Batch?
+                            if let placements=self.atlas.miltonBoulevards.tiles[key.tile]?.lamps,!placements.isEmpty {
+                                let poleMesh=Mesh(placements.count*312)
+                                poleMesh.boulevardPoles(placements,atlas:self.atlas,tile:key.tile,lod:key.level)
+                                poles=Batch(self.device,poleMesh)
+                            }
                             let ms=(ProcessInfo.processInfo.systemUptime-start)*1000
-                            self.lock.lock();self.ready.append(StreamItem(key:key,batch:batch,ms:ms));self.lock.unlock()
+                            self.lock.lock()
+                            self.ready.append(StreamItem(key:key,batch:batch,poles:poles,ms:ms))
+                            self.lock.unlock()
                         }
                     }
                 }
@@ -136,13 +152,52 @@ final class WorldStream {
             if let requested=needed[key.tile],requested==key.level || live[key.tile]==nil {live[key.tile]=s}
         }
         if uploads>0 {
-            for tile in live.values {bytes+=tile.batch.buffer.length}
+            for tile in live.values {bytes+=tile.batch.buffer.length+(tile.poles?.buffer.length ?? 0)}
             peakBytes=max(peakBytes,bytes)
         }
         seenFrames+=1
         if live[Tile(p)]==nil {missingCentre+=1}
     }
-    func batches(_ cam:Viewpoint,_ q:Quality)->(world:[Batch],casters:[Batch],fittings:[TurningPart],flock:[PastureAnimal]){
+    // Original poses use their streamed batch. During the drop, only
+    // affected tiles contribute to the moving mesh. Cache a settled variant
+    // so a pole waiting for repairs has a reusable local BLAS.
+    func poleState(_ run:Run)->PoleRenderState {
+        guard let damage=run.roadLampFalls,!damage.isEmpty else {
+            if !poleCache.isEmpty {poleCache.removeAll(keepingCapacity:true)}
+            return PoleRenderState()
+        }
+        var events=[Tile:[Int:LampFall]]()
+        for (id,fall) in damage {
+            if let lamp=atlas.breakawayPoles[id] {
+                let tile=Tile(lamp.p)
+                if live[tile] != nil {events[tile,default:[:]][id]=fall}
+            }
+        }
+        if !poleCache.isEmpty {poleCache=poleCache.filter{events[$0.key] != nil}}
+        var result=PoleRenderState()
+        for (tile,falls) in events {
+            guard let level=live[tile]?.key.level,
+                  let poles=atlas.miltonBoulevards.tiles[tile]?.lamps,!poles.isEmpty else {continue}
+            if falls.values.contains(where:{$0.falling(run.clock)}) {
+                result.moving[tile]=level
+                continue
+            }
+            if let cached=poleCache[tile],cached.lod==level,cached.damage==falls {
+                result.settled[tile]=cached.batch
+                continue
+            }
+            let mesh=Mesh(poles.count*312)
+            mesh.boulevardPoles(poles,atlas:atlas,tile:tile,lod:level,run:run)
+            if let batch=Batch(device,mesh) {
+                poleCache[tile]=(level,falls,batch)
+                result.settled[tile]=batch
+            } else {result.moving[tile]=level}
+        }
+        return result
+    }
+
+    func batches(_ cam:Viewpoint,_ q:Quality,_ poles:PoleRenderState=PoleRenderState())
+        ->(world:[Batch],casters:[Batch],fittings:[TurningPart],flock:[PastureAnimal]) {
         var fittings=[TurningPart](),flock=[PastureAnimal]()
         var visible=[(Float,Batch)](),casters=[Batch]()
         let origin=xz(cam.eye),f=unit(xz(cam.forward))
@@ -153,6 +208,11 @@ final class WorldStream {
             let casts=dist<(q.ray ? 238:188)
             if seen {visible.append((dist,item.batch))}
             if casts {casters.append(item.batch)}
+            if let batch=poles.settled[tile] ?? item.poles,poles.moving[tile]==nil {
+                if seen {visible.append((dist,batch))}
+                if casts {casters.append(batch)}
+                if !q.ray {batch.blas=nil}
+            }
             if (seen || casts) && !item.batch.fittings.isEmpty {fittings+=item.batch.fittings}
             if (seen || casts) && !item.batch.flock.isEmpty {flock+=item.batch.flock}
             if !q.ray {item.batch.blas=nil}

@@ -3,7 +3,7 @@ import simd
 
 extension TileBuilder {
     func miltonStreetScenery() {
-        if let part=atlas.miltonBoulevards.tiles[tile] {miltonScenery(part)}
+        if let part=atlas.miltonBoulevards.tiles[tile] {miltonScenery(part,lamps:!separatesMiltonPoles)}
     }
 
     func mooringGardenScenery() {
@@ -12,12 +12,12 @@ extension TileBuilder {
         for prop in part.mooring {mesh.mooringGardenProp(prop,lod)}
     }
 
-    private func miltonScenery(_ part:MiltonPlotTile) {
+    private func miltonScenery(_ part:MiltonPlotTile,lamps:Bool=true) {
         let pitch=Float(4 << atlas.terrainLOD(tile,lod))
         let art=MiltonStreetArt(mesh:mesh,atlas:atlas,lod:lod,pitch:pitch)
         for patch in part.patches {art.paving(patch)}
         for plant in part.plants {art.plant(plant)}
-        for lamp in part.lamps {art.lamp(lamp)}
+        if lamps {mesh.boulevardPoles(part.lamps,atlas:atlas,tile:tile,lod:lod)}
     }
     /// The same physical top used by the road contact query. Ordinary
     /// footway stays in TileBuilder when this road has no authored drop.
@@ -255,30 +255,49 @@ private struct MiltonStreetArt {
         }
     }
 
-    func lamp(_ lamp:MiltonLamp) {
-        let saved=mesh.t
-        defer {mesh.t=saved}
-        let at=v3(lamp.p,max(atlas.groundMesh(lamp.p,pitch),atlas.contactY(lamp.p)))
-        mesh.t=Basis(at,lamp.yaw)
+}
+
+extension Mesh {
+    func boulevardPoles(_ poles:[MiltonLamp],atlas:Catalog,tile:Tile,lod:Int,run:Run?=nil) {
+        let pitch=Float(4 << atlas.terrainLOD(tile,lod))
+        for lamp in poles {
+            let groundPitch:Float=run?.roadLampFalls?[lamp.poleID] != nil ? 4:pitch
+            let base=max(atlas.groundMesh(lamp.p,groundPitch),atlas.contactY(lamp.p))
+            boulevardPole(lamp,base,lod,run)
+        }
+    }
+
+    func boulevardPole(_ lamp:MiltonLamp,_ base:Float,_ lod:Int,_ run:Run?=nil) {
+        let saved=t
+        defer {t=saved}
+        let upright=Basis(v3(lamp.p,base),lamp.yaw)
+        t=upright
+        let fall=run?.roadLampFalls?[lamp.poleID]
+        let dark=fall != nil
+        if let fall,let run {
+            let hinge=fall.pose(lamp,base,run.clock)
+            t=Basis(p:hinge.at(.zero),x:hinge.turn.act(upright.x),
+                    y:hinge.turn.act(upright.y),z:hinge.turn.act(upright.z))
+        }
         let h=lamp.height
         let sodium=lamp.kind == .sodium
         let frame=rgb(sodium ? 0x576259:0x3b4e51)
         let shaft:Float=sodium ? 0.088:0.071
-        mesh.cylinder(V3(0,h*0.5,0),shaft,h,frame,lod==0 ? 8:6,.metal,top:shaft*0.54,cap:false)
+        cylinder(V3(0,h*0.5,0),shaft,h,frame,lod==0 ? 8:6,.metal,top:shaft*0.54,cap:false)
         if lod==0 {
-            mesh.cylinder(V3(0,0.259,0),shaft*1.47,0.485,frame,8,.metal,top:shaft*1.15,cap:true)
-            mesh.box(V3(0,0.48,shaft+0.009),V3(0.086,0.19,0.022),rgb(0x545f57),.metal)
+            cylinder(V3(0,0.259,0),shaft*1.47,0.485,frame,8,.metal,top:shaft*1.15,cap:true)
+            box(V3(0,0.48,shaft+0.009),V3(0.086,0.19,0.022),rgb(0x545f57),.metal)
         }
         if sodium {
-            mesh.beam(V3(0,h-0.31,0),V3(0,h+0.024,0.57),0.082,frame,.metal,0.066)
-            mesh.box(V3(0,h+0.015,0.60),V3(0.271,0.177,0.554),frame,.metal)
-            mesh.box(V3(0,h-0.071,0.617),V3(0.198,0.065,0.442),rgb(0xffbd65),.lamp)
-            if lod<2 {mesh.lamps.append(mesh.t.at(V3(0,h-0.163,0.622)))}
+            beam(V3(0,h-0.31,0),V3(0,h+0.024,0.57),0.082,frame,.metal,0.066)
+            box(V3(0,h+0.015,0.60),V3(0.271,0.177,0.554),frame,.metal)
+            box(V3(0,h-0.071,0.617),V3(0.198,0.065,0.442),rgb(dark ? 0x716044:0xffbd65),dark ? .metal:.lamp)
+            if lod<2 && !dark {lamps.append(t.at(V3(0,h-0.163,0.622)))}
         } else {
-            mesh.beam(V3(0,h-0.04,0),V3(0,h+0.012,0.63),0.062,frame,.metal,0.068)
-            mesh.box(V3(0,h+0.015,0.63),V3(0.374,0.121,0.693),frame,.metal)
-            mesh.box(V3(0,h-0.054,0.66),V3(0.306,0.024,0.571),rgb(0xd5e9eb),.lamp)
-            if lod<2 {mesh.lamps.append(mesh.t.at(V3(0,h-0.154,0.659)))}
+            beam(V3(0,h-0.04,0),V3(0,h+0.012,0.63),0.062,frame,.metal,0.068)
+            box(V3(0,h+0.015,0.63),V3(0.374,0.121,0.693),frame,.metal)
+            box(V3(0,h-0.054,0.66),V3(0.306,0.024,0.571),rgb(dark ? 0x5d6868:0xd5e9eb),dark ? .metal:.lamp)
+            if lod<2 && !dark {lamps.append(t.at(V3(0,h-0.154,0.659)))}
         }
     }
 }

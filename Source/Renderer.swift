@@ -204,7 +204,9 @@ final class Renderer {
         stream.schedule(game.chartPosition,quality,sync)
         // Keep the actual junction resident while viewing an isolated indoor bay.
         let indoors=game.mode == .shop
-        let map=indoors ? try workshopMap(game.workshop.title):stream.batches(view,quality)
+        let time=game.visible
+        let poles=indoors ? PoleRenderState():stream.poleState(time)
+        let map=indoors ? try workshopMap(game.workshop.title):stream.batches(view,quality,poles)
         phases?.mark(.stream)
         var frame=FrameUniforms(game,view,quality,Float(target.width)/Float(target.height),test)
         carPanes.reset()
@@ -220,7 +222,6 @@ final class Renderer {
         } else {
             current.animated(game,view,&frame,carPanes,hallFloor)
         }
-        let time=game.visible
         for part in map.fittings {
             if part.part.name==SlipwayScenery.fitting {
                 current.slipwayJib(part,SlipwayScenery(time),time.clock)
@@ -235,6 +236,13 @@ final class Renderer {
             let focus=1-ease(7,14,near)
             current.browse(sheep,eye,focus,time.clock)
         }
+        let ambient=current.lamps.count
+        for tile in poles.moving.keys.sorted() {
+            if let level=poles.moving[tile],let lamps=game.catalog.miltonBoulevards.tiles[tile]?.lamps {
+                current.boulevardPoles(lamps,atlas:game.catalog,tile:tile,lod:level,run:time)
+            }
+        }
+        let movingBulbs=current.lamps.dropFirst(ambient)
         var dynamicBatch:Batch?
         if let b=dynamic.upload(device,slot,current.v) {dynamicBatch=Batch(b,current.count,current.labels,current.v[0].pos)}
         let glazing=paneUpload.upload(device,slot,carPanes.v)
@@ -245,7 +253,7 @@ final class Renderer {
         stats.triangles=visible.reduce(0){$0+$1.count/3}
         stats.batches=visible.count
         stats.loaded=stream.active;stats.uploaded=stream.uploads
-        frame.lightStreet(map.casters,game)
+        frame.lightStreet(map.casters,game,movingBulbs)
         if distance_squared(xz(view.eye),V2(5430,8574))<sq(205) {
             frame.arcade=arcadeLights;frame.blades=bladeLights
         }
@@ -275,7 +283,7 @@ final class Renderer {
         dashLabels.removeAll(keepingCapacity:true)
         wingCount=0
         if let seat=view.seat {
-            try mirrors(game,seat,quality,frame,dynamicBatch,glazing,cb,slot)
+            try mirrors(game,seat,quality,frame,dynamicBatch,glazing,cb,slot,poles,movingBulbs)
         }
         let desc=MTLRenderPassDescriptor()
         desc.colorAttachments[0].texture=target
@@ -375,12 +383,14 @@ final class Renderer {
 extension Renderer {
     // One small, live raster pass. Avoid a second TLAS build and keep
     // the forward scene's RT resources intact when selecting rear tiles.
-    private func mirrors(_ game:Game,_ seat:DrivingSeat,_ quality:Quality,_ front:FrameUniforms,_ moving:Batch?,_ glazing:MTLBuffer?,_ cb:MTLCommandBuffer,_ slot:Int)throws {
+    private func mirrors(_ game:Game,_ seat:DrivingSeat,_ quality:Quality,_ front:FrameUniforms,_ moving:Batch?,
+                         _ glazing:MTLBuffer?,_ cb:MTLCommandBuffer,_ slot:Int,
+                         _ poles:PoleRenderState,_ bulbs:ArraySlice<V3>)throws {
         let q=Quality(name:"Mirror",width:mirror.width,height:mirror.height,shadows:quality.shadows,near:125,middle:255,far:390,ray:quality.ray)
-        let map=stream.batches(seat.rear,q)
+        let map=stream.batches(seat.rear,q,poles)
         var rear=FrameUniforms(game,seat.rear,q,Float(mirror.width)/Float(mirror.height))
         rear.arcade=front.arcade;rear.blades=front.blades
-        rear.lightStreet(map.casters,game)
+        rear.lightStreet(map.casters,game,bulbs)
         rear.trafficLamps=front.trafficLamps
         rear.beamL=front.beamL;rear.beamR=front.beamR
         rear.rear=front.rear;rear.across=front.across

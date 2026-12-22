@@ -117,7 +117,8 @@ extension Game {
     }
 
     private func streetFooting(_ from:V2,_ p:V2,_ radius:Float,_ lift:Float=0)->Bool {
-        guard !floorHazard(p),catalog.clearForFoot(p,radius-0.006),
+        guard !floorHazard(p),catalog.clearForFoot(p,radius-0.006,absent:state.roadLampFalls),
+              length_squared(fallingLampPush(p,radius-0.006,1.72))<0.0001,
               length_squared(catalog.countryCollision(p,radius,lift))<0.0001,
               catalog.contactY(p)-catalog.contactY(from)<0.51 else {return false}
         if state.tow != nil && length_squared(haulingObstacle(p,radius))>0.0001 {return false}
@@ -255,7 +256,7 @@ extension Game {
         let path=PavementContact.Motion(from:before.p,to:car.p,yaw:before.yaw,endYaw:car.yaw,model:car.model)
         let contact=streetVehicleStop(path,includeJo:true)
         let hold=keast?.stop(path)
-        let t=min(contact?.t ?? 1,hold ?? 1)
+        let t=min(contact?.t ?? 1,hold ?? 1,streetLampStop(path) ?? 1)
         guard t<1 else {return}
         var speed:Float=0
         if let contact,contact.t<=t {
@@ -277,6 +278,26 @@ extension Game {
         car.wait=before.wait+dt
     }
 
+    private func streetLampStop(_ path:PavementContact.Motion)->Float? {
+        guard state.roadLampFalls?.values.contains(where:{$0.falling(state.clock)})==true,
+              MiltonBoulevards.bounds.distanceTo(path.from)<9 else {return nil}
+        let radius=path.model.width*0.48
+        let span=max(0,path.model.length*0.46-radius)
+        func touched(_ t:Float)->Bool {
+            let f=dir(path.yaw+path.spin*t),p=lerp(path.from,path.to,t)
+            return ([-span,0,span] as [Float]).contains{
+                length_squared(fallingLampPush(p+f*$0,radius,path.model.height))>0.000004
+            }
+        }
+        guard touched(1),!touched(0) else {return nil}
+        var safe:Float=0,blocked:Float=1
+        for _ in 0..<6 {
+            let mid=(safe+blocked)*0.5
+            if touched(mid) {blocked=mid} else {safe=mid}
+        }
+        return safe
+    }
+
     func maybeHonkAtJo(_ car:inout Traffic) {
         guard streetOnFoot,car.wait>1.2,state.clock>=car.footHornDue else {return}
         let rel=car.box.local(state.pos)
@@ -290,7 +311,7 @@ extension Game {
         let path=PavementContact.Motion(from:before.p,to:car.p,yaw:before.yaw,endYaw:car.yaw,model:.patrol)
         let contact=streetVehicleStop(path,includeJo:true)
         let hold=keast?.stop(path)
-        let t=min(contact?.t ?? 1,hold ?? 1)
+        let t=min(contact?.t ?? 1,hold ?? 1,streetLampStop(path) ?? 1)
         guard t<1 else {return}
         if let contact,contact.t<=t {
             let n=contact.normal(path)

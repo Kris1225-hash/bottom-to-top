@@ -555,6 +555,22 @@ final class Synth {
             case .boardHit:
                 let cork=0.26*low+0.078*mid+0.151*sin(tau*t*154)
                 a+=cork*exp(-t*42)+(0.13*noise+0.047*sin(tau*t*953))*exp(-t*149)
+            case .lampDrop:
+                // The steel mast rings twice, once at the bumper and again
+                // as the unpowered head strikes the road at the hinge stop.
+                a+=(low*0.70+noise*0.174)*exp(-t*10.5)
+                let bent=sin(tau*t*(346-64*t))+0.3*sin(tau*808*t)
+                a+=bent*0.071*exp(-3.98*t)
+                if t<0.17 {
+                    let arcs=max(0,sin(tau*t*53+2*sin(tau*t*21)))
+                    a+=noise*arcs*0.18*exp(-8*t)
+                }
+                let u=t-LampFall.drop
+                if u>=0 {
+                    let metal=sin(tau*u*173)+0.63*sin(tau*u*432)+0.48*sin(tau*u*1311)
+                    a+=metal*exp(-8.2*u)*0.086+(0.23*noise+0.44*low)*exp(-32*u)
+                    if u>0.231 {a+=(noise*0.075+metal*0.049)*exp(-27*(u-0.231))}
+                }
             case .crash:a+=(low*0.78+noise*0.155)*exp(-t*9.7)
             case .couple,.uncouple:
                 let down=cue == .couple

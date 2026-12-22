@@ -256,7 +256,7 @@ struct MiltonBoulevards {
         tiles[Tile(prop.p),default:MiltonPlotTile()].mooring.append(prop)
     }
 
-    func reserveStreetFurniture(_ atlas:Catalog) {
+    func reserveStreetFurniture(_ atlas:Catalog,breakaway:Bool=false) {
         for key in tiles.keys.sorted() {
             guard let part=tiles[key] else {continue}
             for tree in part.plants where tree.tree {
@@ -264,7 +264,8 @@ struct MiltonBoulevards {
                 atlas.addWall(OBB(tree.p,V2(repeating:tree.trunk*2)),tree.height,root,2)
             }
             for lamp in part.lamps {
-                atlas.addWall(OBB(lamp.p,V2(repeating:0.17)),lamp.height,atlas.contactY(lamp.p),5)
+                atlas.addWall(OBB(lamp.p,V2(repeating:0.17)),lamp.height,atlas.contactY(lamp.p),5,
+                              lampID:breakaway ? lamp.poleID:nil)
             }
             for prop in part.mooring {
                 if let solid=prop.solid {

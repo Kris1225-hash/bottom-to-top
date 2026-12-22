@@ -217,7 +217,8 @@ extension Game {
         // bicycle, never the rider and frame independently.
         for along:Float in [0.54,0,-0.54] {
             let probe=dest+forward*along
-            var correction=catalog.obstruction(probe,0.35)
+            var correction=catalog.obstruction(probe,0.35,absent:state.roadLampFalls)
+            if state.lampFalls != nil {correction+=fallingLampPush(probe+correction,0.35,1.68)}
             correction+=cairnSheetPush(probe+correction,0.35)
             correction+=catalog.countryCollision(probe+correction,0.35)
             for parked in state.parked where !deck && abs(parked.p.y-probe.y)<5 && distance_squared(parked.p,probe)<25 {

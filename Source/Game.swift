@@ -91,12 +91,13 @@ struct Fleck {
     var life:Float
     var color:V3
     var size:Float
+    var luminous=false
 }
 enum GameMode:Equatable {
     case street, call, relay, desk, field, crane, sailing, brief(Int), failed(String), shop, arrived, busted, wrecked, summary(Int,Int)
 }
 enum Sound:Int {
-    case accept,wrong,success,door,crash,scan,beep,pickup,shift,brake,blip,couple,uncouple,latch,vanDoor,dart,boardHit,cycleBell,airDoor,guardBell,fare
+    case accept,wrong,success,door,crash,scan,beep,pickup,shift,brake,blip,couple,uncouple,latch,vanDoor,dart,boardHit,cycleBell,airDoor,guardBell,fare,lampDrop
 }
 final class Game {
     let world:Network
@@ -343,6 +344,12 @@ final class Game {
                 run.revision=26
             }
             catalog.fitPlover(&run)
+            // Older road books decode with no pole damage. If a surveyed
+            // fixture moves in a later map, do not carry its old fall over.
+            if let poles=run.lampFalls {
+                let known=poles.filter{catalog.breakawayPoles[$0.key] != nil}
+                run.lampFalls=known.isEmpty ? nil:known
+            }
             if run.papers==nil && !run.done.isEmpty {run.papers=run.paperBackfill}
             return run
         }
@@ -524,7 +531,8 @@ final class Game {
                 (state.tow==nil || length_squared(haulingObstacle(pos,0.43))<0.00001) &&
                 !ComfortZone.inside(pos) && !Platers.inside(pos) && length_squared(TramWorks.pushes(state.boxOffice,pos,0.44))<0.00001 &&
                 !OldFerry.inside(pos) && !PennyBank.inside(pos) && catalog.studio(pos)?.inside(pos) != true &&
-                catalog.clearForFoot(pos,0.39) && length(catalog.countryCollision(pos,0.4))<0.05 &&
+                catalog.clearForFoot(pos,0.39,absent:state.roadLampFalls) && length_squared(fallingLampPush(pos,0.4,1.71))<0.001 &&
+                length(catalog.countryCollision(pos,0.4))<0.05 &&
                 world.floorY(pos)>0 && !floorHazard(pos) && (state.cycleObstacle(pos)?.distanceTo(pos) ?? 2)>0.48 &&
                 cairnSheetFootClear(pos,0.40) &&
                 (state.storey != nil || !state.parked.contains(where:{$0.onStreet && $0.box.distanceTo(pos)<0.48})) &&

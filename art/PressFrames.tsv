@@ -44,7 +44,7 @@ street/v8	Build/HardShoulder/TownA-jump/v8-leap.png	0.2890625	0.1898148	0.955208
 street/barrier	Build/HardShoulder/Direct01/six-bar.png	0.1817708	0.5583333	0.4552083	0.7990741	ready	The striped H6 barrier beside the lane into Car Park 4.
 street/valet	Build/HardShoulder/CairnShopA/cairn-rear.png	0.1682292	0.3277778	0.5468750	0.6611111	ready	A Cairn estate photographed from the rear quarter in a service bay.
 street/cuffs	Build/HardShoulder/Pulse02/06-wet.png	0.0390625	0.2861111	0.7197917	0.8851852	ready	A marked patrol car in the wet streets of Truro.
-street/blackout						missing
+street/blackout	Build/HardShoulder/Blackout04/lamp-scoop.png	0.094	0.105	0.855	0.775	ready	The last second of light on H6. The driver did not leave a name.
 street/rescue						missing
 street/concert	Build/HardShoulder/Gig04/take-39.png	0.0140625	0.1055556	0.9859375	0.9611111	ready	The dancers’ side of the floor during the hall concert.
 street/darts	Reports/lastorders/brass-tip.jpg	0.7450026	0.3557536	0.9848795	0.7309562	ready	A dart in the board at the Old Ferry.

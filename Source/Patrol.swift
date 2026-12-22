@@ -137,7 +137,7 @@ extension Game {
             if let player {resolve(player,abs(state.speed))}
             if distance_squared(car.p,start)<0.000001 {break}
             if floorHazard(car.p) || MeridianSentries.enters(car.hull) {car.p=prev;car.speed=0;break}
-            let hit=catalog.obstruction(car.p,1.01)
+            let hit=catalog.obstruction(car.p,1.01,absent:state.roadLampFalls)
             if hit != .zero {car.p+=hit}
         }
         if (player?.penetration(car.hull) ?? 0)<0.001 && !team.prefix(index).contains(where:{$0.hull.penetration(car.hull)>0.001}) {return}
@@ -156,7 +156,7 @@ extension Game {
             if reach>=cost || reach<0.0001 {continue}
             let target=car.p+axis*reach
             if MeridianSentries.enters(OBB(target,V2(Vehicle.patrol.width,Vehicle.patrol.length),car.yaw)) {continue}
-            let blocked=length(catalog.obstruction(target,1.02))+length(catalog.countryCollision(target,1.02))
+            let blocked=length(catalog.obstruction(target,1.02,absent:state.roadLampFalls))+length(catalog.countryCollision(target,1.02))
             let penalty=reach+blocked*6+(floorHazard(target) ? 100:0)+0.22*distance(target,prev)
             if penalty<cost {cost=penalty;correction=axis*reach}
         }

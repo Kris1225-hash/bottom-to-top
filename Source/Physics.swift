@@ -25,6 +25,7 @@ extension Game {
         advanceCairnSheetMotion(dt)
         if littleLight != nil {holdCoast(input,dt)}
         state.clock+=dt
+        if state.lampFalls != nil {repairStreetLamps()}
         if let age=state.railAge {
             state.railAge=age+dt>=BranchTrain.finish ? nil:age+dt
             if state.railAge==nil {state.railViaWicker=nil}
@@ -201,7 +202,8 @@ extension Game {
         }
         if state.tow != nil {p+=haulingObstacle(p,0.39)}
         if let onBoard=LongStay.step(old,p) {p=onBoard}
-        else {p+=catalog.obstruction(p,0.37)}
+        else {p+=catalog.obstruction(p,0.37,absent:state.roadLampFalls)}
+        if state.lampFalls != nil {p+=fallingLampPush(p,0.37,1.72)}
         p+=cairnSheetPush(p,0.37)
         if TramWorks.near(p,2) {p+=TramWorks.pushes(state.boxOffice,p,0.37)}
         if distance_squared(PennyBank.centre,p)<sq(5.8) {
@@ -307,16 +309,22 @@ extension Game {
         pitch=mix(pitch,clamp((accel-footbrake*sign(v))*0.003,-0.06,0.044)*bodySettle,dt*6)
         drift=sat(abs(slip)*0.24+(i.brake && av>6 ? 0.75:0))
         tireSpin+=v*dt/0.35
-        var p=old+(yawForward*v+right(yawForward)*slip)*dt
+        let motion=yawForward*v+right(yawForward)*slip
+        var p=old+motion*dt
         let radius=model.width*0.48
         let span=max(0,model.length*0.46-radius)
         var push=V2.zero
         var moment:Float=0
         let across=right(yawForward)
         let rack=deck ? nil:state.cycleObstacle(old,7)
+        let striking=length_squared(motion)>=sq(LampStrike.minimum-1.2) && state.lampStreet &&
+            !deck && MiltonBoulevards.bounds.distanceTo(old)<9
+        let turn=striking ? (yawForward-dir(oldYaw))*(span/dt):.zero
+        var lamp=LampContact(absent:state.roadLampFalls)
         for ray:Float in [sign(v),-sign(v),0] {
             let probe=p+yawForward*(span*ray)
-            var contact=catalog.obstruction(probe,radius)
+            if striking {lamp.velocity=motion+turn*ray}
+            var contact=catalog.obstruction(probe,radius,&lamp)
             contact+=cairnSheetPush(probe+contact,radius)
             if surface.edge>0 || surface.id<0 {contact+=catalog.countryCollision(probe+contact,radius)}
             if TramWorks.near(probe,3) {contact+=TramWorks.pushes(state.boxOffice,probe+contact,radius)}
@@ -346,9 +354,34 @@ extension Game {
             let result=velocity+normal*severity*(1+bounce)
             state.speed=dot(result,state.direction)
             state.slide=dot(result,right(state.direction))
-            if severity>3.0 {impact(severity*0.79/model.mass,"Impact",from:-normal)}
+            if severity>3.0 {
+                impact(severity*0.79/model.mass,lamp.strike==nil ? "Impact":"Lamp strike",from:-normal)
+            }
         }
+        if let missed=lamp.absent,!missed.isEmpty,!deck {
+            // A falling shaft can nudge a bumper while it is still above
+            // the road. The post's collision never issues a second impact.
+            var settle=V2.zero
+            for ray:Float in [-1,0,1] {
+                let location=p+settle+yawForward*(span*ray)
+                settle+=fallingLampPush(location,radius,model.height)
+            }
+            p+=settle
+            let size=length(settle)
+            if size>0.001 {
+                let normal=settle/size
+                let velocity=state.direction*state.speed+right(state.direction)*state.slide
+                let response=velocity-normal*min(0,dot(velocity,normal))
+                state.speed=dot(response,state.direction)
+                state.slide=dot(response,right(state.direction))
+            }
+        }
+        let approach=p
         if state.storey?.aboveGround != true {p=keepDriverClear(from:old,yaw:oldYaw,to:p,model:model)}
+        if let hit=lamp.strike,distance_squared(p,approach)<sq(0.025),mode == .street {
+            let deliberate=hit.speed>9.5 && abs(i.gas)>0.58
+            knockLamp(hit,motion,deliberate)
+        }
         if state.visitor != nil {p=visitorDrive(from:old,yaw:oldYaw,to:p,model:model)}
         if deck && !state.carrierElevated {p=constrainCar(old,p,oldYaw,model)}
         if state.cabJump != nil {p=carrierGround(old,oldYaw,p,dt,model)}

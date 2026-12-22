@@ -15,6 +15,7 @@ import simd
             return
         }
         if CommandLine.arguments.contains("--paper-sellers") {try SellerArtTests.run();return}
+        if CommandLine.arguments.contains("--knockdown") {try Assemblies.knockdownMeshes();return}
         if CommandLine.arguments.contains("--mk-returns") {try MKReturnsArtTests.run(Catalog(Network()));return}
         if CommandLine.arguments.contains("--boulevards") {try Assemblies.miltonBoulevards();return}
         if CommandLine.arguments.contains("--mooring-garden") {try Assemblies.mooringGarden();return}

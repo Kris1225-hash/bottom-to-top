@@ -11,6 +11,12 @@ enum JobTestError:Error {case fail(String)}
             if !condition {print("FAIL",name);failed+=1}
             else {print("ok    "+name);passes+=1}
         }
+        if CommandLine.arguments.contains("--knockdown") {
+            try knockdownChecks(c,check)
+            print("\(passes) lamp checks • \(failed) failed")
+            if failed>0 {exit(1)}
+            return
+        }
         if CommandLine.arguments.contains("--demonstrator") {
             try demonstratorTests(c,check)
             print("\(passes) Demonstrator checks • \(failed) failed")

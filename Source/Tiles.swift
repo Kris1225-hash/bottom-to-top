@@ -11,6 +11,7 @@ final class TileBuilder {
     let tile:Tile
     let lod:Int
     let mesh:Mesh
+    var separatesMiltonPoles=false
     var rng:RNG
     var detail:Bool {lod==0}
     var medium:Bool {lod<2}

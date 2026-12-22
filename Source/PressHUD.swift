@@ -45,6 +45,7 @@ enum WirePhoto {
         "street/v8":"A blue Cairn high above the V8 apron and low-loader.",
         "street/barrier":"The striped H6 barrier beside the lane into Car Park 4.",
         "street/valet":"A Cairn estate photographed from the rear quarter in a service bay.",
+        "street/blackout":"The last second of light on H6. The driver did not leave a name.",
         "street/cuffs":"A marked patrol car in the wet streets of Truro.",
         "street/concert":"The dancers’ side of the floor during the hall concert.",
         "street/darts":"A dart in the board at the Old Ferry.",

@@ -9,8 +9,10 @@ struct PrintError:Error {let what:String}
 let root=URL(fileURLWithPath:FileManager.default.currentDirectoryPath)
 let folder=root.appendingPathComponent("Artwork/Press")
 let input=try String(contentsOf:root.appendingPathComponent("art/PressFrames.tsv"),encoding:.utf8)
-let lines=input.split(separator:"\n").dropFirst().map{$0.split(separator:"\t",omittingEmptySubsequences:false).map(String.init)}.filter{$0.count==8 && $0[6]=="ready"}
+let keys=Set(CommandLine.arguments.dropFirst())
+let lines=input.split(separator:"\n").dropFirst().map{$0.split(separator:"\t",omittingEmptySubsequences:false).map(String.init)}.filter{$0.count==8 && $0[6]=="ready" && (keys.isEmpty || keys.contains($0[0]))}
 guard Set(lines.map{$0[0]}).count==lines.count else {throw PrintError(what:"Repeated newspaper plate")}
+guard keys.isEmpty || keys.count==lines.count else {throw PrintError(what:"Unknown plate or missing photograph")}
 try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)
 func printPlate(_ item:[String])throws {
     let url=root.appendingPathComponent(item[1]).standardizedFileURL

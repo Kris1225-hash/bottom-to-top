@@ -659,7 +659,8 @@ extension Game {
             if distance_squared(w.p,dest)<0.000001 && dest != wish {
                 w.ref=before.ref;w.s=before.s;w.side=before.side
             }
-            var correction=catalog.obstruction(dest,0.29)
+            var correction=catalog.obstruction(dest,0.29,absent:state.roadLampFalls)
+            if state.lampFalls != nil {correction+=fallingLampPush(dest+correction,0.29,w.height*1.74)}
             if let rack=state.streetCycleObstacle(dest) {correction+=rack.push(dest,radius:0.34)}
             for a in state.parked where a.onStreet && abs(a.p.y-dest.y)<5 && abs(a.p.x-dest.x)<4 {correction+=a.box.push(dest,radius:0.34)}
             if MeridianSentries.enters(wish,radius:0.34) || length_squared(correction)>0.0001 ||
@@ -855,7 +856,7 @@ extension Game {
             unitCar.yaw+=clamp(turn,-dt*limit,dt*limit)
             unitCar.lastHit-=dt
             let probe=order?.held==true ? v:v+dir(unitCar.yaw)*unitCar.speed*dt
-            let collision=catalog.obstruction(probe,1.06)+catalog.countryCollision(probe,1.06)
+            let collision=catalog.obstruction(probe,1.06,absent:state.roadLampFalls)+catalog.countryCollision(probe,1.06)
             unitCar.p=probe+collision
             if length_squared(collision)>0.00001 || floorHazard(probe) {
                 unitCar.speed*=0.78;unitCar.stuck+=dt

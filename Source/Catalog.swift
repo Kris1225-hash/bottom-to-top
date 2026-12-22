@@ -98,6 +98,7 @@ struct Wall {
     var maxHeight:Float
     var base:Float
     var solid:Bool=false
+    var lampID:Int?=nil
     var screensCamera:Bool {solid || type==0 || type==9 || type==10 || type==11}
     var type:Int // 0 building, 1 island, 2 tree, 3 vehicle barrier, 4 equipment, 5 street furniture, 6 household items, 7 Redway, 8 highway sign, 9 Steel Valley, 10 rail boundary, 11 steel stock, 13 recovery yard fittings, 14 coast book and boundary
 }
@@ -120,6 +121,7 @@ final class Catalog {
     var stands=[Tile:[StreetStand]]()
     var planters=[Tile:[TownPlanter]]()
     private(set) var miltonBoulevards=MiltonBoulevards()
+    private(set) var breakawayPoles=[Int:MiltonLamp]()
     private(set) var mooringGardens=MiltonBoulevards()
     private(set) var mkReturns=MKReturns()
     private(set) var paperPlaces=[PaperPlace]()
@@ -303,7 +305,8 @@ final class Catalog {
         protectFoundations()
         placeClydeSigns()
         miltonBoulevards=MiltonBoulevards.make(self)
-        miltonBoulevards.reserveStreetFurniture(self)
+        breakawayPoles=Dictionary(uniqueKeysWithValues:miltonBoulevards.tiles.values.flatMap(\.lamps).map{($0.poleID,$0)})
+        miltonBoulevards.reserveStreetFurniture(self,breakaway:true)
         ComfortZone.jobSites(self)
         mooringGardens=MooringGarden.make(self)
         mooringGardens.reserveStreetFurniture(self)
@@ -334,10 +337,10 @@ final class Catalog {
         reserve(OBB(p,V2(r,r),yaw))
         return p
     }
-    func addWall(_ b:OBB,_ h:Float,_ base:Float,_ type:Int=0,solid:Bool=false){
+    func addWall(_ b:OBB,_ h:Float,_ base:Float,_ type:Int=0,solid:Bool=false,lampID:Int?=nil){
         let t=Tile(b.p,32)
         let pad=Int(ceil((length(b.half)+6)/32))
-        for j in -pad...pad {for i in -pad...pad {walls[t.offset(i,j),default:[]].append(Wall(shape:b,maxHeight:h,base:base,solid:solid,type:type))}}
+        for j in -pad...pad {for i in -pad...pad {walls[t.offset(i,j),default:[]].append(Wall(shape:b,maxHeight:h,base:base,solid:solid,lampID:lampID,type:type))}}
     }
     // Keep the random draws for footprints and neighbours stable. Wall height
     // is assigned separately, from the built form of the local high street.
@@ -794,12 +797,19 @@ extension Catalog {
     }
     // A wall and a narrow object can push in opposite directions. A
     // net correction of zero does not establish free space for a spawn.
-    func clearForFoot(_ p:V2,_ radius:Float)->Bool {
+    func clearForFoot(_ p:V2,_ radius:Float,absent:[Int:LampFall]?=nil)->Bool {
         if LongStay.blocks(p,radius) {return false}
         if world.circles.contains(where:{distance_squared($0.center,p)<sq($0.island+radius)}) {return false}
-        return !(walls[Tile(p,32)] ?? []).contains{$0.type != 3 && $0.shape.distanceTo(p)<radius}
+        return !(walls[Tile(p,32)] ?? []).contains {wall in
+            guard wall.type != 3 && wall.shape.distanceTo(p)<radius else {return false}
+            return wall.lampID.flatMap{absent?[$0]}==nil
+        }
     }
-    func obstruction(_ p:V2,_ radius:Float)->V2 {
+    func obstruction(_ p:V2,_ radius:Float,absent:[Int:LampFall]?=nil)->V2 {
+        var contact=LampContact(absent:absent)
+        return obstruction(p,radius,&contact)
+    }
+    func obstruction(_ p:V2,_ radius:Float,_ contact:inout LampContact)->V2 {
         var offset=V2.zero
         for c in world.circles where distance_squared(c.center,p)<sq(c.island+radius) {
             let f=p-c.center
@@ -807,7 +817,14 @@ extension Catalog {
             offset+=u*(c.island+radius-length(f))
         }
         if let group=walls[Tile(p,32)] {
-            for e in group where e.type != 3 || radius>0.7 {offset+=e.shape.push(p+offset,radius:radius)}
+            for e in group where e.type != 3 || radius>0.7 {
+                if let id=e.lampID {
+                    if contact.absent?[id] != nil {continue}
+                    let shove=e.shape.push(p+offset,radius:radius)
+                    contact.touched(id,shove)
+                    offset+=shove
+                } else {offset+=e.shape.push(p+offset,radius:radius)}
+            }
         }
         return offset+LongStay.waterPush(p+offset,radius)
     }

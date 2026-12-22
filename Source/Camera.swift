@@ -462,7 +462,7 @@ struct FrameUniforms {
             }
         }
     }
-    mutating func lightStreet(_ tiles:[Batch],_ game:Game?=nil){
+    mutating func lightStreet(_ tiles:[Batch],_ game:Game?=nil,_ moving:ArraySlice<V3>=[]){
         // The cage casts a shadow. Place the finite light under its lower
         // rim, just beyond the face, to illuminate the pages from above.
         var reader:V3?
@@ -517,14 +517,14 @@ struct FrameUniforms {
                 close.append((Float(-40+i)+(fixture.2 ? 0.5:0),fixture.1))
             }
         }
-        for tile in tiles where sun.w<0.97 && !tile.lamps.isEmpty {
-            for bulb in tile.lamps {
+        if sun.w<0.97 {
+            func add(_ bulb:V3) {
                 let d=bulb-eye
                 let dist=length_squared(d)
-                if dist<sq(144) && dot(d,ahead) > -24 {
-                    close.append((dist,bulb))
-                }
+                if dist<sq(144) && dot(d,ahead) > -24 {close.append((dist,bulb))}
             }
+            for tile in tiles where !tile.lamps.isEmpty {tile.lamps.forEach(add)}
+            moving.forEach(add)
         }
         if let courtesy {close.append((-2,courtesy))}
         if let reader {close.append((-1,reader))}
@@ -813,7 +813,9 @@ extension Mesh {
         else if let player=s.car {drawCar(player.model,s.pos,s.yaw,player.color,player.id,true,g.brakeLights && g.littleLight==nil,player.hp,running:g.littleLight==nil,rim:player.rimID,wear:player.wear)}
         else if !cam.salesInsert && g.reader?.source==nil && !s.cycling && !s.seatedAtDesk && !s.atGig && (!PennyBank.inside(s.pos) || distance_squared(s.pos,eye)>sq(0.78)) && s.shift?.insert==nil && g.mounting==nil && !s.atDeck && !s.atScope && !s.atOche && !g.change.viewing && g.recorder==nil && g.lens==nil && !driverVisible && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.standingY(s.pos,s.storey))>2.24) {human(v3(s.pos,g.catalog.standingY(s.pos,s.storey)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock,carry:s.job?.flowers,staff:s.shift != nil && s.job?.stage==2,prop:s.answering>0.01 ? .handset(s.answering):nil)}
         t = .identity
-        for d in g.dust {crown(d.p,V3(repeating:d.size*min(1,d.life*4)),d.color,4,.matte)}
+        for d in g.dust {
+            crown(d.p,V3(repeating:d.size*min(1,d.life*4)),d.color,4,d.luminous ? .glow:.matte)
+        }
     }
 }
 
