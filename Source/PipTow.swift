@@ -139,10 +139,11 @@ struct PipTow:Codable {
     mutating func start() {enabled=true}
     mutating func retireWhenClear() {retire=true}
 
-    func valid(on route:Route)->Bool {
+    func valid(on route:Route)->Bool {valid(limit:route.length)}
+    func valid(limit:Float)->Bool {
         [station,speed,travel,trailerTravel,pitch,roll,loadRoll,recheck,trailerYaw ?? 0].allSatisfy(\.isFinite) &&
-            (Self.startStation...route.length).contains(station) && (0...12).contains(speed) &&
-            travel>=0 && trailerTravel>=0 && abs(pitch)<0.15 && abs(roll)<0.15 && abs(loadRoll)<0.15 &&
+            (Self.startStation...limit).contains(station) && (0...12).contains(speed) &&
+            (0...4096).contains(travel) && (0...4096).contains(trailerTravel) && abs(trailerYaw ?? 0)<64 && abs(pitch)<0.15 && abs(roll)<0.15 && abs(loadRoll)<0.15 &&
             (0...0.38).contains(recheck) && (!admitted || enabled)
     }
 

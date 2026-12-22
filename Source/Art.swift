@@ -223,7 +223,7 @@ struct ArtLibrary {
             (["elm","oak","pine","spruce"],3),(["outcrop","heather","gorse"],2),
             (["bentgrass","sedge","buttercup"],1),(["timingarch","pennant"],2),
             (["weighhouse","forklift","stillage","skip","pallet"],2),
-            (["denise","audrey","hector"],2),
+            (["denise","audrey","hector"],2),(["denisebag","squeezebox","ripple","scoop"],2),
             (["loveday","comb","rosecan","ladder","portraitkit","schoolradio","wickflat"],2),(["washmitt"],1),
             (["fisherlift","dace","hedley","treve","nance","jory","martin"],2),(["lotbin"],3),
             (["senga","rafferty","donnie","aggie","maryhill","comfort","reg","imogen"],2),
@@ -253,6 +253,7 @@ struct ArtLibrary {
     static let rigidBudgets:[String:[Int]]=[
         "crier":[790,185,40],"foldedcopy":[550,96],"vintagepress":[2900,645,110],
         "portway":[2200,580,98],"saxon":[2200,580,98],"chaffron":[2200,580,98],
+        "denisebag":[1700,360],"scoop":[900,180],
         "sunchair":[1540,144],"elevenses":[1950,194],"weatherbox":[880,80],
         "puffer":[4700,960,205],"doohoose":[2350,510,126],
         "swivel":[1600,325,72],"clydebollard":[552,108,28],"quayladder":[390,88,32],
@@ -301,6 +302,16 @@ struct ArtLibrary {
                     guard budget.indices.contains(key.level),m.triangles<=budget[key.level],
                           m.parts.count==1,m.parts[0].name=="body",m.parts[0].pivot == .zero else {
                         throw GameError.message("Unexpected triangle budget or part count in "+key.name)
+                    }
+                }
+                if key.name=="squeezebox" || key.name=="ripple" {
+                    let band=key.name=="squeezebox"
+                    let parts:Set<String>=band ? ["treble","folds","bass","straps"]:["body","band","lid"]
+                    let budget=band ? [6100,1150]:[2000,320]
+                    guard budget.indices.contains(key.level),m.triangles<=budget[key.level],
+                          Set(m.parts.map(\.name))==parts,m.parts.count==parts.count,
+                          m.parts.first(where:{$0.name==(band ? "folds":"body")})?.pivot == .zero else {
+                        throw GameError.message("Incorrect passenger prop or hinge in "+key.name)
                     }
                 }
                 if key.name=="brassstaff" || key.name=="staffhand" {
@@ -554,9 +565,6 @@ struct ArtPaint {
         }
         return (tint,material)
     }
-}
-extension Basis {
-    func scaled(_ amount:V3)->Basis {Basis(p:p,x:x*amount.x,y:y*amount.y,z:z*amount.z)}
 }
 // Only moving fittings enter the per-frame mesh. A streamed tile owns
 // the pivot, paint and scale alongside the baked building it attaches to.

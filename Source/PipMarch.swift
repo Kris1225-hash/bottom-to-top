@@ -4,6 +4,12 @@ import simd
 /// Loveday packs up her stage and walks all her pieces to the Helston
 /// bus. The action is keyed to the flash. Its saved clock can wait for Jo.
 struct PipMarch:Codable {
+    // The sign is nearly as wide as this footway. Passers-by use the
+    // opposite pavement until the board reaches the first bus. Jo and
+    // parked vehicles are never filtered out of the contact sweep.
+    static func onSet(_ p:V2)->Bool {
+        p.x < -3.81 && p.x > (p.y<25 ? -11.68:-8.32) && p.y>6.5 && p.y<51.5
+    }
     static let begin:Float=39
     static let reachBoard:Float=45.10
     static let liftBoard:Float=45.61

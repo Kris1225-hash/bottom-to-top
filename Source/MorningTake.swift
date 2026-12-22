@@ -36,6 +36,10 @@ struct MorningTake {
         if choice == .hold && !photo.held {errors.append("lost kindness")}
         if choice == .ride && s.ladyCar != p.midge {errors.append("passenger did not join")}
         if choice == .gone && s.ladyCar != nil {errors.append("uninvited passenger")}
+        if choice == .stood {
+            if !p.boarding || p.boardingAt>60 {errors.append("late leaving the yard")}
+            if (p.attention?.imprint ?? 1)>0.06 {errors.append("missed the comb")}
+        }
         if s.contacts>0 || s.law.level>0 {errors.append("impact or charge")}
         if !p.nel || s.story?.heard.contains("intro") != true {errors.append("missed the call")}
         if !boarded || !p.bus.engine {
@@ -57,6 +61,11 @@ struct MorningTake {
         defer {tick+=1}
         if p.boat.exists {seenVan=true}
         if p.boarding {boarded=true}
+        if p.march.waiting,tick%300==0,let route=g.pipWalk {
+            let xy=xz(p.march.frame(on:route,takingLady:!p.taken).feet.p)
+            print("waiting",p.f,p.march.time,xy,"people",g.people.filter{distance($0.p,xy)<3}.map{$0.p},
+                  "traffic",g.traffic.filter{distance($0.p,xy)<4}.map{$0.p})
+        }
         if p.f>=86 {check(g);return Control()}
         if tick>7700 {issue="clock stopped";return Control()}
         if reload && ((saves==0 && p.clock>3.36) || (saves==1 && p.f>0.53) ||

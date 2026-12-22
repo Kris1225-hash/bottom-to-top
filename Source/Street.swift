@@ -327,6 +327,7 @@ extension Game {
                 length(catalog.obstruction(sample.p,0.47))>0 || sample.p.y<4 || inlet(sample.p)<14 {continue}
             if (state.streetCycleObstacle(sample.p)?.distanceTo(sample.p) ?? 5)<0.44 {continue}
             if !lotSpawnClear(sample.p,radius:0.6,convoy:state.sale?.chase) {continue}
+            if let p=state.morning,!p.boarding,PipMarch.onSet(sample.p) {continue}
             if people.contains(where:{distance_squared($0.p,sample.p)<4}) {continue}
             people.append(Walker(ref:ref,s:s,p:sample.p,yaw:yawOf(sample.f),phase:walkers.f()*tau,pace:walkers.range(0.78,1.68),timer:walkers.range(3,15),clothing:walkers.int(50),side:side,height:walkers.range(0.91,1.09)))
         }
@@ -706,7 +707,8 @@ extension Game {
             if let coach {correction+=coach.vehicleBox.push(dest,radius:0.34)}
             if let rack=state.streetCycleObstacle(dest) {correction+=rack.push(dest,radius:0.34)}
             for a in state.parked where a.onStreet && abs(a.p.y-dest.y)<5 && abs(a.p.x-dest.x)<4 {correction+=a.box.push(dest,radius:0.34)}
-            if MeridianSentries.enters(wish,radius:0.34) || length_squared(correction)>0.0001 ||
+            let onSet=state.morning.map{!$0.boarding && PipMarch.onSet(dest) && !PipMarch.onSet(w.p)} ?? false
+            if onSet || MeridianSentries.enters(wish,radius:0.34) || length_squared(correction)>0.0001 ||
                 world.floorY(dest)<0.5 || world.pedestrianEdge(dest)<0.31 {
                 w.ref=w.ref.flipped;w.s=road.meters-w.s;w.side*=(-1);w.timer=0
             } else {

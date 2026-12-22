@@ -13,6 +13,9 @@ import simd
             try Assemblies.pipCarChecks(art)
             try Assemblies.pipRainChecks(art)
             try Assemblies.pipLadderChecks(art)
+            let yard=Catalog(Network())
+            try Assemblies.pipTripodChecks(art,height:yard.contactY)
+            try Assemblies.pipCombChecks(art,catalog:yard)
             try PipBusTests.run()
             var errors=[String]()
             try pipMarchTests(Catalog(Network())) {if !$0 {errors.append($1)}}

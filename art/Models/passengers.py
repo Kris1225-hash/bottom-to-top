@@ -20,7 +20,8 @@ SITTING          Denise's and Audrey's coats are split at the knee. Each thigh c
                  thighs, stockings and good shoes on the shins
 ROOM             sleeves out to x +-0.34 Denise and Hector, +-0.35 Audrey. Skirts x +-0.22, front z 0.18 at most, back z -0.142 above the knee and -0.130
                  below it. Tops: Denise's hair y 1.84, Audrey's bobble 1.84, leaning back to z -0.09, Hector's hair 1.79. Denise's hair blows to her left,
-                 x -0.19, and back to z -0.17, all of it on head. Hector's boots are 0.36 long
+                 x -0.145, and back to z -0.170, the same walking and close to. All of it goes through rein(), which cannot give a point past x +-0.160 or
+                 z -0.190, so the window shuts. Close to, nothing is over y 1.86 or under 1.47. Hector's boots are 0.36 long
 HANDS            nothing at any wrist belongs to another part. Denise's are a third closed round a bar along Z through (+-0.268, 0.757), z 0.010 to 0.086:
                  hang the bag there. Audrey's are nearly open, Hector's right is open for the keys and his left a quarter closed past the plaster
 HECTOR'S CAST    forearmL only, from the knuckles (-0.287, 0.798, 0.045) to below the elbow (-0.275, 1.040, 0.011), 0.12 across at the top, bright white with two turns of
@@ -80,6 +81,19 @@ class Fixed:
 
     def tube(self, start, end, radius, colour, material='matte', sides=10, top=None, cap=True):
         self.a.tube(start, end, radius, *self.tint(colour, material), sides, top, cap)
+
+
+def rein(p):
+    """Room for denise's hair in a small car with the window shut. Past 0.11 out or 0.14 back it gives way more and more, and it never gets to 0.16 or 0.19."""
+    give = lambda u, start, stop: u if u <= start else start + (u - start)/(1 + (u - start)/(stop - start))
+    x, y, z = p
+    return (give(x, 0.110, 0.160) if x > 0 else -give(-x, 0.110, 0.160), y, z if z > 0 else -give(-z, 0.140, 0.190))
+
+
+class Reined(Fixed):
+    """The same adapter for anything the wind has got hold of: every vertex goes through rein on its way out."""
+    def mesh(self, verts, faces, colour, material='matte', bevel=0.0):
+        self.a.mesh([rein(p) for p in verts], faces, *self.tint(colour, material), bevel)
 
 
 def joint(a, name, s=0):
@@ -472,7 +486,9 @@ def denise_arm(a, s, lod):
     hand(a, s, 0, 'skin', 0.35, 0.97, CORAL)
 
 
-# locks of denise's hair as (start, over the top, crest, tip, fattest, tone). The wind is always from her right
+# locks of denise's hair as (start, over the top, crest, tip, fattest, tone). The wind is always from her right. FLICK is how much further each one goes past its tip,
+# on the street and close to alike, and rein has the last word on all of it
+FLICK = 0.30
 BLOWN = (((0.040, 1.744, 0.062), (0.010, 1.782, 0.070), (-0.052, 1.770, 0.074), (-0.112, 1.728, 0.058), 0.0230, 2), ((0.046, 1.752, 0.030), (0.006, 1.804, 0.034), (-0.066, 1.796, 0.036), (-0.140, 1.756, 0.020), 0.0270, 0), ((0.046, 1.754, -0.004), (0.004, 1.812, -0.006), (-0.070, 1.806, -0.010), (-0.152, 1.776, -0.034), 0.0290, 1),
          ((0.040, 1.750, -0.040), (-0.004, 1.802, -0.050), (-0.072, 1.792, -0.062), (-0.146, 1.752, -0.094), 0.0290, 0), ((0.026, 1.734, -0.070), (-0.012, 1.774, -0.092), (-0.070, 1.756, -0.108), (-0.132, 1.708, -0.138), 0.0270, 1), ((-0.066, 1.716, 0.046), (-0.100, 1.700, 0.052), (-0.124, 1.660, 0.046), (-0.156, 1.640, 0.020), 0.0230, 0),
          ((-0.076, 1.690, 0.018), (-0.112, 1.668, 0.016), (-0.132, 1.622, 0.006), (-0.172, 1.600, -0.026), 0.0260, 1), ((-0.074, 1.690, -0.024), (-0.112, 1.660, -0.036), (-0.134, 1.606, -0.052), (-0.174, 1.576, -0.088), 0.0270, 0), ((-0.052, 1.690, -0.076), (-0.082, 1.650, -0.104), (-0.104, 1.590, -0.122), (-0.142, 1.548, -0.154), 0.0270, 1),
@@ -486,15 +502,16 @@ def denise_head(a, lod):
     prof = skull(a, lod, 0.975)
     tones = ('hair', GLINT, 'trim')
     people.stack(a, [(0, 1.560, -0.040, 0.0760, 0.0820), (0, 1.640, -0.028, 0.0860, 0.0960), (0, 1.710, -0.020, 0.0840, 0.0960), (0, 1.756, -0.014, 0.0560, 0.0700)], (12, 8)[lod], 'hair', top=True, bottom=True)
+    wind = Reined(a, {})
     for i, (*pts, r, tone) in enumerate(BLOWN):
         if lod:
             if i in (0, 2, 4, 6, 8, 11, 13):                                                   # the seven that make the outline
-                tube(a, [pts[0], pts[2], pts[3]], (0.8*r, 1.6*r, 0.05*r), 3, tones[tone], (False, False), 0.8)
+                tube(wind, [pts[0], pts[2], pts[3]], (0.8*r, 1.6*r, 0.05*r), 3, tones[tone], (False, False), 0.8)
             continue
-        flick = people.add(pts[3], people.sub(pts[3], pts[2]), 0.42)
-        tube(a, [*pts, people.add(flick, (0, 1, 0), 0.012)], (0.45*r, r, 1.05*r, 0.62*r, 0.05*r), 5, tones[tone], (True, False), 0.72, pick=lambda j, k, t=tone: 'trim' if k == 1 and t == 0 and j in (1, 2) else tones[t])
+        flick = people.add(pts[3], people.sub(pts[3], pts[2]), FLICK)
+        tube(wind, [*pts, people.add(flick, (0, 1, 0), 0.012)], (0.45*r, r, 1.05*r, 0.62*r, 0.05*r), 5, tones[tone], (True, False), 0.72, pick=lambda j, k, t=tone: 'trim' if k == 1 and t == 0 and j in (1, 2) else tones[t])
     streak = [(0.030, 1.742, 0.076), (0.000, 1.776, 0.092), (-0.054, 1.766, 0.096), (-0.110, 1.722, 0.076), (-0.160, 1.700, 0.044)]                                       # one white one, straight through the middle, dead ahead
-    tube(a, streak if lod == 0 else streak[::2], (0.0080, 0.0125, 0.0130, 0.0095, 0.0010) if lod == 0 else (0.009, 0.014, 0.001), (5, 4)[lod], SILVERY, (True, False), 0.60)
+    tube(wind, streak if lod == 0 else streak[::2], (0.0080, 0.0125, 0.0130, 0.0095, 0.0010) if lod == 0 else (0.009, 0.014, 0.001), (5, 4)[lod], SILVERY, (True, False), 0.60)
     if lod:                                                                                    # earrings: start and finish
         a.box((0.0880, 1.576, 0.0100), (0.006, 0.024, 0.024), *START)
         a.box((-0.0880, 1.578, 0.0100), (0.006, 0.022, 0.022), CHALK, 'paint')
@@ -1116,16 +1133,17 @@ def portraitdenise(a):
     tones = ('hair', GLINT, 'trim')
     scalp(a, lv, [(0, 1.7010), (20, 1.7000), (40, 1.6940), (58, 1.6800), (72, 1.6560), (84, 1.6330), (100, 1.6340), (126, 1.5850), (180, 1.5700)], 26, 4, 0.0100, lambda i, k: GLINT if (k*3 + i) % 7 == 0 else 'hair', (-0.010, 1.7760, -0.020))
     close = lambda p: (1.03*p[0], 1.6240 + 1.06*(p[1] - 1.62), 1.10*p[2] - 0.004 if p[2] < 0 else p[2] + 0.003)
+    wind = Reined(a, {})
     for i, (*pts, r, tone) in enumerate(BLOWN):
         pts = [close(p) for p in pts]
-        flick = people.add(people.add(pts[3], people.sub(pts[3], pts[2]), 0.42), (0, 1, 0), 0.012)
-        tube(a, [*pts, flick], (0.45*r, r, 1.05*r, 0.62*r, 0.04*r), 6, tones[tone], (True, False), 0.72, pick=lambda j, k, t=tone: 'trim' if k == 1 and t == 0 and j in (1, 2) else GLINT if k == 4 and t == 0 else tones[t])
+        flick = people.add(people.add(pts[3], people.sub(pts[3], pts[2]), FLICK), (0, 1, 0), 0.012)
+        tube(wind, [*pts, flick], (0.45*r, r, 1.05*r, 0.62*r, 0.04*r), 6, tones[tone], (True, False), 0.72, pick=lambda j, k, t=tone: 'trim' if k == 1 and t == 0 and j in (1, 2) else GLINT if k == 4 and t == 0 else tones[t])
         side = people.unit(people.cross(people.sub(pts[2], pts[1]), (0.0, 0.0, 1.0) if i % 2 else (0.0, 1.0, 0.0)))
-        thin = [people.add(people.add(p, side, 0.95*r*k), (0, 1, 0), 0.0040*j) for j, (p, k) in enumerate(zip([*pts, flick], (0.3, 0.9, 1.0, 1.2, 1.9)))]
-        tube(a, thin, (0.2*r, 0.34*r, 0.36*r, 0.24*r, 0.03*r), 4, tones[(tone + 1) % 3], (False, False))
+        thin = [people.add(people.add(p, side, 0.95*r*k), (0, 1, 0), 0.0030*j) for j, (p, k) in enumerate(zip([*pts, flick], (0.3, 0.9, 1.0, 0.9, 0.6)))]
+        tube(wind, thin, (0.2*r, 0.34*r, 0.36*r, 0.24*r, 0.03*r), 4, tones[(tone + 1) % 3], (False, False))
     for dz, r in ((0.0, 0.0125), (-0.0110, 0.0070), (0.0100, 0.0060)):
         line = [close(p) for p in ((0.030, 1.742, 0.076 + dz), (0.000, 1.777, 0.093 + dz), (-0.054, 1.768, 0.097 + dz), (-0.110, 1.723, 0.077 + dz), (-0.162, 1.702, 0.044 + dz))]
-        tube(a, line, (0.6*r, r, 1.05*r, 0.75*r, 0.06*r), 5, SILVERY if dz <= 0 else 0xEDEAE4, (True, False), 0.60)
+        tube(wind, line, (0.6*r, r, 1.05*r, 0.75*r, 0.06*r), 5, SILVERY if dz <= 0 else 0xEDEAE4, (True, False), 0.60)
     # start, finish
     ex = portraits.between(lv, 1.62)[1]
     tube(a, [(ex + 0.0120, 1.5900, -0.0120), (ex + 0.0135, 1.5820, -0.0100)], 0.0012, 4, GOLD)

@@ -9,12 +9,16 @@ import simd
         if part=="--wick" {
             g.saves=SaveBank(URL(fileURLWithPath:"Build/Opening-\(ProcessInfo.processInfo.processIdentifier)",isDirectory:true))
             var failures=0
-            let requested=CommandLine.arguments.dropFirst(2)
-            for choice in MorningTake.Choice.allCases where requested.isEmpty || requested.contains(choice.rawValue) {
+            let requested=CommandLine.arguments.dropFirst(2).filter{!$0.hasPrefix("--")}
+            let variants=MorningTake.Choice.allCases.filter {requested.isEmpty || requested.contains($0.rawValue)}
+            guard !variants.isEmpty else {print("Unknown morning take");exit(1)}
+            for choice in variants {
                 g.fresh();g.beginMorning();g.automatic=false
                 var run=MorningTake(choice)
+                run.reload = !CommandLine.arguments.contains("--no-load")
                 while !run.finished && run.issue==nil {let control=run.input(g);g.step(1/60,control)}
-                print(run.issue==nil ? "PASS":"FAIL",choice.rawValue,run.tick,run.saves,g.state.february?.first as Any,
+                print(run.issue==nil ? "PASS":"FAIL",choice.rawValue,run.tick,run.saves,"boards",g.state.morning?.boardingAt ?? 0,
+                      "hair",g.state.morning?.attention?.imprint ?? 1,
                       g.state.morning?.bus.phase as Any,g.state.morning?.towPassed as Any,run.issue ?? "")
                 if run.issue != nil {failures+=1}
             }

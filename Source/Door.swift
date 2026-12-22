@@ -403,31 +403,6 @@ struct CarTrim {
     }
 }
 
-// Reuse the artist's full walking skeleton. The knee and elbow point
-// toward separate poles, so turns and tall footboards remain articulated.
-struct Reach {
-    let upper,lower:Basis
-    let end:V3
-    init(_ start:V3,_ target:V3,_ pole:V3,_ u:Float,_ l:Float,_ forward:V3) {
-        let q=target-start
-        let f=length_squared(q)<0.00001 ? -up:unit(q)
-        let span=clamp(length(q),abs(u-l)+0.004,u+l-0.001)
-        let proj=(u*u+span*span-l*l)/(2*span)
-        let radius=sqrt(max(0,u*u-proj*proj))
-        var axis=unit(pole-f*dot(f,pole))
-        if length_squared(axis)<0.5 {axis=unit(cross(f,abs(f.y)<0.8 ? up:V3(1,0,0)))}
-        let joint=start+f*proj+axis*radius
-        end=start+f*span
-        func bone(_ start:V3,_ finish:V3)->Basis {
-            let y=unit(start-finish)
-            let basis=abs(dot(y,forward))<0.987 ? forward:(y.z<0 ? up:-up)
-            let x=unit(cross(y,basis))
-            return Basis(p:start,x:x,y:y,z:cross(x,y))
-        }
-        upper=bone(start,joint);lower=bone(joint,end)
-    }
-}
-
 extension CarTrim {
     static func wardrobe(_ identity:Int,_ model:Vehicle)->ArtPaint {
         let i=abs(identity)%4

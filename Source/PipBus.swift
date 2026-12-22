@@ -114,10 +114,11 @@ struct PipBus:Codable {
     private var boardingBlocked=false
 
     var exists:Bool {phase != .gone}
-    func valid(on route:Route)->Bool {
+    func valid(on route:Route)->Bool {valid(limit:route.length)}
+    func valid(limit:Float)->Bool {
         [travel,speed,pitch,roll,age,boardAge].allSatisfy(\.isFinite) &&
-            (0...route.length).contains(travel) && (0...12).contains(speed) &&
-            abs(pitch)<0.14 && abs(roll)<0.13 && age>=0 &&
+            (0...limit).contains(travel) && (0...12).contains(speed) &&
+            abs(pitch)<0.14 && abs(roll)<0.13 && (0...1048576).contains(age) &&
             (0...Self.boardingDuration).contains(boardAge) && (0...2).contains(pips)
     }
 

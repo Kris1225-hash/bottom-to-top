@@ -13,7 +13,7 @@ struct February:Codable {
         var seconds:Float
         var valid:Bool {
             pos.x.isFinite && pos.y.isFinite && abs(pos).max()<200000 && yaw.isFinite &&
-            step.isFinite && (0...200).contains(speed) && (0...2000).contains(seconds)
+            abs(yaw)<100000 && abs(step)<1e10 && (0...200).contains(speed) && (0...2000).contains(seconds)
         }
     }
     var shot:Shot
@@ -62,6 +62,7 @@ struct Morning:Codable {
     var f:Float {clock-blink}
     var boardingAt:Float=58
     var boarding:Bool {bus.load != nil}
+    var attention:PipComb.Attention?
     var march=PipMarch()
     var bus=PipBus()
     var boat=PipTow()
@@ -177,6 +178,8 @@ extension Game {
         guard let car=state.parked.first(where:{$0.model == .hatch && distance_squared($0.p,PipCar.bay)<0.01}),
               pipRoad != nil,pipTowRoad != nil else {return}
         state.morning=Morning(midge:car.id)
+        // Reserve the narrow side of the street before the first frame.
+        people.removeAll{PipMarch.onSet($0.p)}
         state.hours=5.9;state.wet=0.09;state.precipitation=0
         showIntro=0;regionClock=0
     }
@@ -311,7 +314,13 @@ extension Game {
             p.nel=true
             if state.job==nil && !state.done.contains(0) {morningCall()}
         }
-        p.cues(dt,fromBay<10 && !state.motoring && length_squared(state.velocity)<0.06)
+        if (31.5...34.8).contains(p.f) {
+            var attention=p.attention ?? PipComb.Attention()
+            let subject=p.subject(state,catalog)
+            attention.follow(subject?.head,sinceFlash:p.f,dt:dt,ground:p.forecourt(catalog))
+            p.attention=attention
+        }
+        p.cues(dt,p.attention?.inReach==true)
         if p.f>=39 {p.bus.ignite()}
         if p.f>=PipMarch.begin && !p.boarding,let walk=pipWalk {
             let a=p.march.frame(on:walk,takingLady:!p.taken)
@@ -420,5 +429,56 @@ extension Game {
             follow(a.vanBox,p.boat.speed);follow(a.trailerBox,p.boat.speed)
         }
         return cap
+    }
+}
+
+extension Run {
+    var validMorning:Bool {
+        guard february?.valid != false,ladyCar.map({$0>=0 && $0<1000000}) ?? true else {return false}
+        guard let p=morning else {return true}
+        guard (0...1048576).contains(p.clock),(0...55).contains(p.blink),
+              p.midge>=0,p.midge<1000000,p.firstFlash==(february != nil),
+              p.march.valid,p.bus.valid(limit:1024),p.boat.valid(limit:1024),
+              (0...1).contains(p.support),(0...1048576).contains(p.boardingAt),
+              (0...1048576).contains(p.nearSign),p.attention?.valid != false,
+              p.said.count<=80,p.speaking.count<=48,(-1...120).contains(p.remaining),
+              p.speaking.allSatisfy({$0.validUnit && $0.voice.count<64 && $0.words.count<1024}),
+              (0...4095).contains(p.sfx),(-1...p.clock).contains(p.sfxAt),
+              [p.woke,p.left,p.doorClosed,p.hornAt,p.bump,p.towPassed].compactMap({$0}).allSatisfy({(-2...p.clock).contains($0)}),
+              p.woke.map({$0<=26.2}) ?? !p.handedOver,!p.taken || ladyCar==p.midge
+        else {return false}
+        return true
+    }
+}
+
+extension Morning {
+    // Simulation and drawing share this exact neck socket. Pressing a
+    // direction, jumping, or picking something up releases the gesture.
+    struct Subject {
+        let feet:Basis
+        let neck:Basis
+        let head:PipComb.Head
+        let drop:Float
+        let imprint:Float
+    }
+    func forecourt(_ c:Catalog)->Float {
+        c.contactY(PipCar.bay+xz(PipComb.exit))-c.contactY(PipCar.bay)
+    }
+    func subject(_ s:Run,_ c:Catalog)->Subject? {
+        guard (25.9..<39).contains(f),!s.motoring,!s.atDeck,!s.cycling,s.job==nil,
+              s.lift<=0.001,s.storey==nil,
+              distance_squared(s.pos,PipCar.bay)<sq(5.5),length_squared(s.velocity)<0.003 else {return nil}
+        let point=v3(s.pos,c.contactY(s.pos)+0.008)
+        let base=Basis(v3(PipCar.bay,c.contactY(PipCar.bay)))
+        let facing=Basis(point,PipComb.joYaw)
+        let wanted=PipComb.Head(world:facing.moved(V3(0,1.53,-0.0051)),in:base)
+        let canTurn = !taken && PipComb.canOfferTurn(to:wanted,ground:forecourt(c))
+        let nod=canTurn ? PipComb.stillTurn(at:f):0
+        let yaw=s.yaw+angle(PipComb.joYaw-s.yaw)*nod
+        let root=Basis(point,yaw).scaled(V3(repeating:1.02))
+        let drop=PipComb.joDip*nod/1.02
+        let neck=root.moved(V3(0,1.50-drop,-0.005),0,0.046*nod)
+        return Subject(feet:root,neck:neck,head:PipComb.Head(world:neck,in:base,still:canTurn ? 1:0),
+                       drop:drop,imprint:attention?.imprint ?? 1)
     }
 }

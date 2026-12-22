@@ -177,7 +177,7 @@ extension ArtModel {
     }
 }
 extension Mesh {
-    func pose(_ model:ArtModel,_ origin:Basis,_ phase:Float,_ speed:Float,_ jump:Float,_ paint:ArtPaint,_ time:Float,_ glance:Float=0,_ carry:FlowerBox?=nil,_ helm:Float?=nil,_ perched:Bool=false,_ throwing:DartLeg?=nil,_ portrait:Portrait = .courier,_ seed:Int=0,_ cinema:Bool=false,_ busSeat:Int?=nil,_ sit:Float=1,_ tap:Float=0,_ staff:Bool=false,_ contact:String?=nil,_ prop:OpeHand?=nil,palms:(left:V3?,right:V3?)?=nil) {
+    func pose(_ model:ArtModel,_ origin:Basis,_ phase:Float,_ speed:Float,_ jump:Float,_ paint:ArtPaint,_ time:Float,_ glance:Float=0,_ carry:FlowerBox?=nil,_ helm:Float?=nil,_ perched:Bool=false,_ throwing:DartLeg?=nil,_ portrait:Portrait = .courier,_ seed:Int=0,_ cinema:Bool=false,_ busSeat:Int?=nil,_ sit:Float=1,_ tap:Float=0,_ staff:Bool=false,_ contact:String?=nil,_ prop:OpeHand?=nil,palms:(left:V3?,right:V3?)?=nil,quiet:Morning.Subject?=nil) {
         let gait=Gait(speed),air=ease(0,0.47,jump)
         let run=gait.run,motion=gait.moving
         let left=LegTarget(model[joint:"thighL"].pivot,model[joint:"shinL"].pivot,model[joint:"shoeL"].pivot,gait,phase,air,-1)
@@ -185,7 +185,7 @@ extension Mesh {
         let weight=(0.019+0.028*run)*motion
         let seated=cinema ? sat(sit):0
         let standing:Float=perched ? 0.044:max(0,left.minDrop,right.minDrop,weight*(1-air))
-        let drop:Float=mix(standing,0.35,seated)
+        let drop:Float=quiet?.drop ?? mix(standing,0.35,seated)
         let root=origin.moved(V3(0.025*cos(phase)*motion*(1-air),-drop,0))
         let body=model[joint:"body"]
         drawPart(body,root.moved(body.pivot),paint)
@@ -198,7 +198,8 @@ extension Mesh {
         let chest=root.moved(spine.pivot,turn*0.145,-lean,0.053*motion*cos(phase))
         drawPart(spine,chest,paint)
         let neck=chest.moved(head.pivot-spine.pivot,-turn*0.118+breathing*0.059+glance,lean*0.78+seated*0.183-tap*0.28-(prop?.dip ?? 0))
-        if let contact {contactHead(contact,head,neck,paint,seed,time)}
+        if let still=quiet,pipJoHair(still.neck,paint,pressed:still.imprint,time:time) {}
+        else if let contact {contactHead(contact,head,neck,paint,seed,time)}
         else {drawHead(head,neck,paint,portrait,seed,time)}
         let tray=Basis(V3(0,0.944,0.447+0.016*sin(phase)*motion),0,0.028*cos(phase)*motion,0.024*turn)
         if let carry {flowerCrate(root.applied(to:tray),carry)}

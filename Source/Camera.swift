@@ -890,6 +890,14 @@ extension Mesh {
                        right:lerp(base.at(V3(0.3,0.86,0.04)),grip.rightHand,w))
             pose(actor,base,0,0,0,joRig.fabric,s.clock,0,nil,nil,false,nil,.courier,0,palms:hands)
         }
+        else if let p=s.morning,let subject=p.subject(s,g.catalog),
+                let actor=ArtLibrary.shared?[joRig.coat.asset,0],g.lens==nil,g.reader==nil,
+                s.answering<0.01 && !driverVisible {
+            // An insert from Jo's eyes must not look out through the coat.
+            if distance_squared(s.pos,xz(eye))>0.155 || abs(eye.y-subject.neck.p.y)>0.72 {
+                pose(actor,subject.feet,0,0,0,joRig.fabric,s.clock,quiet:subject)
+            }
+        }
         else if s.morning?.waking != true && !cam.salesInsert && s.sale?.hidden != true && g.reader?.source==nil && g.biscuitPage==nil && !s.cycling && !s.seatedAtDesk && !s.atGig && (!PennyBank.inside(s.pos) || distance_squared(s.pos,eye)>sq(0.78)) && s.shift?.insert==nil && g.mounting==nil && !s.atDeck && !s.atScope && !s.atOche && !g.change.viewing && g.recorder==nil && g.lens==nil && !driverVisible && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.standingY(s.pos,s.storey))>2.24) {human(v3(s.pos,g.catalog.standingY(s.pos,s.storey)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock,carry:s.job?.flowers,staff:s.shift != nil && s.job?.stage==2,prop:s.answering>0.01 ? .handset(s.answering):nil)}
         t = .identity
         for d in g.dust {

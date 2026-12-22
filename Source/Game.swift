@@ -366,6 +366,13 @@ final class Game {
                 run.lampFalls=known.isEmpty ? nil:known
             }
             if run.papers==nil && !run.done.isEmpty {run.papers=run.paperBackfill}
+            if let p=run.morning,
+               pipRoad.map({p.bus.valid(on:$0)}) != true || pipTowRoad.map({p.boat.valid(on:$0)}) != true {
+                // A replacement road atlas can shorten the exit lane. Keep
+                // every contract, photograph and player vehicle in that case.
+                run.morning=nil
+                if run.february?.delivery == .developing || run.february?.delivery == .wiper {run.february?.delivery = .post}
+            }
             return run
         }
         state=upgraded(a.run);checkpoint=a.checkpoint.map(upgraded);resetScene();showIntro=0
