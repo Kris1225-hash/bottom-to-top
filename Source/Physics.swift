@@ -327,6 +327,7 @@ extension Game {
         state.contacts+=1
         let hp=max(0,state.integrity-amount)
         state.car?.hp=hp
+        if state.penny != nil {bankImpact(amount)}
         let forward=state.direction
         let direction=source.map(unit) ?? (state.speed<0 ? -forward:forward)
         let local=V2(dot(direction,right(forward)),dot(direction,forward))

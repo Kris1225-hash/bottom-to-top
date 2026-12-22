@@ -21,7 +21,7 @@ final class Letterpress {
         let ctx=try require(CGContext(data:nil,width:extent,height:extent,bitsPerComponent:8,bytesPerRow:extent,space:gray,bitmapInfo:CGImageAlphaInfo.none.rawValue),"no glyph context")
         ctx.setFillColor(gray:0,alpha:1);ctx.fill(CGRect(x:0,y:0,width:extent,height:extent))
         ctx.setFillColor(gray:1,alpha:1);ctx.setShouldAntialias(true)
-        let strings=String((32...126).compactMap{UnicodeScalar($0)}.map(Character.init))+"£·•–—’‘“”↑↓→←↔×º…−éÉàø▸★✓⌘"
+        let strings=String((32...126).compactMap{UnicodeScalar($0)}.map(Character.init))+"£·•–—’‘“”↑↓→←↔×º…−éÉàø▸★✓⌘°»"
         var index=0
         for name in ["HelveticaNeue-Medium","HelveticaNeue-Bold","AvenirNext-Heavy","Menlo-Bold"] {
             let f=CTFontCreateWithName(name as CFString,52,nil)

@@ -30,6 +30,44 @@ extension RotorField {
 }
 
 let stations=["Radio off","Tide FM  /  97.4","Moorland  /  103.2","Relay  /  88.6","Your mix  /  95.7","Flip Side  /  91.8","After Hours  /  89.1","Breakers  /  105.8","Control  /  Police band"]
+extension PierField {
+    init(_ g:Game,_ view:Viewpoint?) {
+        self.init()
+        let s=g.state,b=s.penny,room=g.change
+        serial=room.serial
+        if s.car?.id==PennyBank.van,b?.money==true {
+            // The sound comes from behind Jo's shoulder in the parcel van.
+            gain=0.94;load=room.foley
+            pan=dot(view?.horizontal ?? v3(right(s.direction)),v3(-s.direction))*0.55
+            return
+        }
+        let position=s.pos
+        guard distance_squared(position,PennyBank.centre)<sq(26) else {return}
+        let inShop=PennyBank.inside(position)
+        let call=b?.stage == .telephone && (b?.waited ?? 0)>1.51
+        let nearCoat=b?.hand==nil
+        let origin=nearCoat ? PennyBank.meet:call ? PennyBank.phone:PennyBank.play
+        let offset=origin-position,metres=length(offset)
+        let coverage=1-ease(1.4,inShop ? 9.5:23,metres)
+        gain=inShop ? 0.71+0.29*coverage:coverage*(nearCoat || (b?.waited ?? 5)<1.47 ? 1:0.53)
+        if metres>0.08 {pan=dot(v3(offset/metres),view?.horizontal ?? v3(right(s.direction)))*ease(0.25,2.1,metres)}
+        event=room.event;spread=room.coinX;count=room.count
+        let sea=room.bank
+        power=room.current ? 1:0
+        hand=room.entry == .hand
+        moving=room.entry != nil && (b?.stage == .cabinet || b?.playing==true) && (hand ? sea.crankEngaged:room.current)
+        wheel=sea.phase
+        phone=call ? 1:0
+        if (s.pennyBook?.paid ?? 0)==0 && b?.lockedOut != true && b?.stage != .keys {
+            let toss=1-ease(0.12,1.55,b?.waited ?? 4)
+            let near=1-ease(1.5,4.7,metres)
+            if b?.stage == .cabinet && b?.hand != nil && s.job?.reply==1 {coat=toss}
+            else if nearCoat {coat=near*(0.11+0.13*max(0,sin(s.clock*1.88)))}
+            else if b?.stage == .telephone {coat=toss*0.62}
+        }
+    }
+}
+
 struct Mix {
     var running:Float=1
     var engine:Float=0
@@ -45,6 +83,7 @@ struct Mix {
     var blue=BlueField()
     var rotor=RotorField()
     var gull=GullMic()
+    var pier=PierField()
     var mill=MillField()
     var scanner=SquelchField()
     var keeper=LastPostField()
@@ -109,6 +148,10 @@ struct Mix {
                 station=0
             } else {call=1+(AirLine.cast.firstIndex(of:line.voice) ?? 0)*512+line.words.utf8.count}
         }
+        if moving && ui.audio {
+            pier=PierField(g,view)
+            if PennyBank.inside(s.pos) || s.atBank {station=0;wind*=0.08}
+        } else {pier.serial=g.change.serial}
         if let lamp=s.show,moving {station=0;projector=lamp.started ? lamp.speed:0}
         recording=s.cut ?? RadioCut()
         held=ui.page != .play && (g.desk != nil || g.recorder != nil || g.relay != nil || g.crane != nil)
@@ -185,6 +228,7 @@ final class Synth {
     private var flight=Rotor()
     private var combustion=Mill()
     private var seabird=GullCall()
+    private var arcade=PierSound()
     private var openMic:Float=0
     private var scanner=Squelch()
     private var backChannel=BackChannel()
@@ -272,7 +316,7 @@ final class Synth {
         if hornGain>0.00001 {a+=hornGain*(0.108*wave(&beepPhase,335)+0.047*sin(beepPhase*tau*1.25))}
         let patrol=V2(siren.x-siren.y,siren.x+siren.y)+flight.sample(dt,mix.rotor)
         let exterior=street.next(mix.field,dt)+patrol
-        let world=exterior+combustion.sample(dt,mix.mill)+seabird.sample(dt,mix.gull)
+        let world=exterior+combustion.sample(dt,mix.mill)+seabird.sample(dt,mix.gull)+arcade.sample(dt,mix.pier)
         let roadside=inside.filter(a,world,dt,noise,mid,low)
         a=0
         if cueTime<1.7 {

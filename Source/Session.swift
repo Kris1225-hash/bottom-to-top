@@ -201,6 +201,18 @@ final class Session {
     func hover(_ p:V2,_ down:Bool=false){
         guard !padPanel.visible else {return}
         if down {ui.padActive=false}
+        if ui.page == .play && game.mode == .street && game.state.atBank {
+            if game.state.penny?.playing==true {
+                if p.x>=374 && p.x<=1227 && p.y>=0 && p.y<=892,let x=PennyBank.mouseAim(p.x,view) {
+                    game.change.bank.aim(x)
+                    if down {press("e")}
+                }
+            } else if down,game.state.penny?.page != nil, p.y>697 && p.y<758 {
+                if p.x>=585 && p.x<982 {press("e")}
+                else if p.x>=982 && p.x<1200 {press("f")}
+            }
+            return
+        }
         if ui.page == .play && game.mode == .shop {if down {workshopPoint(p)};return}
         if ui.page == .tapes {if down {tapePoint(p)};return}
         if down,ui.page == .play,game.conversation != nil {conversationPoint(p);return}
@@ -488,6 +500,7 @@ final class Session {
         case .photo:camera.photoYaw-=x*0.008;camera.photoLift=clamp(camera.photoLift+y*0.005,-0.15,1.42)
         case .atlas:ui.pan+=V2(-x,y)/(ui.zoom*0.54)
         case .play:
+            if game.state.atBank {return}
             if game.mode == .shop {game.workshop.turn(-x*0.008,y*0.006)}
             else if game.lens != nil {game.lens?.aim(V2(x,-y)*0.00178)}
             else {camera.spin(x*0.006,y*0.004,game.state.motoring)}

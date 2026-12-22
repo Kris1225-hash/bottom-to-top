@@ -121,6 +121,12 @@ func siteColor(_ m:Site)->Int {
     }
 }
 func siteCode(_ m:Site)->String {
+    if m.id==PennyBank.crank {return "Q"}
+    if m.id==PennyBank.main {return "L"}
+    if m.id==PennyBank.first {return "£"}
+    if m.id==PennyBank.second {return "W"}
+    if m.id==PennyBank.call {return "T"}
+    if m.id==PennyBank.gate {return "!"}
     if m.liftStop {return "2"}
     if m.callBox {return "T"}
     switch m.type {
@@ -163,6 +169,7 @@ extension Canvas {
             if g.mode == .street && g.littleLight != nil {return}
             if let lens=g.lens {surveyPanel(g,view,ui,lens)}
             else if let lamp=g.state.show,g.mode == .street {showPanel(ui,g.state,lamp)}
+            else if g.mode == .street,let b=g.state.penny,b.moving {bankPanel(g,ui,b,view)}
             else if g.state.atOche && g.mode == .street,let d=g.state.darts {dartPanel(g,ui,d,view)}
             else if g.state.atDeck && g.mode == .street,let disc=g.state.pressing {sleeveBoard(g,ui,disc,view)}
             else if g.state.atScope && g.mode == .street,let r=g.state.sounds {receiver(g,ui,r)}
@@ -407,7 +414,8 @@ extension Canvas {
             panel(38,36,436,127,11,tar,0.9)
             box(39,49,5,97,tint)
             text(job.contract.name.uppercased(),62,54,22,parchment,.black,.left,1,0,0.08,276)
-            text(duration(job.time),454,54,18,job.time<=25 ? coral:lemon,.mono,.right)
+            if job.change?.inTransit==false {text("OFF CLOCK",454,57,12,mint,.black,.right,1,1.16)}
+            else {text(duration(job.time),454,54,18,job.time<=25 ? coral:lemon,.mono,.right)}
             let task:String
             if let crate=job.flowers {
                 if crate.travelling {task=crate.secure ? "Drive carefully to St Mary’s Airport":"Secure the flowers or risk a loose load"}
@@ -421,12 +429,23 @@ extension Canvas {
                 else if job.stage==0 && job.film?.open != true {status+="    /    "+ui.hint("G","→")+"    Switch"}
                 else if job.stage==1 {status+="    /    "+(job.film?.printTitle ?? "Film")}
             }
+            if let b=job.change {
+                if b.goals.count>1 {status+="    /    "+ui.hint("G","→")+"    Switch"}
+                else if b.stage == .keys {status="Alarm starts when you take the keys"}
+                else if b.stage == .cabinet {status=b.hand==true ? "Hand crank    /    \(b.bangs) of 3 knocks":"Electric    /    Full volume"}
+                else if b.stage == .driving {status=metric(g.nav.distance)+"   /   "+(b.money==true ? "Parcel 83":"Win")+"    •    \(Int(s.integrity))%"}
+            }
             if [0,5,9].contains(job.id) {status+="    /    CASE \(Int(job.quality))%"}
             if job.id==6 && job.stage==1 {status="OVER LIMIT   "+String(format:"%.1f / 5.0s",job.over)}
             text(status.uppercased(),62,127,12,tint,.bold,.left,1,0.6,0,381)
             box(58,152,396,3,0x304047)
             let budget=job.pressing==nil ? job.contract.seconds:Pressing.duration
-            box(58,152,396*sat(job.time/budget),3,tint)
+            if let b=job.change,!b.inTransit {
+                let count=OpeStage.escape.rawValue
+                for i in 0..<count {
+                    box(58+Float(i)*396/Float(count),152,396/Float(count)-3,3,i<=b.stage.rawValue ? tint:0x455156)
+                }
+            } else {box(58,152,396*sat(job.time/budget),3,tint)}
         } else if let ride=s.ride {
             liftCard(g,ride)
         } else if s.blackbird?.order != nil {
@@ -545,7 +564,8 @@ extension Canvas {
             text(ui.hint("SHIFT","RB") + "   "+pace+"      "+ui.hint("M","↑")+"   Map",1432,830,13,parchment,.bold,.center)
         }
         var prompt="",keyName="E"
-        if let (key,label)=g.tailHint {(keyName,prompt)=(key,label)}
+        if let (key,label)=g.pennyPrompt {(keyName,prompt)=(key,label)}
+        else if let (key,label)=g.tailHint {(keyName,prompt)=(key,label)}
         else if let job=s.job,let trip=job.shift {(keyName,prompt)=dutyHint(g,job,trip)}
         else if let (button,label)=redwayPrompt(g) {keyName=button;prompt=label}
         else if g.deliveringFilm && !s.cycling {
@@ -613,7 +633,7 @@ extension Canvas {
             keyName="WASD";prompt="Move to the tape case or a car"
         } else if g.showIntro>0 {keyName="WASD";prompt="Drive   •   Space to handbrake"}
         var alternative:String?
-        if !s.motoring,keyName=="E",s.shift==nil,s.tow?.step != .lower {
+        if !s.motoring,s.penny==nil,keyName=="E",s.shift==nil,s.tow?.step != .lower {
             if g.bikeInReach {alternative="Ride  /  Plover"}
             else if let i=g.nearbyCar,!g.deliveringFilm {alternative="Drive  /  "+s.parked[i].model.name}
         }

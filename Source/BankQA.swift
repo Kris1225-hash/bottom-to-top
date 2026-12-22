@@ -18,7 +18,7 @@ extension QA {
         g.state.hours=15.64
         g.state.pos=PennyBank.point(0.71,5.41)
         try pose("11-coat",V3(3.22,1.25,6.7),V3(2.66,0.84,3.841),0.785)
-        try pose("12-smile",V3(2.27,1.532,5.25),V3(2.865,1.566,3.78),0.597)
+        try pose("12-smile",V3(2.31,1.452,5.38),V3(2.865,1.426,3.78),0.597)
         g.state.hours=20.13
         g.change.entry = .motor
         g.change.viewing=true
@@ -51,6 +51,72 @@ extension QA {
             s.view=Viewpoint(eye:lane.frame.world(V3(5.81,1.638,-0.92)),target:lane.frame.world(V3(7.14,1.616,-0.59)),fov:0.59)
             try snap("14-cap")
         }
+        if !opt.has("--sets-only") {
+            for version in OpeRide.Version.allCases where !opt.has("--one") || !version.money {
+                try arcadeDrive(version)
+            }
+        }
         try saveLog("penny.txt")
+    }
+
+    private func arcadeDrive(_ version:OpeRide.Version)throws {
+        let ride=try OpeRide(g,version)
+        ride.onEvent={ [weak self] message in self?.log(message) }
+        let front=version.money
+        s.camera.recenter(g)
+        s.ui.showHUD=true;s.ui.sony=true;s.ui.padActive = !front
+        g.routeEnabled=true
+        let frameTime:Float=1/60
+        var driven=false,shots=Set<String>()
+        let prefix=front ? "van-":"win-"
+        func shot(_ name:String,_ condition:Bool=true)throws {
+            guard condition,shots.insert(name).inserted else {return}
+            try snap(prefix+name)
+        }
+        while !ride.finished && ride.issue==nil && ride.frames<40000 {
+            g.step(frameTime,ride.tick(g,frameTime))
+            if g.state.driving != driven {s.camera.recenter(g);driven=g.state.driving}
+            s.ui.seconds+=frameTime
+            s.view=s.camera.update(g,frameTime)
+            if g.mode == .brief(PennyBank.job) {try shot("01-offer")}
+            if let b=g.state.penny {
+                let machine=g.change.bank
+                switch b.stage {
+                case .doors:try shot("02-switch",b.waited>0.8)
+                case .cabinet:
+                    try shot("03-welcome",!b.played && PennyBank.inside(g.state.pos))
+                    if b.playing {
+                        try shot("04-cabinet",machine.lampLit && machine.coinsIn==0)
+                        try shot("05-release",machine.coinsIn>1 && g.change.hover>0 && g.change.hover<0.11)
+                        try shot("06-mum",machine.tagHoldTicks>0)
+                    }
+                case .telephone:
+                    try shot("07-prize",b.playing && b.waited>0.33)
+                    try shot("08-phone",!b.playing && g.closest?.id==PennyBank.call)
+                case .safe:try shot("09-call",b.waited>1)
+                case .ledger:
+                    if let i=b.page {try shot("10-page-"+String(i))}
+                    else {try shot("10-vault",b.waited>1)}
+                case .keys:try shot("11-keys",b.waited>1)
+                case .escape:try shot("12-hurry",b.waited>0.42)
+                case .yard:try shot("13-cars",g.nearbyCar != nil)
+                case .driving:
+                    try shot("14-chase",g.state.law.level>0 && g.state.law.seen && abs(g.state.speed)>14)
+                    try shot("15-road",g.state.escapes>0 && abs(g.state.speed)>9)
+                case .delivery:try shot("16-layby",b.waited>0.4)
+                case .ending:
+                    try shot("17-gate",b.curtain>1.5)
+                    try shot("18-turn",b.curtain>6.1)
+                    try shot("19-cross",b.curtain>10.88)
+                }
+            }
+        }
+        guard ride.finished,ride.issue==nil,ride.wasSeen,ride.sawPatrol,g.state.escapes>0,
+              ride.pages==[0,1,2],ride.resumes==(front ? 1:0),
+              ride.litDrops==ride.coins,ride.coins>0,g.state.pennyBook?.paid==(front ? 1:2),
+              g.state.contacts==0,shots.contains("06-mum"),shots.contains("07-prize")
+        else {throw GameError.message(ride.issue ?? "Incomplete trip to Penryn "+prefix+" "+String(ride.frames)+" ticks")}
+        try shot("20-receipt")
+        log("PASS "+version.rawValue+" • "+String(ride.frames)+" frames • "+String(ride.coins)+" lit drops • "+String(ride.highestAlert)+" alert • "+String(g.state.contacts)+" contacts • "+String(ride.resumes)+" saves resumed")
     }
 }

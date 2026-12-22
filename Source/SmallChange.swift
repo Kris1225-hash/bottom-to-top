@@ -358,6 +358,10 @@ extension Game {
         m.drainEvents { event in
             switch event {
             case .coinIn(let total,let lit):
+                if m.drive == .hand && state.job?.reply==1 && total<=3 {
+                    state.job?.change?.courtesy=total
+                    if total==3,let line=SmallChangeLines.scenes["push/now"]?.last {logCut("Small change   /   WIN",[AirLine(line.0,line.1)])}
+                }
                 state.job?.change?.cabinetBeat=0
                 let misses=lit ? 0:(state.penny?.missed ?? 0)+1
                 state.job?.change?.missed=misses
@@ -463,6 +467,15 @@ extension Game {
         bankSpeech(money ? "yard/van":"yard/win",true)
         if money && b.prior.paid != 3 {bankSpeech("van/heavy")}
         say(money ? "Parcel 83    /    105,309 tuppences":"Kestrel ’71    /    A passenger",3.5)
+    }
+
+    func bankImpact(_ amount:Float) {
+        guard amount>2,let b=state.penny,b.stage == .driving,let money=b.money else {return}
+        change.foley=1
+        guard b.jolts<2 else {return}
+        state.job?.change?.jolts=b.jolts+1
+        let line=money ? (b.jolts==0 && amount<11 ? "van/shift":"van/spill"):(b.jolts==0 ? "win/bump":"win/bump/two")
+        if (state.story?.queue.count ?? 0)<4 {bankSpeech(line)}
     }
 
     func advanceSmallChange(_ dt:Float) {
