@@ -62,6 +62,26 @@ extension QA {
         g.state.hours=19.88;g.state.wet=0.947
         try take("19-steam",base+V3(46.11,1.429,25.97),base+V3(65.716,1.82,2.71),0.616)
         try take("20-ward",base+V3(-10.821,1.612,-26.165),base+V3(3.03,2.241,-30.06),0.639)
+        g.state.wet=0.191;g.state.hours=15.27
+        try take("21-rope",V3(940.747,13.134,22655.363),V3(936.016,14.411,22675.225),0.78)
+        try take("22-route",V3(896.047,15.264,22981.105),V3(891.041,17.339,23001.438),0.78)
+        for mode in 0...1 {
+            let k=mode==0 ? "3":"4"
+            g.state.wet=mode==0 ? 0.18:0.81
+            g.state.hours=mode==0 ? 14.23:20.81
+            func yard(_ x:Float,_ y:Float,_ z:Float)->V3 {TramWorks.xyz(x,y,z)}
+            func hall(_ x:Float,_ y:Float,_ z:Float)->V3 {Platers.xyz(x,y,z)}
+            try take(k+"0-street",hall(18.2,1.72,23.15),hall(0,4.08,3.6),0.904)
+            try take(k+"1-gig",hall(0,1.664,5.244),hall(0,2.32,-5.45),1.043)
+            try take(k+"2-desk",hall(-0.639,1.818,4.843),hall(0,1.068,3.44),0.865)
+            try take(k+"3-stubs",hall(-4.96,1.89,-2.412),hall(1.7,1.573,4.981),1.013)
+            try take(k+"4-tram",yard(-13.84,2.121,-47.385),yard(-6.31,3.577,-29.71),0.902)
+            try take(k+"5-door",yard(-17.863,1.564,-35.39),yard(-17.874,1.85,-31.92),1.063)
+            try take(k+"6-cab",yard(-2.04,2.01,3.945),yard(0,1.356,-4.812),1.112)
+            try take(k+"7-machine",yard(5.984,7.121,-6.785),yard(0,0.413,-0.93),0.927)
+            try take(k+"8-slip",yard(21.86,1.751,0.72),yard(42.45,1.737,0),0.782)
+            try take(k+"9-arch",yard(10.11,1.879,41.24),yard(21.883,3.372,31.97),0.813)
+        }
         try saveLog("clyde.txt")
     }
 }

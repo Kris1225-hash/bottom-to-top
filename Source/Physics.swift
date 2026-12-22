@@ -42,13 +42,14 @@ extension Game {
         }
         // A short night keeps a continuous run from spending most of Scotland in darkness.
         let dayFactor=ease(5.7,7.1,state.hours)*(1-ease(17.9,19.6,state.hours))
-        state.hours=(state.hours+dt/mix(37,205,dayFactor)).truncatingRemainder(dividingBy:24)
+        let hourLength:Float=state.boxOffice != nil ? 360:mix(37,205,dayFactor)
+        state.hours=(state.hours+dt/hourLength).truncatingRemainder(dividingBy:24)
         weather.advance(&state,dt)
         if let t=overrideHour {state.hours=t}
         showIntro-=dt;noticeClock-=dt;regionClock-=dt;saveClock+=dt
         flash=max(0,flash-dt*2.8);damageClock-=dt;camShake=max(0,camShake-dt*2.4);hornClock-=dt
         let before=state.pos,beforeSpeed=state.speed
-        if atLoft || state.atBank || state.atDeck || state.atScope || state.atOche || state.projecting || state.shift?.insert != nil || state.tow?.step == .lower {state.velocity = .zero}
+        if atLoft || state.atGig || state.atBank || state.atDeck || state.atScope || state.atOche || state.projecting || state.shift?.insert != nil || state.tow?.step == .lower {state.velocity = .zero}
         else if state.aboard {pilot(dt,input)}
         else if littleLight != nil || handingOver || state.ride?.stopping==true || state.busLocked || state.driving && state.shift?.finished==true {
             state.speed=0;state.velocity = .zero;state.slide=0;brakeLights=true
@@ -56,7 +57,7 @@ extension Game {
         } else if state.trial?.waiting == true {
             state.speed=0;state.slide=0;brakeLights=true
         } else if state.cycling {ride(dt,input)}
-        else if state.driving {drive(dt,input)}
+        else if state.driving {if state.boxOffice==nil || !tramControls(dt,input) {drive(dt,input)}}
         else {walk(dt,input)}
         if !state.driving || brakeLights {throttle=0}
         let moved=distance(before,state.pos)
@@ -67,7 +68,10 @@ extension Game {
         if !state.projecting && input.horn && hornClock<0 && (!(deliveringFilm || atSmallLight) || !heldBell) {
             hornClock=deliveringFilm ? 0.29:0.55;sound?(state.cycling ? .cycleBell:.beep)
             if deliveringFilm {ringArchive()}
-            if !heldBell {cornerHorn()}
+            if !heldBell {
+                cornerHorn()
+                if state.boxOffice != nil {ringBox()}
+            }
         }
         heldBell=input.horn
         if !state.aboard && floorHazard(state.pos) {
@@ -189,6 +193,7 @@ extension Game {
         }
         if state.tow != nil {p+=haulingObstacle(p,0.39)}
         p+=catalog.obstruction(p,0.37)
+        if TramWorks.near(p,2) {p+=TramWorks.pushes(state.boxOffice,p,0.37)}
         if distance_squared(PennyBank.centre,p)<sq(5.8) {
             p+=change.obstacle(p,0.37)
             let q=abs(PennyBank.local(p))
@@ -285,6 +290,7 @@ extension Game {
             let probe=p+yawForward*(span*ray)
             var contact=catalog.obstruction(probe,radius)
             if surface.edge>0 || surface.id<0 {contact+=catalog.countryCollision(probe+contact,radius)}
+            if TramWorks.near(probe,3) {contact+=TramWorks.pushes(state.boxOffice,probe+contact,radius)}
             if let rack {contact+=rack.push(probe+contact,radius:radius)}
             if state.tow != nil {contact+=haulingObstacle(probe+contact,radius)}
             p+=contact;push+=contact
@@ -353,6 +359,7 @@ extension Game {
     }
     func updateJob(_ dt:Float) {
         guard var j=state.job,mode == .street else {return}
+        if j.boxOffice != nil {advanceBox(dt);return}
         if j.change != nil {advanceSmallChange(dt);return}
         if j.shift != nil {updateDuty(dt);return}
         if j.film != nil && j.stage==2 {return}

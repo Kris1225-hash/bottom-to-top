@@ -45,6 +45,7 @@ final class Session {
         case .play:
             switch game.mode {
             case .street:
+                if game.state.atGig {return .turntable}
                 if game.state.atBank || game.atLoft {return .harbour}
                 return game.state.atOche ? .darts:game.state.atDeck ? .turntable:game.lens==nil ? .street:.survey
             case .shop:return .workshop
@@ -201,6 +202,10 @@ final class Session {
     func hover(_ p:V2,_ down:Bool=false){
         guard !padPanel.visible else {return}
         if down {ui.padActive=false}
+        if ui.page == .play && game.mode == .street && game.state.atGig,let b=game.state.boxOffice {
+            if down,let k=DeskZone.key(p,b) {press(k)}
+            return
+        }
         if ui.page == .play && game.mode == .street && game.state.atBank {
             if game.state.penny?.playing==true {
                 if p.x>=374 && p.x<=1227 && p.y>=0 && p.y<=892,let x=PennyBank.mouseAim(p.x,view) {
@@ -272,7 +277,11 @@ final class Session {
         let forward=key=="return" || key=="e" || key=="space"
         let back=key=="escape"
         let up=key=="up" || key=="w",dn=key=="down" || key=="s"
-        if ["1","2","3","4"].contains(key) {quality(Int(key)!-1);return}
+        if ["1","2","3","4"].contains(key) {
+            if ui.page == .play && g.mode == .street && g.state.atGig {g.deskButton(key)}
+            else {quality(Int(key)!-1)}
+            return
+        }
         if key=="i" {ui.timing.toggle();return}
         if key=="v" {ui.audio.toggle();toast(ui.audio ? "Sound on":"Muted");return}
         switch ui.page {
@@ -361,6 +370,14 @@ final class Session {
                 }
                 jump=false
                 return
+            }
+            if g.state.atGig && g.mode == .street {
+                if key=="pause" || back {show(.pause)}
+                else if key=="k" || key=="f5" {g.store()}
+                else if key=="l" || key=="f9" {g.load();camera.recenter(g)}
+                else {g.deskButton(key)}
+                if !g.state.atGig {held.removeAll();pad=PadInput();lastPose=nil;time=0;camera.recenter(g)}
+                jump=false;return
             }
             if g.atLoft && g.mode == .street {
                 if key=="pause" {show(.pause)}
@@ -463,7 +480,7 @@ final class Session {
             case "escape":show(.pause)
             case "e","return":
                 g.action()
-                if g.mode != .street || g.lens != nil || g.state.atScope || g.state.atDeck || g.state.atOche || g.state.atBank || g.atLoft || g.state.projecting {held.removeAll();jump=false;lastPose=nil;time=0}
+                if g.mode != .street || g.lens != nil || g.state.atScope || g.state.atDeck || g.state.atOche || g.state.atBank || g.atLoft || g.state.atGig || g.state.projecting {held.removeAll();jump=false;lastPose=nil;time=0}
             case "f":
                 let afloat=g.state.aboard,biking=g.state.cycling
                 g.toggleVehicle()
@@ -507,7 +524,7 @@ final class Session {
         case .photo:camera.photoYaw-=x*0.008;camera.photoLift=clamp(camera.photoLift+y*0.005,-0.15,1.42)
         case .atlas:ui.pan+=V2(-x,y)/(ui.zoom*0.54)
         case .play:
-            if game.state.atBank || game.atLoft {return}
+            if game.state.atBank || game.atLoft || game.state.atGig {return}
             if game.mode == .shop {game.workshop.turn(-x*0.008,y*0.006)}
             else if game.lens != nil {game.lens?.aim(V2(x,-y)*0.00178)}
             else {camera.spin(x*0.006,y*0.004,game.state.motoring)}
@@ -546,7 +563,17 @@ final class Session {
             g.displayed=drawing
         }
     }
-    func update(_ delta:Double) {
+    private var hallAudio=HallAudioLink()
+    /// A device read is timestamped; a reel read is at the next fixed tick boundary.
+    func syncHallClock(_ position:SlipwayPosition?,frameTime:Double?=nil,lag:Double=0) {
+        let offset=(frameTime.flatMap{now in position?.boundaryTime.map{now-$0}} ?? 0)-lag
+        let sample:(ticket:UInt64,beat:Double)?=position.flatMap{ p in
+            p.paused ? nil:(ticket:p.ticket,beat:p.beat)
+        }
+        hallAudio.update(game,audible:ui.audio,at:sample,offset:offset)
+    }
+    func update(_ delta:Double,slipway:SlipwayPosition?=nil,frameTime:Double?=nil) {
+        if ui.page != .play || padPanel.visible {game.beatSync.clearAudio()}
         if padPanel.visible {return}
         let g=game
         let dt=Float(clamp(delta,0,0.10))
@@ -595,8 +622,8 @@ final class Session {
                 if driving != lastDriving {
                     camera.recenter(g);lastDriving=driving
                 }
-                if !driving && !g.state.atDeck && !g.state.atScope && !g.state.atOche && !g.state.atBank && !g.atLoft && !g.state.projecting && (h != 0 || v != 0) {camera.spin(h*dt*2.55,-v*dt*0.87,false)}
-                if !g.state.atDeck && !g.state.atScope && !g.state.atOche && !g.state.atBank && !g.atLoft && !g.state.projecting && pad.right != .zero {camera.spin(pad.right.x*dt*2.85,-pad.right.y*dt*1.23,driving)}
+                if !driving && !g.state.atDeck && !g.state.atScope && !g.state.atOche && !g.state.atBank && !g.atLoft && !g.state.atGig && !g.state.projecting && (h != 0 || v != 0) {camera.spin(h*dt*2.55,-v*dt*0.87,false)}
+                if !g.state.atDeck && !g.state.atScope && !g.state.atOche && !g.state.atBank && !g.atLoft && !g.state.atGig && !g.state.projecting && pad.right != .zero {camera.spin(pad.right.x*dt*2.85,-pad.right.y*dt*1.23,driving)}
                 camera.back=held.contains("x") || pad.rear
                 var input=Control()
                 input.gas=clamp(y+(driving ? v+pad.gas:pad.left.y),-1,1)
@@ -607,13 +634,14 @@ final class Session {
                 }
                 if g.state.projecting {input.gas=clamp(y+v+pad.gas+pad.left.y,-1,1)}
                 input.brake=held.contains("space") || pad.brake
-                input.horn = !g.atLoft && !g.state.atBank && (held.contains("b") || pad.horn)
+                input.horn = !g.state.atGig && !g.atLoft && !g.state.atBank && (held.contains("b") || pad.horn)
                 input.run=held.contains("shift") || pad.run
                 input.boost=held.contains("shift") || pad.sprint
                 input.camera=camera.yaw
                 g.showBand=ui.showHUD
                 let usingDeck=g.state.atDeck || g.state.projecting
                 time+=Double(dt)
+                syncHallClock(slipway,frameTime:frameTime,lag:time)
                 while time>=1.0/60 {
                     input.jump=jump;jump=false
                     lastPose=g.state

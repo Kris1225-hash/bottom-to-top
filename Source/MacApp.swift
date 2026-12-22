@@ -205,6 +205,7 @@ final class MacGame:NSObject,NSApplicationDelegate,NSWindowDelegate,MTKViewDeleg
             if let tester {
                 let measured=min(max(delta,0.0002),0.08)
                 simBank+=measured
+                session.syncHallClock(audio.slipwayPosition(),frameTime:now,lag:simBank)
                 while simBank>=1.0/60 && !tester.finished && tester.issue==nil {
                     let input=tester.tick(session.game)
                     session.lastPose=session.game.state
@@ -218,7 +219,7 @@ final class MacGame:NSObject,NSApplicationDelegate,NSWindowDelegate,MTKViewDeleg
             } else {
                 session.padPanel.focused=window.isKeyWindow
                 session.pollPad(window.isKeyWindow ? PadSample.read():nil,delta)
-                session.update(first ? 0.016667:delta)
+                session.update(first ? 0.016667:delta,slipway:audio.slipwayPosition(),frameTime:now)
             }
             audio.update(session.game,session.ui,session.view)
             let (gpu,error)=timing.latest()

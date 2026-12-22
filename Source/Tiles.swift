@@ -27,6 +27,9 @@ final class TileBuilder {
         shillingPlots()
         if Canting.near(tile.mid,Tile.side/2+18) {cantingQuay()}
         if tile==Tile(PennyBank.centre) {mesh.pennyBank(lod)}
+        if tile==Tile(Platers.centre) {mesh.platersHall()}
+        if medium && tile==Tile(Platers.parked) {ticketsBay()}
+        if TramWorks.near(tile.mid,Tile.side/2+67) {tramDepot()}
         if tile==Tile(atlas.keeper.post) {northEnd(atlas.keeper)}
         if medium,let bays=atlas.recoveryLots[tile] {for bay in bays {compound(bay)}}
         if let lots=atlas.tiles[tile] {
@@ -407,7 +410,14 @@ final class TileBuilder {
         for i in atlas.roadGuide.index[tile] ?? [] {
             mesh.directionBoard(atlas.roadGuide.signs[i])
         }
+        if Canting.here(tile.mid,184) {
+            let pitch=Float(4 << atlas.terrainLOD(tile,lod))
+            for board in atlas.clydeSigns where Tile(board.p)==tile {
+                mesh.clydeFingerpost(board,atlas.groundMesh(board.p,pitch))
+            }
+        }
         for m in atlas.markers where Tile(m.p)==tile {
+            if m.story==Platers.job {continue}
             if m.fixture != nil,mesh.fixture(m,atlas.contactY(m.p)) {continue}
             mesh.t=Basis(w.groundPoint(m.p),m.yaw)
             switch m.type {

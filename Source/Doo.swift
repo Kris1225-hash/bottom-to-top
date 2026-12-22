@@ -5,9 +5,10 @@ import simd
 //
 // The birds move along joined-up paths. There's a straight run off the board,
 // a ring round the middle of the basin, a straight glide back to a board, and
-// a curve for going round again. Position only ever comes from progress along
-// those paths, so nothing can jump, and every path stays on the water side of
-// the boards. The ring turns anticlockwise seen from above.
+// a curve for going round again. Position comes from progress along those
+// paths, so nothing jumps, and every path stays on the water side of the
+// boards. Tam's bird also moves aside when the two get close. The ring turns
+// anticlockwise seen from above.
 //
 // Local metres: x east, z north, y up, quay level at 0, water at -2.4.
 // V2 and V3 come from the project. DOO-NOTES.md explains how to map it all.
@@ -204,8 +205,9 @@ struct Doo: Equatable {
     private var rest: Float = 0         // seconds since both came down
     private var cueAge: Float = 0
     private var pressed = false
-    private var side = V3(0, 0, 1)      // which way Tam's bird gives room
-    private var veer: Float = 0
+    private var aside = V3.zero         // how far Tam's bird is off its own path
+    private var sway = V3.zero          // and how fast it's heading back
+    private var space: Float = 0        // the least room allowed, last tick
     private var drift: V3
 
     init(wins: Int) {
@@ -346,8 +348,8 @@ struct Doo: Equatable {
             let later = mine.leg == .glide && mine.to.z*theirs.berth.z > 0
             Doo.fly(&theirs, dt, later)
         }
-        mine.air = min(mine.air + 1.2*dt, Doo.clear(mine))
-        theirs.air = min(theirs.air + 1.2*dt, Doo.clear(theirs))
+        mine.air = min(mine.air + 1.6*dt, Doo.clear(mine))
+        theirs.air = min(theirs.air + 1.6*dt, Doo.clear(theirs))
     }
 
     // The player's bird on the ring. Both birds fly at the same speed, so a
@@ -559,42 +561,56 @@ struct Doo: Equatable {
     }
 
     // Tam's bird is the one that gives way, so the player's always goes where
-    // it's steered. However `side` points, moving this far along it leaves at
-    // least `room` between them.
+    // it's steered. The closer the two get, the slower they may close, and at
+    // `room` they can't at all. Its own path keeps pulling it back, so when the
+    // player's bird is in between, it slides round.
     private mutating func giveWay(_ dt: Float) -> V3 {
-        let a = Doo.place(mine)
-        var b = Doo.place(theirs)
-        let apart = b - a
-        let air = min(mine.air, theirs.air)
-        let out = max(hypot(b.x, b.z), 1)
-        // A lean up and outwards, so two birds on one line have a way past.
-        let lean = V3(b.x/out*0.35, 0.8, b.z/out*0.35)*air
-        let want = apart + lean
-        let size = length(want)
-        if size > 0.01 {
-            let aim = want/size
-            let idle = Sky.over(Doo.room - dot(apart, side)) == 0
-            if length(apart) > 5 && idle {
-                side = aim
-                veer = 0
-            } else {
-                let angle = acos(Sky.hold(dot(side, aim), -1, 1))
-                veer = Sky.follow(veer, min(2.8, 5*angle), dt, 0.18)
-                side = Doo.turned(side, aim, min(angle, veer*dt))
-            }
+        let path = Doo.place(theirs)
+        // A perched bird has no lateral velocity. Explicitly reset it
+        // here; squaring a very small drift can underflow to zero before
+        // capping its length to zero has removed the last component.
+        if theirs.leg == .perch {
+            space = 0
+            sway = .zero
+            aside = .zero
+            return path
         }
-        let give = Sky.over(Doo.room*air - dot(apart, side))
-        b += side*(give*Sky.smooth(air, 0, 0.08))
+        let air = min(mine.air, theirs.air)
+        let room = Doo.room*Sky.smooth(air, 0, 1)
+        // From the birds as last drawn. Those are never in the same place, so
+        // the way to give can't flip over from one tick to the next.
+        let between = second.p - first.p
+        let far = max(length(between), 0.01)
+        let away = between/far
+
+        // Up close it rides a little above and outside its path, so two birds
+        // on one line have a way past.
+        let out = max(hypot(path.x, path.z), 1)
+        let lean = V3(path.x/out*0.35, 0.8, path.z/out*0.35)
+        let ride = lean*(air*Sky.smooth(far, 3, 1.5))
+        let wish = Doo.capped((ride - aside)*2, 3)
+        sway += Doo.capped((wish - sway)*(1 - exp(-dt/0.2)), 12*dt)
+        aside += sway*dt
+
+        // How much of the space between them may go in one tick. A lower
+        // `firm` gives way sooner and more gently.
+        let firm: Float = 3
+        let least = room + (far - space)*(1 - firm*dt)
+        let reach = dot(path + aside - Doo.place(mine), away)
+        aside += away*max(0, least - reach)
+        space = room
+
+        // None of it's left by the time it lands.
+        if theirs.air < 1 {aside = Doo.capped(aside, 8*theirs.air)}
+        var b = path + aside
         b.y = max(b.y, Doo.tam.y)
         b.z = Sky.hold(b.z, Doo.senga.z, Doo.tam.z)
+        aside = b - path
         return b
     }
-    private static func turned(_ a: V3, _ b: V3, _ angle: Float) -> V3 {
-        var across = b - a*dot(a, b)
-        if length(across) < 0.0001 {
-            across = abs(a.y) < 0.9 ? V3(0, 1, 0) - a*a.y : V3(1, 0, 0) - a*a.x
-        }
-        return normalize(a*cos(angle) + normalize(across)*sin(angle))
+    private static func capped(_ v: V3, _ most: Float) -> V3 {
+        let size = length(v)
+        return size > most ? v*(most/size) : v
     }
 
     // MARK: The other bird
@@ -617,7 +633,11 @@ struct Doo: Equatable {
         // It warms to a bird in front of it slightly faster.
         let lead = Sky.smooth(-gap, -1.5, 2.5)
         let gain = 0.12 + 0.03*lead
-        bond = Sky.hold(bond + ((gain + 0.05)*close - 0.05)*dt, 0, 1)
+        // A wobble costs little. Once in step, really parting ends it in
+        // about a second.
+        var loss: Float = 0.05
+        if stage == .inStep {loss += 0.25*(1 - Sky.smooth(close, 0, 0.3))}
+        bond = Sky.hold(bond + ((gain + loss)*close - loss)*dt, 0, 1)
         if stage == .circling && bond >= 0.7 {
             stage = .inStep
             asked = 0
@@ -855,13 +875,6 @@ struct Doo: Equatable {
             let early: Float = t3 - 2*t2 + t
             let late: Float = t3 - t2
             return a + (b - a)*along + rateA*early + rateB*late
-        }
-        // Nothing below -0.6, x above 0.6, and never less than x or zero.
-        static func over(_ x: Float) -> Float {
-            let e: Float = 0.6
-            if x <= -e {return 0}
-            if x >= e {return x}
-            return (x + e)*(x + e)/(4*e)
         }
     }
 }

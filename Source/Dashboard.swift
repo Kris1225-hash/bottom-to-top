@@ -171,6 +171,7 @@ extension Canvas {
             if let lens=g.lens {surveyPanel(g,view,ui,lens)}
             else if let lamp=g.state.show,g.mode == .street {showPanel(ui,g.state,lamp)}
             else if g.mode == .street,let b=g.state.penny,b.moving {bankPanel(g,ui,b,view)}
+            else if let b=g.state.boxOffice,b.locked,g.mode == .street {boxPanel(g,ui,b,view)}
             else if g.atLoft && g.mode == .street,let round=g.loft.round {loftCard(g,ui,round,view)}
             else if g.state.atOche && g.mode == .street,let d=g.state.darts {dartPanel(g,ui,d,view)}
             else if g.state.atDeck && g.mode == .street,let disc=g.state.pressing {sleeveBoard(g,ui,disc,view)}
@@ -416,7 +417,7 @@ extension Canvas {
             panel(38,36,436,127,11,tar,0.9)
             box(39,49,5,97,tint)
             text(job.contract.name.uppercased(),62,54,22,parchment,.black,.left,1,0,0.08,276)
-            if job.change?.inTransit==false {text("OFF CLOCK",454,57,12,mint,.black,.right,1,1.16)}
+            if job.change?.inTransit==false || job.boxOffice?.timed==false {text("OFF CLOCK",454,57,12,mint,.black,.right,1,1.16)}
             else {text(duration(job.time),454,54,18,job.time<=25 ? coral:lemon,.mono,.right)}
             let task:String
             if let crate=job.flowers {
@@ -431,6 +432,20 @@ extension Canvas {
                 else if job.stage==0 && job.film?.open != true {status+="    /    "+ui.hint("G","→")+"    Switch"}
                 else if job.stage==1 {status+="    /    "+(job.film?.printTitle ?? "Film")}
             }
+            if let b=job.boxOffice {
+                if b.goals.count>1 {status+="    /    "+ui.hint("G","→")+"    Switch"}
+                if b.stage == .cab {
+                    if b.spinning {axleMeter(b)}
+                    else if !b.turned && !b.sliding && !b.shoved {
+                        status=ui.hint("W","RT")+"   Shunt   /   "+ui.hint("E","A")+"   Turn    •    Clock starts on the move"
+                    }
+                }
+                if b.stage == .run && s.law.level>0 {
+                    status=b.confirmed ? "Stop cancelled   /   Call verified":b.canRing ? "Phone through   /   "+ui.hint("B","LB")+"   Horn":"Turn away from the hall   /   Try the A8"
+                }
+                if b.stage == .passenger {status="Go round to the nearside, on foot"}
+                if b.stage == .desk {status="Front of house   /   Red talkback mic"}
+            }
             if let b=job.change {
                 if b.goals.count>1 {status+="    /    "+ui.hint("G","→")+"    Switch"}
                 else if b.stage == .keys {status="Alarm starts when you take the keys"}
@@ -442,7 +457,12 @@ extension Canvas {
             text(status.uppercased(),62,127,12,tint,.bold,.left,1,0.6,0,381)
             box(58,152,396,3,0x304047)
             let budget=job.pressing==nil ? job.contract.seconds:Pressing.duration
-            if let b=job.change,!b.inTransit {
+            if let b=job.boxOffice,!b.timed {
+                let steps=[BoxStage.yard,.inside,.cab,.run,.passenger,.hall,.desk,.window]
+                for (i,k) in steps.enumerated() {
+                    box(58+Float(i)*49.5,152,46.5,3,k.rawValue<=b.stage.rawValue ? tint:0x455156)
+                }
+            } else if let b=job.change,!b.inTransit {
                 let count=OpeStage.escape.rawValue
                 for i in 0..<count {
                     box(58+Float(i)*396/Float(count),152,396/Float(count)-3,3,i<=b.stage.rawValue ? tint:0x455156)
@@ -566,7 +586,8 @@ extension Canvas {
             text(ui.hint("SHIFT","RB") + "   "+pace+"      "+ui.hint("M","↑")+"   Map",1432,830,13,parchment,.bold,.center)
         }
         var prompt="",keyName="E"
-        if let (key,label)=g.pennyPrompt {(keyName,prompt)=(key,label)}
+        if let (key,label)=g.ticketPrompt {(keyName,prompt)=(key,label)}
+        else if let (key,label)=g.pennyPrompt {(keyName,prompt)=(key,label)}
         else if let (key,label)=g.tailHint {(keyName,prompt)=(key,label)}
         else if let job=s.job,let trip=job.shift {(keyName,prompt)=dutyHint(g,job,trip)}
         else if let (button,label)=redwayPrompt(g) {keyName=button;prompt=label}
@@ -637,7 +658,7 @@ extension Canvas {
             keyName="WASD";prompt="Move to the tape case or a car"
         } else if g.showIntro>0 {keyName="WASD";prompt="Drive   •   Space to handbrake"}
         var alternative:String?
-        if !s.motoring,s.penny==nil,keyName=="E",s.shift==nil,s.tow?.step != .lower {
+        if !s.motoring,s.penny==nil,s.boxOffice==nil,keyName=="E",s.shift==nil,s.tow?.step != .lower {
             if g.bikeInReach {alternative="Ride  /  Plover"}
             else if let i=g.nearbyCar,!g.deliveringFilm {alternative="Drive  /  "+s.parked[i].model.name}
         }
@@ -646,7 +667,9 @@ extension Canvas {
         if besideBook && prompt.isEmpty {keyName="B";prompt=g.coastPip>0 ? "One more pip":"Two pips for the keeper"}
         let horn=besideBook && keyName != "B"
         if horn {alternative=g.coastPip>0 ? "One more pip":"Two pips for the keeper"}
-        if ui.padActive {
+        if keyName=="GAS" {keyName=ui.hint("W","RT")}
+        else if keyName=="WHEEL" {keyName=ui.hint("WASD","LEFT STICK")}
+        else if ui.padActive {
             switch keyName {
             case "WASD":
                 keyName=s.driving ? ui.padName("RT"):"LEFT STICK"

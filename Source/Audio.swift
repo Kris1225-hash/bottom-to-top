@@ -68,6 +68,31 @@ extension PierField {
     }
 }
 
+extension Encore.Field {
+    init(_ g:Game,_ view:Viewpoint?,audible:Bool) {
+        self.init()
+        id=g.hallSerial;events=g.hallBits
+        guard audible else {return}
+        let s=g.state
+        let inside=Platers.inside(s.pos)
+        let door=Platers.at(0,8.51)
+        let outside=1-ease(1,15,length(door-s.pos))
+        guard inside || outside>0 else {return}
+        let towards=Platers.at(0,Platers.stageZ)-s.pos
+        let across=view?.horizontal ?? v3(right(s.direction))
+        let pan=dot(v3(unit(towards)),across)*ease(0.6,3,length(towards))
+        audience=inside ? 0.96 : outside*0.32
+        stage=V2(0.96,pan)
+        if let box=s.boxOffice {
+            let panel=box.panel
+            let counting=panel.countDown ? (panel.encore ? 288.0:0.0):0
+            beat=Float(panel.beat-counting)
+            energy=panel.energy
+            playing=box.stage == .song && !panel.countDown && !panel.end
+        }
+    }
+}
+
 struct Mix {
     var running:Float=1
     var engine:Float=0
@@ -95,6 +120,8 @@ struct Mix {
     var horn:Float=0
     var station:Int=0
     var slipwaySet:SlipwaySet?
+    var slipwayEnd:Double?
+    var hall=Encore.Field()
     var recording=RadioCut()
     var cut:Broadcast = .confession
     var call=0
@@ -224,7 +251,12 @@ struct Mix {
             set.paused=set.paused || !moving || !ui.audio
             slipwaySet=set
             scanner.tuned=false
+            if let box=s.boxOffice,box.stage == .song || box.stage == .breaktime {
+                slipwayEnd=box.panel.target
+            }
         }
+        hall=Encore.Field(g,view,audible:ui.audio && ui.page == .play)
+        if s.boxOffice?.onStage==true && Platers.inside(s.pos) {station=0;wind*=0.12}
     }
 }
 
@@ -232,6 +264,8 @@ struct SlipwayPosition {
     let ticket:UInt64
     let beat:Double
     let stems:V4
+    var paused=false
+    var boundaryTime:Double?
 }
 // All oscillators and sequences are original. The capture path uses the same mixer as AVAudioEngine.
 final class Synth {
@@ -268,6 +302,10 @@ final class Synth {
     private var liveTicket:UInt64?
     private var liveLevel:Float=0,liveTail:Float=0
     private var liveLast=V2.zero
+    private var liveEnded=false
+    private var audience=Encore()
+    private var afterBand:Encore.Field?
+    private var heardHallID=0
     private var winch=YardSound()
     private var link=RadioLink()
     var cueTime:Float=99,cue=Sound.blip
@@ -282,8 +320,11 @@ final class Synth {
             liveSlipway=Clyde(beat:set.startBeat,channels:set.channels)
             liveTicket=set.ticket
             liveLevel=0;liveTail=0;liveLast = .zero
+            liveEnded=m.slipwayEnd.map{set.startBeat >= $0} ?? false
+            afterBand=nil
         } else if m.slipwaySet==nil {
             liveLevel=0;liveTail=0;liveLast = .zero
+            afterBand=nil
         }
         if m.station==6 && (station != 6 || m.cut != mix.cut) {afterHours=AfterHours()}
         link.set(m.call)
@@ -292,15 +333,43 @@ final class Synth {
         street.set(m.field)
         monitor.set(m.mic)
         docks.set(m.quay)
+        setAudience(m)
         mix=m
         if let note=m.cue {cue=note;cueTime=0;cuePhase=0}
         if station != m.station {station=m.station;radio=0;beat=0}
     }
     var slipwayPosition:SlipwayPosition? {
         guard let set=mix.slipwaySet else {return nil}
-        return SlipwayPosition(ticket:set.ticket,beat:liveSlipway.beat,stems:set.paused ? .zero:liveSlipway.stems)
+        let beat=liveEnded ? (mix.slipwayEnd ?? liveSlipway.beat):liveSlipway.beat
+        let paused=set.paused || mix.held
+        return SlipwayPosition(ticket:set.ticket,beat:beat,stems:paused || liveEnded ? .zero:liveSlipway.stems,
+                               paused:paused)
+    }
+    private func setAudience(_ m:Mix) {
+        var field=m.hall
+        if m.slipwayEnd != nil,let set=m.slipwaySet,!set.paused,!liveEnded,field.audience>0 {
+            if !field.playing && field.events&(16|32|64) != 0 {afterBand=field}
+            field.playing=true;field.beat=Float(liveSlipway.beat)
+            if afterBand != nil {
+                // Preserve the last delivered id while the end event waits for the band.
+                field.id=heardHallID
+                field.events=0
+            }
+        } else {
+            afterBand=nil
+            if liveEnded && m.slipwayEnd != nil {field.playing=false}
+        }
+        audience.set(field);heardHallID=field.id
+    }
+    private func endLiveSet(_ limit:Double) {
+        liveEnded=true
+        var field=afterBand ?? mix.hall
+        afterBand=nil
+        field.playing=false;field.beat=Float(limit)
+        audience.set(field);heardHallID=field.id
     }
     @inline(__always) private func concert(_ set:SlipwaySet,_ dt:Float,_ noise:Float,_ mid:Float)->V2 {
+        if liveEnded {return .zero}
         if set.paused {
             // Briefly release the last sample without moving the transport.
             liveLevel=0
@@ -309,7 +378,12 @@ final class Synth {
         }
         liveLevel=min(1,liveLevel+dt*125)
         liveTail=1
-        liveLast=liveSlipway.sample(dt,noise,mid,set.channels&7)*liveLevel
+        let before=liveSlipway.beat
+        if let end=mix.slipwayEnd,before>=end {endLiveSet(end);return .zero}
+        // Ease the final ~4 ms into silence without rendering from the next bar.
+        let tail=mix.slipwayEnd.map {Float(min(1,max(0,($0-before)/(BeatSync.beatsPerSecond*0.004))))} ?? 1
+        liveLast=liveSlipway.sample(dt,noise,mid,set.channels&7)*(liveLevel*tail)
+        if let end=mix.slipwayEnd,liveSlipway.beat>=end || liveSlipway.beat<before {endLiveSet(end)}
         return liveLast
     }
     @inline(__always) func wave(_ phase:inout Float,_ hz:Float)->Float {
@@ -494,7 +568,7 @@ final class Synth {
         programme+=((listening ? 0:1)-programme)*(listening ? 0.00032:0.000166)
         let answer=replies.sample(dt,mix.keeper)
         let wide=V2(a-stereo,a+stereo)*programme+answer
-        last=(wide+roadside*(1-openMic)+monitor.next(dt,noise)+ping)*gain
+        last=(wide+audience.sample(dt,noise,mid)+roadside*(1-openMic)+monitor.next(dt,noise)+ping)*gain
         return last*presence
     }
 }
@@ -512,6 +586,7 @@ final class AudioBus {
             guard let self else{return noErr}
             if self.guardLock.try() {
                 self.livePosition=self.synth.slipwayPosition
+                self.livePosition?.boundaryTime=ProcessInfo.processInfo.systemUptime
                 self.synth.set(self.pending)
                 self.pending.cue=nil
                 self.guardLock.unlock()

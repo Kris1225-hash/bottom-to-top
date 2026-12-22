@@ -5,8 +5,23 @@ import simd
         let w=Network(),c=Catalog(w)
         let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/SimSaves",isDirectory:true)))
         let part=CommandLine.arguments.dropFirst().first ?? "full"
+        if part=="--box-ride" {
+            var failed=false
+            for version in BoxRide.Version.allCases {
+                let trip=BoxRide(g,version)
+                trip.onEvent={print($0);fflush(stdout)}
+                while !trip.finished && trip.issue==nil && trip.frames<41000 {
+                    let input=trip.tick(g)
+                    if !trip.finished && trip.issue==nil {g.step(1/60,input)}
+                }
+                let ok=trip.finished && trip.issue==nil && trip.contacts==0 && trip.pay>=1280
+                print(version.rawValue,trip.frames,"frames",trip.peak,"alerts",trip.saved,"resumes",trip.contacts,"contacts",ok ? "PASS":"FAIL",trip.issue ?? "")
+                failed=failed || !ok
+            }
+            exit(failed ? 1:0)
+        }
         if part=="--doo" {
-            var total=0,failed=0
+            var total=0,failed=DooTests.run()
             DooFlightQA.checks{ok,label in
                 total+=1
                 if !ok {failed+=1;print("FAIL • "+label)}

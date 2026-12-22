@@ -143,6 +143,11 @@ enum JobTestError:Error {case fail(String)}
             let p=g.state.pos, cash=g.state.cash
             g.state.job?.time=0.01
             if id==GridCourse.job {g.state.trial?.elapsed=449.99}
+            if id==Platers.job {
+                g.step(1/60,Control())
+                check(g.state.job?.time==0.01 && g.mode == .street,"Box office waits for the axle to move")
+                g.state.job?.boxOffice?.wheelClock=true
+            }
             if id==PennyBank.job {
                 g.step(1/60,Control())
                 check(g.state.job?.time==0.01 && g.mode == .street,"Small change waits for the alarm")
@@ -155,6 +160,8 @@ enum JobTestError:Error {case fail(String)}
             g.abandon()
             check(g.state.job==nil && g.state.pos==p && g.state.law.level==0,"\(id) abandon returns clean state")
         }
+        boxSurvey(c,check)
+        try boxTests(c,fixture,check)
         try changeTests(c,fixture,check)
         highlandTests(c,fixture,check)
         try craneTests(c,fixture,check)

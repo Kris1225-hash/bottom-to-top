@@ -12,11 +12,12 @@ struct AirLine:Codable,Equatable {
         guard let radioUnit else {return true}
         return (0...6).contains(radioUnit) && ["nettle","burdock","dandelion","thistle","kite","thistle","thistle"][radioUnit]==voice
     }
-    static let cast=["jo","nel","mags","finn","kit","ash","sol","iona","mae","rona","maz","joss","ray","sal","bev","tape","control","nettle","burdock","dandelion","thistle","kite","win"]
+    static let cast=["jo","nel","mags","finn","kit","ash","sol","iona","mae","rona","maz","joss","ray","sal","bev","tape","control","nettle","burdock","dandelion","thistle","kite","win","senga","rafferty"]
     var name:String {
         switch voice {
         case "tape":return "AIR CHECK"
         case "control":return "CONTROL"
+        case "rafferty":return "MRS RAFFERTY"
         default:return voice.uppercased()
         }
     }
@@ -77,6 +78,7 @@ extension Run {
     }
     func pitch(_ id:Int)->AirScene {
         switch id {
+        case Platers.job:return boxPitch()
         case PennyBank.job:return pennyPitch()
         case Vane.job:
             let close=parked.contains{$0.id==0 && distance_squared(pos,$0.p)<1600}
@@ -197,6 +199,7 @@ extension Run {
     func signOff(_ job:ActiveJob,_ reply:Int)->[AirLine] {
         let b=job.bonus
         switch job.id {
+        case Platers.job:return boxReceipt(job)
         case PennyBank.job:return pennyReceipt(job)
         case Vane.job:
             if job.tail?.step == .deliver {

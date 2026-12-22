@@ -122,6 +122,7 @@ final class Catalog {
     var redwayWalks=[Redway.Walk]()
     var gardenRoutes=[Redway.GardenRoute]()
     var roadGuide=RoadGuide()
+    var clydeSigns=[ClydeFingerpost]()
     let steel:SteelValley
     let haul:TowPath
     private(set) var keeper:HeadKeeper!
@@ -281,11 +282,14 @@ final class Catalog {
         PennyBank.sites(self)
         Canting.install(self)
         Canting.streets(self)
+        Platers.install(self)
+        TramWorks.install(self)
         Doocot.register(self)
         layStairFlagstones()
         placeYardProps(clyde:true)
         // Every plot and terrain modifier must be present for the LOD survey.
         protectFoundations()
+        placeClydeSigns()
     }
     func site(_ id:String)->Site { markers[lookup[id]!] }
     func reserve(_ shape:OBB) {
@@ -823,6 +827,8 @@ extension Catalog {
     }
     func contactY(_ p:V2)->Float {
         if let y=Canting.surface(p) {return y}
+        if Platers.apron.distanceTo(p)<=0 {return Platers.level}
+        if TramWorks.near(p) {return TramWorks.deck}
         if let deck=FirthBank.surface(p) {return deck}
         if HillLoch.contains(p,5) || (Headland.reach(p)>0 && inlet(p)<42) {return groundMesh(p)}
         if let deck=world.walkway(p) {return deck}
@@ -1049,6 +1055,7 @@ extension Catalog {
     }
     func ground(_ p:V2,_ edge:Float)->Float {
         let ground=graded(p,edge)
+        if TramWorks.near(p,11) {return TramWorks.ground(p,edge,ground)}
         if Canting.near(p,23) {return Canting.ground(p,edge,ground)}
         if riverStreet && SteelValley.nearby(p,28) {return steel.landscape(p,ground)}
         if redways && edge>2.62 && Redway.near(p) {return Redway.ground(p,ground)}
@@ -1114,7 +1121,7 @@ extension Catalog {
     }
     func terrainLOD(_ key:Tile,_ lod:Int)->Int {
         let p=key.mid
-        if Canting.near(p,Tile.side*0.5+19) {return 0}
+        if Canting.near(p,Tile.side*0.5+29) || TramWorks.near(p,Tile.side*0.5+14) {return 0}
         if (p.y<153 && p.y > -183 && abs(p.x)<417) ||
             (p.y>35700 && p.y<36534 && abs(p.x-1440)<451 && abs(inlet(p))<324) {return 0}
         return min(lod,contourLimit[key] ?? 2)

@@ -197,7 +197,8 @@ extension Game {
         guard mode == .street,!state.atDeck,!state.atScope,!state.atOche,!state.projecting,!flightView,lens==nil else {return}
         if littleLight != nil {return}
         if state.story?.queue.isEmpty==false {state.story?.advance(dt)}
-        if state.penny != nil {return}
+        if state.penny != nil || state.boxOffice != nil {return}
+        if Canting.near(state.pos,520) {beforeHall()}
         if state.job != nil {airCheckpoint()} else {beforeBank()}
         if state.story?.ending != nil && state.job==nil && state.story?.queue.isEmpty==true {pamOnLineTwo()}
         else if showIntro>0 && state.clock>2.5 && !state.firstCar && state.story==nil && distance_squared(state.pos,catalog.start)<sq(30) {

@@ -28,6 +28,7 @@ struct BodySkin {
     let upperL,upperR:ArtPart
     let shape:DoorShape
     let originalArea,area,cutArea:Float
+    let boxRear:BoxSeat.Skin?
     static let fleet:[BodySkin?]=Vehicle.allCases.map {vehicle in
         guard let car=ArtLibrary.shared?[vehicle.asset,0] else {return nil}
         return BodySkin(vehicle,car[joint:"body"])
@@ -75,6 +76,36 @@ struct BodySkin {
             pts=remaining
         }
         fan(pts,&inside)
+    }
+    // This second, mission-only partition is cached alongside the ordinary
+    // front leaves. BodyRepair constructs the same partition after a dent.
+    private static func rearTaxi(_ body:ArtPart,_ glass:ArtPart)->BoxSeat.Skin {
+        func cut(_ source:ArtPart,deck:Bool)->(ArtPart,ArtPart) {
+            var fixed=[ArtBatch](),moving=[ArtBatch]()
+            for batch in source.pieces {
+                var panel=[ArtFace](),rest=[ArtFace](),waste=[ArtFace]()
+                for face in batch.faces {
+                    if deck && abs(face.n.y)>0.76 {
+                        var clean=[ArtFace]()
+                        trim(face,BoxSeat.falseDeck,&waste,&clean)
+                        for clipped in clean {trim(clipped,BoxSeat.aperture,&panel,&rest)}
+                    } else {
+                        trim(face,BoxSeat.aperture,&panel,&rest)
+                    }
+                }
+                if !rest.isEmpty {
+                    fixed.append(ArtBatch(channel:batch.channel,material:batch.material,color:batch.color,faces:rest))
+                }
+                if !panel.isEmpty {
+                    moving.append(ArtBatch(channel:batch.channel,material:batch.material,color:batch.color,faces:panel))
+                }
+            }
+            return (ArtPart(name:source.name,pivot:source.pivot,pieces:fixed),
+                    ArtPart(name:deck ? "cabRearL":"cabRearGlassL",pivot:source.pivot,pieces:moving))
+        }
+        let (shell,door)=cut(body,deck:true)
+        let (windows,pane)=cut(glass,deck:false)
+        return BoxSeat.Skin(body:shell,glass:windows,door:door,pane:pane)
     }
     init(_ vehicle:Vehicle,_ source:ArtPart,pennyLoad:Bool=false) {
         let d=DoorShape(vehicle)
@@ -129,6 +160,7 @@ struct BodySkin {
         body=piece("body",hull);glass=piece("glass",windows)
         left=piece("left",l);right=piece("right",r)
         upperL=piece("windowL",gl);upperR=piece("windowR",gr)
+        boxRear=vehicle == .taxi ? Self.rearTaxi(body,glass):nil
         originalArea=original;area=retained;cutArea=removed
     }
 }
@@ -162,6 +194,7 @@ struct CarTrim {
     let pillion:Pillion?
     let win:Pillion?
     let pennyLoad:Bool
+    let boxSeat:BoxSeat.Pose?
     let detail:Int
     let id:Int
     let person:V2
@@ -174,6 +207,7 @@ struct CarTrim {
         self.skin=skin;glass=panes;change=transfer;self.owner=owner;running=active;id=number
         person=state.pos;heading=state.yaw;time=state.clock;steer=state.steer
         serviceRun=state.job?.carID==number ? state.shift:nil
+        boxSeat=number==Platers.cabID && skin.shape.vehicle == .taxi ? BoxSeat.pose(state.boxOffice):nil
     }
     var shape:DoorShape {skin.shape}
     var service:String {serviceRun?.label ?? "24  STEEL END"}
@@ -189,8 +223,15 @@ struct CarTrim {
     }
     func assemble(_ mesh:Mesh,_ rig:Chassis,_ tint:ArtPaint) {
         let d=shape,root=rig.shell
-        mesh.drawPart(skin.body,root,tint)
-        glass.drawPart(skin.glass,root,tint)
+        let back=boxSeat==nil ? nil:skin.boxRear
+        mesh.drawPart(back?.body ?? skin.body,root,tint)
+        glass.drawPart(back?.glass ?? skin.glass,root,tint)
+        if let back,let boxSeat {
+            let leaf=BoxSeat.doorFrame(root,boxSeat.door)
+            mesh.drawPart(back.door,leaf,tint)
+            glass.drawPart(back.pane,leaf,tint)
+            rearTaxiSaloon(mesh,root,leaf,boxSeat,tint)
+        }
         let ink=rgb(0x121c27),rubber=rgb(0x101618),trim=rgb(0x2d3941)
         let h=d.hip
         let m=ArtLibrary.shared
@@ -215,12 +256,14 @@ struct CarTrim {
             mesh.box(V3(h.x,1.297,3.073),V3(0.472,0.135,0.316),ink)
         } else {
             mesh.box(V3(0,d.deck-0.042,(rear+d.kneeRoom)*0.5),V3(2*d.x-0.19,0.083,span),ink,.rubber)
-            mesh.box(V3(0,(d.deck+d.belt)*0.5,rear),V3(2*d.x-0.178,d.belt-d.deck,0.055),ink)
+            if back==nil {
+                mesh.box(V3(0,(d.deck+d.belt)*0.5,rear),V3(2*d.x-0.178,d.belt-d.deck,0.055),ink)
+            }
             mesh.box(V3(0,(d.deck+padY)*0.5,d.kneeRoom),V3(2*d.x-0.17,padY-d.deck,0.055),ink)
             mesh.box(V3(0,padY-0.083,d.kneeRoom-0.12),V3(2*d.x-0.22,0.177,0.32),trim)
             mesh.box(V3(0,h.y-0.071,h.z+0.211),V3(0.184,0.26,0.55),ink)
         }
-        if !d.tall {
+        if !d.tall && back==nil {
             // Dark parcel shelf stops sunlight from turning the back of
             // the cabin into an extension of the bonnet.
             let depth:Float=d.vehicle == .coupe ? 0.512:0.695

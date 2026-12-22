@@ -43,10 +43,12 @@ final class ReelWriter {
             try pipe.fileHandleForWriting.write(contentsOf:data)
             count+=1
         }
+        qa.s.syncHallClock(nil)
         var mix=Mix(qa.g,qa.s.ui,qa.s.view)
         mix.cue=cue;cue=nil;synth.set(mix)
         var chunk=[V2](repeating:.zero,count:800)
         for j in chunk.indices {chunk[j]=synth.sample()}
+        qa.s.syncHallClock(synth.slipwayPosition)
         try chunk.withUnsafeBytes{try audio.write(contentsOf:Data($0))}
         ticks+=1
     }

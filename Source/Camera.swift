@@ -89,6 +89,11 @@ final class Camera {
             viewpoint=frame
             return viewpoint
         }
+        if g.mode == .street,let b=g.state.boxOffice,let show=Platers.shot(g.state,b,g.catalog) {
+            last=nil;yaw=g.state.yaw
+            viewpoint=show
+            return viewpoint
+        }
         if let b=g.state.penny,g.mode == .street {
             if b.playing {
                 last=nil
@@ -243,7 +248,7 @@ final class Camera {
         var radius:Float=drive ? (cam==1 ? 11.8:close ? 1.06:6.96)+moving*0.93+max(0,carHeight-1.6)*0.82:(cam==1 ? 5.67:cam==2 ? 2.61:3.85)
         if s.cycling {radius=cam==1 ? 7.4:cam==2 ? 2.41:4.27}
         let room=drive ? nil:g.catalog.studio(p)
-        let indoors=room?.inside(p)==true || MeltShop.inside(p) || SoundWatch.inside(p) || Coinage.inside(p) || OldFerry.inside(p) || PennyBank.inside(p)
+        let indoors=room?.inside(p)==true || MeltShop.inside(p) || SoundWatch.inside(p) || Coinage.inside(p) || OldFerry.inside(p) || PennyBank.inside(p) || Platers.inside(p)
         if indoors {radius=min(radius,cam==2 ? 1.72:2.44)}
         let offset:Float=s.cycling && cam==2 ? 0.54:drive ? 0:indoors ? 0.52:0.43
         let cycleHeight:Float=cam==1 ? 3.24:cam==2 ? 1.02:1.52
@@ -269,7 +274,7 @@ final class Camera {
             for j in 1...16 {
                 let t=Float(j)/16
                 let b=lerp(origin,eye,t)
-                if Coinage.overhang(b) || OldFerry.blockedCamera(b) || PennyBank.blockedCamera(b) || length_squared(g.change.obstacle(xz(b),0.14))>0 {
+                if Platers.blockedCamera(b) || Coinage.overhang(b) || OldFerry.blockedCamera(b) || PennyBank.blockedCamera(b) || length_squared(g.change.obstacle(xz(b),0.14))>0 {
                     eye=lerp(origin,eye,max(0.04,t-0.092));break
                 }
                 if MeltShop.inside(xz(b)) && b.y>g.catalog.kelham.level+8.88 {
@@ -438,7 +443,11 @@ struct FrameUniforms {
         vp=view.vp(aspect)
         lightVP=ortho*look(origin,focus)
         eyeTime=V4(view.eye,s.clock)
-        if distance_squared(xz(view.eye),PennyBank.centre)<sq(26) {
+        if distance_squared(xz(view.eye),Platers.centre)<sq(38) {
+            let desk=s.boxOffice
+            let energy=desk?.stage == .song ? desk?.panel.energy ?? 0:0
+            studio=V4(v3(Platers.centre,Platers.level),-6-energy)
+        } else if distance_squared(xz(view.eye),PennyBank.centre)<sq(26) {
             studio=V4(v3(PennyBank.centre,PennyBank.level),g.change.current ? -4:-5)
         } else if let room=g.catalog.studio(xz(view.eye),134) {
             studio=V4(v3(room.origin,room.level),room.scale.x)
@@ -510,6 +519,11 @@ extension Mesh {
         ferries(g,eye)
         seagulls(g.gulls,cam)
         if Canting.near(eye,335) {dancingBelle(s.clock,eye);loftFlock(g,cam)}
+        if TramWorks.near(eye,182) {
+            let b=s.boxOffice,entry=b?.entry ?? 0
+            tramMachine(b?.angle ?? pi,b?.carriage ?? 0,b?.front==true ? entry:0,b?.front==false ? entry:0,b?.shutters ?? 0,TramWorks.near(eye,54))
+        }
+        if distance_squared(eye,Platers.centre)<sq(30) {houseShow(s,cam)}
         if distance_squared(eye,PennyBank.centre)<sq(160) {liveArcade(g,cam)}
         if eye.y<2890 {harbourLife(g,eye,panes)}
         if FirthBank.near(eye,338) {
@@ -540,7 +554,11 @@ extension Mesh {
             if d>219 && !owner {return}
             let behind:Float=cam.seat==nil ? (running && dark ? 27:11):154
             if !owner && dot(pos-eye,xz(cam.forward)) < -behind {return}
-            let root=Chassis.frame(g.catalog,pos,yaw,model,owner || d<42)
+            var root=Chassis.frame(g.catalog,pos,yaw,model,owner || d<42)
+            if id==Platers.cabID && distance_squared(pos,TramWorks.axle)<sq(9) {
+                let radial=distance(pos,TramWorks.axle)
+                root.p.y+=0.105*(1-ease(2.9,6.14,radial))
+            } else if id==Platers.truckID {root.p.y+=0.125}
             let movement=owner ? V2(g.pitch,g.lean):.zero
             if !owner || cam.seat==nil {
                 let win = id==PennyBank.car && model == .classic ? bank.rider:nil
@@ -620,7 +638,7 @@ extension Mesh {
         plover(s,g.catalog,eye,&fr,power,g.mounting)
         if s.aboard {pilotLaunch(s,panes)}
         else if let player=s.car {drawCar(player.model,s.pos,s.yaw,player.color,player.id,true,g.brakeLights && g.littleLight==nil,player.hp,running:g.littleLight==nil,rim:player.rimID,wear:player.wear)}
-        else if !s.cycling && (!PennyBank.inside(s.pos) || distance_squared(s.pos,eye)>sq(0.78)) && s.shift?.insert==nil && g.mounting==nil && !s.atDeck && !s.atScope && !s.atOche && !g.change.viewing && g.recorder==nil && g.lens==nil && !driverVisible && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.contactY(s.pos))>2.24) {human(v3(s.pos,g.catalog.contactY(s.pos)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock,carry:s.job?.flowers,staff:s.shift != nil && s.job?.stage==2,prop:s.answering>0.01 ? .handset(s.answering):nil)}
+        else if !s.cycling && !s.atGig && (!PennyBank.inside(s.pos) || distance_squared(s.pos,eye)>sq(0.78)) && s.shift?.insert==nil && g.mounting==nil && !s.atDeck && !s.atScope && !s.atOche && !g.change.viewing && g.recorder==nil && g.lens==nil && !driverVisible && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.contactY(s.pos))>2.24) {human(v3(s.pos,g.catalog.contactY(s.pos)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock,carry:s.job?.flowers,staff:s.shift != nil && s.job?.stage==2,prop:s.answering>0.01 ? .handset(s.answering):nil)}
         t = .identity
         for d in g.dust {crown(d.p,V3(repeating:d.size*min(1,d.life*4)),d.color,4,.matte)}
     }

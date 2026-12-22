@@ -126,6 +126,102 @@ extension Assemblies {
         g.startSlipwaySet()
         g.restore(saved)
         try check(g.slipwaySet==nil && g.state.station==dial,"restoring a road book clears only the unsaved live set")
+        try hallMixer(c,bank,ui)
         print("PASS • Slipway • dial and legacy saves, HUD-hidden radio, separate live set, mask, pause, seek and resume")
+    }
+
+    private static func hallMixer(_ c:Catalog,_ bank:SaveBank,_ ui:Panels)throws {
+        func check(_ okay:Bool,_ label:String)throws {
+            if !okay {throw GameError.message("Hall mixer • "+label)}
+        }
+        let game=Game(c,bank)
+        game.automatic=false
+        game.state.pos=Platers.mix
+        game.state.job=ActiveJob(id:Platers.job,time:contracts[Platers.job].seconds,carID:Platers.cabID)
+        game.state.job?.boxOffice=BoxRun(prior:HallDiary())
+        game.rollSong(false)
+        var flags=[game.hallBits]
+        var serial=game.hallSerial
+        while game.state.boxOffice?.panel.countDown==true {
+            game.advanceGig(1/60)
+            if serial != game.hallSerial {serial=game.hallSerial;flags.append(game.hallBits)}
+        }
+        try check(flags==[1,1,1,2,8],"three soft ticks, one strong tick and one entrance (\(flags))")
+        let on=Mix(game,ui)
+        try check(on.slipwayEnd==128 && on.slipwaySet?.startBeat==0 && on.hall.playing && on.hall.events==8 && on.hall.audience>0.8,
+                  "opening act owns the hall and the 128 cutoff")
+        let first=game.slipwaySet!.ticket
+        var link=HallAudioLink()
+        link.update(game,audible:false)
+        for _ in 0..<30 {game.advanceGig(1/60)}
+        let restored=game.state.boxOffice!.panel.beat
+        link.update(game,audible:true,at:(first,0))
+        try check(game.slipwaySet?.ticket != first && game.slipwaySet?.startBeat==restored,
+                  "unmute seeks to the exact CPU-scored beat on a fresh ticket")
+        let unmutedTicket=game.slipwaySet?.ticket
+        link.update(game,audible:true)
+        try check(game.slipwaySet?.ticket==unmutedTicket,"holding unmute does not repeat the seek")
+        link.update(game,audible:false)
+        game.breakForEncore(game.state.boxOffice!.panel)
+        try check(game.slipwaySet != nil && game.state.boxOffice?.stage == .breaktime,
+                  "a scoring transition leaves the exact audio cutoff to the synth")
+        link.update(game,audible:true)
+        try check(game.slipwaySet==nil,"unmuting after a CPU ending cannot replay the old band")
+        game.rollSong(true)
+        while game.state.boxOffice?.panel.countDown==true {game.advanceGig(1/60)}
+        let encore=Mix(game,ui)
+        try check(encore.slipwayEnd==384 && encore.slipwaySet?.startBeat==288,
+                  "encore starts on its downbeat with a separately bounded ending")
+
+        let radio=Synth()
+        var m=Mix()
+        m.station=SlipwayRadio.dial
+        radio.set(m)
+        for _ in 0..<800 {_ = radio.sample()}
+        let radioBefore=radio.slipwayRadio.beat
+        for (ticket,target) in [(UInt64(1),128.0),(UInt64(2),384.0)] {
+            let start=target-0.0187
+            m.slipwaySet=SlipwaySet(ticket:ticket,startBeat:start,channels:7,paused:false)
+            m.slipwayEnd=target
+            radio.set(m)
+            let step=Double(Float(1)/radio.sampleRate)*BeatSync.beatsPerSecond
+            let expected=Int(ceil((target-start)/step))
+            var rendered=0
+            while radio.slipwayPosition?.beat != target && rendered<2048 {
+                _ = radio.sample();rendered+=1
+            }
+            try check(rendered==expected && radio.slipwayPosition?.stems==V4.zero,
+                      "cutoff \(target) lands on the exact terminal sample (\(rendered) vs \(expected))")
+            let terminal=radio.slipwayPosition?.beat
+            radio.set(m)
+            for _ in 0..<800 {
+                try check(radio.sample()==V2.zero,"sample after the live ending")
+            }
+            try check(radio.slipwayPosition?.beat==terminal && radio.slipwayRadio.beat==radioBefore,
+                      "repeating a terminal packet cannot loop the stage or move the radio")
+        }
+
+        let deferred=Synth(), control=Synth()
+        var ending=Mix()
+        ending.slipwaySet=SlipwaySet(ticket:1,startBeat:127.92,channels:0,paused:false)
+        ending.slipwayEnd=128
+        ending.hall=Encore.Field(audience:1,stage:V2(1,0),energy:1,beat:128,playing:false,events:32,id:1)
+        deferred.set(ending);control.set(ending)
+        for _ in 0..<2_400 {_=deferred.sample();_=control.sample()}
+        var response:Float=0
+        for _ in 0..<36_000 {response=max(response,abs(deferred.sample()).max());_=control.sample()}
+        try check(deferred.slipwayPosition?.beat==128 && response>0.01,
+                  "a breaktime finale waits for the real audio cutoff and then reaches the hall")
+        var silent=ending
+        silent.hall=Encore.Field(id:1)
+        deferred.set(silent);control.set(silent)
+        for _ in 0..<72_000 {_=deferred.sample();_=control.sample()}
+        deferred.set(ending)
+        ending.hall.events=0
+        control.set(ending)
+        for _ in 0..<36_000 {
+            try check(deferred.sample()==control.sample(),"a consumed finale does not replay on reopening the hall")
+        }
+        print("PASS • Hall mixer • single entrance, exact live cutoffs, radio isolation and deferred crowd")
     }
 }

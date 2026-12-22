@@ -106,7 +106,7 @@ extension QA {
 
     private func arcadeDrive(_ version:OpeRide.Version)throws {
         let ride=try OpeRide(g,version)
-        ride.onEvent={ [weak self] message in self?.log(message) }
+        ride.onEvent={ [unowned self] message in self.log(message) }
         let front=version.money
         s.camera.recenter(g)
         s.ui.showHUD=true;s.ui.sony=true;s.ui.padActive = !front

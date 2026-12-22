@@ -377,6 +377,46 @@ float3 arcadeWash(float3 p,float3 n,float3 c,float3 r,float shine,constant Frame
 float3 boothLighting(float3 p,float3 n,float3 c,float3 shaded,constant Frame &fr) {
     if(fr.studio.w==0.) return shaded;
     float3 r=p-fr.studio.xyz;
+    if(fr.studio.w < -5.5) {
+        const float3 turn=float3(-1,1,-1);
+        float3 q=r*turn,nn=n*turn;
+        if(abs(q.x)>14.72 || abs(q.z)>8.54 || q.y<-.088 || q.y>8.37) return shaded;
+        float t=fr.eyeTime.w;
+        float crowd=saturate(-6.-fr.studio.w);
+        float3 amber=float3(1.30,.61,.25),blue=float3(.27,.71,.99),peach=float3(1.30,.59,.52);
+        float3 col=float3(.245,.185,.157)+float3(.162,.277,.316)*(.42+.53*fr.sun.w)*(.87+.37*nn.y);
+        // Clerestory, paired sconces, and a shaded lamp over the tape machine.
+        float ax=abs(q.x),az=abs(q.z);
+        float edgeX=14.45-ax,edgeZ=8.23-az;
+        float3 lamp=float3(copysign(14.05,q.x),3.35,copysign(az<4.15 ? 2.72:5.45,q.z));
+        float3 lamp2=float3(copysign(ax<10.15 ? 7.25:13.05,q.x),3.35,copysign(7.85,q.z));
+        col+=amber*(1.84*mixerLamp(lamp-q,nn)+2.1*mixerLamp(lamp2-q,nn));
+        col+=blue*(.5+fr.sun.w)*mixerLamp(float3(clamp(q.x,-11.,11.),5.37,copysign(7.95,q.z))-q,nn);
+        float wash=mixerLamp(float3(-.37,2.04,3.39)-q,nn);
+        col+=float3(.98,.76,.53)*1.1*wash;
+        float stage=(1.-smoothstep(5.45,7.32,ax))*(1.-smoothstep(-3.45,1.4,q.z));
+        float3 key=float3(clamp(q.x,-4.8,4.8),4.02,-2.81)-q;
+        float3 foot=float3(clamp(round(q.x),-5.82,5.82),.956,-3.015)-q;
+        float3 left=float3(5.59,3.18,-4.02)-q,right=float3(-5.59,3.18,-4.02)-q;
+        float3 level=peach*(mixerLamp(left,nn)*2.3)+blue*(mixerLamp(right,nn)*2.3);
+        level+=float3(1.36,1.05,.82)*(2.19*mixerLamp(key,nn)+.79*mixerLamp(foot,nn));
+        float edge=saturate(.41-.61*nn.z)*smoothstep(.8,2.6,q.y);
+        col+=stage*(level+blue*.68*edge+float3(.297,.226,.14));
+        // Rotating mirror facets throw small broken ellipses around the hall.
+        // Only the room's lit surfaces get the pattern, including the dancers.
+        float3 ray=normalize(q-float3(0,6.15,0)+.0001);
+        float a=.41*t;
+        float2 st=float2(ray.x*cos(a)-ray.z*sin(a),ray.x*sin(a)+ray.z*cos(a));
+        float2 uv=st*(27.+ray.y*8.)+float2(ray.y*11.,.013*t);
+        float2 cell=floor(uv);
+        float rnd=hash2(cell);
+        float2 dotpos=fract(uv)-.5;
+        float shine=(.065+.44*crowd)*smoothstep(.36,.98,rnd)*
+          (1.-smoothstep(.004,.074,dot(dotpos,dotpos)))*saturate(-dot(ray,nn));
+        float3 spill=mix(blue,amber,rnd);
+        float occlusion=.73+.27*smoothstep(.02,.47,min(edgeX,edgeZ)+max(0.,q.y)*.68);
+        return (shaded*.39+c*col+(c+.19)*spill*shine*1.89)*occlusion;
+    }
     if(fr.studio.w < -3.5) {
         // Little Ope. The change booth has its own emergency bulb.
         // With the shutter down the cold shop windows light the crank.

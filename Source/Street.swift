@@ -685,6 +685,8 @@ extension Game {
         guard state.law.level>0 else {return}
         var law=state.law
         let keast=keastReservation()
+        let redCab=state.boxOffice?.stage == .run
+        let verified=redCab && state.boxOffice?.confirmed==true && state.law.descriptionAtReport==PatrolSubject(state)
         law.elapsed+=dt;law.spawn-=dt
         let p=state.pos
         let f=state.direction
@@ -692,18 +694,18 @@ extension Game {
             law.report=law.path.last ?? TracePoint(p:p,yaw:state.yaw)
         }
         let alert=law.report!
-        if law.spawn<=0 && law.cops.count<law.level && law.cold<3 {
+        if !verified && law.spawn<=0 && law.cops.count<law.level && law.cold<3 {
             if deployRoadblock(&law,alert) {
                 law.spawn=2.7
-            } else if let car=dispatchPatrol(law,alert) {
+            } else if let car=sendPatrol(law,alert) {
                 law.cops.append(car)
-                law.spawn=2.7
+                law.spawn=redCab ? 3.9:2.7
             } else {law.spawn=0.2}
         }
         // All units receive the same latest sighting. While no one has
         // eyes on the player, the trace freezes and a short projected
         // search fans out around the last report.
-        let observed=classifyPatrolSightings(&law,dt)
+        let observed=verified ? law.cops.map{_ in false}:classifyPatrolSightings(&law,dt)
         let visible=observed.contains(true)
         if law.getaway != nil && law.seen && !visible && law.level>1 {
             law.getaway?.sweep=patrolSweep(alert)
@@ -745,13 +747,15 @@ extension Game {
                 traceRange=44
             }
             let separationKnown=distance(v,mark.p)
+            if redCab && visible {traceRange=8.6}
             if separationKnown>traceRange && law.path.count>4 {
                 var nearest=law.path.count-1,least=Float.infinity
                 for j in law.path.indices.reversed(){
                     let cost=distance_squared(v,law.path[j].p)
                     if cost<least {nearest=j;least=cost}
                 }
-                goal=law.path[min(law.path.count-1,nearest+max(3,Int(unitCar.speed*0.23)))].p
+                let look=redCab ? max(2,Int(unitCar.speed*0.175)):max(3,Int(unitCar.speed*0.23))
+                goal=law.path[min(law.path.count-1,nearest+look)].p
             }
             var top=Float(16+law.level*6)+min(4,law.elapsed*0.21)
             // Patrol saloons are quick on a trunk road. A blind single
@@ -761,6 +765,11 @@ extension Game {
                 let road=world.roads[location.id]
                 if road.style == .lane {top=min(top,road.style.limit+4.8)}
                 if road.style == .trail {top=min(top,road.style.limit+3)}
+            }
+            // Reported stolen by the venue, with its box office and
+            // takings aboard. Hold a line behind it down the tenements.
+            if redCab && distance_squared(v,Canting.centre)<sq(560) {
+                top=min(top,13.9+Float(law.level-1)*1.7)
             }
             let (dirt,grass)=tyreSurface(v,location)
             if dirt {top=min(top,Vehicle.patrol.maxSpeed*roadGrip(.patrol,dirt,grass))}
@@ -781,7 +790,8 @@ extension Game {
                 let reach=max(27,(sq(unitCar.speed)-sq(follow))/braking+half+2)
                 if range<reach && along>0 && abs(dot(right(f),d))<2.35 {
                     let gap=along-half
-                    let closing=max(0,gap-0.42-min(0.65,follow*0.05))
+                    let margin:Float=redCab ? 0.42+3.6*ease(1.3,5,follow):0.42+min(0.65,follow*0.05)
+                    let closing=max(0,gap-margin)
                     let safe=sqrt(sq(follow)+braking*closing)
                     desired=min(desired,min(safe,follow+1.58*closing))
                     // At parking speeds officers need to stay close enough
@@ -793,6 +803,10 @@ extension Game {
                 desired=min(desired,cap)
             }
             if let cap=keast?.yieldLimit(unitCar.hull,dir(unitCar.yaw),unitCar.speed) {desired=min(desired,cap)}
+            if redCab && visible {
+                desired=unitCar.paceTaxi(p,f*state.speed,desired)
+            }
+            if verified {desired=0}
             unitCar.speed+=clamp(desired-unitCar.speed,-dt*15,dt*8.8)
             // The same steering rack as a player-driven Division 6. At
             // speed the crew can no longer pirouette at 124 degrees/sec.
@@ -849,12 +863,13 @@ extension Game {
             if state.job != nil {fail("Caught by the patrol")} else {mode = .busted;sound?(.wrong);emit("busted")}
             return
         }
+        if verified && law.cops.allSatisfy({distance_squared($0.p,p)>sq(35)}) {law.cold=law.searchTime}
         if law.cold>=law.searchTime {
             if let kite=law.getaway?.kite {outbound=kite;outbound?.leaving=0;outbound?.onBeam=false}
             state.escapes+=1
             if listeningIn {band.finish(self,law,false)}
             state.law=Law();state.law.grace=7
-            sound?(.pickup);say("Patrol lost  /  coast clear")
+            sound?(.pickup);say(verified ? "Report withdrawn   /   Back to Platers’":"Patrol lost  /  coast clear")
             emit("evaded after \(Int(law.elapsed))s")
         } else {
             let escalate=paceBackup(&law,dt)

@@ -6,6 +6,21 @@ extension Mesh {
         let rig=Chassis(root,suspension,steer,spin*0.35)
         guard let asset=ArtLibrary.shared?[model.asset,detail] else {return}
         let tint=ArtPaint(paint:rgb(color)*(hp<30 ? 0.78:1),car:true,lights:lights,stop:stop,response:model == .patrol,clock:time)
+        if model == .taxi,number==Platers.cabID,let sign=ArtLibrary.shared?["ticketlight",detail] {
+            let lamp=rig.shell.moved(V3(0,1.545,0.100))
+            drawModel(sign,lamp,ArtPaint())
+            if detail<2 {
+                let side=V2(0.713,0.18),ink=0x7a1724
+                t=lamp
+                label("TICKETS",V3(0,0.284,0.268),side,ink)
+                label("TICKETS",V3(0,0.284,-0.268),side,ink,back:true)
+                for dir:Float in [-1,1] {
+                    t=lamp.moved(V3(0.563*dir,0.252,0),pi/2*dir)
+                    label("G51",.zero,V2(0.284,0.123),ink)
+                }
+                t = .identity
+            }
+        }
         if let wear,wear.worst>0,detail<=1 {
             let shell=BodyRepair.asset(model,asset,wear,detail,marked:number==Vane.clone,pennyLoad:cab?.pennyLoad==true)
             var damaged=cab
