@@ -2,7 +2,42 @@ import Foundation
 import simd
 
 extension Assemblies {
+    private static func scoreHands()throws {
+        let a=Clyde.hands(at:16),b=Clyde.hands(at:17),c=Clyde.hands(at:96),d=Clyde.hands(at:98)
+        guard a.drums.right.on == .crash,a.drums.right.touch==1,a.drums.kick==1,
+              a.bass.fret==5,a.bass.string==0,
+              b.drums.left.on == .snare,b.drums.right.on == .hat,
+              b.drums.left.touch==1,b.drums.right.touch==1,
+              c.fiddle.touch==1,c.fiddle.string==2,c.fiddle.finger==0,
+              c.guitar.frets==SIMD8<Float>(5,7,5,6,5,5,0,0),
+              d.horn.valves==V3(1,1,0) else {
+            throw GameError.message("Player misses the Slipway score")
+        }
+        var last=Clyde.hands(at:0)
+        var seen=[Float](repeating:0,count:10),when=seen
+        let names=["bass neck","bass pluck","guitar neck","guitar pick","horn valves","fiddle neck","fiddle hand","left stick","right stick","bow tip"]
+        let begin=ProcessInfo.processInfo.systemUptime
+        for t in 1...384000 {
+            let next=Clyde.hands(at:Double(t)*0.001)
+            func delta(_ i:Int,_ a:V3,_ b:V3) {
+                let d=distance(a,b)
+                if !d.isFinite {seen[i] = .infinity}
+                if d>seen[i] {seen[i]=d;when[i]=Float(t)/1000}
+            }
+            delta(0,next.bass.left,last.bass.left);delta(1,next.bass.right,last.bass.right)
+            delta(2,next.guitar.left,last.guitar.left);delta(3,next.guitar.right,last.guitar.right)
+            delta(4,next.horn.valves*0.016,last.horn.valves*0.016)
+            delta(5,next.fiddle.left,last.fiddle.left);delta(6,next.fiddle.right,last.fiddle.right)
+            delta(7,next.drums.left.tip,last.drums.left.tip);delta(8,next.drums.right.tip,last.drums.right.tip)
+            delta(9,next.fiddle.right+next.fiddle.stick*0.686,last.fiddle.right+last.fiddle.stick*0.686)
+            last=next
+        }
+        for i in seen.indices {print(names[i],String(format:"%.2f mm at beat %.3f",seen[i]*1000,when[i]))}
+        guard seen.allSatisfy({$0<0.007}) else {throw GameError.message("Discontinuous instrument stroke")}
+        print("PASS • 384,000 hand positions and drum contacts •",ProcessInfo.processInfo.systemUptime-begin,"seconds")
+    }
     static func stage() throws {
+        try scoreHands()
         struct Peak {
             var value: Float = 0
             var at: Float = 0
@@ -185,7 +220,9 @@ extension Assemblies {
                             let gap = strings.map {
                                 nearest(pose.axe.at(V3(position,$0.0,$0.1)),a,b)
                             }.min() ?? .infinity
-                            m.bowGap.add(gap,beat)
+                            // The bow clears all four strings by 4 cm during a rest.
+                            let requestedLift:Float=(1-score.hands.fiddle.touch)*0.040
+                            m.bowGap.add(abs(gap-requestedLift),beat)
                         }
                     }
                     let hand=m.hand.map(describe).joined(separator:"/")
@@ -215,8 +252,8 @@ extension Assemblies {
                         check(m.stickGripGap.value < 0.009,"\(tag) hand misses carried stick")
                     }
                     if role == .fiddle {
-                        print("Stage • \(tag) • bow hair to nearest string \(describe(m.bowGap))")
-                        check(m.bowGap.value < 0.016,"\(tag) bow hair leaves all strings")
+                        print("Stage • \(tag) • bow height error above nearest string \(describe(m.bowGap))")
+                        check(m.bowGap.value < 0.016,"\(tag) bow misses its played string or fails to lift during a rest")
                     }
                 }
             }

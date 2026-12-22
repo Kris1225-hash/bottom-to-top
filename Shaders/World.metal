@@ -1104,7 +1104,9 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
             if(d2<345. && delta.y>0.) {
                 float3 toLamp=delta*rsqrt(max(.05,d2));
                 float spot=smoothstep(.22,.82,toLamp.y);
-                float att=(1.-smoothstep(112.,345.,d2))*source.w*spot;
+                bool dome=source.w>=2.;
+                float att=dome ? (1.-smoothstep(.81,2.89,d2))*(source.w-2.)*spot :
+                                 (1.-smoothstep(112.,345.,d2))*source.w*spot;
                 float diffuse=max(0.,dot(n,toLamp));
                 float specular=pow(saturate(dot(toLamp,r)),36.)*shine;
                 float contribution=att*(diffuse*(75./(89.+d2))+specular*.8);
@@ -1354,7 +1356,7 @@ fragment half4 ray_fragment(Vary in [[stage_in]], constant Frame &fr [[buffer(1)
             if(source.w==0.)break;
             float3 delta=source.xyz-origin;
             float d2=dot(delta,delta);
-            if(d2>.09 && d2<345. && delta.y>0. && delta.y*delta.y>.0484*d2 && dot(delta,n)>.0) {
+            if(d2>.09 && d2<(source.w>=2. ? 2.89 : 345.) && delta.y>0. && delta.y*delta.y>.0484*d2 && dot(delta,n)>.0) {
                 float reach=sqrt(d2);
                 ray segment(origin,delta/reach,.004,reach-.10);
                 if(street.intersect(segment,scene,0xff).type==intersection_type::triangle) mask|=1u<<i;

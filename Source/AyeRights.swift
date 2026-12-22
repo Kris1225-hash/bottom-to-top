@@ -20,9 +20,9 @@ enum PlayerRole:Int,CaseIterable {
 struct BandMeasure {
     var beat:Float=0,level:Float=0
     var playing=false
-    var bassFret:Float=0.73,bassPluck:Float=0.51,guitarFret:Float=0.72,guitarSweep:Float=0.45
-    var breath:Float=0,bow:Float=0.5,bowFinger:Float=0.48,kick:Float=0
-    var nearTip=V3(-0.07,0.733,0.45),farTip=V3(0.51,1.023,0.724)
+    var hands=Clyde.StageHands()
+    var nearTip:V3 {hands.drums.left.tip}
+    var farTip:V3 {hands.drums.right.tip}
     var pump:Float {1-ease(0,0.56,beat-floor(beat))}
     init(_ s:Run) {
         if let b=s.boxOffice,b.stage == .song,!b.panel.countDown {
@@ -31,18 +31,22 @@ struct BandMeasure {
     }
     init(_ b:Float,_ energy:Float,_ active:Bool) {
         beat=b;level=energy;playing=active
-        guard active else {return}
-        let bar=Float(Int(floor(b/4))%4)
-        let lilt=cos(b*pi)
-        bassFret=0.54+0.087*bar+0.11*sin(floor(b)*pi/5)
-        bassPluck=0.42+0.37*sin(2*pi*b)
-        guitarFret=0.51+0.124*bar
-        guitarSweep=0.5+0.44*sin(tau*b)
-        breath=ease(13,15,b)*(1-ease(0.1,0.35,max(0,-lilt-0.55)))*0.92
-        bow=0.45+0.406*lilt;bowFinger=0.5+0.41*cos(beat*pi*1.5)
-        kick=ease(0.48,0.97,lilt)
-        nearTip.y=0.66+0.158*(1+lilt)
-        farTip.y=0.975+0.11*(1-cos(tau*b))
+        if active {hands=Clyde.hands(at:Double(b))}
+    }
+}
+
+private extension Reach {
+    // The palm on a closed fist lies ahead of the wrist. Solve the elbow
+    // against the grip radius first, then rotate about it to seat the mesh.
+    init(gripping aim:V3,from shoulder:V3,pole:V3,upperSpan:Float,palm:V3,forward:V3) {
+        let span=length(palm)
+        let target=Reach(shoulder,aim,pole,upperSpan,span,forward)
+        let arc=simd_quatf(from:palm/span,to:V3(0,-1,0))
+        upper=target.upper
+        let axes=target.lower
+        lower=Basis(p:axes.p,x:axes.rotate(arc.act(V3(1,0,0))),
+                    y:axes.rotate(arc.act(up)),z:axes.rotate(arc.act(V3(0,0,1))))
+        end=lower.at(V3(0,palm.y,0))
     }
 }
 
@@ -79,21 +83,21 @@ struct StagePose {
             let low=role == .bass
             let roll:Float=low ? -0.364:-0.245
             axe=chest.moved(V3(0.081,low ? 0.091:0.137,0.224),0.167,0.049,roll+0.037*f)
-            let hold=low ? m.bassFret:m.guitarFret
-            left=axe.at(V3(-0.284-hold*(low ? 0.322:0.244),-0.018,-0.012))
-            let stroke=low ? (m.bassPluck-0.5)*0.049:(m.guitarSweep-0.5)*0.169
-            right=axe.at(V3(0.028,stroke,0.022))
+            let neckTouch=low ? m.hands.bass.left:m.hands.guitar.left
+            left=axe.at(neckTouch+V3(0,-0.011,-0.012))
+            let pick=low ? m.hands.bass.right:m.hands.guitar.right
+            right=axe.at(pick+V3(0.013,0,0.021))
             plug=axe.at(low ? V3(0.202,-0.173,-0.037):V3(0.228,-0.148,-0.036))
             strapL=axe.at(low ? V3(-0.35,0.108,-0.035):V3(-0.266,0.121,-0.034))
             strapR=axe.at(low ? V3(0.268,0.092,-0.035):V3(0.241,0.06,-0.034))
         case .horn:
-            let active=m.playing ? m.breath:0
+            let active=m.hands.horn.active
             let lip=neck.at(V3(0,0.067,0.11))
             let hang=chest.at(V3(0.083,0.261,0.236))
             let h=Basis(lerp(hang,lip,active),turn+twist*0.74,-1.12*(1-active)+0.018*f)
             axe=h
             left=h.at(V3(-0.067,-0.035,0.194))
-            right=h.at(V3(0.026,0.042+0.011*f,0.203))
+            right=h.at(m.hands.horn.button(1)+V3(0.039,0.014,0.004))
         case .fiddle:
             let toward=unit(V3(0.644,0.028,-0.76))
             let front=unit(V3(-0.22,1,0.088))
@@ -102,22 +106,23 @@ struct StagePose {
             let contact=neck.at(V3(-0.056,0.024,0.064))
             let frame=Basis(p:contact-cradle.rotate(V3(0.112,0.054,-0.022)),x:toward,y:across,z:cradle.z)
             axe=frame
-            left=frame.at(V3(-0.293+m.bowFinger*0.076,0.002,-0.018))
-            let travel=0.121+m.bow*0.35
-            let grip=frame.at(V3(-0.026,-travel,0.025))
-            stick=Basis(p:grip,x:frame.y,y:-frame.x,z:frame.z)
+            let bow=m.hands.fiddle
+            left=frame.at(bow.left+V3(0,0,-0.008))
+            let grip=frame.at(bow.right)
+            let direction=frame.rotate(bow.stick)
+            stick=Basis(p:grip,x:direction,y:-frame.x,z:cross(frame.x,direction))
             right=grip
         case .drums:
             // Keep the sole over each treadle as the kick heel lifts.
-            pedalPitch=V2(0.445,0.398-0.13*(1-m.kick))
+            pedalPitch=V2(0.445-0.1*(1-m.hands.drums.hat),0.398-0.13*(1-m.hands.drums.kick))
             let sole=V3(0,-0.130,0.125)
             legL=V3(-0.280,0.090,0.626)-Basis(.zero,0,pedalPitch.x).rotate(sole)
             legR=V3(0.140,0.083,0.660)-Basis(.zero,0,pedalPitch.y).rotate(sole)
             func grip(_ pos:V3,_ target:V3)->V3 {
                 pos+unit(target-pos)*(Self.drumstickLength-0.076)
             }
-            left=grip(m.nearTip,V3(-0.236,0.925,0.122))
-            right=grip(m.farTip,V3(0.193,0.973,0.191))
+            left=grip(m.nearTip,V3(-0.334,0.817,0.18))
+            right=grip(m.farTip,V3(0.306,0.853,0.184))
         }
     }
     func arm(_ actor:ArtModel,_ l:Bool)->Reach {
@@ -129,9 +134,8 @@ struct StagePose {
         let picking = !l && (role == .bass || role == .rhythm)
         let pole=picking ? V3(0.58,-0.30,1.10):V3(0.55*side,-0.978,role == .drums ? 0.061:-0.466)
         let forward=unit(V3(-side*0.61,0,1))
-        let reach=Reach(shoulder,aim,pole,length(upper-lower),0.343,forward)
-        let off=reach.lower.rotate(V3(-0.003*side,0,0.042))
-        return Reach(shoulder,aim-off,pole,length(upper-lower),0.343,forward)
+        return Reach(gripping:aim,from:shoulder,pole:pole,upperSpan:length(upper-lower),
+                     palm:V3(-0.003*side,-0.343,0.042),forward:forward)
     }
     func shoe(_ leg:Reach,_ l:Bool)->Basis {
         if role == .drums {return Basis(leg.end,0,l ? pedalPitch.x:pedalPitch.y)}

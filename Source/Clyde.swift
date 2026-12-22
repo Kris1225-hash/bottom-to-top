@@ -1759,3 +1759,843 @@ struct Clyde {
         return m
     }
 }
+
+// StageHands. Append this to the end of Clyde.swift, because it reads the
+// private score. Clyde.hands(at:) says where everybody's hands are at a beat.
+//
+// The same beat always gives the same answer and nothing is kept between
+// calls, so you can look ahead, skip about or run it backwards. Each call
+// reads eight bars of the score once and then looks along them.
+extension Clyde {
+    /// Everybody's hands at one moment. Places are metres in that instrument's
+    /// own axes, the ones at the top of aye.py. Everything moves smoothly but
+    /// Stick.on, and is on the string, the valve or the skin when you hear it.
+    ///
+    /// active is 0 at rest and 1 playing, for blending to your own idle pose.
+    struct StageHands {
+        struct Bass {
+            var active:Float=0
+            /// Left hand. fret is frets from the nut and string is 0 for the
+            /// lowest. press is 1 with the string held down, and 0 for an open
+            /// string or a rest. left is the fingertip.
+            var fret:Float=5,string:Float=0,press:Float=0
+            var left=V3(-0.4955,0.0189,0.018)
+            /// Right hand. pluck is -1 drawn back, 0 on the string and 1 through
+            /// it. mute is 1 with the hand resting on the strings to stop them.
+            var pluck:Float = -1,touch:Float=0,mute:Float=0
+            var right=V3(0.005,0.0172,0.012)
+            /// How much each string is moving, lowest first.
+            var ring=SIMD4<Float>(repeating:0)
+        }
+        struct Guitar {
+            var active:Float=0
+            /// Left hand. fret is where the hand is. frets is what each string is
+            /// stopped at, lowest first, 0 for open. Only six are used.
+            var fret:Float=5,string:Float=2.5,press:Float=0
+            var frets=SIMD8<Float>(repeating:5)
+            var left=V3(-0.4354,0,0.018)
+            /// Right hand. strum counts strings: 0 to 5 are the strings, less is
+            /// above them and more is below. mute is the palm.
+            var strum:Float=2.5,touch:Float=0,mute:Float=0
+            var right=V3(0.008,0,0.022)
+            var ring=SIMD8<Float>(repeating:0)
+        }
+        struct Horn {
+            /// active is the horn up at the lips, blow is air going through it.
+            var active:Float=0,blow:Float=0
+            /// First, second and third, 1 is all the way down.
+            var valves=V3(repeating:0)
+            /// Where the top of a valve is, 0 to 2, for the finger on it.
+            func button(_ i:Int)->V3 {
+                V3(-0.013,0.0442-0.016*valves[i],0.172+0.026*Float(i))
+            }
+        }
+        struct Fiddle {
+            var active:Float=0
+            /// Left hand. finger is 0 for an open string, then 1 to 4.
+            var finger:Float=0,press:Float=0
+            var left=V3(-0.294,0,-0.0044)
+            /// Right hand. bow is the bit of hair on the string, 0 at the frog
+            /// and 1 at the tip. string is 0 for G to 3 for E. touch is 1 with
+            /// the hair on the string.
+            var bow:Float=0.2,string:Float=1.5,touch:Float=0
+            /// Where boxbow's own origin goes, and which way its stick points.
+            var right=V3(-0.021,-0.146,0.063),stick=V3(0,1,0)
+        }
+        /// What a stick is on, or on its way to. click is one on the other.
+        enum Drum {case snare,rim,rack,floor,hat,crash,click,air}
+        struct Stick {
+            var tip=V3(repeating:0),touch:Float=0,force:Float=0,on=Drum.air
+        }
+        struct Drums {
+            var active:Float=0
+            var left=Stick(tip:V3(-0.16,0.80,0.36)),right=Stick(tip:V3(0.06,0.80,0.36))
+            /// kick is 1 with the beater on the head. hat is 1 with the hats shut.
+            var kick:Float=0,hat:Float=1
+            var leftToe=V3(-0.280,0.110,0.680),rightToe=V3(0.140,0.120,0.750)
+        }
+        var bass=Bass(),guitar=Guitar(),horn=Horn(),fiddle=Fiddle(),drums=Drums()
+    }
+
+    /// beat is Clyde's own, quarter beats from the top. Any size, it wraps.
+    static func hands(at beat:Double)->StageHands {
+        let pages=Pages(beat)
+        var all=StageHands()
+        all.bass=pages.bassist()
+        all.guitar=pages.guitarist()
+        all.horn=pages.trumpeter()
+        all.fiddle=pages.fiddler()
+        all.drums=pages.drummer()
+        return all
+    }
+
+    // One digit of the score and when it sounds. With nothing there the code
+    // is nought and the time is a long way off.
+    private struct Cue {
+        let step:Int,code:Int,at:Double
+        var isNote:Bool {code>0 && code<15}
+    }
+    // Where a left hand is and how hard it is pressing. finger is for the
+    // fiddle and frets are for the guitar.
+    private struct Place {
+        var fret:Float,string:Float,held:Float=0,finger:Float=0
+        var frets=SIMD8<Float>(repeating:5)
+    }
+    // One thing the guitarist's right hand does, in strings and beats.
+    private struct Strum {
+        var from:Float=2.5,to:Float=2.5,way:Float=0,swing:Float=0
+        var sweep:Float=0,palm:Float=0
+    }
+    private struct Hit {
+        var on=StageHands.Drum.air,force:Float=0
+    }
+    // The hat pedal on one sixteenth: how shut it is as it sounds, what it
+    // settles to, and whether that was a foot coming down on it.
+    private struct Pedal {
+        var used=false,at:Float=1,after:Float=1,stamp=false
+    }
+
+    // Eight bars of the score, a lane to a bar, with now in the fifth.
+    private struct Pages {
+        typealias Lanes=SIMD8<UInt64>
+        let now:Double,step:Int,from:Int
+        var kick=Lanes(repeating:0),snare=Lanes(repeating:0)
+        var hat=Lanes(repeating:0),kit=Lanes(repeating:0)
+        var bass=Lanes(repeating:0),chop=Lanes(repeating:0)
+        var line=Lanes(repeating:0),fiddle=Lanes(repeating:0)
+        var horn=Lanes(repeating:0),lips=Lanes(repeating:0)
+
+        init(_ beat:Double) {
+            // The same wrap as Clyde's own seek.
+            let long=Clyde.length
+            var at=beat.isFinite ? beat.truncatingRemainder(dividingBy:long):0
+            if at<0 {at+=long}
+            if at>=long {at=0}
+            // step is the last sixteenth that has sounded, late ones included.
+            var s=Int(at*4)
+            if Pages.time(s)>at {s-=1}
+            let bar=(s>>4)-4
+            now=at;step=s;from=bar*16
+            for i in 0..<8 {
+                let m=Clyde.score((bar+i+Clyde.bars)%Clyde.bars)
+                kick[i]=m.kick;snare[i]=m.snare;hat[i]=m.hat;kit[i]=m.kit
+                bass[i]=m.bass;chop[i]=m.chop;line[i]=m.line
+                fiddle[i]=m.fiddle;horn[i]=m.horn;lips[i]=m.lips
+            }
+        }
+
+        // Looking along the score.
+
+        static func time(_ step:Int)->Double {
+            Double(step)*0.25+((step&1)==0 ? 0:Clyde.lean)
+        }
+        func code(_ row:Lanes,_ s:Int)->Int {
+            let at=s-from
+            if at<0 || at>127 {return 0}
+            return Clyde.digit(row[at>>4],at&15)
+        }
+        // The last thing in a row at or before a sixteenth.
+        func last(_ s:Int,_ row:Lanes)->Cue {
+            let at=min(s-from,127)
+            var i=at>>4,k=at&15
+            while i>=0 {
+                let bits=row[i]>>UInt64(60-4*k)
+                if bits != 0 {
+                    let back=bits.trailingZeroBitCount>>2
+                    let t=from+i*16+k-back
+                    let digit=Int((bits>>UInt64(4*back))&15)
+                    return Cue(step:t,code:digit,at:Pages.time(t))
+                }
+                i-=1;k=15
+            }
+            return Cue(step:from-1,code:0,at:-1e6)
+        }
+        // And the first thing after one.
+        func next(_ s:Int,_ row:Lanes)->Cue {
+            let at=max(s+1-from,0)
+            var i=at>>4,k=at&15
+            while i<8 {
+                let bits=row[i]<<UInt64(4*k)
+                if bits != 0 {
+                    let on=bits.leadingZeroBitCount>>2
+                    let t=from+i*16+k+on
+                    let digit=Int((bits<<UInt64(4*on))>>UInt64(60))
+                    return Cue(step:t,code:digit,at:Pages.time(t))
+                }
+                i+=1;k=0
+            }
+            return Cue(step:from+128,code:0,at:1e6)
+        }
+        // Beats since one thing, until another and from one to the other.
+        func since(_ c:Cue)->Float {Float(now-c.at)}
+        func until(_ c:Cue)->Float {Float(c.at-now)}
+        static func gap(_ a:Cue,_ b:Cue)->Float {Float(b.at-a.at)}
+
+        func mode(_ c:Cue)->Int {
+            Clyde.mode(((c.step>>4)+Clyde.bars)%Clyde.bars)
+        }
+        static func steps(_ hz:Float,_ over:Float)->Int {
+            Int((12*log2(hz/over)).rounded())
+        }
+
+        // The shapes everything moves in.
+
+        static func ease(_ x:Float)->Float {
+            let t=min(max(x,0),1)
+            return t*t*(3-2*t)
+        }
+        // Nought at both ends, quick off the first and gentle into the second.
+        static func hop(_ x:Float)->Float {
+            let t=min(max(x,0),1),s=1-t
+            return 6.75*t*s*s
+        }
+        static func slide(_ a:Float,_ b:Float,_ t:Float)->Float {a+(b-a)*t}
+        // Up in good time for the next thing, and down a while after the last.
+        static func onstage(_ x:Float,_ y:Float)->Float {
+            max(1-ease((x-3)/3),1-ease((y-1)/2.5))
+        }
+        // From nought to one as a hand comes back off the strings after a stop.
+        static func calm(_ x:Float,_ all:Float)->Float {
+            ease((x/min(all,1)-0.3)/0.45)
+        }
+
+        // A left hand between two notes. It keeps what it has for as long as it
+        // can, lets go, moves, and is down again as the next one sounds.
+        static func travel(_ a:Place,_ b:Place,_ grip:Float,_ y:Float,_ all:Float)->Place {
+            let far=abs(b.fret-a.fret)+abs(b.string-a.string)
+            let left=y/min(0.2+0.03*far,0.6*all)
+            let go=ease((0.85-left)/0.65),land=ease(1-left*3)
+            var c=b
+            c.fret=slide(a.fret,b.fret,go)
+            c.string=slide(a.string,b.string,go)
+            c.finger=slide(a.finger,b.finger,go)
+            c.frets=a.frets+(b.frets-a.frets)*go
+            if far<0.01 {
+                c.held=slide(grip,b.held,land)
+            } else {
+                let off=ease((1-left)*2.5)
+                c.held=grip*(1-off)+b.held*land
+            }
+            return c
+        }
+        // Along a neck to just behind a fret.
+        static func neck(_ nut:Float,_ scale:Float,_ fret:Float)->Float {
+            nut+scale*(1-exp2((0.35-fret)/12))
+        }
+        // Across it to a string. They all spread out towards the bridge.
+        static func bassString(_ s:Float,_ x:Float)->Float {
+            slide(0.0285-0.0190*s,0.0160-0.01067*s,(0.168-x)/0.868)
+        }
+        static func guitarString(_ s:Float,_ x:Float)->Float {
+            slide(0.02625-0.0105*s,0.0178-0.00712*s,(0.060-x)/0.650)
+        }
+        static func fiddleString(_ s:Float,_ x:Float)->Float {
+            slide(0.0165-0.0110*s,0.0082-0.00547*s,-x/0.330)
+        }
+
+        // Bass.
+
+        // Nothing is open but the bottom E, so the hand can nearly always stay
+        // between the third fret and the seventh.
+        func bassPlace(_ c:Cue)->Place {
+            let bar=(c.step>>4)+Clyde.bars
+            let chord=Clyde.harmony(bar*2+((c.step&15)>>3))
+            let third=Self.steps(chord.third,1)
+            var n=Self.steps(chord.root,41.203)
+            switch c.code {
+            case 2:n+=2
+            case 3:n+=third
+            case 4:n+=5
+            case 5:n+=7
+            case 6:n+=9
+            case 7:n+=10
+            case 8:n+=12
+            case 9:n+=14
+            case 10:n+=12+third
+            case 11:n=Self.steps(Clyde.harmony(bar*2+2).root,41.203)-1
+            case 12:n=Self.steps(Clyde.harmony(bar*2+2).root,41.203)+1
+            case 13:n-=5
+            case 14:n-=2
+            default:break
+            }
+            // There is no string under the bottom E.
+            if n<0 {n+=12}
+            let string=n<8 ? 0:(n<13 ? 1:(n<18 ? 2:3))
+            let fret=n-5*string
+            // The hand waits over the third fret while the E rings.
+            if fret==0 {return Place(fret:3,string:0)}
+            return Place(fret:Float(fret),string:Float(string),held:1)
+        }
+
+        func bassist()->StageHands.Bass {
+            let p=last(step,bass),n=next(step,bass),q=last(p.step-1,bass)
+            let x=since(p),y=until(n),all=Self.gap(p,n)
+            var hand=StageHands.Bass()
+            hand.active=Self.onstage(x,y)
+
+            // A stop lets go of whatever note was there.
+            let held=p.isNote ? p:q
+            var here=held.isNote ? bassPlace(held):Place(fret:5,string:0)
+            let age=p.isNote ? x:Self.gap(q,p)
+            var grip=here.held*(1-Self.ease((age-4)/1.5))
+            if !p.isNote {grip*=1-Self.ease(x/0.15)}
+
+            // The strings. A new note takes over from the old one.
+            let fresh=p.isNote ? min(x/0.03,1):Self.ease(x/0.08)
+            if p.isNote {hand.ring[Int(here.string)]=fresh*exp(-x/2.1)}
+            if q.isNote {
+                let old=Int(bassPlace(q).string)
+                hand.ring[old]+=exp(-Self.gap(q,p)/2.1)*(1-fresh)
+            }
+
+            // Left hand.
+            let idle=Self.ease((x-6)/4)
+            here.fret=Self.slide(here.fret,5,idle)
+            here.string=Self.slide(here.string,0,idle)
+            var there=here
+            there.held=grip
+            if n.isNote {there=bassPlace(n)}
+            let left=Self.travel(here,there,grip,y,all)
+            let along=Self.neck(-0.699,0.864,left.fret)
+            let across=Self.bassString(left.string,along)
+            hand.fret=left.fret;hand.string=left.string;hand.press=left.held
+            hand.left=V3(along,across,0.018-0.014*left.held)
+
+            // Right hand. Up through the string, round and under the next one.
+            let through=min(0.1,0.25*all),reach=min(0.14,0.3*all)
+            let back=Self.ease((x-through)/min(0.3,0.35*all))
+            var pluck:Float = -Self.calm(x,all),mute:Float=0,lift:Float=0
+            if p.isNote {
+                let u=min(x/through,1)
+                pluck=u*(2-u)-2*back
+                lift=0.04*back*(1-back)
+            } else if p.code==15 {
+                mute=1+pluck
+            }
+            let near=max(1-y/reach,0)
+            hand.pluck=Self.slide(pluck,0,near*near)
+            hand.mute=Self.slide(mute,n.code==15 ? 1:0,Self.ease(near))
+            let tap=Self.slide(1-Self.ease(x/0.06),1,Self.ease(1-y/0.06))
+            hand.touch=max(tap,hand.mute)
+            let room=min(0.5,all-reach-through)
+            let over=Self.ease(1-(y-reach)/room)
+            let string=Self.slide(here.string,there.string,over)
+            let high:Float=Self.bassString(string,0.005)+0.009*hand.pluck
+            hand.right=V3(0.005,high,0.012*(1-hand.touch)+lift)
+            return hand
+        }
+
+        // Guitar.
+
+        // The riff in the fifth scene has the low strings to itself.
+        func tuned(_ s:Int)->Bool {line[(s-from)>>4] != 0}
+        static func tuning(_ i:Int)->Float {
+            switch i {
+            case 0:return 82.407
+            case 1:return 110
+            case 2:return 146.832
+            case 3:return 195.998
+            case 4:return 246.942
+            default:return 329.628
+            }
+        }
+        func guitarPlace(_ c:Cue)->Place {
+            if tuned(c.step) {
+                let hz:Float=Clyde.low(c.code,mode(c))*0.5
+                let fret=Float(Self.steps(hz,110))
+                return Place(fret:fret,string:1,held:1,frets:SIMD8<Float>(repeating:fret))
+            }
+            // A strum on the last two sixteenths already has the next chord.
+            let bar=(c.step>>4)+Clyde.bars,at=c.step&15
+            let chord=Clyde.harmony(at>13 ? bar*2+2:bar*2+(at>>3))
+            var frets=SIMD8<Float>(repeating:0),sum:Float=0,count:Float=0
+            for i in 0..<6 {
+                let hz:Float=i<4 ? chord.low[i]:chord.high[i-4]
+                let fret=Float(Self.steps(hz,Self.tuning(i)))
+                frets[i]=fret
+                if fret>0 {sum+=fret;count+=1}
+            }
+            // The middle of the fingers that are down.
+            return Place(fret:sum/max(count,1),string:2.5,held:c.code<4 ? 0.35:1,frets:frets)
+        }
+        // How hard the left hand still presses, x beats into a strum. Letting go
+        // is what stops the chord, so it goes when the sound does.
+        func squeeze(_ c:Cue,_ x:Float)->Float {
+            let tired=1-Self.ease((x-5)/1.5)
+            if tuned(c.step) {return tired}
+            var stop:Float=0.3
+            switch c.code {
+            case 1...3:return 0.35*tired
+            case 4...6:stop=0.1475
+            case 7...9:stop=0.173
+            case 10,11:stop=0.413
+            case 12,13:stop=5
+            default:break
+            }
+            return Self.slide(1,0.35,Self.ease((x-stop)/0.08))*tired
+        }
+        func strum(_ c:Cue)->Strum {
+            var k=Strum()
+            if c.code==0 {return k}
+            let hit=code(chop,c.step),note=code(line,c.step)
+            if hit==15 || (hit==0 && note==15) {
+                k.palm=1
+                return k
+            }
+            let first:Float=tuned(c.step) ? 3:0
+            k.from=first;k.to=5;k.way=1;k.sweep=(5-first)*0.00472
+            switch hit {
+            case 0:
+                // One string of the riff, down on the even ones and up on the odd.
+                k.from=1;k.to=1;k.sweep=0;k.swing=0.8
+                if (c.step&1)==1 {k.way = -1}
+            case 1...3:
+                k.swing=1.2+0.3*Float(hit);k.sweep=(5-first)*0.00295
+            case 4...6:
+                k.from=5;k.to=2;k.way = -1
+                k.swing=1.5+0.4*Float(hit-3);k.sweep=0.01416
+            case 7...9:
+                k.swing=2+0.6*Float(hit-6)
+            case 10,11:
+                k.swing=Float(hit)-6
+            case 12,13:
+                k.swing=Float(hit)-7.5;k.sweep=(5-first)*0.01377
+            default:
+                k.from=0;k.to=1;k.swing=1.2;k.sweep=0.00472;k.palm=1
+            }
+            // The riff and a stab together: its string first, then on through.
+            if hit>0,note>0,note<15 {k.from=1}
+            return k
+        }
+        // How much each string moves, x beats after a strum.
+        func shimmer(_ c:Cue,_ x:Float)->SIMD8<Float> {
+            var out=SIMD8<Float>(repeating:0)
+            if !c.isNote {return out}
+            var low=tuned(c.step) ? 3:0,high=5
+            var each:Float=0.00472,hold:Float=1.77,stop:Float=99
+            switch c.code {
+            case 1...3:each=0.00295;hold=0.022
+            case 4...6:low=2;stop=0.1475
+            case 7...9:stop=0.173
+            case 10,11:stop=0.413
+            case 12,13:each=0.01377;hold=3.15
+            default:low=0;high=1;hold=0.177
+            }
+            let upward=c.code>3 && c.code<7
+            let choked:Float=exp(-max(x-stop,0)/0.03)
+            for i in low...high {
+                let order=upward ? high-i:i-low
+                let t:Float=x-Float(order)*each
+                if t>0 {out[i]=min(t/0.03,1)*exp(-t/hold)*choked}
+            }
+            return out
+        }
+
+        func guitarist()->StageHands.Guitar {
+            let both=chop|line
+            let p=last(step,both),n=next(step,both)
+            let x=since(p),y=until(n),all=Self.gap(p,n)
+            var hand=StageHands.Guitar()
+            hand.active=Self.onstage(x,y)
+
+            // Right hand. Over the strings as fast as you hear them, on past, and
+            // back round to whichever side the next one starts from.
+            let k=strum(p),j=strum(n)
+            let past=min(0.12,0.22*all),reach=min(0.2,0.3*all)
+            let on:Float=k.sweep>0 ? min(x/k.sweep,1):1
+            let u=min(max((x-k.sweep)/past,0),1)
+            let beyond:Float=k.way*k.swing*u*(2-u)
+            var s=Self.slide(k.from,k.to,on)+beyond
+            s=Self.slide(s,2.5,Self.ease((x-2)/2))
+            let room=max(min(0.6,all-reach-past-k.sweep),0.05)
+            let start:Float=j.from-j.way*j.swing
+            s=Self.slide(s,start,Self.ease(1-(y-reach)/room))
+            let near=max(1-y/reach,0)
+            s+=j.way*j.swing*near*near
+            let palm:Float=k.palm*(1-Self.calm(x,all))
+            hand.mute=Self.slide(palm,j.palm,Self.ease(1-y/min(0.1,0.3*all)))
+            let picked=1-Self.ease((x-k.sweep)/0.06)
+            let tap=Self.slide(picked,1,Self.ease(1-y/0.05))
+            hand.strum=s;hand.touch=max(tap,hand.mute)
+            hand.right=V3(0.008,Self.guitarString(s,0.008),0.022*(1-hand.touch))
+
+            // Left hand. It follows the riff while there is one, else the chords.
+            var row=chop
+            for i in 0..<8 where line[i] != 0 {row[i]=line[i]}
+            let a=last(step,row),b=next(step,row),c=last(a.step-1,row)
+            let t=since(a)
+            let held=a.isNote ? a:c
+            var here=held.isNote ? guitarPlace(held):Place(fret:5,string:2.5)
+            var grip:Float=0
+            if a.isNote {
+                grip=squeeze(a,t)
+            } else if a.code==15,c.isNote {
+                grip=min(squeeze(c,Self.gap(c,a)),0.35)*(1-Self.ease(t-0.5))
+            }
+            let idle=Self.ease((t-6)/4)
+            here.fret=Self.slide(here.fret,5,idle)
+            here.string=Self.slide(here.string,2.5,idle)
+            here.frets+=(SIMD8<Float>(repeating:5)-here.frets)*idle
+            var there=here
+            there.held=b.code==15 ? min(grip,0.35):grip
+            if b.isNote {there=guitarPlace(b)}
+            let left=Self.travel(here,there,grip,until(b),Self.gap(a,b))
+            let along=Self.neck(-0.588,0.648,left.fret)
+            let across=Self.guitarString(left.string,along)
+            hand.fret=left.fret;hand.string=left.string
+            hand.frets=left.frets;hand.press=left.held
+            hand.left=V3(along,across,0.018-0.014*left.held)
+
+            // The strings, from the chords and then from the riff.
+            let d=last(step,chop),e=last(d.step-1,chop)
+            let fading=1-Self.ease(since(d)/0.04)
+            hand.ring=shimmer(d,since(d))+shimmer(e,Self.gap(e,d))*fading
+            let f=last(step,line),g=last(f.step-1,line)
+            var hum:Float=0
+            if f.isNote {hum=min(since(f)/0.03,1)*exp(-since(f)/0.67)}
+            if g.isNote {
+                hum+=exp(-Self.gap(g,f)/0.67)*(1-Self.ease(since(f)/0.04))
+            }
+            if d.step>f.step,!tuned(d.step) {hum*=fading}
+            hand.ring[1]+=hum
+            return hand
+        }
+
+        // Horn.
+
+        // Fingers for a B flat trumpet, by semitones over the A below middle C.
+        func fingers(_ c:Cue)->V3 {
+            switch Self.steps(Clyde.low(c.code,mode(c)),220) {
+            case 2:return V3(1,1,1)                 // B
+            case 3:return V3(1,0,1)                 // C
+            case 4,9,21:return V3(0,1,1)            // C sharp, F sharp
+            case 5,10,14,22:return V3(1,1,0)        // D, G, B
+            case 0,7,12,16,19:return V3(0,1,0)      // A, E, upper C sharp
+            case 15:return V3(1,0,0)                // upper C
+            default:return V3(0,0,0)                // F, upper D
+            }
+        }
+        // The horn x beats into a note, if nothing else comes along.
+        func blown(_ c:Cue,_ x:Float)->StageHands.Horn {
+            var out=StageHands.Horn(active:1,blow:1,valves:fingers(c))
+            if code(lips,c.step)==4 {
+                // Off the end of it with the valves half down.
+                let over=Self.ease((x-0.33)/0.15)
+                out.blow=1-over
+                out.valves+=(V3(repeating:0.5)-out.valves)*over
+                out.valves*=1-Self.ease((x-0.9)/0.4)
+                out.active=1-Self.ease((x-2)/1.5)
+            }
+            return out
+        }
+        func trumpeter()->StageHands.Horn {
+            let p=last(step,horn),n=next(step,horn),q=last(p.step-1,horn)
+            let x=since(p),y=until(n),all=Self.gap(p,n)
+            var out=StageHands.Horn()
+            if p.isNote {
+                out=blown(p,x)
+            } else if p.code==15,q.isNote {
+                out=blown(q,Self.gap(q,p))
+                out.blow*=1-Self.ease(x/0.12)
+                out.valves*=1-Self.ease((x-0.4)/0.4)
+                out.active*=1-Self.ease((x-1.5)/1.5)
+            }
+            if n.isNote {
+                // Valves just ahead of the note, and a tongue between two of them.
+                let move=Self.ease(1-y/min(0.12,0.5*all))
+                out.valves+=(fingers(n)-out.valves)*move
+                out.blow*=1-0.35*Self.hop(y/0.12)
+                out.blow=Self.slide(out.blow,1,Self.ease(1-y/0.06))
+                out.active=max(out.active,1-Self.ease((y-0.5)/1.5))
+            }
+            return out
+        }
+
+        // Fiddle. This is the first fiddle's line.
+
+        func fiddlePlace(_ c:Cue)->Place {
+            let n=Self.steps(Clyde.note(c.code,mode(c)),195.998)
+            let string=n<14 ? 1:(n<21 ? 2:3)
+            let stop=n-7*string
+            // First finger waits over the string while it is open.
+            if stop==0 {return Place(fret:2,string:Float(string))}
+            let finger=min((stop+1)/2,4)
+            return Place(fret:Float(stop),string:Float(string),held:1,finger:Float(finger))
+        }
+        // Which way the bow goes, 1 for down. The first note of a bar is down
+        // and it is turn about from there. An odd bar slurs its last two, so the
+        // next can start down as well, and long lone notes take a bar each way.
+        func bowing(_ c:Cue)->(way:Float,slurred:Bool) {
+            let row=fiddle[(c.step-from)>>4],k=c.step&15
+            // One bit for every digit that is there, and one for every F.
+            var some=row|(row>>1),full=row&(row>>1)
+            some|=some>>2
+            full&=full>>2
+            let ones:UInt64=0x1111_1111_1111_1111
+            let marks=some&ones,stops=full&ones
+            let notes=marks&(~stops)
+            let count=notes.nonzeroBitCount
+            if count==1,k==0,stops==0 {
+                return (((c.step>>4)&1)==0 ? 1:-1,false)
+            }
+            // Both of these can shift the whole row away, which leaves nothing.
+            let before=(notes>>UInt64(64-4*k)).nonzeroBitCount
+            let rest=marks<<UInt64(4*k+4)
+            let odd=(count&1)==1 && before>0 && rest==0
+            let slurred=odd && last(c.step-1,fiddle).isNote
+            let turns=slurred ? before-1:before
+            return ((turns&1)==0 ? 1:-1,slurred)
+        }
+        // How much of the bow a note this long gets.
+        static func share(_ beats:Float)->Float {0.9*beats/(beats+1.8)}
+        // Where on the bow a ends and b begins. It is the same place, unless the
+        // bow has to come off the string and go the same way again.
+        func turn(_ a:Cue,_ b:Cue,_ c:Cue)->(end:Float,start:Float,lifted:Bool) {
+            let before=min(Self.gap(a,b),8),after=min(Self.gap(b,c),8)
+            let middle:Float=0.45
+            if a.isNote,b.isNote {
+                let one=bowing(a),two=bowing(b)
+                if two.slurred {return (middle,middle,false)}
+                let half:Float=0.5*Self.share(0.5*(before+after))
+                return (middle+one.way*half,middle-two.way*half,one.way==two.way)
+            }
+            var end:Float=0.2,start:Float=0.2
+            if a.isNote {end=middle+0.5*bowing(a).way*Self.share(before)}
+            if b.isNote {start=middle-0.5*bowing(b).way*Self.share(after)}
+            return (end,start,false)
+        }
+
+        func fiddler()->StageHands.Fiddle {
+            let p=last(step,fiddle),n=next(step,fiddle)
+            let q=last(p.step-1,fiddle),m=next(n.step,fiddle)
+            let x=since(p),y=until(n),all=Self.gap(p,n)
+            var hand=StageHands.Fiddle()
+            hand.active=p.isNote ? 1:Self.onstage(x,y)
+
+            // Left hand. A note is held for as long as it is tied.
+            let held=p.isNote ? p:q
+            var here=held.isNote ? fiddlePlace(held):Place(fret:2,string:1.5)
+            var grip=here.held
+            if !p.isNote {
+                grip*=1-Self.ease(x/0.15)
+                let idle=Self.ease((x-6)/4)
+                here.fret=Self.slide(here.fret,2,idle)
+                here.string=Self.slide(here.string,1.5,idle)
+                here.finger*=1-idle
+            }
+            var there=here
+            there.held=grip
+            if n.isNote {there=fiddlePlace(n)}
+            let left=Self.travel(here,there,grip,y,all)
+            let along:Float = -0.330*exp2(-left.fret/12)
+            let board:Float = -0.013+0.0364*(along+0.200)
+            hand.finger=left.finger;hand.press=left.held
+            hand.left=V3(along,Self.fiddleString(left.string,along),board+0.012*(1-left.held))
+
+            // The bow.
+            let old=turn(q,p,n),new=turn(p,n,m)
+            var bow:Float=0,string=here.string,touch:Float=1
+            if p.isNote {
+                let off=min(0.3,0.4*all)
+                let u=min(x/(new.lifted ? all-off:all),1)
+                bow=Self.slide(old.start,new.end,0.5*u+0.5*Self.ease(u))
+                if n.isNote {
+                    let cross=Self.ease(1-y/min(0.12,0.5*all))
+                    string=Self.slide(string,there.string,cross)
+                }
+                if new.lifted {
+                    let back=Self.ease(1-y/off)
+                    bow=Self.slide(bow,new.start,back)
+                    touch=1-min(6*back*(1-back),1)
+                }
+            } else {
+                let drift=Self.ease((x-2)/2)
+                bow=Self.slide(old.end,0.2,drift)
+                string=Self.slide(string,1.5,drift)
+                touch=1-Self.ease(x/0.1)
+                if n.isNote {
+                    let ready=Self.ease((1-y/min(0.6,0.5*all))*1.25)
+                    bow=Self.slide(bow,new.start,ready)
+                    string=Self.slide(string,there.string,ready)
+                    touch=Self.slide(touch,1,Self.ease(1-y/min(0.12,0.3*all)))
+                }
+            }
+            hand.bow=bow;hand.string=string;hand.touch=touch
+
+            // It tips over the bridge to miss the strings on either side.
+            let side=string-1.5
+            let tilt:Float=side*0.326
+            let way=V3(0,cos(tilt),sin(tilt))
+            let up=V3(0,-way.z,way.y)
+            let dip:Float=0.0016+0.002*side*side
+            let meet=V3(-0.021,-0.01065*side,-dip)
+            let hair:Float=0.020+0.630*bow,clear:Float=0.0246+0.04*(1-touch)
+            hand.stick=way
+            hand.right=meet+up*clear-way*hair
+            return hand
+        }
+
+        // Drums.
+
+        // Is this a bar where the sticks are counting? That is any 1, 2 or 3.
+        func counting(_ s:Int)->Bool {
+            let at=s-from
+            if at<0 || at>127 {return false}
+            let row=kit[at>>4]
+            let some=row|(row>>1)
+            let small=some&(~(some>>2))
+            let ones:UInt64=0x1111_1111_1111_1111
+            return (small&ones) != 0
+        }
+        // Who hits what on one sixteenth. Two snares running make a roll, right
+        // hand on the even ones. Otherwise the left has the snare and the right
+        // has the hats, unless it is counting. The cowbell is a stick on the rim,
+        // and a stick click on top of a snare is a rim shot.
+        func hits(_ s:Int)->(left:Hit,right:Hit) {
+            let drum=code(snare,s),tap=code(hat,s),bit=code(kit,s)
+            let roll=drum>0 && (code(snare,s-1)>0 || code(snare,s+1)>0)
+            var left=Hit(),right=Hit()
+            switch bit {
+            case 1...3:
+                if drum==0 {
+                    right=Hit(on:.click,force:0.33*Float(bit))
+                    left=right
+                }
+            case 4...6:right=Hit(on:.rim,force:0.33*Float(bit-3))
+            case 7...9:right=Hit(on:.rack,force:0.33*Float(bit-6))
+            case 10...12:right=Hit(on:.floor,force:0.33*Float(bit-9))
+            case 15:right=Hit(on:.crash,force:1)
+            default:break
+            }
+            let free=right.on == .air
+            if drum>0 {
+                var hit=Hit(on:.snare,force:Float(drum)*(1/15))
+                if bit>0,bit<4 {hit.on = .rim}
+                if roll,free,(s&1)==0 {right=hit} else {left=hit}
+            }
+            if tap>0,free,!roll,!counting(s) {
+                right=Hit(on:.hat,force:Float(tap)*(1/15))
+            }
+            return (left,right)
+        }
+        func hit(_ s:Int,_ right:Bool)->Hit {
+            let both=hits(s)
+            return right ? both.right:both.left
+        }
+        // Where the tip lands. The two hands keep a little apart on the snare.
+        static func spot(_ h:Hit,_ right:Bool)->V3 {
+            let side:Float=right ? 0.022:-0.022
+            switch h.on {
+            case .snare:return V3(side-0.070,0.662,0.450)
+            case .rim:return V3(side-0.070,0.672,0.325)
+            case .rack:return V3(side+0.030,0.848,0.890)
+            case .floor:return V3(0.470,0.602,0.440)
+            case .hat:
+                // Loud ones on the edge and quiet ones on the flat.
+                return h.force>0.36 ? V3(-0.420,0.918,0.330):V3(-0.440,0.926,0.400)
+            case .crash:return V3(-0.330,1.176,0.715)
+            case .click:
+                return right ? V3(-0.045,1.130,0.420):V3(0.045,1.115,0.430)
+            case .air:
+                return right ? V3(0.06,0.80,0.36):V3(-0.16,0.80,0.36)
+            }
+        }
+        func stick(_ right:Bool)->StageHands.Stick {
+            var a=step,b=step+1
+            while a>step-9,hit(a,right).on == .air {a-=1}
+            while b<step+9,hit(b,right).on == .air {b+=1}
+            let p=hit(a,right),n=hit(b,right)
+            var x:Float=99,y:Float=99
+            if p.on != .air {x=Float(now-Self.time(a))}
+            if n.on != .air {y=Float(Self.time(b)-now)}
+
+            // Off the last one and on to the next, by way of home if there is time.
+            let r=min(0.9,x+y)
+            let after=1-Self.ease(x/r),before=1-Self.ease(y/r)
+            let home=Self.spot(Hit(),right)
+            var out=StageHands.Stick(tip:home)
+            out.tip+=(Self.spot(p,right)-home)*after
+            out.tip+=(Self.spot(n,right)-home)*before
+            // Loud ones come from higher up.
+            let bounce:Float=0.02+0.12*p.force,windup:Float=0.03+0.2*n.force
+            let room=min(1.1*(x+y),1)
+            let up:Float=bounce*Self.hop(x/r)+windup*Self.hop(y/r)
+            out.tip+=V3(0,1,-0.45)*(up*room)
+            out.touch=Self.slide(1-Self.ease(x/0.07),1,Self.ease(1-y/0.03))
+            out.force=p.force*after+n.force*before
+            if before>after {out.on=n.on} else if after>0.5 {out.on=p.on}
+            return out
+        }
+        // The left foot. It has the tambourine, which hangs on the hat stand,
+        // and any hat on an eighth that both hands are too busy for.
+        func pedal(_ s:Int)->Pedal {
+            let tap=code(hat,s),bit=code(kit,s)
+            let shake=bit==13 || bit==14
+            let rest:Float=tap>11 ? 0:1
+            if tap>0,hits(s).right.on == .hat {
+                return Pedal(used:true,at:rest,after:rest,stamp:shake && tap<12)
+            }
+            if shake || (tap>0 && (s&1)==0) {
+                return Pedal(used:true,at:1,after:rest,stamp:true)
+            }
+            return Pedal()
+        }
+        func hats()->Float {
+            var a=step,b=step+1
+            while a>step-16,!pedal(a).used {a-=1}
+            while b<step+12,!pedal(b).used {b+=1}
+            let p=pedal(a),n=pedal(b)
+            var x:Float=99,y:Float=99
+            if p.used {x=Float(now-Self.time(a))}
+            if n.used {y=Float(Self.time(b)-now)}
+            let all=x+y
+            // Open until the next one, though nobody holds them open for ever.
+            var shut=Self.slide(p.at,p.after,Self.ease(x/0.1))
+            shut=Self.slide(shut,1,Self.ease(x-2))
+            shut=Self.slide(shut,n.at,Self.ease(1-y/min(0.2,0.5*all)))
+            if n.stamp {shut*=1-0.8*Self.hop(y/min(0.45,0.8*all))}
+            return shut
+        }
+
+        func drummer()->StageHands.Drums {
+            var out=StageHands.Drums()
+            let skins=kick|snare,tin=hat|kit
+            let struck=skins|tin
+            out.active=Self.onstage(since(last(step,struck)),until(next(step,struck)))
+            out.left=stick(false);out.right=stick(true)
+
+            // The toe lifts, and is back on the pedal as the beater lands.
+            let p=last(step,kick),n=next(step,kick)
+            let x=since(p),y=until(n),all=Self.gap(p,n)
+            let gone=max(1-x/min(0.35,0.5*all),0)
+            let near=max(1-y/min(0.2,0.4*all),0)
+            out.kick=Self.slide(gone*gone,1,near*near)
+            let lift:Float=Self.hop(y/min(0.45,0.8*all))*min(1.5*all,1)
+            out.rightToe=V3(0.140,0.120+0.035*lift,0.750)
+
+            out.hat=hats()
+            out.leftToe=V3(-0.280,0.110+0.030*(1-out.hat),0.680)
+            return out
+        }
+    }
+}

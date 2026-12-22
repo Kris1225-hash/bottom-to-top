@@ -114,6 +114,11 @@ extension CarTrim {
         mesh.box(V3(-0.530,0.539,-0.942),V3(0.106,0.011,0.176),steel,.metal)
         mesh.t=shell
         mesh.cabTicketBook(BoxSeat.paper)
+        let dome=BoxSeat.courtesy+up*0.091
+        // The flat gasket sits flush on the underside of the roof.
+        mesh.panel(dome+V3(-0.064,0,-0.096),dome+V3(0.064,0,-0.096),
+                   dome+V3(0.064,0,0.096),dome+V3(-0.064,0,0.096),rubber,.rubber)
+        mesh.box(dome-up*0.011,V3(0.11,0.021,0.162),rgb(0xffdeae)*(0.28+pose.lamp),pose.lamp>0.1 ? .lit:.trim)
 
         mesh.t=leaf
         let door=rgb(0x4c6052),leather=rgb(0x273b36),chrome=rgb(0x9ba9a2)

@@ -6,6 +6,9 @@ enum BoxSeat {
     static let hinge=V3(-0.862,0.710,-0.213)
     static let benchHinge=V3(0,0.583,-1.405)
     static let paper=V3(-0.450,0.348,-0.950)
+    // The push switch in the jamb closes the circuit at the first click.
+    // The point is just under the frosted lens in the left roof rail.
+    static let courtesy=V3(-0.448,1.342,-0.781)
     static let opening:Float=0.30
     static let travel:Float=0.70
     static let maximumSwing:Float=1.13
@@ -29,6 +32,7 @@ enum BoxSeat {
 
     struct Pose {
         let elapsed:Float
+        var lamp:Float {ease(0.04,0.091,elapsed)}
         var door:Float {maximumSwing*ease(0,opening,elapsed)}
         var seat:Float {maximumLift*ease(opening,travel,elapsed)}
     }
@@ -58,7 +62,7 @@ enum BoxSeat {
 
     static func view(_ shell:Basis,_ pose:Pose)->Viewpoint {
         let reach=ease(0.27,0.67,pose.elapsed)
-        let eye=lerp(V3(-1.82,1.099,-1.16),V3(-1.43,0.889,-0.914),reach)
+        let eye=lerp(V3(-2.125,1.197,-1.222),V3(-1.43,0.889,-0.914),reach)
         let target=lerp(V3(-0.85,0.804,-0.695),V3(-0.420,0.525,-0.949),reach)
         return Viewpoint(eye:shell.at(eye),target:shell.at(target),fov:0.88)
     }

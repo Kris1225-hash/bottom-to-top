@@ -49,18 +49,29 @@ extension Assemblies {
         }
         run.job?.boxOffice?.seatTurn=0.70
         build(nil,Platers.cabID+30)
+        let stockCount=solid.count+glass.count
+        let job=run.job
+        run.job=nil
+        build()
         let baseline=solid.count+glass.count
+        try check(baseline>stockCount,"Missing ticket sign on the marked cab")
+        run.job=job
         run.job?.boxOffice?.stage = .hall
         run.job?.boxOffice?.age=0.726
         build()
-        try check(solid.count+glass.count==baseline,"Off-scene taxi gained triangles")
+        try check(solid.count+glass.count==baseline,"The marked taxi kept its open saloon")
+        build(nil,Platers.cabID+30)
+        try check(solid.count+glass.count==stockCount,"An ordinary taxi acquired the job fittings")
         run.job?.boxOffice?.stage = .pages
 
+        run.job?.boxOffice?.age=0
         var maxExtra=0
         for i in 0...42 {
             let t=Float(i)/60
             run.job?.boxOffice?.seatTurn=t
             guard let pose=BoxSeat.pose(run.boxOffice) else {throw GameError.message("Pages has no door pose")}
+            if i<3 {try check(pose.lamp==0,"Cab lit before the door opens")}
+            if i>=6 {try check(pose.lamp==1,"Courtesy light absent while the door is open")}
             let leaf=BoxSeat.doorFrame(shell,pose.door),pad=BoxSeat.cushionFrame(shell,pose.seat)
             try check(distance(leaf.at(BoxSeat.hinge),shell.at(BoxSeat.hinge))<0.003 &&
                       distance(pad.at(BoxSeat.benchHinge),shell.at(BoxSeat.benchHinge))<0.003,
@@ -78,6 +89,9 @@ extension Assemblies {
         let view=BoxSeat.view(shell,opened)
         for damage in [nil,wear] as [PanelWear?] {
             build(damage)
+            let from=shell.at(BoxSeat.courtesy),to=shell.at(BoxSeat.paper+V3(0,0.033,0))
+            let span=distance(to,from)
+            try check(distanceToFirstHit(solid,from,unit(to-from),span)>=span-0.025,"Raised seat shadows the register")
             var visible=0
             for x:Float in [-0.094,0,0.094] {for z:Float in [-0.053,0,0.053] {
                 let q=shell.at(BoxSeat.paper+V3(x,0.047,z))

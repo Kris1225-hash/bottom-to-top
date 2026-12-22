@@ -402,7 +402,15 @@ struct FrameUniforms {
             let point=book.lamp+V3(0,-0.093,-0.311)
             if distance_squared(point,V3(eyeTime.x,eyeTime.y,eyeTime.z))<sq(118) {reader=point}
         }
-        guard sun.w<0.97 || reader != nil else {return}
+        var courtesy:V3?
+        var power:Float=0
+        if let game,let pose=BoxSeat.pose(game.visible.boxOffice),pose.lamp>0,
+           let cab=game.visible.redCab {
+            let shell=Chassis.frame(game.catalog,cab.p,cab.yaw,.taxi,true)
+            courtesy=shell.at(BoxSeat.courtesy)
+            power=pose.lamp*mix(1.19,0.61,sun.w)
+        }
+        guard sun.w<0.97 || reader != nil || courtesy != nil else {return}
         var close=[(Float,V3)]()
         let eye=V3(eyeTime.x,eyeTime.y,eyeTime.z)
         let ahead=V3(lookFov.x,lookFov.y,lookFov.z)
@@ -415,6 +423,7 @@ struct FrameUniforms {
                 }
             }
         }
+        if let courtesy {close.append((-2,courtesy))}
         if let reader {close.append((-1,reader))}
         guard !close.isEmpty else {return}
         close.sort{$0.0<$1.0}
@@ -424,7 +433,8 @@ struct FrameUniforms {
             for (index,item) in close.prefix(12).enumerated() {
                 let fade=item.0<0 ? mix(1.07,0.31,sun.w)*(1-ease(90,118,distance(item.1,eye))):
                     (1-ease(range*0.69,range,sqrt(item.0)))*(1-sun.w)
-                list[index]=V4(item.1,fade)
+                // w ≥ 2 designates a short-range interior lamp.
+                list[index]=V4(item.1,item.0 == -2 ? 2+power:fade)
             }
         }
     }

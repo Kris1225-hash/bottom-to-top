@@ -52,5 +52,6 @@ check_step bells Build/Sim --bells
 if [[ "${1:-}" == --metal ]]; then
     check_step renderer-build ./test-render.sh
     check_step renderer ./Build/Render
+    check_step performance ./Build/Render --audio
 fi
 echo "All requested checks passed. Logs in $folder"
