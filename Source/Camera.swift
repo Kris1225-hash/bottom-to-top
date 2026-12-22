@@ -374,6 +374,7 @@ final class Camera {
             let pivot=v3(p,base+min(2.41,height+0.43))
             eye=CabJump.clipCamera(from:pivot,to:eye)
         }
+        if drive && !close {eye=SaleRoom.apronView(p,eye)}
         let bank=drive ? -g.lean*0.34-(carrier?.roll ?? 0)*0.33:0
         let final=Viewpoint(eye:eye,target:target,fov:fov,bank:bank)
         if let pose=entering,let start=atDoor,!back,!close {

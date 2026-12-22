@@ -1,6 +1,26 @@
 import Foundation
 import simd
 
+extension SaleRoom {
+    /// Loading 2 is an open doorway at foot height. A van's chase camera
+    /// rises into the enamel sign above it before the collision probe can
+    /// find either jamb. Keep the boom outside and carry its height forwards
+    /// so the rear of the Parcel doesn't cover the road as we pull out.
+    static func apronView(_ driver:V2,_ eye:V3)->V3 {
+        let limit:Float=455.24
+        guard driver.x>limit,eye.x<limit+0.7,eye.y>level+2.85,
+              abs(driver.y-993.5)<25 else {return eye}
+        let range=driver.x-eye.x
+        guard range>0.001 else {return eye}
+        let x=eye.x-limit
+        let lift=x < -0.7 ? -x:sq(max(0,0.7-x))/2.8
+        let u=sat((range-lift)/range)
+        let z=mix(driver.y,eye.z,u)
+        guard abs(z-993.5)<12.0 else {return eye}
+        return V3(driver.x-range*u,eye.y+min(0.53,lift*0.143),z)
+    }
+}
+
 extension LotRun {
     var presentation:QuayProof {
         var look=QuayProof()

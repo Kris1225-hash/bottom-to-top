@@ -7,7 +7,10 @@ extension QA {
     /// Steering and pedals enter at the simulation input. Every action,
     /// including retries and changing seats, goes through the retail session.
     func lotTicket()throws {
-        let which=opt.read("--take","home")
+        let which=opt.read("--take",opt.has("--clip") ? "cheap":"home")
+        if opt.has("--clip") && (which=="all" || opt.has("--profile-fish")) {
+            throw GameError.message("Film a single Lot 47 take without --profile-fish")
+        }
         let list=LotTake.Version.allCases.filter{which=="all" || which==$0.rawValue}
         guard !list.isEmpty else {throw GameError.message("No such Lot 47 route • "+which)}
         s.ui.quality=clamp(opt.int("--quality",3),0,r.ray==nil ? 2:3)
@@ -19,11 +22,12 @@ extension QA {
     }
     private func sellFish(_ v:LotTake.Version)throws {
         let profile=opt.has("--profile-fish")
-        let photos = !profile && !opt.has("--fast") && (opt.read("--take") != "all" || opt.has("--all-shots") || v == .home)
+        let photos = !profile && !opt.has("--clip") && !opt.has("--fast") && (opt.read("--take") != "all" || opt.has("--all-shots") || v == .home)
         let buttons=opt.has("--buttons") || (v == .home || v == .twice) && !opt.has("--keys")
         let dt:Float=1/60,quality=s.ui.quality
         s.start(day:SaleRoom.job);g.automatic=false
         let trip=LotTake(g,v)
+        let film=opt.has("--clip") ? try LotReel(self):nil
         g.routeEnabled=true;s.ui.showHUD=true
         s.camera.recenter(g)
         s.ui.padActive=buttons;s.ui.sony=buttons;s.padRouter=PadRouter()
@@ -66,6 +70,7 @@ extension QA {
             if trip.issue==nil && !trip.finished {g.step(dt,input)}
             if driven != g.state.driving {s.camera.recenter(g);driven=g.state.driving}
             s.ui.seconds+=dt;s.view=s.camera.update(g,dt)
+            try film?.record(self,trip.frames)
             if g.mode == .brief(SaleRoom.job) {try photo("01-offer")}
             if case .failed=g.mode {try photo("09-failed")}
             guard let b=g.state.sale else {continue}
@@ -158,6 +163,7 @@ extension QA {
             default:break
             }
         }
+        try film?.close(self)
         if let issue=trip.issue {throw GameError.message(issue)}
         guard trip.finished,s.ui.quality==quality,trip.records.count>=4,pressed>=10,let book=g.state.lotBook else {
             throw GameError.message("Incomplete • \(v) • \(trip.frames) frames • \(pressed) commands")

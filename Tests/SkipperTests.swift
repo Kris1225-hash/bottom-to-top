@@ -8,6 +8,19 @@ enum SkipperTests {
 
     static func run()throws {
         let library=try ArtLibrary.bundled.get()
+        let apron=V2(460.1,998.3)
+        var previous:V3?
+        for frame in 0...240 {
+            let p=apron+V2(Float(frame)/30,0)
+            let original=v3(p-V2(8.6,0.3),SaleRoom.level+3.91)
+            let eye=SaleRoom.apronView(p,original)
+            try require(eye.x>=455.23 && eye.y>=original.y && length(xz(eye)-p)>4.74,
+                        "camera clears the Loading 2 sign and van roof")
+            if let previous {try require(distance(eye,previous)<0.046,"smooth exit from the apron")}
+            previous=eye
+        }
+        let low=V3(453.96,SaleRoom.level+1.76,997.98)
+        try require(SaleRoom.apronView(apron,low)==low,"ground-level reverse view through opening")
         for lod in 0...2 {
             guard let stock=library[Vehicle.van.asset,lod],let cut=Skipper.fleet[lod] else {
                 throw GameError.message("Skipper van • no Parcel 83 LOD \(lod)")
