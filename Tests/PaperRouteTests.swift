@@ -172,6 +172,12 @@ enum PaperRouteTests {
                 walkFailures.append(place.id)
             }
         }
+        let stockYard=c.shillingYard.map { yard in
+            guard let (van,car)=yard.bankParking(c,around:c.initialFleet) else {return false}
+            return van.car.p==yard.van && car.car.p==yard.kestrel &&
+                   van.car.yaw==yard.carYaw && car.car.yaw==yard.carYaw
+        } ?? false
+        check(stockYard,"Paper cabinets and criers keep Penny Bank's stock parking and exits")
         report(check,"both cabinet and crier use normal static collision",faults)
         report(check,"Jo can walk up from the kerb and stops at the cabinet",walkFailures)
         for kind in [PaperKind.box,.kiosk] {

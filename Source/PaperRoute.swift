@@ -66,7 +66,7 @@ enum PaperRoute {
         ]),
         ("truro",[
             Address(201,V2(371.53,1437.11),1.61329,.kiosk,V2(371.92,1439.28)), // truro record shop
-            Address(202,V2(365.00,1568.25),0.62137,.box,V2(366.00,1567.62)), // cathedral turn
+            Address(202,V2(365.00,1568.25),0.62137,.box,V2(365.04,1567.14)), // cathedral turn
             Address(203,V2(434.00,1074.50),2.74848,.box,V2(432.94,1073.98)), // penryn ferry
             Address(204,V2(162.75,1107.25),-0.66324,.box), // penryn high street
         ]),
