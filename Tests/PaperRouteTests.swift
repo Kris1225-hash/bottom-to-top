@@ -9,6 +9,7 @@ enum PaperRouteTests {
 
     static func run(_ c:Catalog,_ check:(Bool,String)->Void) {
         let places=PaperRoute.places(c),w=c.world
+        let departures=Set(["shop2","shop3","shop6","shop8","shop9"])
         let groups=Dictionary(grouping:places,by:\.area)
         check(Set(groups.keys)==Set(areas) && groups.values.allSatisfy{(3...6).contains($0.count)} &&
               (36...56).contains(places.count),"The Wrapper covers all twelve editions")
@@ -64,7 +65,10 @@ enum PaperRouteTests {
                 }
                 if (c.walls[Tile(body.p,32)] ?? []).contains(where:{$0.type != PaperRoute.wallType && body.penetration($0.shape) > -0.25}) ||
                     c.driveways.contains(where:{$0.intersects(body)}) ||
-                    c.markers.contains(where:{body.distanceTo($0.p)<2.0}) ||
+                    c.markers.contains(where:{ marker in
+                        let stop=marker.type == .garage && departures.contains(marker.id)
+                        return body.distanceTo(marker.p)<(stop ? 14.5:2.0)
+                    }) ||
                     places.contains(where:{$0.id != place.id &&
                         (body.penetration($0.box) > -0.38 ||
                          $0.boardBox.map{body.penetration($0) > -0.38}==true)}) {

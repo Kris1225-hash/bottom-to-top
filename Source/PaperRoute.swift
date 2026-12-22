@@ -72,14 +72,14 @@ enum PaperRoute {
         ]),
         ("west",[
             Address(301,V2(2132.57,3303.77),2.73532,.box), // red soil
-            Address(302,V2(4876.10,7174.98),-0.87987,.box), // bicester workshop
+            Address(302,V2(4867.85,7167.48),-0.86704,.box), // bicester workshop
             Address(303,V2(3943.25,5804.25),1.66729,.box), // swindon high street
             Address(304,V2(4659.13,6694.20),1.51576,.box), // oxford cloister walk
         ]),
         ("mk",[
             Address(401,V2(5540.25,8424.25),3.14159,.kiosk,V2(5538.09,8424.18)), // the centre plaza
             Address(402,V2(5869.81,8547.72),-1.57080,.box), // cod shop
-            Address(403,V2(5418.00,8931.25),1.57080,.box), // v6 auto
+            Address(403,V2(5440.50,8926.00),-1.57080,.box), // v6 auto
             Address(404,V2(6065.00,8738.75),1.27005,.box), // marina north footway
         ]),
         ("yorkshire",[
@@ -90,7 +90,7 @@ enum PaperRoute {
         ]),
         ("cumbria",[
             Address(601,V2(1210.25,20244.75),-2.48182,.kiosk,V2(1208.50,20246.02)), // solway ferry
-            Address(602,V2(2817.58,18539.16),1.06131,.box), // penrith garage
+            Address(602,V2(2828.08,18556.41),-2.10732,.box), // penrith garage
             Address(603,V2(4425.75,17191.40),0.48896,.box), // greta
             Address(604,V2(2742.75,19408.50),-0.73141,.box), // carlisle
         ]),
@@ -99,13 +99,13 @@ enum PaperRoute {
             Address(702,V2(1022.00,23046.25),1.69353,.box,V2(1021.92,23045.07)), // slipway turntable
             Address(703,V2(1122.00,22929.75),3.13573,.box), // glasgow union
             Address(704,V2(1579.00,23768.25),-1.48259,.box), // stirling high street
-            Address(705,V2(2133.60,24964.50),1.17911,.box), // the bothy
+            Address(705,V2(2150.85,24969.00),-1.96248,.box), // the bothy
         ]),
         ("highlands",[
             Address(801,V2(791.75,31212.75),1.57080,.box), // inverness centre
             Address(802,V2(1992.48,25978.69),1.12982,.box), // pitlochry
             Address(803,V2(2181.00,25554.25),1.49255,.box), // dunkeld high street
-            Address(804,V2(1261.82,29594.67),1.28540,.box), // spey service
+            Address(804,V2(1267.07,29573.67),1.37478,.box), // spey service
         ]),
         ("wick",[
             Address(901,V2(2366.35,34533.41),1.95964,.box), // wick studio
