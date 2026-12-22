@@ -68,17 +68,27 @@ struct CoastCard {
     }
 }
 struct Album {
+    enum Leaf {case spread,mine,theirs}
+    var printLeaf:Leaf?
     var index=0
+    mutating func photograph(_ leaf:Leaf) {
+        printLeaf=leaf;back=false;turning=false
+    }
     var back=false
     var turning=false
     var card:CoastCard {CoastCard.book[index]}
     mutating func select(_ n:Int) {
+        printLeaf=nil
         let count=CoastCard.book.count
         index=(n%count+count)%count
         back=false
         turning=false
     }
     mutating func open(_ g:Game,_ preferred:String?) {
+        if preferred==nil,let p=g.state.february,p.printable,!p.seen || g.state.collected.isEmpty {
+            photograph(.spread)
+            return
+        }
         let book=CoastCard.book
         if let id=preferred ?? g.state.collected.last,let at=book.firstIndex(where:{$0.id==id}) {select(at);return}
         let at=book.indices.min{a,b in

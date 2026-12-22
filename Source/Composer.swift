@@ -15,9 +15,11 @@ final class Composer {
     let signRing=UploadRing(),hudRing=UploadRing(),dashRing=UploadRing()
     // Keep one photo resident. A committed command buffer retains its
     // previous texture until that page has finished on the GPU.
+    let february=FebruaryLab()
     private var lastPrint:(name:String,texture:MTLTexture)?
     private func picture(_ name:String?)->MTLTexture {
         guard let name else {return letterpress.texture}
+        if name==FebruaryLab.name {return february.image ?? letterpress.texture}
         if let lastPrint,lastPrint.name==name {return lastPrint.texture}
         if hud.unavailable.contains(name) {return letterpress.texture}
         let root=Bundle.main.resourceURL ?? Bundle.main.bundleURL
@@ -70,26 +72,36 @@ final class Composer {
         if color.width==2 {try fit(quality.width,quality.height)}
         try renderer.draw(game,cam,quality,color,cb,slot:slot,sync:sync,test:test)
         renderer.phases?.mark(.world)
-        try lettering(renderer.worldLabels,cam,signRing,slot,cb,"Road signs, storefronts and number plates")
+        if game.state.february != nil || february.active {
+            try february.expose(game,self,cb,slot,sync)
+        }
+        try lettering(renderer.worldLabels,cam,signRing,slot,cb,"Road signs, storefronts and number plates",street:true)
         if let seat=cam.seat {
             try lettering(renderer.dashLabels,seat.local,dashRing,slot,cb,"Instruments • station and dials")
         }
         try compose(game,cam,cb,slot,overlay)
     }
-    private func lettering(_ labels:[Label3D],_ cam:Viewpoint,_ ring:UploadRing,_ slot:Int,_ cb:MTLCommandBuffer,_ message:String)throws {
+    func lettering(_ labels:[Label3D],_ cam:Viewpoint,_ ring:UploadRing,_ slot:Int,_ cb:MTLCommandBuffer,_ message:String,
+                   street:Bool=false,into:MTLTexture?=nil,against:MTLTexture?=nil)throws {
+        let color=into ?? self.color
         signs.clear()
         for tag in labels {signs.label(tag,cam)}
+        if street,february.image != nil {
+            for card in renderer.current.wetPrints {
+                signs.negative(card.face,card.index,card.develop,cam)
+            }
+        }
         if let buffer=ring.upload(d,slot,signs.v) {
             let pass=MTLRenderPassDescriptor()
             pass.colorAttachments[0].texture=color;pass.colorAttachments[0].loadAction = .load;pass.colorAttachments[0].storeAction = .store
-            pass.depthAttachment.texture=renderer.depth;pass.depthAttachment.loadAction = .load;pass.depthAttachment.storeAction = .store
+            pass.depthAttachment.texture=against ?? renderer.depth;pass.depthAttachment.loadAction = .load;pass.depthAttachment.storeAction = .store
             let sign=try require(cb.makeRenderCommandEncoder(descriptor:pass),"no world type")
             var vp=cam.vp(Float(color.width)/Float(color.height))
             sign.label=message
             sign.setRenderPipelineState(signPS);sign.setDepthStencilState(signDepth)
             sign.setVertexBuffer(buffer,offset:0,index:0);sign.setVertexBytes(&vp,length:MemoryLayout<simd_float4x4>.stride,index:1)
             sign.setFragmentTexture(letterpress.texture,index:0)
-            sign.setFragmentTexture(letterpress.texture,index:1)
+            sign.setFragmentTexture(street ? (february.image ?? letterpress.texture):letterpress.texture,index:1)
             sign.setFragmentTexture(cast,index:2)
             sign.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:signs.v.count)
             sign.endEncoding()
@@ -99,6 +111,12 @@ final class Composer {
         let diffusion=try bloom.build(cb,color,game.visible)
         hud.clear()
         overlay?(hud)
+        if hud.printName==FebruaryLab.name {
+            for i in hud.v.indices where hud.v[i].st.w==1 {
+                if february.image != nil {hud.v[i].st.w=4}
+                else {hud.v[i].st=V4(-1,-1,0,0);hud.v[i].color=V4(0.19,0.23,0.25,1)}
+            }
+        }
         let paper=picture(hud.printName)
         if let name=hud.printName,hud.unavailable.contains(name) {
             // The first failing decode must also show the map. Never

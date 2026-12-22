@@ -46,6 +46,7 @@ final class Mesh {
     var joFitting:Float?
     var v=[Vertex]()
     var labels=[Label3D]()
+    var wetPrints=[(face:Basis,index:Int,develop:Float)]()
     var lamps=[V3]()
     var fittings=[TurningPart]()
     var flock=[PastureAnimal]()
@@ -139,5 +140,5 @@ final class Mesh {
         if s.isEmpty {return}
         labels.append(Label3D(text:s,pos:t.at(at),f:unit(t.z)*(back ? -1:1),top:unit(t.y),size:size,color:color,bg:bg,highway:highway))
     }
-    func reset() {joFitting=nil;joRig=RigOut();eyeForPortraits=nil;v.removeAll(keepingCapacity:true);labels.removeAll(keepingCapacity:true);lamps.removeAll(keepingCapacity:true);fittings.removeAll(keepingCapacity:true);flock.removeAll(keepingCapacity:true);t = .identity}
+    func reset() {joFitting=nil;joRig=RigOut();eyeForPortraits=nil;v.removeAll(keepingCapacity:true);labels.removeAll(keepingCapacity:true);wetPrints.removeAll(keepingCapacity:true);lamps.removeAll(keepingCapacity:true);fittings.removeAll(keepingCapacity:true);flock.removeAll(keepingCapacity:true);t = .identity}
 }

@@ -149,7 +149,8 @@ struct PadRouter {
         if fresh.contains(.south) {output.press=context == .desk ? "space":"return";return output}
         switch context {
         case .album:
-            if fresh.contains(.l1) {output.press="left"}
+            if fresh.contains(.north) {output.press="p"}
+            else if fresh.contains(.l1) {output.press="left"}
             else if fresh.contains(.r1) {output.press="right"}
             else if fresh.contains(.west) {output.press="j"}
             else if !fresh.isDisjoint(with:[.touch,.view]) {output.press="m"}

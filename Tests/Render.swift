@@ -10,6 +10,8 @@ import simd
         if CommandLine.arguments.contains("--parade-coach") {try ParadeCoachTests.run();try HedleyBoardingTests.run();return}
         if CommandLine.arguments.contains("--two-pips") {
             let art=try ArtLibrary.bundled.get()
+            let errorsInPrint=DoublePrint.check(PilotLines.scenes)
+            if !errorsInPrint.isEmpty {throw GameError.message(errorsInPrint.joined(separator:" / "))}
             try Assemblies.pipCarChecks(art)
             try Assemblies.pipRainChecks(art)
             try Assemblies.pipLadderChecks(art)

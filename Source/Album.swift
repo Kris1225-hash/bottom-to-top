@@ -115,6 +115,9 @@ extension Canvas {
 extension Canvas {
     func postcards(_ g:Game,_ ui:Panels) {
         let state=ui.album,card=state.card
+        if let leaf=state.printLeaf,let roll=g.state.february,roll.printable {
+            firstPage(roll,leaf,ui);return
+        }
         guard let siteIndex=g.catalog.lookup[card.id] else {return}
         let site=g.catalog.markers[siteIndex]
         let known=g.state.collected.contains(card.id)
@@ -131,6 +134,9 @@ extension Canvas {
         tri(V2(93,92),V2(106,79),V2(117,92),lemon)
         disc(V2(105,71),4,lemon)
         text("POSTCARDS",146,53,42,parchment,.black,.left,1,-1.07,0.11)
+        if g.state.february?.printable==true {
+            text(ui.hint("P","Y")+"    Wick in February",818,69,17,lemon,.bold,.center)
+        }
         text(have==count ? "COMPLETE SET":"COLLECTED",1338,71,13,accent,.black,.right,1,2.1)
         text(String(format:"%02d / %02d",have,count),1525,58,30,parchment,.mono,.right)
         let flip=state.turning ? clamp(ui.modalTime/0.21,0,1):1
@@ -197,5 +203,83 @@ extension Canvas {
         text(ui.padActive ? ui.legend("LB / RB")+"    Browse":"←  →    Browse",443,844,15,parchment,.bold,.center)
         if have<count {text(ui.hint("J","X")+"   Next missing",871,844,15,parchment,.bold,.center)}
         text(ui.hint("M",ui.sony ? "TOUCHPAD":"VIEW")+"   Show on atlas",1519,844,15,parchment,.bold,.right)
+    }
+}
+
+extension Canvas {
+    /// Front flyleaf. Neither of these is a collectible or a fast travel
+    /// target. Hinges, paper clips and writing move with each photograph.
+    func firstPage(_ roll:February,_ leaf:Album.Leaf,_ ui:Panels) {
+        let state=ui.album
+        let mine=leaf == .mine || (leaf == .spread && !roll.nel)
+        let open=leaf != .spread
+        let part=mine ? V4(0.5,0,1,1):V4(0,0,0.5,1)
+        let ours:DoublePrint.Card=roll.held ? .ladder:.yours
+        let caption:DoublePrint.Caption=roll.wick ? (roll.damp==true ? .wet:.dry):.bare
+        let posted=roll.posted==true
+        let stock:DoublePrint.Wear=posted ? .posted:roll.wasWet==true ? .wiper:.kept
+        let mintInk=0x9ce2c7
+        let amber=0xffce77
+        box(0,0,1600,900,0x0b1922,0.987)
+        fade(0,0,1600,900,0x34524e,0.55,0,false)
+        // Pencil-ruled divider with the same two holes as the little print.
+        box(72,58,49,38,parchment)
+        box(82,62,35,29,0x26433f)
+        for y:Float in [68,79] {disc(V2(77,y),2.55,tar)}
+        text("WICK IN FEBRUARY",143,50,43,parchment,.black,.left,1,-1.2,0.099)
+        text("THE LIZARD    /    FIRST LIGHT",1525,70,15,mintInk,.black,.right,1,2.3)
+        let x:Float=59,y:Float=125,w:Float=1012
+        let t=clamp(ui.modalTime/0.415,0,1)
+        let spreadInk:Float=open ? 0.08:1
+        doubleSpread(x,y,w,yours:roll.ownPrint && leaf != .mine ? ours:nil,photo:FebruaryLab.name,
+                     part:V4(0.5,0,1,1),theirs:roll.nel && leaf != .theirs,theirPart:V4(0,0,0.5,1),
+                     posted:posted && roll.ownPrint && !roll.nel,caption:caption,grain:spreadInk)
+        if open {
+            let slot=DoublePrint.slot(mine ? .right:.left,x,y,w)
+            let hand=DoublePrint.Pose(99,126,923,lean:mine ? 1.07:-1.81,bend:0.09,lift:0.98)
+            let alpha=state.turning ? 1:ease(0,0.75,t)
+            box(x-20,y-8,w+40,680,0x08131a,alpha*0.58)
+            var pose=state.turning ? hand:slot.toward(hand,t)
+            if state.turning {pose=hand.flipped(state.back ? t:1-t)}
+            doublePrint(mine ? ours:.theirs,pose,photo:FebruaryLab.name,part:part,wear:mine ? stock:.desk,
+                        grain:ease(0.31,0.65,ui.modalTime))
+        }
+        let band=open ? (mine ? "02   /   JO’S COPY":"01   /   NEL’S COPY"):"THE FIRST TWO EXPOSURES"
+        text(band,1138,164,14,mintInk,.black,.left,1,1.77)
+        let label=open ? (mine ? "The second one":"The alibi"):"A little weather"
+        text(label,1136,207,33,parchment,.black,.left,1,-0.8,0.04,385)
+        box(1139,269,379,1,0x729089,0.67)
+        let words:String
+        if !open {
+            if roll.nel && !roll.ownPrint {words="Nel’s got the one they sent to the station. The other one’s still out there."}
+            else if roll.nel {words="One for the man who paid for the weather. One for the person who stood in it."}
+            else {words="“The second one’s always better. Nobody’s trying.”"}
+        } else if mine {
+            if roll.wick {words=caption.words}
+            else if posted {words="“They found me. I didn’t think they would, with that address.”"}
+            else if roll.held {words="“She needed both hands. I held the ladder.”"}
+            else if roll.wasWet==true {words="“She’d tucked it under the wiper. Got a bit soft at the edges.”"}
+            else {words="“She said mind your thumbs. I’ve put one right in it.”"}
+        } else {
+            words=Morning.lines("nel/photo/"+roll.shot.rawValue).first?.words ?? "A car in Wick."
+        }
+        _=paragraph(words,1139,307,22,377,parchment,.plain)
+        text(!open || mine ? "LOVEDAY   /   INSTANT FILM":"NEL   /   TIDE FM",1139,533,13,amber,.black,.left,1,1.27)
+        if roll.nel && roll.ownPrint {
+            for i in 0...1 {
+                let hot=open && (mine == (i==1))
+                panel(1139+Float(i)*193,579,184,42,6,hot ? mintInk:0x264249)
+                text(i==0 ? "01    NEL":"02    JO",1231+Float(i)*193,593,14,hot ? tar:parchment,.bold,.center,1,1.28)
+            }
+        } else {
+            text(roll.ownPrint ? "02     TWO PIPS":"01     ONE PIP",1139,581,15,grayText,.mono)
+        }
+        let button=open ? (state.back ? "VIEW FRONT":"TURN OVER"):"PICK UP PRINT"
+        panel(1139,676,380,69,8,amber)
+        text(ui.hint("RETURN","A")+"    "+button,1329,701,16,tar,.black,.center,1,0.72,0,353)
+        box(70,814,1455,1,0x5b757e,0.66)
+        text(ui.hint("ESC","B")+(open ? "   Put down":"   Back"),77,844,15,parchment,.bold)
+        text(ui.padActive ? ui.legend("LB / RB")+"    Browse":"←  →    Browse",468,844,15,parchment,.bold,.center)
+        text(ui.hint("P","Y")+"   Postcards",1519,844,15,parchment,.bold,.right)
     }
 }

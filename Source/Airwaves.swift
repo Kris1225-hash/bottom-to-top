@@ -108,6 +108,13 @@ extension Game {
         let live=airChoice==0
         let call=[scene.first,AirLine("jo",part.jo),AirLine("mags",part.answer)]
         logCut("Reverse charge call",call,2,interrupt:true)
+        if let photo=state.february,photo.nel {
+            if state.ladyCar != nil {logCut("Front seat",Morning.lines("lady/mags"))}
+            else if photo.shot != .gone {
+                let detail=photo.shot == .legs ? "shoes":photo.shot == .asleep ? "hat":"coat"
+                logCut("In the picture",Morning.lines("mags/photo/"+detail))
+            }
+        }
         state.story?.consent=live
         say(live ? state.liveHint:"Wick   /   Mags stays off air",5)
         if state.goal?.hasPrefix("call/")==true {state.goal=nil;nav=NavPath()}
@@ -209,6 +216,7 @@ extension Game {
         }
         if state.story?.queue.isEmpty==false {state.story?.advance(dt)}
         if state.sale != nil {return}
+        if state.february != nil {februaryRadio()}
         if state.penny != nil || state.boxOffice != nil {
             tickSlipway(dt)
             return

@@ -154,6 +154,7 @@ struct ArtPack {
 
 enum Portrait:String,CaseIterable {
     case treve="portraittreve",nance="portraitnance",jory="portraitjory",martin="portraitmartin",loveday="portraitloveday"
+    case effie="portraiteffie",alec="portraitalec"
     case denise="portraitdenise",audrey="portraitaudrey",hector="portraithector"
     case comfort="portraitcomfort",reg="portraitreg",imogen="portraitimogen"
     case senga="portraitsenga",rafferty="portraitrafferty"
@@ -223,7 +224,7 @@ struct ArtLibrary {
             (["elm","oak","pine","spruce"],3),(["outcrop","heather","gorse"],2),
             (["bentgrass","sedge","buttercup"],1),(["timingarch","pennant"],2),
             (["weighhouse","forklift","stillage","skip","pallet"],2),
-            (["denise","audrey","hector"],2),(["denisebag","squeezebox","ripple","scoop"],2),
+            (["denise","audrey","hector","effie","alec","hallchair"],2),(["denisebag","squeezebox","ripple","scoop"],2),
             (["loveday","comb","rosecan","ladder","portraitkit","schoolradio","wickflat"],2),(["washmitt"],1),
             (["fisherlift","dace","hedley","treve","nance","jory","martin"],2),(["lotbin"],3),
             (["senga","rafferty","donnie","aggie","maryhill","comfort","reg","imogen"],2),
@@ -253,7 +254,7 @@ struct ArtLibrary {
     static let rigidBudgets:[String:[Int]]=[
         "crier":[790,185,40],"foldedcopy":[550,96],"vintagepress":[2900,645,110],
         "portway":[2200,580,98],"saxon":[2200,580,98],"chaffron":[2200,580,98],
-        "denisebag":[1700,360],"scoop":[900,180],
+        "hallchair":[1750,300],"denisebag":[1700,360],"scoop":[900,180],
         "sunchair":[1540,144],"elevenses":[1950,194],"weatherbox":[880,80],
         "puffer":[4700,960,205],"doohoose":[2350,510,126],
         "swivel":[1600,325,72],"clydebollard":[552,108,28],"quayladder":[390,88,32],
@@ -359,7 +360,7 @@ struct ArtLibrary {
                     let pivot=V3(0,1.50,-0.005)
                     let budget:Int
                     switch kind {
-                    case .denise,.audrey,.hector:budget=2800
+                    case .effie,.alec,.denise,.audrey,.hector:budget=2800
                     case .treve,.nance,.jory,.martin,.loveday:budget=2500
                     case .senga,.rafferty,.comfort,.reg,.imogen,.dace,.hedley,.halves:budget=2900
                     case .win,.keast:budget=2600
@@ -442,9 +443,9 @@ struct ArtLibrary {
                         throw GameError.message("Incorrect Freehub bicycle joint or triangle count")
                     }
                 }
-                let localActor=["wincopper","wincardy","keast","senga","rafferty","donnie","aggie","maryhill","comfort","reg","imogen","dace","hedley","treve","nance","jory","martin","loveday","denise","audrey","hector"].firstIndex(of:key.name)
+                let localActor=["wincopper","wincardy","keast","senga","rafferty","donnie","aggie","maryhill","comfort","reg","imogen","dace","hedley","treve","nance","jory","martin","loveday","denise","audrey","hector","effie","alec"].firstIndex(of:key.name)
                 if let i=localActor {
-                    guard (0...1).contains(key.level),m.triangles<=[[9000,1500],[4700,1300],[4900,1350],[5100,1200],[5100,1200],[3600,930],[3600,930],[3600,930],[5100,1200],[5100,1200],[5100,1200],[5150,1200],[5150,1200],[4200,1200],[4200,1200],[4200,1200],[4200,1200],[5100,1200],[5100,1200],[5100,1200],[5100,1200]][i][key.level],m.parts.count==13 else {
+                    guard (0...1).contains(key.level),m.triangles<=[[9000,1500],[4700,1300],[4900,1350],[5100,1200],[5100,1200],[3600,930],[3600,930],[3600,930],[5100,1200],[5100,1200],[5100,1200],[5150,1200],[5150,1200],[4200,1200],[4200,1200],[4200,1200],[4200,1200],[5100,1200],[5100,1200],[5100,1200],[5100,1200],[5100,1200],[5100,1200]][i][key.level],m.parts.count==13 else {
                         throw GameError.message("Check the figure budget for "+key.name)
                     }
                     if i==0 && key.level==0 {

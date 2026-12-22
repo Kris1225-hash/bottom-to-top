@@ -614,7 +614,8 @@ extension Canvas {
             text(ui.hint("SHIFT","RB") + "   "+pace+"      "+ui.hint("M","↑")+"   Map",1432,830,13,parchment,.bold,.center)
         }
         var prompt="",keyName="E"
-        if let (button,word)=g.salePrompt {(keyName,prompt)=(button,word)}
+        if let (button,word)=g.morningPrompt {(keyName,prompt)=(button,word)}
+        else if let (button,word)=g.salePrompt {(keyName,prompt)=(button,word)}
         else if g.atLongStay {prompt=g.nextWatch==6 ? "Long Stay   /   Tea at sunrise   •   06:00":"Long Stay   /   Tea at six   •   18:00"}
         else if g.chipOrder {prompt=s.hotChips ? "Still hot   /   Sprint boost":"Cod Shop   /   Chips   £3   /   Sprint boost"}
         else if let shop=g.ragNearby {prompt="Back on the Rail    /    "+shop.town+"    ·    Try on"}

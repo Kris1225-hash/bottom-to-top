@@ -7,13 +7,24 @@ import simd
 struct February:Codable {
     enum Shot:String,Codable {case gone,asleep,legs,moved,looked,stood}
     enum Delivery:String,Codable {case developing,hand,wiper,post,album}
-    struct Exposure:Codable {
+    struct Exposure:Codable,Equatable {
         var pos:V2,yaw:Float,step:Float,speed:Float
         var car:Bool,asleep:Bool,holding:Bool,seated:Bool
         var seconds:Float
+        var woke:Float?
+        var slide:Bool?
+        var left:Float?
+        var closed:Float?
+        var wear:RigOut?
+        var distanceUp:Float?
+        var lightHour:Float?
+        var time:Float?
         var valid:Bool {
             pos.x.isFinite && pos.y.isFinite && abs(pos).max()<200000 && yaw.isFinite &&
-            abs(yaw)<100000 && abs(step)<1e10 && (0...200).contains(speed) && (0...2000).contains(seconds)
+            abs(yaw)<100000 && abs(step)<1e10 && (0...200).contains(speed) && (0...2000).contains(seconds) &&
+            (-2...60).contains(woke ?? 0) && (0...2000).contains(left ?? 0) &&
+            (0...2000).contains(closed ?? 0) && (-2...100).contains(distanceUp ?? 0) &&
+            (0...24).contains(lightHour ?? 0) && (0...3600).contains(time ?? 0)
         }
     }
     var shot:Shot
@@ -24,6 +35,11 @@ struct February:Codable {
     var seen:Bool=false
     var nel:Bool=false
     var wick:Bool=false
+    var damp:Bool?
+    var posted:Bool?
+    var wasWet:Bool?
+    var ownPrint:Bool {delivery == .hand || delivery == .album}
+    var printable:Bool {second != nil && (ownPrint || nel)}
     var valid:Bool {first.valid && second?.valid != false}
 }
 
@@ -159,7 +175,9 @@ struct Morning:Codable {
     }
     func exposure(_ r:Run)->February.Exposure {
         .init(pos:r.pos,yaw:r.yaw,step:r.stepPhase,speed:length(r.velocity),
-              car:left==nil,asleep:title,holding:holding,seated:r.driving,seconds:clock)
+              car:left==nil,asleep:title,holding:holding,seated:r.driving,seconds:clock,
+              woke:woke,slide:slid,left:left,closed:doorClosed,wear:r.wardrobe?.wearing,
+              distanceUp:r.lift,lightHour:r.hours,time:r.clock)
     }
     func classify(_ e:February.Exposure)->February.Shot {
         if !e.car {return .gone}
@@ -217,6 +235,7 @@ extension Game {
         if state.february?.delivery == .wiper,
            let car=state.parked.first(where:{$0.id==p.midge}),distance_squared(state.pos,car.p)<sq(3) {
             state.february?.delivery = .hand
+            state.february?.wasWet=true
             say("February   /   Photograph collected")
             return true
         }
@@ -229,7 +248,10 @@ extension Game {
             p.cue("car/lady",interrupt:true)
         }
         p.holding=false;p.doorClosed=p.clock
-        if state.february?.delivery == .wiper {state.february?.delivery = .album}
+        if state.february?.delivery == .wiper {
+            state.february?.delivery = .album;state.february?.wasWet=true
+            say("Photograph in your postcards   /   O",4)
+        }
         state.morning=p
     }
     private func handover(_ p:inout Morning) {
@@ -302,6 +324,10 @@ extension Game {
             let near=distance_squared(state.pos,PipCar.bay+V2(-2.26,-0.98))<9
             let delivery:February.Delivery=near && !state.motoring ? .hand:p.drivingAway ? .post:.wiper
             state.february?.delivery=delivery
+            if delivery == .post {state.february?.posted=true}
+        }
+        if p.f>=48 && p.f<48+dt && state.february?.delivery == .hand && state.job==nil {
+            say("February   /   Kept with your postcards",4.6)
         }
         if p.f<0 && distance_squared(state.pos,Morning.board)<sq(2.38) && !state.motoring && p.handedOver {
             p.nearSign+=dt
@@ -359,7 +385,7 @@ extension Game {
             }
         }
         if p.f>73 && !p.bus.exists && !p.boat.exists && fromBay>sq(130) {
-            if state.february?.delivery == .wiper {state.february?.delivery = .post}
+            if state.february?.delivery == .wiper {state.february?.delivery = .post;state.february?.posted=true}
             state.morning=nil
         } else {state.morning=p}
     }
@@ -480,5 +506,39 @@ extension Morning {
         let neck=root.moved(V3(0,1.50-drop,-0.005),0,0.046*nod)
         return Subject(feet:root,neck:neck,head:PipComb.Head(world:neck,in:base,still:canTurn ? 1:0),
                        drop:drop,imprint:attention?.imprint ?? 1)
+    }
+}
+
+extension Game {
+    /// Optional radio replies cannot interrupt a job, a ringing phone,
+    /// or the first exchange with Nel. Tape playback remains available
+    /// even if speech is turned off.
+    func februaryRadio() {
+        guard let paper=state.february,state.story?.queue.isEmpty != false,
+              state.penny==nil,state.boxOffice==nil,state.trial==nil,state.driving,
+              state.morning?.caption==nil else {return}
+        let occupied=state.ladyCar != nil && state.ladyCar==state.car?.id
+        if state.law.level>0 {
+            if occupied,state.story?.heard.contains("feb/wanted") != true {
+                logCut("Two in the Midge",Morning.lines("lady/police"))
+                state.story?.heard.insert("feb/wanted")
+            }
+            return
+        }
+        guard state.job==nil,state.mph>11,state.clock>8 else {return}
+        if !paper.nel && state.done.contains(0) && paper.second != nil {
+            var lines=Morning.lines("nel/photo/"+paper.shot.rawValue)
+            if paper.held {lines+=Morning.lines("nel/ladder")}
+            logCut("Wick in February",lines)
+            state.february?.nel=true
+            emit("February • on air • "+paper.shot.rawValue)
+        } else if occupied,state.morning==nil,let id=state.ladyCar,
+                  distance_squared(state.pos,PipCar.bay)>sq(240) {
+            let stage=min(3,Int(distance(state.pos,PipCar.bay)/6000))
+            let lines=Morning.lines("lady/road")
+            if lines.indices.contains(stage) {
+                onceOnAir("feb/seat/\(id)/\(stage)","Passenger side",lines[stage])
+            }
+        }
     }
 }

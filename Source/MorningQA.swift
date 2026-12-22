@@ -13,7 +13,7 @@ extension QA {
             var run=MorningTake(choice)
             run.reload=opt.has("--reload") || which=="all"
             let script:[(Float,String)]=[(0.5,"wick"),(3.6,"sleep"),(5.94,"glove"),(8.97,"title"),(9.86,"boot"),(10.26,"out"),(10.83,"feet"),(11.32,"wobble"),(12.31,"over"),(14.88,"seat"),(19.22,"rain"),(25.76,"please")]
-            let after:[(Float,String)]=[(-0.63,"ready"),(0.24,"flash"),(1.68,"again"),(4.7,"down"),(7.71,"yard"),(9.7,"trailer"),(11.27,"boat"),(14.04,"can"),(16.85,"contact"),(18.68,"prints"),(21.35,"pack"),(24.68,"back"),(26.58,"quiet"),(27.62,"take"),(29.36,"hat"),(30.23,"wipe"),(32.84,"comb"),(34.26,"pat"),(36.05,"photo"),(44.32,"sign"),(49.56,"run"),(52.65,"service"),(60.19,"fare"),(63.97,"signoff"),(64.8,"pips"),(68.7,"bus"),(70.08,"away"),(72.09,"paid"),(74.19,"puff"),(77,"bye")]
+            let after:[(Float,String)]=[(-0.63,"ready"),(0.24,"flash"),(1.68,"again"),(4.7,"down"),(7.71,"yard"),(9.7,"trailer"),(11.27,"boat"),(14.04,"can"),(16.85,"contact"),(19.68,"prints"),(21.35,"pack"),(24.68,"back"),(26.58,"quiet"),(27.62,"take"),(29.36,"hat"),(30.23,"wipe"),(32.84,"comb"),(34.26,"pat"),(36.05,"photo"),(44.32,"sign"),(49.56,"run"),(52.65,"service"),(60.19,"fare"),(63.97,"signoff"),(64.8,"pips"),(68.7,"bus"),(70.08,"away"),(72.09,"paid"),(74.19,"puff"),(77,"bye")]
             var seen=Set<String>()
             let profile=opt.has("--profile-wick")
             var cpu=[Double](),gpu=[Double](),wall=[Double]()
@@ -50,6 +50,13 @@ extension QA {
                 }
             }
             try film?.close()
+            if opt.has("--prints") && opt.has("--fast") {
+                _=try autoreleasepool {try frame(sync:true)}
+            }
+            if let sheet=s.composer.february.image,!profile && (!opt.has("--fast") || opt.has("--prints")) {
+                let file=out.appendingPathComponent(choice.rawValue+"-pair.png")
+                try writePNG(pixels(sheet),sheet.width,sheet.height,file)
+            }
             if profile && !cpu.isEmpty {
                 log("\(s.composer.frame.width)x\(s.composer.frame.height)  •  \(cpu.count) draws after 20 warm-up frames")
                 log("CPU update + encode  "+describe(cpu))
@@ -62,6 +69,7 @@ extension QA {
                 throw GameError.message("Wick • "+choice.rawValue+" • "+(run.issue ?? "lost scene"))
             }
             log("PASS • "+choice.rawValue+" • "+record.shot.rawValue+" • \(run.tick) ticks, \(run.saves) resumes, \(g.state.contacts) contacts")
+            if opt.has("--prints") {try checkPrints(choice,record)}
             try saveLog("february.txt")
         }
     }
@@ -108,5 +116,72 @@ extension QA {
                 try take(i,shell.at(q),shell.at(aim),tight ? 0.649:0.904)
             }
         }
+    }
+}
+
+extension QA {
+    func checkPrints(_ choice:MorningTake.Choice,_ roll:February)throws {
+        let root=choice.rawValue+"-"
+        let wrong=DoublePrint.check(PilotLines.scenes)
+        for issue in wrong {log("Photo check • "+issue)}
+        let original=g.state
+        let count=original.collected.count
+        defer {s.show(.play);g.state=original;g.refresh()}
+        func photo(_ tag:String,_ t:Float=0.9)throws {
+            s.ui.modalTime=t
+            try autoreleasepool {try snap(root+tag)}
+        }
+        func check(_ ok:Bool,_ title:String)throws {
+            guard ok else {throw GameError.message("February • "+title)}
+        }
+        // Follow the same controller path for a player who reads the paper
+        // now and another who gets Nel's copy before opening the album.
+        if roll.ownPrint {
+            s.openAlbum()
+            try check(s.ui.album.printLeaf == .spread,"missing flyleaf")
+            try photo("album")
+            s.albumPress("return");try photo("yours")
+            s.albumPress("return");try photo("turn",0.194);try photo("pencil")
+            try check(s.ui.album.printLeaf == .mine && s.ui.album.back,"card flip")
+            s.albumPress("escape");s.albumPress("escape")
+            try check(s.ui.page == .play,"put away")
+        }
+        // The independent radio fixture starts after Dead air. No completion
+        // is awarded in the real take or in the save used to resume it.
+        g.state.done.append(0)
+        if g.state.car==nil {g.state.car=g.state.parked.removeFirst()}
+        g.state.speed=15
+        g.state.story?.stop()
+        g.februaryRadio()
+        try check(g.state.february?.nel==true,"missed radio reply")
+        let lines=g.state.story?.queue.map{$0.words} ?? []
+        try check(lines.first==Morning.lines("nel/photo/"+roll.shot.rawValue).first?.words,"incorrect reply")
+        g.state.story?.stop();g.februaryRadio()
+        try check(!(g.state.story?.queue.first?.words==lines.first),"duplicate reply")
+        g.state.car=original.car;g.state.parked=original.parked
+        g.state.speed=original.speed
+        s.openAlbum()
+        if s.ui.album.printLeaf==nil {s.albumPress("p")}
+        try photo("spread")
+        s.albumPress("left");try photo("theirs")
+        s.albumPress("return");try photo("desk")
+        s.albumPress("p");try photo("cards")
+        try check(s.ui.album.printLeaf==nil && g.state.collected.count==count,"postcard count changed")
+        s.albumPress("p")
+        s.ui.padActive=true;s.ui.sony=true
+        s.padRouter=PadRouter()
+        func tap(_ b:PadButton) {
+            for held in [false,true,false] {
+                s.pollPad(PadSample(kind:"DualSense",held:held ? [b]:[]),1/60)
+            }
+            s.ui.modalTime=1
+        }
+        tap(.south);tap(.south)
+        try check(s.ui.album.back,"controller turn")
+        tap(.north);try check(s.ui.album.printLeaf==nil,"controller bookmarks")
+        tap(.north);try photo("pad")
+        tap(.east);try check(s.ui.page == .play,"controller put away")
+        if !wrong.isEmpty {throw GameError.message("In the album • "+wrong.joined(separator:", "))}
+        log("PASS • ink and joins, conditional reply, two copies, original count, keyboard and injected DualSense")
     }
 }

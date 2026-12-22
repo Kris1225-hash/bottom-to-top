@@ -1,4 +1,48 @@
-"""Hard Shoulder FM · group 100 · folds. DRAFT. The squeezebox is whole at both levels, the loose things come next."""
+"""Hard Shoulder FM · group 100 · folds. A squeezebox, a handbag, Keith and a scoop.
+
+Metres, +Y up. Needs nothing at module level but math. No lettering anywhere. Levels 0 and 1 have the same parts on the same pivots.
+
+SQUEEZEBOX   origin at the back of the case, half way up, on the seam between treble and folds. +X his right, +Z away from him, the same way round as he is
+  on hector  box = actor - (-0.010, 1.203, 0.168) with no turn, so it hangs on torso at (-0.010, 0.293, 0.168) from the joint. The back is 4 mm off his frills, the top
+             5 mm under his bow tie, and when he sits the feet are 5 mm over his lap
+  parts      treble (0, 0, 0), folds (0, 0, 0), bass (-0.160, 0, 0), straps (0, 0, 0)
+  bellows    scale folds in X by s and move bass along X by 0.160*(1 - s)
+                 shut         s 0.40   bass +0.096
+                 as drawn     s 1.00   bass  0
+                 wide open    s 1.80   bass -0.128      2.10 is as much as the cloth looks able to stand
+             right edge x 0.156. Left edge, his hand strap included, -(0.160*s + 0.159), which is -0.223 shut and -0.447 open. Use that against a car door
+  right hand the forearm and hand are one stiff piece, 0.40 from elbow to fingertip, so the keys are laid back 26 degrees to meet it and face (0.438, 0, 0.899).
+             Hold the elbow at actor (0.471, 1.210, 0.055) and leave it there. Palm to the keys, thumb up, forearm along (-0.899*cos(p), -sin(p), 0.438*cos(p)).
+             The middle finger then lands on a white key at box (0.125, y, 0.058): p 0 gives y 0.066, which is the mended one, 9 degrees gives 0.008, 20 degrees
+             gives -0.077. Swinging p is how he plays up and down
+  left hand  palm flat to the outer face, thumb up, under the strap. The middle of the palm, neutral actor (-0.287, 0.812, 0.044), goes to box
+             (-(0.160*s + 0.121), y, 0.050). Elbows are actor coordinates, turned in is the forearm's angle from +Z towards +X
+                 shut         y -0.056   elbow (-0.254, 1.106, -0.064)   turned in 15
+                 as drawn     y -0.047   elbow (-0.316, 1.115, -0.069)   turned in 8
+                 wide open    y -0.009   elbow (-0.403, 1.153, -0.070)   turned in 0
+             62 mm of room under the strap for 63 of plaster and hand. It is meant to be tight
+  standing   shut, with the rail along X, it sits astride a gate rail up to 85 mm thick, four feet hanging either side. Support point (0, -0.1775, 0.0835), under the
+             two chrome frames. On anything flat it stands on the feet, y -0.185. Hide straps when it is off him
+  straps     one, cut to his jacket: right shoulder, across the back, out under the plaster arm to the foot of the treble. It goes with torso. The left one is rolled
+             up on top of the case. Amber reflector in 'mark' between his shoulder blades
+  picture    a sun on the treble, sky over land inside the folds, and a swallow on the bass with its tail streaming back across them. It only shows when he plays.
+             The odd white key is middle C, y 0.067: a scarf joint, two brass butterflies, four pins
+
+DENISEBAG    origin in the middle of the handle, which runs along Z and is 19 mm thick. Put it at actor (+-0.268, 0.757, 0.048) on her forearm. 0.245 along Z, 0.106
+             through X, foot at y -0.305, 3 mm off her coat if her arm hangs dead straight, so give the arm a degree or two. The luggage label is on +X: for the
+             left hand turn the bag half round Y
+
+RIPPLE       origin under the middle of the base, 0.197 by 0.096 by 0.137
+  parts      body. lid (0, 0.084, -0.068), its back edge, lifts or tips. band (0, 0, -0.008), an elastic band right round him: hide it before the lid moves
+  words      the cream rectangle on the front, 0.094 by 0.034, centre (0, 0.0450, 0.0628), normal (0, -0.1065, 0.9943). Lines run +X to -X. Stand them 1 mm off. 8D2A42
+             looks right. There is also a blank strip of masking tape on the lid, 0.095 by 0.022, centre (0.004, 0.0925, 0.026), read from the front, in case she
+             has written on it. Ash inside at y 0.056 to 0.061
+
+SCOOP        origin in the middle of the grip, which runs along Z, 0.106 long and 0.030 thick. The trough goes out to z 0.265 and opens upwards, 0.140 across with its
+             rolled edge. It goes into the tub square on, X to X
+
+Triangles, near and mid: squeezebox 4442 859 as baked. By hand count denisebag 1249 286, ripple 1011 206, scoop 637 73.
+"""
 from math import cos, sin, tan, tau, sqrt, radians, floor
 
 OPEN = 'open'                                                                                   # what pick returns for a facet nobody can see
@@ -578,7 +622,7 @@ def denisebag(a, lod):
         turned(a, (0.0, -0.0990, q*0.0620), (0, -1, 0), ((0.0, 0.0072), (0.0030, 0.0088), (0.0180, 0.0088), (0.0240, 0.0064)), 8, GILT, pick=lambda i, k: GILT2 if i == 1 and k % 2 else GILT)
         for x in (0.0360, -0.0360):
             turned(a, (x, -0.2995, q*0.1000), (0, -1, 0), ((0.0, 0.0070), (0.0055, 0.0052)), 6, GILT2, (False, True))
-    tube(a, arch, (0.0062, 0.0070, 0.0082, 0.0090, 0.0094, 0.0096, 0.0094, 0.0090, 0.0082, 0.0070, 0.0062), 8, NAVY, (False, False), pick=lambda i, k: ROUTE if k == 5 and 1 < i < 8 else NAVY2 if k in (0, 7) else NAVY)
+    tube(a, arch, (0.0062, 0.0070, 0.0082, 0.0090, 0.0094, 0.0096, 0.0094, 0.0090, 0.0082, 0.0070, 0.0062), 8, NAVY, (False, False), pick=lambda i, k: ROUTE if k == 1 and 1 < i < 8 else NAVY2 if k in (0, 2) else NAVY)
     # a luggage label, on the side that faces the road. One arrow, and it means it
     tube(a, [(0.0070, -0.1120, 0.0680), (0.0230, -0.1460, 0.0690), (0.0385, -0.1790, 0.0690)], 0.0016, 3, GILT2, (False, False))
     fr = ((0.0452, -0.2020, 0.0690), (0.0, 0.0, 1.0), (-0.2370, 0.9715, 0.0), (0.9715, 0.2370, 0.0))
@@ -618,10 +662,10 @@ def facing(k):
 def raspberry(a, fr, k, turn=0.0):
     """Seven snips of red paper and three of green."""
     spots = [(0.0, 0.0)] + [(0.0041*k*cos(tau*j/6 + turn), 0.0045*k*sin(tau*j/6 + turn)) for j in range(6)]
-    shapes = [(disc(x, y, 0.0027*k, 5, turn + j), 0.0004 + 0.0004*(j == 0), (BERRY3, BERRY, BERRY2, BERRY, BERRY3, BERRY2, BERRY)[j]) for j, (x, y) in enumerate(spots)]
-    for t in (-0.6, 0.1, 0.8):
+    shapes = [(disc(x, y, 0.0027*k, 5, turn + j), 0.0014 if j == 0 else 0.0004 + 0.0005*(j % 2), (BERRY3, BERRY, BERRY2, BERRY, BERRY3, BERRY2, BERRY)[j]) for j, (x, y) in enumerate(spots)]
+    for j, t in enumerate((-0.6, 0.1, 0.8)):
         c, s = cos(1.571 + t + turn), sin(1.571 + t + turn)
-        shapes.append((((0.0050*k*c - 0.0018*k*s, 0.0050*k*s + 0.0018*k*c), (0.0050*k*c + 0.0018*k*s, 0.0050*k*s - 0.0018*k*c), (0.0104*k*c, 0.0104*k*s)), 0.0008, SEPAL))
+        shapes.append((((0.0050*k*c - 0.0018*k*s, 0.0050*k*s + 0.0018*k*c), (0.0050*k*c + 0.0018*k*s, 0.0050*k*s - 0.0018*k*c), (0.0104*k*c, 0.0104*k*s)), 0.0014 + 0.0004*(j == 1), SEPAL))
     decal(a, fr, shapes)
 
 
@@ -629,7 +673,7 @@ def ripple(a, lod):
     a.asset('ripple', lod)
     ring = lambda y, w, d, r: [(x, y, z) for x, z in (cut if lod else soft)(w, d, r)]
     if lod:
-        skin(a, [ring(0.0, 0.1640, 0.1040, 0.0220), ring(0.0815, 0.1880, 0.1280, 0.0270), ring(0.0830, 0.1790, 0.1190, 0.0250)], TUB, (True, False), lambda i, k: TUB2 if k % 2 else TUB)
+        skin(a, [ring(0.0, 0.1640, 0.1040, 0.0220), ring(0.0815, 0.1850, 0.1250, 0.0270), ring(0.0830, 0.1790, 0.1190, 0.0250)], TUB, (True, False), lambda i, k: TUB2 if k % 2 else TUB)
         skin(a, [ring(0.0830, 0.1790, 0.1190, 0.0250), ring(0.0570, 0.1745, 0.1145, 0.0245)], TUB2, inward=True)
         solid(a, [(ring(0.0575, 0.1745, 0.1145, 0.0245), (0.0, 0.0, 0.0), None)], ASHES)
     else:
@@ -655,14 +699,11 @@ def ripple(a, lod):
     tide = [(c + 0.0034, c + 0.0098 + 0.0036*sin(tau*(3*s + 0.20)) - 0.5*e) for c, s, e in zip(crest, once, snip)]
     faces = []
     for i, (f, g) in enumerate(zip(stops, stops[1:])):
-        at = lambda u, y: wrap(u, y, 0.0021, lod)
-        strips = [((0.0140, 0.0140), (crest[i], crest[i + 1]), FADED2 if i % 4 == 1 and lod == 0 else FADED)] + ([] if lod else [((tide[i][0], tide[i + 1][0]), (tide[i][1], tide[i + 1][1]), PALE)])
-        for (y0, y1), (y2, y3), key in strips:
-            # the far end of a step is still on this facet, so it is measured from here
-            near, edge = (lambda y: at(f, y)), (lambda y: at(g, y))
-            quad = [near(y0), edge(y1), edge(y3), near(y2)]
-            m = centre(quad)
-            faces += [(p, (0.0, m[1], 0.0), key) for p in proud(quad, (0.0, m[1], 0.0))]
+        strips = [(0.0140, 0.0140, crest[i], crest[i + 1], FADED2 if i % 4 == 1 and lod == 0 else FADED)] + ([] if lod else [(tide[i][0], tide[i + 1][0], tide[i][1], tide[i + 1][1], PALE)])
+        for y0, y1, y2, y3, key in strips:
+            quad = [wrap(f, y0, 0.0021, lod), wrap(g, y1, 0.0021, lod), wrap(g, y3, 0.0021, lod), wrap(f, y2, 0.0021, lod)]
+            c = (0.0, centre(quad)[1], 0.0)
+            faces += [(p, c, key) for p in proud(quad, c)]
     solid(a, faces, FADED)
     front, (w, y0, y1) = facing(0), WORDS
     space = lambda e, h: [front(x, y, h)[0] for x, y in ((-w - e, y0 - e), (w + e, y0 - e), (w + e, y1 + e), (-w - e, y1 + e))]
@@ -712,7 +753,7 @@ def ripple(a, lod):
 # ----------------------------------------------------------------------------
 COUNCIL, COUNCIL2, ZINC, ZINC2, SCOURED, SCOURED2, RUST, SALT, ASHWOOD, ASHWOOD2, TWINE, GRITS = 0xE0672B, 0xC04F1C, (0x8C9694, 'metal'), (0x757F7E, 'metal'), (0xB4BCB8, 'metal'), (0x9FA8A5, 'metal'), 0x8A4A2B, 0xE9E3D5, 0xB88D58, 0x9B7446, 0xD5BC82, 0xB28564
 SECTION = ((-0.0660, 0.0240), (-0.0672, 0.0000), (-0.0590, -0.0225), (-0.0370, -0.0365), (0.0, -0.0410), (0.0370, -0.0365), (0.0590, -0.0225), (0.0672, 0.0000), (0.0660, 0.0240))
-NOSE, HEEL = (0.1760, 0.1980, 0.2270, 0.2470, 0.2540, 0.2470, 0.2270, 0.1980, 0.1760), 0.0660         # where each line of the trough ends, and where they all start
+NOSE, HEEL = (0.1870, 0.2090, 0.2380, 0.2580, 0.2650, 0.2580, 0.2380, 0.2090, 0.1870), 0.0770         # where each line of the trough ends, and where they all start
 
 
 def scoop(a, lod):
@@ -734,10 +775,10 @@ def scoop(a, lod):
     faces += [(outer[0], (0.0, 0.0, 1.0), COUNCIL), (inner[0], (0.0, 0.0, -1.0), SCOURED2)]       # the plate at the heel
     if lod:
         solid(a, faces, ZINC)
-        tube(a, [(-0.0660, 0.0250, 0.1760), (-0.0660, 0.0260, 0.0680), (0.0660, 0.0260, 0.0680), (0.0660, 0.0250, 0.1760)], 0.0042, 3, ZINC2, (False, False))
-        turned(a, (0.0, 0.0, 0.0680), (0, 0, -1), ((0.0, 0.0230), (0.0150, 0.0140), (0.0220, 0.0150), (0.1300, 0.0140)), 5, ASHWOOD, (False, True), lambda i, k: COUNCIL2 if i == 0 else COUNCIL if (i + k) % 3 == 0 else ASHWOOD)
+        tube(a, [(-0.0660, 0.0250, 0.1870), (-0.0660, 0.0260, 0.0790), (0.0660, 0.0260, 0.0790), (0.0660, 0.0250, 0.1870)], 0.0042, 3, ZINC2, (False, False))
+        turned(a, (0.0, 0.0, 0.0790), (0, 0, -1), ((0.0, 0.0230), (0.0150, 0.0140), (0.0220, 0.0150), (0.1320, 0.0140)), 5, ASHWOOD, (False, True), lambda i, k: COUNCIL2 if i == 0 else COUNCIL if (i + k) % 3 == 0 else ASHWOOD)
         return
-    faces += [([outer[-1][k], outer[-1][k + 1], inner[-1][k + 1], inner[-1][k]], (0.0, 0.0, 0.1000), SCOURED) for k in range(8)]
+    faces += [([outer[-1][k], outer[-1][k + 1], inner[-1][k + 1], inner[-1][k]], (0.0, 0.0, 0.1100), SCOURED) for k in range(8)]
     # what is left of the orange, and what has got through it
     def chip(k, corners, tone, h=0.0006):
         pts = []
@@ -750,22 +791,23 @@ def scoop(a, lod):
                                  (3, ((0.2, 0.05), (0.7, 0.03), (0.8, 0.15), (0.4, 0.20)), ZINC2), (0, ((0.3, 0.10), (0.7, 0.13), (0.6, 0.23), (0.35, 0.20)), RUST), (6, ((0.2, 0.36), (0.6, 0.34), (0.7, 0.47), (0.3, 0.52)), ZINC2), (1, ((0.3, 0.44), (0.8, 0.40), (0.7, 0.56)), RUST), (5, ((0.4, 0.06), (0.8, 0.11), (0.5, 0.20)), RUST))]
     solid(a, faces, ZINC)
     # the edge, rolled so it would not have his fingers
-    roll = [(0.0655, 0.0245, 0.1790), (0.0660, 0.0250, 0.1420), (0.0660, 0.0250, 0.1040), (0.0655, 0.0255, 0.0760), (0.0590, 0.0265, 0.0675), (0.0300, 0.0272, 0.0664)]
+    roll = [(0.0655, 0.0245, 0.1900), (0.0660, 0.0250, 0.1530), (0.0660, 0.0250, 0.1150), (0.0655, 0.0255, 0.0870), (0.0590, 0.0265, 0.0785), (0.0300, 0.0272, 0.0774)]
     tube(a, roll + [(-x, y, z) for x, y, z in roll[::-1]], 0.0039, 5, ZINC, pick=lambda i, k: RUST if (5*i + 3*k) % 11 == 0 else COUNCIL if 3 <= i <= 7 and k % 2 else ZINC2 if k == 2 else ZINC)
     for x in (-0.0170, 0.0170):                                                                # two ribs pressed in the floor of it
-        z0, z1, y = 0.0800, 0.2150, -0.0372
-        solid(a, [([(x + s*0.0042, y, z0), (x, y + 0.0032, z0 + 0.010), (x, y + 0.0032, z1 - 0.010), (x + s*0.0042, y, z1)], (x, y - 0.01, 0.15), None) for s in (1, -1)], SCOURED)
-    turned(a, (0.0, 0.0, 0.0670), (0, 0, -1), ((0.0, 0.0260), (0.0030, 0.0250), (0.0110, 0.0158), (0.0290, 0.0150)), 9, COUNCIL2, (False, True), lambda i, k: RUST if (i + k) % 5 == 0 else COUNCIL2 if i else COUNCIL)
+        z0, z1, y = 0.0910, 0.2260, -0.0378
+        sides = [[(x + s*0.0042, y, z0), (x, y + 0.0038, z0 + 0.010), (x, y + 0.0038, z1 - 0.010), (x + s*0.0042, y, z1)] for s in (1, -1)]
+        tips = [[(x + 0.0042, y, z), (x - 0.0042, y, z), (x, y + 0.0038, z + e)] for z, e in ((z0, 0.010), (z1, -0.010))]
+        solid(a, [(pts, (x, y - 0.0100, 0.1585), None) for pts in sides + tips], SCOURED)
+    turned(a, (0.0, 0.0, 0.0780), (0, 0, -1), ((0.0, 0.0260), (0.0030, 0.0250), (0.0110, 0.0158), (0.0290, 0.0150)), 9, COUNCIL2, (False, True), lambda i, k: RUST if (i + k) % 5 == 0 else COUNCIL2 if i else COUNCIL)
     for x, y in ((0.0190, 0.0110), (-0.0190, 0.0110), (0.0, -0.0220)):
-        turned(a, (x, y, 0.0650), (0, 0, -1), ((-0.0010, 0.0042), (0.0022, 0.0034)), 5, ZINC2, (False, True))
-        turned(a, (x, y, 0.0674), (0, 0, 1), ((-0.0010, 0.0046), (0.0020, 0.0036)), 5, SCOURED2, (False, True))
+        turned(a, (x, y, 0.0732), (0, 0, -1), ((-0.0010, 0.0042), (0.0024, 0.0034)), 5, ZINC2, (False, True))
+        turned(a, (x, y, 0.0784), (0, 0, 1), ((-0.0010, 0.0046), (0.0020, 0.0036)), 5, SCOURED2, (False, True))
     # the grip. Painted by the council, repainted by the council, and then just held
-    turned(a, (0.0, 0.0, 0.0420), (0, 0, -1), ((0.0, 0.0128), (0.0060, 0.0142), (0.0360, 0.0158), (0.0720, 0.0152), (0.0940, 0.0140), (0.1010, 0.0150), (0.1060, 0.0112)), 9, ASHWOOD, (True, True), lambda i, k: COUNCIL if i in (0, 4, 5) and (i + k) % 4 else ASHWOOD2 if (3*i + k) % 4 == 0 else COUNCIL2 if i == 3 and k in (1, 5) else ASHWOOD)
-    loop = [(0.0, 0.0, -0.0630), (0.0040, -0.0060, -0.0700), (0.0080, -0.0240, -0.0800), (0.0030, -0.0420, -0.0850), (-0.0050, -0.0400, -0.0830), (-0.0060, -0.0210, -0.0770), (-0.0030, -0.0050, -0.0690), (0.0, 0.0, -0.0630)]
+    turned(a, (0.0, 0.0, 0.0530), (0, 0, -1), ((0.0, 0.0128), (0.0060, 0.0142), (0.0360, 0.0158), (0.0720, 0.0152), (0.0940, 0.0140), (0.1010, 0.0150), (0.1060, 0.0112)), 9, ASHWOOD, (True, True), lambda i, k: COUNCIL if i in (0, 4, 5) and (i + k) % 4 else ASHWOOD2 if (3*i + k) % 4 == 0 else COUNCIL2 if i == 3 and k in (1, 5) else ASHWOOD)
+    loop = [(0.0, 0.0, -0.0520), (0.0040, -0.0060, -0.0590), (0.0080, -0.0240, -0.0690), (0.0030, -0.0420, -0.0740), (-0.0050, -0.0400, -0.0720), (-0.0060, -0.0210, -0.0660), (-0.0030, -0.0050, -0.0580), (0.0, 0.0, -0.0520)]
     tube(a, loop, 0.0015, 3, TWINE, (False, False))                                            # the nail it hung on is still in the shed
-    for x, z, r, t in ((-0.0200, 0.0730, 0.0042, 0.3), (-0.0120, 0.0790, 0.0032, 1.1), (0.0060, 0.0725, 0.0038, 2.0), (0.0240, 0.0760, 0.0044, 0.8), (0.0310, 0.0860, 0.0030, 1.7), (-0.0310, 0.0820, 0.0034, 2.6)):
-        y = -0.0385 + 0.0060*abs(x)/0.0370
-        turned(a, (x, y - 0.0006, z), (0.2*sin(t), 1.0, 0.2*cos(t)), ((0.0, r), (0.9*r, 0.55*r)), 4, GRITS, (False, True), lambda i, k, t=t: SALT if k == int(3*t) % 4 else GRITS)
+    for x, z, r, t in ((-0.0200, 0.0840, 0.0042, 0.3), (-0.0120, 0.0900, 0.0032, 1.1), (0.0060, 0.0835, 0.0038, 2.0), (0.0240, 0.0870, 0.0044, 0.8), (0.0310, 0.0970, 0.0030, 1.7), (-0.0310, 0.0930, 0.0034, 2.6)):
+        turned(a, (x, 0.1250*abs(x) - 0.0396, z), (0.2*sin(t), 1.0, 0.2*cos(t)), ((0.0, r), (0.9*r, 0.55*r)), 4, GRITS, (False, True), lambda i, k, t=t: SALT if k == int(3*t) % 4 else GRITS)
 
 
 def create(a):

@@ -213,7 +213,9 @@ extension Mesh {
         if p.f<PipMarch.begin {pipSign(board,level)}
         let tripod=water.tripod(g,p)
         pipTripod(tripod,detail:level,character:p.f>=PipTripod.from && p.f<26,
-                  camera:p.f<PipMarch.begin,showCan:p.f>=PipTripod.from,heldLadder:p.kindly)
+                  camera:p.f<PipMarch.begin,showCan:p.f>=PipTripod.from,heldLadder:p.kindly) { mesh,card in
+            mesh.wetPrints.append((card.face.moved(V3(0,0.008,0.00112)),card.number,card.exposed))
+        }
         let ladder=PipStage.ladder(p,p.clock)
         let insert=p.title && p.clock>=5.4 && p.clock<7.8
         pipLadder(ladder,shell:steps,detail:level,insertGlove:insert,character:!ladder.handoff,
@@ -234,7 +236,9 @@ extension Mesh {
         }
         let grooming=PipStage.grooming(run,p,c)
         if let scene=grooming,let lod=PipComb.lod(scene,shell:shell,view:view) {
-            pipComb(scene,shell:shell,panes:panes,eye:view.eye,lod:lod,heldLadder:p.kindly)
+            pipComb(scene,shell:shell,panes:panes,eye:view.eye,lod:lod,heldLadder:p.kindly) { mesh,face in
+                mesh.wetPrints.append((face,1,1))
+            }
         }
         if let parked=run.parked.first(where:{$0.id==p.midge}),p.left==nil,!p.taken && distance_squared(parked.p,PipCar.bay)<0.04 {
             let wake:PipCar.Wake=p.slid ? .slideAcross:.stepOut

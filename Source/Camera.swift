@@ -894,7 +894,7 @@ extension Mesh {
                 let actor=ArtLibrary.shared?[joRig.coat.asset,0],g.lens==nil,g.reader==nil,
                 s.answering<0.01 && !driverVisible {
             // An insert from Jo's eyes must not look out through the coat.
-            if distance_squared(s.pos,xz(eye))>0.155 || abs(eye.y-subject.neck.p.y)>0.72 {
+            if distance_squared(s.pos,eye)>0.155 || abs(cam.eye.y-subject.neck.p.y)>0.72 {
                 pose(actor,subject.feet,0,0,0,joRig.fabric,s.clock,quiet:subject)
             }
         }

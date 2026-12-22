@@ -744,6 +744,8 @@ extension Assemblies {
             case .jory:body="jory"
             case .martin:body="martin"
             case .loveday:body="loveday"
+            case .effie:body="effie"
+            case .alec:body="alec"
             case .denise:body="denise"
             case .audrey:body="audrey"
             case .hector:body="hector"

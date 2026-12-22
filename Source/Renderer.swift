@@ -431,7 +431,9 @@ extension Renderer {
         if left {try wing(-1,nearside)}
         if right {try wing(1,offside)}
     }
-    private func mirrorPass(_ mirror:MTLTexture,_ mirrorDepth:MTLTexture,_ frame:inout FrameUniforms,_ batches:[Batch],_ glazing:MTLBuffer?,_ cb:MTLCommandBuffer)throws {
+    // The tripod and the door mirrors both use the street raster pass.
+    // Only the prints retain depth for the real sign and plate lettering.
+    func mirrorPass(_ mirror:MTLTexture,_ mirrorDepth:MTLTexture,_ frame:inout FrameUniforms,_ batches:[Batch],_ glazing:MTLBuffer?,_ cb:MTLCommandBuffer,exposureGlass:Int?=nil)throws {
         let size=MemoryLayout<FrameUniforms>.stride
         let pass=MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture=mirror
@@ -440,9 +442,9 @@ extension Renderer {
         pass.depthAttachment.texture=mirrorDepth
         pass.depthAttachment.clearDepth=0
         pass.depthAttachment.loadAction = .clear
-        pass.depthAttachment.storeAction = .dontCare
+        pass.depthAttachment.storeAction = exposureGlass==nil ? .dontCare:.store
         let enc=try require(cb.makeRenderCommandEncoder(descriptor:pass),"rear glass pass")
-        enc.label="Live rear-view • street and traffic"
+        enc.label=exposureGlass==nil ? "Live rear-view • street and traffic":"Wick in February • through the tripod"
         enc.setRenderPipelineState(sky)
         enc.setDepthStencilState(always)
         enc.setFragmentBytes(&frame,length:size,index:1)
@@ -462,7 +464,7 @@ extension Renderer {
         for (p,b) in windows where distance_squared(p,eye)<sq(135) {draw(b)}
         if let b=glazing {
             enc.setVertexBuffer(b,offset:0,index:0)
-            enc.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:carPanes.count)
+            enc.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:exposureGlass ?? carPanes.count)
             stats.triangles+=carPanes.count/3;stats.batches+=1
         }
         enc.endEncoding()

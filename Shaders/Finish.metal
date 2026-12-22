@@ -222,12 +222,25 @@ vertex InkOut signVS(const device Ink *v [[buffer(0)]],constant float4x4 &vp [[b
     Ink x=v[i];
     float4 clip=vp*float4(x.p.xyz,1.);
     clip.z+=.000025;
-    return {clip,x.color,x.st.xy,x.p.xy,float2(0.)};
+    return {clip,x.color,x.st.xy,x.p.xy,float2(0.,x.st.w)};
 }
 fragment half4 inkFS(InkOut in [[stage_in]],texture2d<float> type [[texture(0)]],
                      texture2d<float> print [[texture(1)]],texture2d<float> portraits [[texture(2)]]) {
     float4 c=in.color;
     if(in.clip.x>0. && distance(in.local,float2(158.,742.))>in.clip.x)discard_fragment();
+    if(in.clip.y>3.5) {
+        // Two instant prints. The physical packet is still wet. The album
+        // uses the same negatives, with its own moving paper and glaze.
+        constexpr sampler held(coord::normalized,filter::linear,address::clamp_to_edge);
+        float3 printInk=print.sample(held,in.uv).rgb;
+        float2 local=float2(fract(in.uv.x*2.),in.uv.y)-.5;
+        float n=fract(52.982*fract(dot(in.uv,float2(126.345,379.847))));
+        float l=dot(printInk,float3(.29,.6,.11));
+        printInk=mix(l,printInk,.87)*float3(1.24,1.19,1.16)+float3(.051,.043,.033);
+        printInk*=1.05-.34*dot(local,local);
+        printInk+=.023*(n-.5);
+        return half4(float4(mix(float3(.22,.25,.25),saturate(printInk),c.r),1.));
+    }
     if(in.clip.y>2.5) {
         // One ink on warm stock. The 30-degree screen travels with the sheet,
         // the gain is smaller in highlights so its white stays with the page.
