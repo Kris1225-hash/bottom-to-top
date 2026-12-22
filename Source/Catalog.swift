@@ -131,6 +131,7 @@ final class Catalog {
     private(set) var mooringGardens=MiltonBoulevards()
     private(set) var mkReturns=MKReturns()
     private(set) var harbourStop:HarbourStop?
+    private(set) var wickPost:WickPost.Layout?
     private(set) var paperPlaces=[PaperPlace]()
     private(set) var halfBoard:HalfBoard?
     private(set) var biscuitSites=[BiscuitSite]()
@@ -335,6 +336,15 @@ final class Catalog {
         harbourStop=HarbourStop(self)
         SaleRoom.jobs(self)
         harbourStop?.install(in:self)
+        // The lay-by uses the surveyed gap on the verge. Install it last so
+        // existing garages, car IDs and deterministic plot selections survive.
+        if let post=WickPost.Layout(self) {
+            wickPost=post
+            installWickPostLayby(post)
+            for (foot,h) in zip(post.postFeet,post.footHeights) {
+                addWall(foot,1.45-h,post.face.p.y+h,5)
+            }
+        }
     }
     func site(_ id:String)->Site { markers[lookup[id]!] }
     func reserve(_ shape:OBB) {

@@ -78,16 +78,18 @@ final class Composer {
         try lettering(renderer.worldLabels,cam,signRing,slot,cb,"Road signs, storefronts and number plates",street:true)
         if let seat=cam.seat {
             try lettering(renderer.dashLabels,seat.local,dashRing,slot,cb,"Instruments • station and dials")
+        } else if let eye=renderer.insertCamera {
+            try lettering(renderer.dash.labels,eye,dashRing,slot,cb,"Wick • hand print",insert:true)
         }
         try compose(game,cam,cb,slot,overlay)
     }
     func lettering(_ labels:[Label3D],_ cam:Viewpoint,_ ring:UploadRing,_ slot:Int,_ cb:MTLCommandBuffer,_ message:String,
-                   street:Bool=false,into:MTLTexture?=nil,against:MTLTexture?=nil)throws {
+                   street:Bool=false,insert:Bool=false,into:MTLTexture?=nil,against:MTLTexture?=nil)throws {
         let color=into ?? self.color
         signs.clear()
         for tag in labels {signs.label(tag,cam)}
-        if street,february.image != nil {
-            for card in renderer.current.wetPrints {
+        if (street || insert),february.image != nil {
+            for card in (insert ? renderer.dash:renderer.current).wetPrints {
                 signs.negative(card.face,card.index,card.develop,cam)
             }
         }
@@ -101,7 +103,7 @@ final class Composer {
             sign.setRenderPipelineState(signPS);sign.setDepthStencilState(signDepth)
             sign.setVertexBuffer(buffer,offset:0,index:0);sign.setVertexBytes(&vp,length:MemoryLayout<simd_float4x4>.stride,index:1)
             sign.setFragmentTexture(letterpress.texture,index:0)
-            sign.setFragmentTexture(street ? (february.image ?? letterpress.texture):letterpress.texture,index:1)
+            sign.setFragmentTexture((street || insert) ? (february.image ?? letterpress.texture):letterpress.texture,index:1)
             sign.setFragmentTexture(cast,index:2)
             sign.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:signs.v.count)
             sign.endEncoding()

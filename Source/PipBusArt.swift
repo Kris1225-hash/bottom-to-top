@@ -9,6 +9,40 @@ enum PipBusArt {
         let door,steer:Float
     }
 
+    /// Two inward-aisle chairs face the actual rear pane on the
+    /// introductory Helston bus. Ordinary Wren saloons retain the bench.
+    static let rearSeats=[Basis(V3(-0.630,0.829,-2.839),pi),Basis(V3(0.675,0.829,-2.839),pi)]
+    static let rearPanel=Basis(V3(0,0.379,-3.546))
+    static let rearSill:Float=1.45
+    static let rearHeader:Float=2.34
+    static let rearPaneZ:Float = -3.650
+
+    static func rearView(_ shell:Basis,following:Float=0)->Viewpoint {
+        let s=following.isFinite ? sat(following):0
+        let eye=shell.at(V3(mix(-0.13,-0.34,s),mix(2.23,2.29,s),mix(-6.15,-8.65,s)))
+        let target=shell.at(V3(0,1.947,-3.46))
+        return Viewpoint(eye:eye,target:target,fov:mix(0.63,0.45,s))
+    }
+
+    static func rearChairs(_ mesh:Mesh,shell:Basis) {
+        let saved=mesh.t
+        defer {mesh.t=saved}
+        for seat in rearSeats {
+            mesh.t=shell.applied(to:seat)
+            mesh.box(V3(0,0.303,0.103),V3(0.406,0.045,0.389),rgb(0x404947))
+            mesh.box(V3(0,0.336,0.101),V3(0.413,0.026,0.385),rgb(0x314d55))
+            mesh.box(V3(0,0.592,-0.255),V3(0.426,0.516,0.079),rgb(0x405353))
+            mesh.box(V3(0,0.632,-0.206),V3(0.399,0.417,0.031),rgb(0x314d55))
+            for x:Float in [-0.147,0.147] {
+                mesh.box(V3(x,0.14,-0.160),V3(0.045,0.362,0.232),rgb(0x4f544f),.metal)
+                mesh.box(V3(x,-0.035,-0.155),V3(0.080,0.029,0.23),rgb(0x4f544f),.metal)
+                for y:Float in [0.56,0.71] {
+                    mesh.box(V3(x*0.69,y,-0.189),V3(0.128,0.010,0.003),rgb(0x8c8762))
+                }
+            }
+        }
+    }
+
     struct Frame {
         let rig:Chassis
         let threshold:V3

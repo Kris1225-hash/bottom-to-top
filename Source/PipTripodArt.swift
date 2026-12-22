@@ -20,7 +20,7 @@ extension PipTripod {
         let face=back ? second.back:second.face
         let left=s.papers.first?.face.p ?? face.p
         let point=back ? face.p:(left+face.p)*0.5
-        let camera=back ? face.at(V3(0.198,0.059,0.273)):face.at(V3(0.058,-0.021,0.376))
+        let camera=back ? face.at(V3(0.042,0.119,0.241)):face.at(V3(0.058,-0.021,0.376))
         return Viewpoint(eye:camera,target:point,fov:back ? 0.52:0.872)
     }
 }

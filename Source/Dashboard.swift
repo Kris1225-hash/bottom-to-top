@@ -192,7 +192,13 @@ extension Canvas {
             else if g.state.atScope && g.mode == .street,let r=g.state.sounds {receiver(g,ui,r)}
             else if let page=g.state.tow?.page,g.mode == .street {carbonCopy(ui,page)}
             else if ui.showHUD && g.flightView && g.mode == .street {flightCard(g,ui)}
-            else if let p=g.visible.morning,!p.openedHUD && g.mode == .street {
+            else if view.streetInsert && g.visible.february?.visit != nil && g.mode == .street {
+                if ui.showHUD {
+                    airCaption(g,ui,view)
+                    if let (_,hint)=g.wickChoice {text(ui.hint("E","A")+"    "+hint,800,827,19,parchment,.bold,.center)}
+                }
+            }
+            else if let p=g.visible.morning,(!p.openedHUD || view.streetInsert) && g.mode == .street {
                 morningPanel(g,ui,p,view)
             }
             else if ui.showHUD && g.mode == .street {street(g,view,ui);cornerCaption(g,view);airCaption(g,ui,view)}
@@ -614,7 +620,8 @@ extension Canvas {
             text(ui.hint("SHIFT","RB") + "   "+pace+"      "+ui.hint("M","↑")+"   Map",1432,830,13,parchment,.bold,.center)
         }
         var prompt="",keyName="E"
-        if let (button,word)=g.morningPrompt {(keyName,prompt)=(button,word)}
+        if let (_,word)=g.wickChoice {prompt=word}
+        else if let (button,word)=g.morningPrompt {(keyName,prompt)=(button,word)}
         else if let (button,word)=g.salePrompt {(keyName,prompt)=(button,word)}
         else if g.atLongStay {prompt=g.nextWatch==6 ? "Long Stay   /   Tea at sunrise   •   06:00":"Long Stay   /   Tea at six   •   18:00"}
         else if g.chipOrder {prompt=s.hotChips ? "Still hot   /   Sprint boost":"Cod Shop   /   Chips   £3   /   Sprint boost"}

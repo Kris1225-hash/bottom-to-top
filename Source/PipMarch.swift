@@ -29,8 +29,18 @@ struct PipMarch:Codable {
     struct Obstacle {
         var hull:OBB
         var velocity=V2.zero
+        var footRadius:Float?=nil
+
+        var stationaryFoot:Bool {footRadius != nil && length_squared(velocity)<sq(0.12)}
+
+        func depth(in shape:OBB,after dt:Float=0)->Float {
+            var forecast=hull
+            forecast.p+=velocity*dt
+            if let radius=footRadius {return radius-shape.distanceTo(forecast.p)}
+            return shape.penetration(forecast)
+        }
         static func foot(_ p:V2,_ speed:V2 = .zero,_ radius:Float=0.38)->Self {
-            Self(hull:OBB(p,V2(repeating:radius*2)),velocity:speed)
+            Self(hull:OBB(p,V2(repeating:radius*2)),velocity:speed,footRadius:radius)
         }
         static func car(_ p:V2,_ yaw:Float,_ model:Vehicle,_ speed:V2 = .zero)->Self {
             Self(hull:OBB(p,V2(model.width,model.length),yaw),velocity:speed)
@@ -44,15 +54,17 @@ struct PipMarch:Codable {
         let skids:Basis
         let radio,tripod:Basis
         let leftHand,rightHand:V3?
-        let pace,phase,carry,glance,sit,ladySit:Float
+        var pace,phase:Float
+        let carry,glance,sit,ladySit:Float
         let takingBoard:Bool
         let hasLiftedLady:Bool
+        var sidePhase:Float=0
 
         /// The raw model faces Wick at +Z. Both of these frames face
         /// directly out from their actual letter planes.
         var wickFace:Basis {board.moved(V3(0,1,0.0183))}
         var titleFace:Basis {board.moved(V3(0,1,-0.0183),pi)}
-        var footfalls:Int {max(0,Int(floor(phase/pi)))}
+        var footfalls:Int {max(0,Int(floor((phase-sidePhase)/pi)))}
 
         var hulls:[OBB] {movingHulls.compactMap{$0}}
 
@@ -94,10 +106,14 @@ struct PipMarch:Codable {
         fileprivate let floorBoard:Basis
         fileprivate let staticLady:Basis
         fileprivate let startYaw:Float
+        fileprivate let passingWalls:[OBB]
         var distanceToBus:Float {up.length}
 
         init(_ map:Catalog,busShell:Basis,startYaw:Float=1.12) {
             self.map=map;self.busShell=busShell;self.startYaw=startYaw
+            passingWalls=map.walls.values.flatMap{$0}.filter{
+                $0.type != 3 && distance_squared($0.shape.p,V2(-7,29))<sq(28)
+            }.map(\.shape)+[Morning.propFoot]
             let finish=busShell.at(PipBus.sockets(0,takingLady:true).loveday.p)
             down=Track([PipMarch.scoop,V2(-7.72,13.40),V2(-7.67,11.60),PipMarch.approach])
             up=Track([PipMarch.turnFeet,V2(-7.21,11.58),V2(-7.60,13.00),V2(-7.71,16.24),
@@ -183,15 +199,42 @@ struct PipMarch:Codable {
 
     private(set) var time=begin
     private(set) var waiting=false
+    private var pass:Pass?
     var atDoor:Bool {time>=Self.end}
-    var valid:Bool {time.isFinite && (Self.begin...Self.end).contains(time)}
+    var valid:Bool {
+        time.isFinite && (Self.begin...Self.end).contains(time) && (pass?.valid(at:time) ?? true)
+    }
+
+    /// A short sway in world metres. The feet, flat, dummy and kit follow
+    /// the same displacement. An interrupted pass holds its actual pose.
+    private struct Pass:Codable {
+        let start,end:Float
+        let side:V2
+        // A save made at the old stop, or a person entering at arm's
+        // length, needs a planted sidestep before forward travel resumes.
+        var shuffle:Float?
+        static let gather:Float=0.57
+        static let settle:Float=0.67
+        static let maxOffset:Float=0.90
+
+        func offset(at t:Float)->V2 {
+            side*ease(0,Self.gather,shuffle ?? (t-start))*(1-ease(end-Self.settle,end,t))
+        }
+        func valid(at time:Float)->Bool {
+            start.isFinite && end.isFinite && start>=PipMarch.runs && time>=start && time<end &&
+            end<=PipMarch.end-1.18 && (1.45...2.13).contains(end-start) &&
+            side.x.isFinite && side.y.isFinite && length_squared(side)<=sq(Self.maxOffset+0.0001) &&
+            (shuffle.map{$0.isFinite && (0...Self.gather).contains($0) && ($0==Self.gather || time==start)} ?? true)
+        }
+    }
 
     static func sample(_ secondsFromFlash:Float,on route:Route,takingLady:Bool,
-                       motion:Float=1)->Frame {
+                       motion:Float=1,laneOffset:V2 = .zero)->Frame {
         let t=secondsFromFlash.isFinite ? clamp(secondsFromFlash,begin,end):begin
         let atBus=entry(on:route,takingLady:takingLady)
         if t>=end {return atBus}
-        let pace=Route.pace(t,route.down,route.up)*sat(motion),phase=route.phaseAt(t)
+        let stride=Route.pace(t,route.down,route.up)
+        let pace=stride*sat(motion),phase=route.phaseAt(t)
         let ready=ease(56.87,end,t)
         let run=t>=depart
         var p:V2,yaw:Float
@@ -219,12 +262,13 @@ struct PipMarch:Codable {
         // Let the planted stride take a low kerb over two contacts.
         // The catalogue's discrete surface pick can otherwise change
         // height by the full kerb between adjacent 60 Hz samples.
+        p+=laneOffset
         let footLine=dir(run ? route.up.yaw(budget(t,depart,end,route.up.length,0.94,1.04).0):yaw)
         let far=route.map.contactY(p-footLine*0.32)+route.map.contactY(p+footLine*0.32)
         let near=route.map.contactY(p-footLine*0.16)+route.map.contactY(p+footLine*0.16)
         let ground=(far+2*near+2*route.map.contactY(p))/8
         let feet=Basis(v3(p,mix(ground,atBus.feet.p.y,ready)),yaw)
-        let moving=ease(0,2.3,pace),beat=sin(phase)
+        let moving=ease(0,2.3,stride),beat=sin(phase)
         let carried=feet.moved(V3(0.055+0.012*cos(phase)*moving,
                                     1.119+0.024*beat*moving,0.451),pi+0.056*beat*moving,
                                 -0.087-0.042*beat*moving,0.05*cos(phase)*moving).moved(-up)
@@ -314,11 +358,23 @@ struct PipMarch:Codable {
         guard dt.isFinite,dt>0,secondsFromFlash.isFinite,secondsFromFlash>=Self.begin,!atDoor else {return []}
         let d=min(dt,1/30),old=time,next=min(Self.end,secondsFromFlash,time+d)
         guard next>old else {return []}
-        let before=Self.sample(old,on:route,takingLady:takingLady)
-        let after=Self.sample(next,on:route,takingLady:takingLady)
+        let before=Self.sample(old,on:route,takingLady:takingLady,laneOffset:pass?.offset(at:old) ?? .zero)
+        if pass==nil && old>=Self.runs && old<Self.end-3.3 {
+            pass=Self.plan(from:before,time:old,on:route,takingLady:takingLady,around:obstacles,
+                           fromHold:waiting)
+        }
+        if var plan=pass,let shuffle=plan.shuffle,shuffle<Pass.gather {
+            plan.shuffle=min(Pass.gather,shuffle+d)
+            let across=Self.sample(old,on:route,takingLady:takingLady,laneOffset:plan.offset(at:old))
+            waiting=Self.blocked(before,across,obstacles,d)
+            if !waiting {pass=plan}
+            return []
+        }
+        let after=Self.sample(next,on:route,takingLady:takingLady,laneOffset:pass?.offset(at:next) ?? .zero)
         waiting=Self.blocked(before,after,obstacles,d)
         if waiting {return []}
         time=next
+        if let pass,next>=pass.end {self.pass=nil}
         var events=[Event]()
         if takingLady && old<Self.takeLady && next>=Self.takeLady {events.append(.takesLady)}
         if old<Self.liftBoard && next>=Self.liftBoard {events.append(.raisesBoard)}
@@ -328,7 +384,69 @@ struct PipMarch:Codable {
     }
 
     func frame(on route:Route,takingLady:Bool)->Frame {
-        Self.sample(time,on:route,takingLady:takingLady,motion:waiting ? 0:1)
+        var frame=Self.sample(time,on:route,takingLady:takingLady,motion:waiting ? 0:1,
+                              laneOffset:pass?.offset(at:time) ?? .zero)
+        if let fade=pass?.shuffle,fade<Pass.gather {
+            let u=fade/Pass.gather
+            frame.pace=waiting ? 0:0.82*sin(pi*u)
+            frame.sidePhase=tau*u
+            frame.phase+=frame.sidePhase
+        }
+        return frame
+    }
+
+    private static func plan(from frame:Frame,time:Float,on route:Route,takingLady:Bool,
+                             around obstacles:[Obstacle],fromHold:Bool)->Pass? {
+        let p=xz(frame.feet.p),f=xz(frame.feet.z)
+        let nearby=obstacles.filter{distance_squared($0.hull.p,p)<sq(6.2)}
+        let people=nearby.filter{
+            $0.stationaryFoot && dot($0.hull.p-p,f)>0.2 && distance_squared($0.hull.p,p)<sq(4.9)
+        }
+        if people.isEmpty {return nil}
+        func pose(_ age:Float)->Frame {
+            sample(time+age,on:route,takingLady:takingLady)
+        }
+        // Look far enough ahead to make the first planted lateral step
+        // before the edge of the flat reaches the person's shoulders.
+        var conflict:Float?
+        for i in 1...36 {
+            let age=Float(i)*0.025
+            if pose(age).hulls.contains(where:{ box in people.contains{ $0.depth(in:box)>(-0.028) } }) {
+                conflict=age
+                break
+            }
+        }
+        guard let conflict else {return nil}
+        let duration=max(1.57,conflict+1.17)
+        let n=Int(ceil(duration*45))
+        let frames=(0...n).map { i -> (Float,Frame) in
+            let at=duration*Float(i)/Float(n)
+            return (time+at,i==0 ? frame:pose(at))
+        }
+        let axis=right(unit(f))
+        let preferred:Float=people.contains{dot($0.hull.p-p,axis)>0} ? -1:1
+        let fixed=nearby.filter{length_squared($0.velocity)<sq(0.16)}
+        func clear(_ frame:Frame,_ delta:V2)->Bool {
+            let feet=xz(frame.feet.p)
+            return frame.hulls.allSatisfy { original in
+                var shape=original;shape.p+=delta
+                return fixed.allSatisfy{ $0.depth(in:shape)<=(-0.024) } &&
+                       route.passingWalls.allSatisfy{ shape.penetration($0)<=(-0.015) }
+            } && route.map.world.edgeDistance(feet+delta)>0.30 &&
+            abs(route.map.contactY(feet+delta)-route.map.contactY(feet))<0.15
+        }
+        for metres:Float in [0.33,0.46,0.61,0.76,Pass.maxOffset] {
+            for direction in [preferred,-preferred] {
+                var candidate=Pass(start:time,end:time+duration,side:axis*direction*metres,
+                                   shuffle:fromHold ? Pass.gather:nil)
+                if fromHold && !(0...32).allSatisfy({clear(frame,candidate.side*Float($0)/32)}) {continue}
+                if frames.allSatisfy({clear($0.1,candidate.offset(at:$0.0))}) {
+                    if fromHold {candidate.shuffle=0}
+                    return candidate
+                }
+            }
+        }
+        return nil
     }
 
     private static func blocked(_ old:Frame,_ new:Frame,_ blocks:[Obstacle],_ dt:Float)->Bool {
@@ -339,10 +457,9 @@ struct PipMarch:Codable {
             let movement=distance(from.p,to.p)+distance(from.r,to.r)*length(from.half)
             guard movement>0.00004 || a[j]==nil else {continue}
             for item in blocks where distance_squared(item.hull.p,to.p)<sq(9) {
-                var forecast=item.hull;forecast.p+=item.velocity*dt
-                let oldDepth=from.penetration(item.hull)
-                if to.penetration(forecast)>max(0.005,oldDepth+0.001) {return true}
-                if a[j]==nil && to.penetration(forecast)>0.004 {return true}
+                let oldDepth=item.depth(in:from),depth=item.depth(in:to,after:dt)
+                if depth>max(0.005,oldDepth+0.001) {return true}
+                if a[j]==nil && depth>0.004 {return true}
             }
         }
         return false

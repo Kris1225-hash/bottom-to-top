@@ -138,6 +138,7 @@ extension Game {
         updateBlackbird()
         liftStep(dt,moved)
         if state.morning != nil {morningWorld(dt)}
+        if state.february != nil {wickStep(dt)}
         tickAir(dt,input)
         if state.station==PoliceBand.dial || band.exchange != nil {band.advance(dt,self)}
         advanceCorners(before,beforeSpeed)

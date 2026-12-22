@@ -90,6 +90,7 @@ final class Renderer {
     let flank=Mesh(26000),flankUpload=UploadRing()
     var wingCount=0
     var dashLabels=[Label3D]()
+    var insertCamera:Viewpoint?
     let glass:MTLRenderPipelineState
     let glassDepth:MTLDepthStencilState
     let windows:[(V2,Batch)]
@@ -371,8 +372,27 @@ final class Renderer {
             stats.batches+=1
             stats.triangles+=2*spray.particles.count
         }
+        insertCamera=nil
         if let seat=view.seat {
             try cab(enc,seat,time,frame,slot,parcel:parcel)
+        } else if view.streetInsert,let post=game.catalog.wickPost,
+                  let roll=time.february,let v=roll.visit,v.kind != .home {
+            // A few millimetres of paper are below Float precision at the
+            // A99. Keep the insert eye-relative like the dashboard. Draw it
+            // with the same scene depth, sun and weather as the road.
+            dash.reset()
+            let sample=WickPost.sample(post,clock:v.age,opened:ease(0.17,1.93,v.age),compare:v.rise,
+                                       turned:v.turn,anchor:WickPost.exposureAnchor(game.catalog),origin:view.eye)
+            if v.kind == .mail {dash.wickEnvelope(sample)}
+            else {dash.wickPhoto(sample,heldLadder:roll.held)}
+            var localView=view
+            localView.target-=localView.eye
+            localView.eye = .zero
+            var local=frame
+            local.vp=localView.vp(frame.viewX.w)
+            local.eyeTime=V4(0,0,0,time.clock)
+            insertCamera=localView
+            try drawNear(enc,&local,slot)
         }
         enc.endEncoding()
         stats.bytes=device.currentAllocatedSize
@@ -473,13 +493,17 @@ extension Renderer {
         let interior=try require(ArtLibrary.shared?[seat.model.cabin,0],"Cabin model")
         dash.driverCabin(seat,time,interior,parcel:parcel)
         dashLabels=dash.labels
-        let b=try require(dashUpload.upload(device,slot,dash.v),"Cabin buffer")
         var local=frame
         let source=V3(frame.sun.x,frame.sun.y,frame.sun.z)
         let root=seat.shell
         local.sun=V4(dot(source,root.x),dot(source,root.y),dot(source,root.z),frame.sun.w)
         local.vp=seat.local.vp(frame.viewX.w)
         local.eyeTime=V4(seat.offset,time.clock)
+        try drawNear(enc,&local,slot)
+    }
+
+    private func drawNear(_ enc:MTLRenderCommandEncoder,_ local:inout FrameUniforms,_ slot:Int)throws {
+        let b=try require(dashUpload.upload(device,slot,dash.v),"Near view buffer")
         let size=MemoryLayout<FrameUniforms>.stride
         enc.setDepthStencilState(greater)
         enc.setRenderPipelineState(cabinPipeline)

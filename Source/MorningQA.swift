@@ -13,7 +13,7 @@ extension QA {
             var run=MorningTake(choice)
             run.reload=opt.has("--reload") || which=="all"
             let script:[(Float,String)]=[(0.5,"wick"),(3.6,"sleep"),(5.94,"glove"),(8.97,"title"),(9.86,"boot"),(10.26,"out"),(10.83,"feet"),(11.32,"wobble"),(12.31,"over"),(14.88,"seat"),(19.22,"rain"),(25.76,"please")]
-            let after:[(Float,String)]=[(-0.63,"ready"),(0.24,"flash"),(1.68,"again"),(4.7,"down"),(7.71,"yard"),(9.7,"trailer"),(11.27,"boat"),(14.04,"can"),(16.85,"contact"),(19.68,"prints"),(21.35,"pack"),(24.68,"back"),(26.58,"quiet"),(27.62,"take"),(29.36,"hat"),(30.23,"wipe"),(32.84,"comb"),(34.26,"pat"),(36.05,"photo"),(44.32,"sign"),(49.56,"run"),(52.65,"service"),(60.19,"fare"),(63.97,"signoff"),(64.8,"pips"),(68.7,"bus"),(70.08,"away"),(72.09,"paid"),(74.19,"puff"),(77,"bye")]
+            let after:[(Float,String)]=[(-0.63,"ready"),(0.24,"flash"),(1.68,"again"),(4.7,"down"),(7.71,"yard"),(9.7,"trailer"),(11.27,"boat"),(14.04,"can"),(16.85,"contact"),(19.68,"prints"),(21.35,"pack"),(24.68,"back"),(26.58,"quiet"),(27.62,"take"),(29.36,"hat"),(30.23,"wipe"),(32.84,"comb"),(34.26,"pat"),(36.05,"photo"),(38.78,"wiper"),(44.32,"sign"),(49.56,"run"),(52.65,"service"),(60.19,"fare"),(63.97,"signoff"),(64.8,"pips"),(68.7,"bus"),(70.08,"away"),(72.09,"paid"),(74.19,"puff"),(77,"bye")]
             var seen=Set<String>()
             let profile=opt.has("--profile-wick")
             var cpu=[Double](),gpu=[Double](),wall=[Double]()
@@ -25,6 +25,13 @@ extension QA {
                 let input=run.input(g)
                 g.step(dt,input);s.ui.seconds+=dt;s.view=s.camera.update(g,dt)
                 guard let p=g.state.morning else {break}
+                if choice.wiper && p.f>=38.77 && p.f<39 && !profile && film==nil && seen.insert("glass").inserted {
+                    let keep=s.view
+                    let post=PipStage.midge(g.catalog).applied(to:PipStage.wiper)
+                    s.view=Viewpoint(eye:post.at(V3(-0.126,-0.156,0.334)),target:post.p,fov:0.535)
+                    try autoreleasepool {try snap(choice.rawValue+"-glass")}
+                    s.view=keep
+                }
                 if profile {
                     let update=(ProcessInfo.processInfo.systemUptime-t)*1000
                     let pair=try autoreleasepool {try frame(sync:run.tick==1)}
@@ -70,6 +77,7 @@ extension QA {
             }
             log("PASS • "+choice.rawValue+" • "+record.shot.rawValue+" • \(run.tick) ticks, \(run.saves) resumes, \(g.state.contacts) contacts")
             if opt.has("--prints") {try checkPrints(choice,record)}
+            if opt.has("--postmark") {try readAtWick(choice)}
             try saveLog("february.txt")
         }
     }
@@ -183,5 +191,101 @@ extension QA {
         tap(.east);try check(s.ui.page == .play,"controller put away")
         if !wrong.isEmpty {throw GameError.message("In the album • "+wrong.joined(separator:", "))}
         log("PASS • ink and joins, conditional reply, two copies, original count, keyboard and injected DualSense")
+    }
+}
+
+extension QA {
+    /// A second fixture after the live Lizard run. Skip the intervening
+    /// distance, keep the original film, and walk the actual verge and path.
+    func readAtWick(_ choice:MorningTake.Choice)throws {
+        guard let post=g.catalog.wickPost,let source=g.state.february,let midge=g.state.morning?.midge else {
+            throw GameError.message("Wick • the A99 lay-by or the film is absent")
+        }
+        let id=choice.rawValue+"-north-"
+        let step:Float=1/60
+        let previous=g.state
+        let camera=s.view
+        let weather=g.weather
+        let wet=choice == .hold || choice == .ride
+        defer {g.state=previous;s.view=camera;g.weather=weather;g.refresh()}
+        func requireScene(_ expression:Bool,_ why:String)throws {
+            if !expression {throw GameError.message("Wick • "+id+why)}
+        }
+        let kept=g.state.ladyCar
+        guard var machine=g.state.car ?? previous.parked.first(where:{$0.id==midge}) else {
+            throw GameError.message("Wick • missing Midge at the transfer point")
+        }
+        machine.p=xz(post.parked.p);machine.yaw=yawOf(xz(post.parked.z))
+        g.state.morning=nil;g.state.car=nil;g.state.speed=0;g.state.velocity = .zero
+        g.state.parked.removeAll{$0.id==machine.id}
+        g.state.parked.append(machine)
+        g.state.ladyCar=kept
+        g.state.pos=xz(post.door);g.state.yaw=machine.yaw
+        g.weather = .fixed;g.state.hours=wet ? 14.45:10.18
+        g.state.wet=wet ? 0.72:0;g.state.precipitation=wet ? 0.58:0
+        g.state.story?.queue=[]
+        g.traffic=[];g.people=[]
+        g.refresh();s.camera.recenter(g)
+        func tick(_ i:Control=Control()) {
+            g.step(step,i);s.ui.seconds+=step;s.view=s.camera.update(g,step)
+        }
+        func aim(_ seconds:Float) {
+            for _ in 0..<Int((seconds*60).rounded()) {tick()}
+        }
+        func walk(_ path:[V3])throws {
+            for pt in path {
+                let goal=xz(pt)
+                for _ in 0..<420 {
+                    let q=goal-g.state.pos
+                    if length(q)<0.145 {break}
+                    tick(Control(movement:unit(q)*min(1,2.6*length(q))))
+                }
+                try requireScene(distance(g.state.pos,goal)<0.22,"walk from "+String(describing:g.state.pos)+" to "+String(describing:goal))
+            }
+            aim(0.4)
+        }
+        func resume()throws {
+            let age=g.state.february?.visit?.age
+            try g.saves.save(g.state,g.checkpoint,auto:false)
+            let a=try g.saves.load()
+            g.restore(a)
+            try requireScene(g.state.february?.visit?.age==age && g.state.february?.second==source.second,"letter lost on reload")
+        }
+        func still(_ tag:String)throws {
+            try autoreleasepool {try snap(id+tag)}
+        }
+        func use(_ kind:WickVisit.Kind)throws {
+            try requireScene(g.wickChoice?.0==kind,"interaction missing at "+String(describing:g.state.pos))
+            g.action();tick()
+            try requireScene(g.state.february?.visit?.kind==kind,"E did not start "+kind.rawValue)
+        }
+        try walk(post.photoWalk)
+        try still("approach")
+        if source.delivery == .post {
+            try requireScene(g.wickChoice==nil,"other person's copy claimed as yours")
+            try walk(Array(post.mailWalk.dropFirst()))
+            try use(.mail)
+            try still("seal");aim(0.79);try resume();aim(0.98);try still("letter")
+            aim(0.95)
+            try requireScene(g.state.february?.ownPrint==true,"missing envelope contents")
+            try walk(Array(post.mailWalk.reversed().dropFirst()))
+        }
+        try use(.compare)
+        aim(1.22);try still("line")
+        try resume();aim(1.91);try still("words")
+        try requireScene(g.state.february?.damp==wet && g.state.february?.wick==true,"weather line")
+        try use(.compare)
+        aim(0.65);try still("back")
+        aim(2.82)
+        if kept != nil {
+            try use(.home);aim(1.96);try still("lady")
+            try requireScene(g.state.february?.home==true && g.state.ladyCar==nil,"passenger on the loose")
+            aim(1.56)
+        }
+        try requireScene(g.state.february?.first==source.first && g.state.february?.second==source.second &&
+                         g.state.contacts==previous.contacts && g.state.february?.visit==nil,"visit changed original or contact")
+        s.openAlbum();s.ui.modalTime=0.9;try still("keepsake")
+        s.show(.play)
+        log("PASS • Wick lay-by, walking, mail, matching and caption • "+choice.rawValue+" • "+(wet ? "rain":"dry"))
     }
 }

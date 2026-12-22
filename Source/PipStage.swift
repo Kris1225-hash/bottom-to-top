@@ -2,17 +2,28 @@ import Foundation
 import simd
 
 enum PipStage {
+    // Match the two profiles of motors.py's hatch windscreen. The wiper
+    // blade sits 24 mm proud of the pane, the paper lies inside its gap.
+    static let wiper:Basis = {
+        let span:Float=0.632
+        func pane(_ x:Float,_ v:Float)->V3 {
+            let b=V3(x,0.925+0.030*x/span,0.88+0.02*x/span)
+            let top=V3(x,1.495+0.013*x/0.46,0.16)
+            return b+(top-b)*v
+        }
+        let x:Float = -0.368
+        let v:Float=0.04+(-0.10-x)/0.42*0.07
+        let right=unit(pane(-0.10,0.04)-pane(-0.52,0.11))
+        let normal=unit(cross(right,pane(x,1)-pane(x,0)))
+        let above=unit(cross(normal,right))
+        // The blade crosses the plain lower margin, 47 mm from centre.
+        return Basis(p:pane(x,v)+normal*0.007+above*0.047,x:right,y:above,z:normal)
+    }()
     static func midge(_ c:Catalog)->Basis {Basis(v3(PipCar.bay,c.contactY(PipCar.bay)))}
     static func ground(_ p:V2,_ c:Catalog,_ yaw:Float=0)->Basis {Basis(v3(p,c.contactY(p)),yaw)}
-    static func camera(_ c:Catalog)->Basis {ground(Morning.lens,c,2.827)}
-    static func photo(_ c:Catalog,second:Bool)->Viewpoint {
-        let cam=camera(c)
-        let eye=cam.at(V3(0,1.10,0.53))
-        return Viewpoint(eye:eye,target:eye+cam.rotate(V3(0.052,second ? 0.081:-0.133,1)),fov:0.469)
-    }
-    static func title(_ c:Catalog)->Viewpoint {
-        let feet=ground(Morning.board,c)
-        return Viewpoint(eye:feet.at(V3(-0.35,0.446,-3.36)),target:feet.at(V3(0,0.932,0)),fov:0.459)
+    static func camera(_ c:Catalog)->Basis {ground(Morning.lens,c,PipTripod.lensYaw)}
+    static func title(_ c:Catalog,clock:Float=7.8)->Viewpoint {
+        PipTitle.hold(board:ground(Morning.board,c),clock:clock)
     }
     static func steps(_ c:Catalog)->Basis {PipLadder.footing(height:{c.contactY($0)})}
     static func ladder(_ p:Morning,_ clock:Float)->PipLadder.Sample {
@@ -93,6 +104,9 @@ enum PipStage {
             if p.f-p.boardingAt<5.22 {
                 return Viewpoint(eye:bus.at(V3(-5.58,1.613,0.63)),target:bus.at(V3(-0.998,1.25,2.62)),fov:0.856)
             }
+            if p.bus.boardAge>=PipBus.boardingDuration && p.bus.travel<14 {
+                return PipBusArt.rearView(bus,following:ease(0,14,p.bus.travel))
+            }
             if p.bus.travel<41 {
                 let eye=ground(Morning.busStop,g.catalog).at(V3(-3.48,1.271,-9.35))
                 return Viewpoint(eye:eye,target:bus.at(V3(0,1.62,-2.94)),fov:0.629-0.217*ease(0,19,p.bus.travel))
@@ -105,10 +119,10 @@ enum PipStage {
         guard p.cut else {return nil}
         let shell=midge(c)
         if p.title {
-            if p.clock<3 {return photo(c,second:false)}
+            if p.clock<3 {return PipTitle.front(tripod:camera(c),clock:p.clock)}
             if p.clock<5.40 {return PipCar.sleepView(shell:shell)}
             if p.clock<7.8 {return PipLadder.gloveView(shell:steps(c),ladder(p,p.clock))}
-            return title(c)
+            return title(c,clock:p.clock)
         }
         if p.slid {
             let t=ease(0,0.91,p.elapsed)
@@ -116,7 +130,7 @@ enum PipStage {
                              target:shell.at(V3(mix(-0.31,0.18,t),1.187,0.05)),fov:mix(0.62,1.08,t))
         }
         let t=ease(0.10,1.48,p.elapsed),u=1-t
-        let a=title(c)
+        let a=title(c,clock:p.woke ?? p.clock)
         let e=a.eye*u*u*u+shell.at(V3(-3.35,0.027,-4.31))*3*u*u*t +
             shell.at(V3(-6.09,1.14,1.30))*3*u*t*t+shell.at(V3(-2.60,2.14,3.32))*t*t*t
         let q=lerp(a.target,shell.at(V3(-1.381,1.0,-0.32)),ease(0,0.4,t))
@@ -191,15 +205,11 @@ extension Mesh {
         }
         if p.f>=PipMarch.begin,let walk=g.pipWalk,let road=g.pipRoad {
             let bus=PipBusArt.frame(p.bus,on:road,catalog:c)
-            let a=p.bus.boarding.map {PipMarch.boarding($0,in:bus.rig.shell,on:walk,takingLady:!p.taken)}
+            let a=PipMarchArt.boarding(p.bus,in:bus.rig.shell,on:walk,takingLady:!p.taken)
             if p.bus.exists || !p.boarding {
-                let show=a ?? p.march.frame(on:walk,takingLady:!p.taken)
-                let lettering=pipMarch(show,eye:view.eye,panes:panes,seconds:p.f)
-                t=lettering.title
-                label("HARD SHOULDER",V3(0,0.112,0.005),V2(1.503,0.195),0xfff0cb,0)
-                label("F M",V3(0,-0.135,0.005),V2(0.502,0.172),0xffb441,0)
-                t=lettering.wick
-                label("WICK",V3(0,0,0.006),V2(1.297,0.438),0x152126,0)
+                let show=a?.frame ?? p.march.frame(on:walk,takingLady:!p.taken)
+                let lettering=pipMarch(show,eye:view.eye,panes:panes,seconds:p.f,rear:a?.rear ?? 0)
+                pipMarchWords(lettering)
             }
         }
         if p.boat.exists,let road=g.pipTowRoad {
@@ -247,6 +257,11 @@ extension Mesh {
             let parkedShot=grooming.map {PipComb.midge(sample,using:$0)} ?? sample
             pipMidge(parkedShot,shell:shell,panes:panes,number:parked.id,colour:parked.color,lamps:p.title || p.slid,
                      outfit:g.dressed,detail:level)
+            if run.february?.delivery == .wiper && p.f>=37.83 {
+                pipCombPrint(shell.applied(to:PipStage.wiper),heldLadder:p.kindly,drawPencil:false) {mesh,face in
+                    mesh.wetPrints.append((face,1,1))
+                }
+            }
         } else if p.slid && p.f<26 && !p.taken {
             let base=Basis(v3(PipCar.ladyMark,0),pi-0.12)
             pipLadyBase(shell.applied(to:base))

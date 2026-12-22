@@ -291,7 +291,7 @@ extension Mesh {
             let offset=origin+V2(Float(i)*size*0.99,0.00032*sin(Float(i)*2.31))
             func point(_ p:V2)->V3 {
                 let q=offset+(p+V2(0.10*p.y,0))*size
-                return V3(q.x,q.y,0)
+                return V3(-q.x,q.y,0)
             }
             for path in pipPencilForms[c] ?? [] {
                 for j in 1..<path.count {

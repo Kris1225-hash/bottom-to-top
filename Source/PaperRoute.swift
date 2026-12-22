@@ -59,7 +59,7 @@ enum PaperRoute {
     private static let addresses:[(String,[Address])]=[
         ("lizard",[
             Address(101,V2(-8.40,9.75),1.55006,.box), // last stop pub
-            Address(102,V2(-8.00,22.59),1.53141,.box,V2(-7.88,23.77)), // lizard phone
+            Address(102,V2(-7.91,23.19),1.53141,.box,V2(-7.68,22.09)), // lizard phone
             Address(103,V2(16.05,48.35),-1.62752,.box), // southwave studio
             Address(104,V2(-226.75,236.00),-2.25962,.box), // tide fm
             Address(105,V2(-343.50,241.25),-2.12236,.box), // kynance wharf

@@ -9,6 +9,7 @@ struct Viewpoint {
     var seat:DrivingSeat?
     var filmShift=V2.zero
     var salesInsert=false
+    var streetInsert=false
     var skipper:Skipper.Display?
     var forward:V3 {unit(target-eye)}
     var cameraUp:V3 {let x=unit(cross(up,forward));return up*cos(bank)+x*sin(bank)}
@@ -72,7 +73,14 @@ final class Camera {
     func recenter(_ g:Game) {coastSeconds=0;yaw=g.state.yaw;orbit=0;last=nil;lift=0;recent=0}
     @discardableResult func update(_ g:Game,_ dt:Float)->Viewpoint {
         lookAround=max(0,lookAround-dt)
-        if lookAround==0,!back,cam==0,let p=g.visible.morning,p.handedOver,let shot=PipStage.cutaway(g,p) {
+        if g.mode == .street,let visit=g.visible.february?.visit,let post=g.catalog.wickPost,g.nearWick != nil {
+            var shot=post.view(visit,g.catalog)
+            shot.streetInsert=true
+            viewpoint=shot;last=nil
+            return shot
+        }
+        if lookAround==0,!back,cam==0,let p=g.visible.morning,p.handedOver,var shot=PipStage.cutaway(g,p) {
+            shot.streetInsert=true
             viewpoint=shot
             return shot
         }
@@ -741,6 +749,7 @@ extension Mesh {
         }
         var pools=[TrafficPool]()
         var driverVisible=false
+        if s.february != nil,let sign=g.catalog.wickPost {wickDetails(s,sign,g.catalog,cam,panes)}
         if let p=s.morning,let panes,let water {pipYard(g,p,cam,panes,water,&pools,power)}
         func drawCar(_ model:Vehicle,_ pos:V2,_ yaw:Float,_ color:Int,_ id:Int,_ owner:Bool,_ brake:Bool,_ hp:Float=100,travel:Float=0,wheelTurn:Float=0,running:Bool=true,rim:Int=0,wear:PanelWear?=nil,liveryTime:Float=0,support:MultiStorey.Support?=nil) {
             let d=distance(eye,pos)
@@ -898,7 +907,7 @@ extension Mesh {
                 pose(actor,subject.feet,0,0,0,joRig.fabric,s.clock,quiet:subject)
             }
         }
-        else if s.morning?.waking != true && !cam.salesInsert && s.sale?.hidden != true && g.reader?.source==nil && g.biscuitPage==nil && !s.cycling && !s.seatedAtDesk && !s.atGig && (!PennyBank.inside(s.pos) || distance_squared(s.pos,eye)>sq(0.78)) && s.shift?.insert==nil && g.mounting==nil && !s.atDeck && !s.atScope && !s.atOche && !g.change.viewing && g.recorder==nil && g.lens==nil && !driverVisible && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.standingY(s.pos,s.storey))>2.24) {human(v3(s.pos,g.catalog.standingY(s.pos,s.storey)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock,carry:s.job?.flowers,staff:s.shift != nil && s.job?.stage==2,prop:s.answering>0.01 ? .handset(s.answering):nil)}
+        else if s.morning?.waking != true && !(s.february?.visit != nil && cam.streetInsert) && !cam.salesInsert && s.sale?.hidden != true && g.reader?.source==nil && g.biscuitPage==nil && !s.cycling && !s.seatedAtDesk && !s.atGig && (!PennyBank.inside(s.pos) || distance_squared(s.pos,eye)>sq(0.78)) && s.shift?.insert==nil && g.mounting==nil && !s.atDeck && !s.atScope && !s.atOche && !g.change.viewing && g.recorder==nil && g.lens==nil && !driverVisible && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.standingY(s.pos,s.storey))>2.24) {human(v3(s.pos,g.catalog.standingY(s.pos,s.storey)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock,carry:s.job?.flowers,staff:s.shift != nil && s.job?.stage==2,prop:s.answering>0.01 ? .handset(s.answering):nil)}
         t = .identity
         for d in g.dust {
             crown(d.p,V3(repeating:d.size*min(1,d.life*4)),d.color,4,d.luminous ? .glow:.matte)

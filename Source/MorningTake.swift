@@ -5,11 +5,12 @@ import simd
 /// sequence can run without a drawable or at full presentation quality.
 struct MorningTake {
     enum Choice:String,CaseIterable {
-        case stood,looked,moved,gone,asleep,hold,skip,ride
+        case stood,looked,moved,gone,asleep,hold,skip,ride,late,stowed
+        var wiper:Bool {self == .late || self == .stowed}
         var expected:February.Shot {
             switch self {
             case .gone,.ride:return .gone
-            case .skip:return .stood
+            case .skip,.late,.stowed:return .stood
             case .hold:return .legs
             default:return .init(rawValue:rawValue)!
             }
@@ -23,6 +24,8 @@ struct MorningTake {
     var tookWheel=false
     var seenVan=false
     var boarded=false
+    var sawWiper=false
+    var pulledOut=false
     var finished=false
     var issue:String?
     init(_ c:Choice){choice=c}
@@ -36,6 +39,11 @@ struct MorningTake {
         if choice == .hold && !photo.held {errors.append("lost kindness")}
         if choice == .ride && s.ladyCar != p.midge {errors.append("passenger did not join")}
         if choice == .gone && s.ladyCar != nil {errors.append("uninvited passenger")}
+        if choice.wiper {
+            if !sawWiper || photo.wasWet != true {errors.append("missed the wet photograph")}
+            if choice == .late && photo.delivery != .hand {errors.append("no photograph in Jo's hand")}
+            if choice == .stowed && (photo.delivery != .album || !tookWheel) {errors.append("wiper print not stashed in album")}
+        }
         if choice == .stood {
             if !p.boarding || p.boardingAt>60 {errors.append("late leaving the yard")}
             if (p.attention?.imprint ?? 1)>0.06 {errors.append("missed the comb")}
@@ -96,6 +104,13 @@ struct MorningTake {
             return Control(movement:d<0.103 ? .zero:unit(offset)*min(1,1.6*d))
         }
         if s.driving {
+            if choice == .stowed && !pulledOut {
+                // Look back before leaving the bay. Vehicles on the A road have priority.
+                if g.traffic.contains(where:{abs($0.p.x+2.4)<1.9 && $0.p.y > -5 && $0.p.y<34}) {
+                    return Control(brake:true)
+                }
+                pulledOut=true
+            }
             let onward=s.pos.y<25.5
             // Pull into the left lane, leaving Loveday room on the verge.
             let heading=clamp((-2.80-s.pos.x)*0.21,-0.36,0.36)
@@ -118,10 +133,19 @@ struct MorningTake {
                 return walk(Morning.stand)
             }
             if choice == .moved && p.f > -3.2 {return walk(V2(-8.52,15.56))}
-            if choice == .stood || choice == .skip {
+            if choice == .stood || choice == .skip || choice.wiper {
                 if p.elapsed<4 {return walk(Morning.stand+V2(-0.1,0.67))}
                 return walk(Morning.stand)
             }
+        }
+        if choice.wiper && p.f>7 && p.f<47 {
+            if p.f<39.1 {return walk(V2(-8.36,18.92))}
+            if s.february?.delivery == .wiper && p.f>=37.83 {sawWiper=true}
+            let step=V2(-6.94,16.26)
+            if distance(step,s.pos)>0.20 {return walk(step)}
+            if choice == .late && s.february?.delivery == .wiper {g.action()}
+            if choice == .stowed && !tookWheel {g.toggleVehicle();tookWheel=true}
+            return Control()
         }
         if p.f>7 && p.f<23 && !p.slid && !p.taken {return walk(PipCar.bay+V2(-1.408,-1.092))}
         if p.f>37.6 && p.f<46 && !p.slid && !p.taken {

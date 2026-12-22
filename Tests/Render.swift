@@ -19,8 +19,12 @@ import simd
             try Assemblies.pipTripodChecks(art,height:yard.contactY)
             try Assemblies.pipCombChecks(art,catalog:yard)
             try PipBusTests.run()
+            try Assemblies.pipRearChecks(art,catalog:yard)
+            try Assemblies.wickPostChecks(yard)
             var errors=[String]()
-            try pipMarchTests(Catalog(Network())) {if !$0 {errors.append($1)}}
+            try pipTitleTests {if !$0 {errors.append($1)}}
+            try pipPassingTests(yard) {if !$0 {errors.append($1)}}
+            try pipMarchTests(yard) {if !$0 {errors.append($1)}}
             try pipTowTests(Catalog(Network())) {if !$0 {errors.append($1)}}
             guard errors.isEmpty else {throw GameError.message(errors.joined(separator:" / "))}
             return

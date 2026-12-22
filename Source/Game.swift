@@ -661,6 +661,7 @@ final class Game {
         emit("entered \(car.model.name) #\(car.id)")
     }
     func action(){
+        if mode == .street,state.february != nil,wickAction() {return}
         if mode == .street,state.morning != nil,morningAction() {return}
         if reader != nil {paperKey("return");return}
         littleLight=nil;coastPip=0

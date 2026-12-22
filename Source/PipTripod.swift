@@ -11,7 +11,7 @@ enum PipTripod {
     static let packed:Float=21.37
     static let finish:Float=25.96
     static let cameraMark=V2(-8.75,22.60)
-    static let lensYaw:Float=2.86
+    static let lensYaw:Float=2.827
     static let giftMark=V3(-2.31,0,-0.94)
     static let canMark=V2(-9.36,23.25)
     static let tiltPin=V3(0,0.975,-0.016)
@@ -300,9 +300,9 @@ enum PipTripod {
         let turned=PipLadder.blend(PipLadder.blend(two,closeRight,makeStack),writing,ease(18.04,18.33,f))
         let ready=torso.moved(V3(-0.155,0.211,0.314),0.13,0.22,-0.13)
         let keep=PipLadder.blend(turned,PipLadder.blend(takeHome,ready,ease(25.57,finish,f)),stroll)
-        let first=fitPaper(stacked,grip:V3(-0.043,0.039,0),side:-1,chest:torso,when:ease(14.30,14.55,f)*(1-store))
+        let first=fitPaper(stacked,grip:V3(0.046,-0.043,0),side:-1,chest:torso,when:ease(14.30,14.55,f)*(1-store))
         let sideOfPaper:Float=f<18.16 ? 1:-1
-        let second=fitPaper(keep,grip:V3(sideOfPaper*0.039,-0.022,0),side:sideOfPaper,chest:torso,
+        let second=fitPaper(keep,grip:V3(-0.046,-0.043,0),side:sideOfPaper,chest:torso,
                             when:ease(15.21,15.55,f))
         var papers=[Paper]()
         if f<20.21 {papers.append(Paper(number:0,face:first,exposed:ease(13.19,17.57,f),writing:0,backwards:false))}
@@ -312,9 +312,9 @@ enum PipTripod {
 
         let keepOne=reachOne*(1-ease(18.08,18.29,f))
         let keepTwo=ease(18.07,18.32,f)
-        let takeOne=pinch(first,V3(-0.043,0.039,0),-1)
-        let takeTwo=pinch(second,V3(0.039,-0.022,0),1)
-        let leftTwo=pinch(second,V3(-0.039,-0.019,0),-1)
+        let takeOne=pinch(first,V3(0.046,-0.043,0),1)
+        let takeTwo=pinch(second,V3(-0.046,-0.043,0),-1)
+        let leftTwo=pinch(second,V3(-0.045,-0.047,0),-1)
         left=PipLadder.blend(left,takeOne,keepOne)
         left=PipLadder.blend(left,leftTwo,keepTwo)
         right=PipLadder.blend(right,takeTwo,reachTwo*(1-ease(17.90,18.16,f)))
@@ -325,7 +325,7 @@ enum PipTripod {
             let lip=head.at(V3(0.013,-0.126,0.077))
             let line=sin(ink*pi*7)
             let point=card.back.at(V3(mix(-0.028,0.027,ink),-0.012+0.004*line,0.003))
-            let direction = -card.back.z+card.back.x*0.72+card.back.y*0.37
+            let direction = -card.back.z+card.back.x*1.82+card.back.y*1.69
             let tip=lerp(lip,point,ease(18.41,18.82,f))
             let z=unit(direction),x=unit(cross(up,z))
             let pen=Basis(p:tip,x:x,y:cross(z,x),z:z)
@@ -347,7 +347,7 @@ enum PipTripod {
     }
 
     private static func pinch(_ card:Basis,_ at:V3,_ side:Float)->Basis {
-        let y=unit(card.x*side-card.y*0.50+card.z*0.12)
+        let y=unit(card.x*side-card.y*0.96-card.z*0.20)
         let x=unit(cross(y,card.z))
         return Basis(p:card.at(at),x:x,y:y,z:cross(x,y))
     }

@@ -32,6 +32,7 @@ final class TileBuilder {
         miltonStreetScenery()
         mkSetBacks()
         newsStands()
+        if let sign=atlas.wickPost,sign.tile==tile {mesh.wickPost(sign,detail:lod)}
         halfBoardScenery()
         biscuitStonework()
         mooringGardenScenery()

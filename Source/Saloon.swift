@@ -10,7 +10,8 @@ extension CarTrim {
             mesh.drawModel(shape,reflected ? b.scaled(V3(-1,1,1)):b,paint)
         }
         for seat in WrenCab.chairs {item("wrenchair",seat,seat.x>0)}
-        item("wrenbench",WrenCab.back)
+        if pipBus != nil {PipBusArt.rearChairs(mesh,shell:shell)}
+        else {item("wrenbench",WrenCab.back)}
         item("wrenstow",WrenCab.shelf)
         item("wrenfare",WrenCab.reader)
         mesh.t=shell

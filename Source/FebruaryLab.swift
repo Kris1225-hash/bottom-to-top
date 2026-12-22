@@ -113,13 +113,8 @@ final class FebruaryLab {
 }
 
 extension PipStage {
-    /// The slipped head admits more sky on the second print. Keep the join to the paper
-    /// margins outside the field of the lens. No HUD or spectator camera.
     static func exposure(_ c:Catalog,second:Bool)->Viewpoint {
-        let rig=camera(c)
-        let origin=rig.at(V3(0,1.10,0.144))
-        let aim=rig.rotate(V3(-0.038,second ? 0.018:-0.143,1))
-        return Viewpoint(eye:origin,target:origin+aim,fov:second ? 0.603:0.570)
+        PipTitle.exposure(tripod:camera(c),second:second)
     }
 }
 

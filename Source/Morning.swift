@@ -38,9 +38,12 @@ struct February:Codable {
     var damp:Bool?
     var posted:Bool?
     var wasWet:Bool?
+    var visit:WickVisit?
+    var home:Bool?
+    var arrived:Bool?
     var ownPrint:Bool {delivery == .hand || delivery == .album}
     var printable:Bool {second != nil && (ownPrint || nel)}
-    var valid:Bool {first.valid && second?.valid != false}
+    var valid:Bool {first.valid && second?.valid != false && visit?.valid != false}
 }
 
 /// Only new journeys visit this set. Day trips, old saves and journeys
@@ -208,7 +211,7 @@ extension Game {
         if !state.motoring && p.canHold && distance_squared(state.pos,Morning.brace)<sq(1.31) {
             return ("E","Steady the ladder")
         }
-        if state.february?.delivery == .wiper && !state.motoring,
+        if p.f>=37.83 && state.february?.delivery == .wiper && !state.motoring,
            let parked=state.parked.first(where:{$0.id==p.midge}),distance_squared(state.pos,parked.p)<sq(3.0) {
             return ("E","Take the photograph")
         }
@@ -232,7 +235,7 @@ extension Game {
             p.sayThanks();state.morning=p
             return true
         }
-        if state.february?.delivery == .wiper,
+        if p.f>=37.83 && state.february?.delivery == .wiper,
            let car=state.parked.first(where:{$0.id==p.midge}),distance_squared(state.pos,car.p)<sq(3) {
             state.february?.delivery = .hand
             state.february?.wasWet=true
@@ -322,7 +325,8 @@ extension Game {
         if p.kindly {state.february?.held=true}
         if p.f>=35 && state.february?.delivery == .developing {
             let near=distance_squared(state.pos,PipCar.bay+V2(-2.26,-0.98))<9
-            let delivery:February.Delivery=near && !state.motoring ? .hand:p.drivingAway ? .post:.wiper
+            let atBay=state.parked.contains{$0.id==p.midge && distance_squared($0.p,PipCar.bay)<0.04}
+            let delivery:February.Delivery=near && !state.motoring ? .hand:p.drivingAway || !atBay ? .post:.wiper
             state.february?.delivery=delivery
             if delivery == .post {state.february?.posted=true}
         }
