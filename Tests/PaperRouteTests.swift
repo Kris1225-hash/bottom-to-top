@@ -79,6 +79,18 @@ enum PaperRouteTests {
                         body.distanceTo(stop.point(-3.11,0.28))<0.34 || body.distanceTo(stop.flag)<0.40
                 }
                 let truckApproach=OBB(V2(5881.5,8558),V2(97,12))
+                // The market has a level, paved floor but the parcel routes
+                // run straight across the room, including through the arches.
+                let alleys:[Float]=[-9,9]
+                let blocking=alleys.contains { x in
+                    let aisle=OBB(Coinage.point(x,2.775),V2(0.83,17.28),Coinage.yaw)
+                    return body.penetration(aisle)>0
+                }
+                let access=c.walks.contains { walk in
+                    let near=nearestT(body.p,walk.record,walk.kerb)
+                    return body.distanceTo(lerp(walk.record,walk.kerb,near))<1.10
+                }
+                if body.penetration(Coinage.floor) > -0.74 || blocking || access {overlap.append(place.id)}
                 if busStops || CairnSheets.sites.contains(where:{body.penetration($0.pad) > -0.42}) ||
                     LongStay.hardscape.contains(where:{$0.slab.service && body.penetration($0.reservation) > -0.59}) ||
                     body.penetration(ComfortZone.apron) > -0.42 ||
