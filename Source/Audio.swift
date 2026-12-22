@@ -153,6 +153,7 @@ struct Mix {
     var held=false
     var field=SoundField()
     var mic:Microphone?
+    var price=PriceBus()
     var keyScene=6
     var keyGain:Float=0
     var cue:Sound?
@@ -298,6 +299,12 @@ struct Mix {
                 slipwayEnd=box.panel.target
             }
         }
+        if let b=s.sale,ui.page != .title {
+            price=PriceBus(b,s,view,call != 0,moving && ui.audio)
+            station=0;scanner.tuned=false
+            if SaleRoom.inside(s.pos) {wind*=0.13}
+            if b.stage == .darkness {wind=0;step=0}
+        }
         if station==ComfortZone.dial {
             if let d=s.demo {
                 if s.law.level>0 {keyScene=s.law.seen || s.law.cold<0.9 ? 3:4}
@@ -361,6 +368,7 @@ final class Synth {
     private var single=MarketSingle()
     private var afterHours=AfterHours()
     private var breakers=Breakers()
+    private let band=QuayBand()
     private var money=KeyMoney()
     private var keyLevel:Float=0
     private var lastMoney=V2.zero
@@ -422,6 +430,7 @@ final class Synth {
         docks.set(m.quay)
         setAudience(m)
         foundry.set(m.tram)
+        band.set(m.price)
         mix=m
         if let note=m.cue {cue=note;cueTime=0;cuePhase=0}
         if station != m.station {station=m.station;radio=0;beat=0}
@@ -692,7 +701,7 @@ final class Synth {
             lastMoney*=max(0,1-dt*74)
             if abs(lastMoney.x)+abs(lastMoney.y)<1e-7 {lastMoney = .zero}
         }
-        let wide=(V2(a-stereo,a+stereo)+lastMoney)*programme+answer
+        let wide=(V2(a-stereo,a+stereo)+lastMoney+band.sample(dt,noise))*programme+answer
         let page=newspaper.sample(dt,noise,mid)
         let foreground=wide+audience.sample(dt,noise,mid)+fob.highHalf+page
         last=(foreground+roadside*(1-openMic)+monitor.next(dt,noise)+ping)*gain

@@ -733,7 +733,7 @@ final class Session {
                 if g.reader==nil {held.removeAll();pad=PadInput();jump=false;camera.recenter(g)}
                 view=camera.update(g,dt)
             } else if g.mode == .street {
-                let driving=g.state.motoring
+                let driving=g.state.motoring || g.state.sale?.mount==true
                 if driving != lastDriving {
                     camera.recenter(g);lastDriving=driving
                 }
@@ -748,6 +748,11 @@ final class Session {
                     input.steer=clamp(x+h+pad.left.x,-1,1)
                 }
                 if g.state.projecting {input.gas=clamp(y+v+pad.gas+pad.left.y,-1,1)}
+                if g.state.sale?.mount==true {
+                    // Both thumb sticks have a job here. Triggers are still forward/reverse.
+                    input.gas=clamp(y+pad.gas,-1,1)
+                    input.forks=clamp(v+pad.right.y,-1,1)
+                }
                 input.brake=held.contains("space") || pad.brake
                 input.horn = g.state.demoPage==nil && !g.state.atGig && !g.atLoft && !g.state.atBank && (held.contains("b") || pad.horn)
                 input.run=held.contains("shift") || pad.run

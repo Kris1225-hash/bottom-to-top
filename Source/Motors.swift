@@ -8,7 +8,11 @@ extension Mesh {
         let skin=model == .van && skipper != nil ? Skipper.fleet[detail]:nil
         let asset=skin?.model ?? stock
         var trim=cab
-        if let front=skin?.front {trim?.skin=front}
+        if let front=skipper?.cab==nil ? skin?.front:skin?.cabFront {
+            trim?.skin=front
+            trim?.skipperCab=skipper?.cab
+            if trim?.skipperDriver==true {trim?.driverShell=skin?.mirrorless}
+        }
         let finish=skin == nil ? color:skipper?.livery.color ?? color
         let tint=ArtPaint(paint:rgb(finish)*(hp<30 ? 0.78:1),car:true,lights:lights,stop:stop,response:model == .patrol,clock:time)
         if model == .taxi,number==Platers.cabID,let sign=ArtLibrary.shared?["ticketlight",detail] {
@@ -28,8 +32,11 @@ extension Mesh {
         }
         if let wear,wear.worst>0,detail<=1 {
             let shell=BodyRepair.asset(model,asset,wear,detail,marked:number==Vane.clone,
-                                       pennyLoad:trim?.pennyLoad==true,customVan:skin != nil)
-            if let cut=shell.cut {trim?.skin=cut}
+                                       pennyLoad:trim?.pennyLoad==true,customVan:skin != nil,parcelCab:trim?.skipperCab != nil)
+            if let cut=shell.cut {
+                trim?.skin=cut
+                if trim?.skipperDriver==true {trim?.driverShell=Skipper.Cab.splitMirrors(cut.body).body}
+            }
             bodywork(model,shell.model,rig,tint,detail,number,trim,rim:rim,customVan:skin != nil)
         } else {
             bodywork(model,asset,rig,tint,detail,number,trim,rim:rim,customVan:skin != nil)

@@ -7,9 +7,21 @@ import simd
     }
     static func run()throws{
         if CommandLine.arguments.contains("--half-board") {try HalfBoardArtTests.run(Catalog(Network()));return}
+        if CommandLine.arguments.contains("--parade-coach") {try ParadeCoachTests.run();return}
+        if CommandLine.arguments.contains("--price") {
+            let issues=PriceChecks.all()
+            if !issues.isEmpty {throw GameError.message(issues.joined(separator:" • "))}
+            print("PASS • Lot 47 • Tide Price and mobile • 44.1, 48 and 96 kHz")
+            return
+        }
         if CommandLine.arguments.contains("--skipper") {
             guard RingPoseTests.run()==0 else {throw GameError.message("Bidding ring poses")}
+            try DownClockTests.run()
+            try LingTests.play()
+            try LingTests.art(ArtLibrary.bundled.get())
+            try GentlySeatTests.run()
             try SkipperTests.run()
+            try SkipperCabTests.run(ArtLibrary.bundled.get())
             try LotGullTests.flight()
             try LotGullTests.art(ArtLibrary.bundled.get())
             return

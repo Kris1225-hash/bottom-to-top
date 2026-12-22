@@ -446,7 +446,7 @@ final class TileBuilder {
             }
         }
         for m in atlas.markers where Tile(m.p)==tile {
-            if m.story==Platers.job || m.story==ComfortZone.job {continue}
+            if m.story==SaleRoom.job || m.story==Platers.job || m.story==ComfortZone.job {continue}
             if m.fixture != nil,mesh.fixture(m,atlas.contactY(m.p)) {continue}
             mesh.t=Basis(w.groundPoint(m.p),m.yaw)
             switch m.type {

@@ -14,14 +14,16 @@ extension Mesh {
         guard abs(eye.z-993.5)<128 && abs(eye.x-431)<128,let book=ArtLibrary.shared else {return}
         let old=t
         defer {t=old}
-        let rehearsal=g.quayProof
+        let live=g.visible.sale
+        let rehearsal=g.quayProof ?? live?.presentation
+        if let hold=live?.ling {lingScene(hold)}
         let walk=xz(eye)
         let clock=rehearsal?.time ?? Float(g.visible.clock)
         let stock=rehearsal?.fork ?? SaleRoom.openingStock
         if distance_squared(walk,SaleRoom.podium)<sq(46) {
             let ticket=rehearsal?.lot ?? RingPoses.Lot(ticket:47)
             let price=rehearsal?.remaining ?? 300
-            auctionFace(ticket,price,clock)
+            auctionFace(ticket,price,clock,live?.card ?? true)
             if distance_squared(walk,SaleRoom.seat(6))<sq(31) {
                 let active=rehearsal?.audience==true
                 let buyer=rehearsal?.ring==true
@@ -32,7 +34,7 @@ extension Mesh {
             }
         }
         let close=distance_squared(walk,FishQuay.bays[1])
-        if rehearsal?.van != false && close<sq(111) {
+        if rehearsal?.van != false && g.visible.lotBook==nil && close<sq(111) {
             let pose=Skipper.Pose(livery:rehearsal?.rival==true ? .halfBoard:.dace,
                                    left:rehearsal?.leaves ?? 0,right:rehearsal?.leaves ?? 0,
                                    pull:rehearsal?.pull ?? 0,
@@ -42,14 +44,19 @@ extension Mesh {
             motor(.van,pose.livery.color,body,detail:lod,time:clock,number:47,skipper:pose)
             if rehearsal?.loaded==true || stock.delivered != nil {
                 let root=Skipper.tubFrame(body,pull:pose.pull)
-                markedTub(book,root,lod,clock,47,strap:true,bung:true,open:rehearsal?.lid ?? 0)
+                markedTub(book,root,lod,clock,47,strap:true,bung:true,open:rehearsal?.lid ?? 0,sealing:rehearsal?.inside)
+                if let shot=rehearsal?.inside {drainScene(book,root,shot)}
             }
             if let flock=rehearsal?.birds {lotGulls(flock,shell:body,eye:eye)}
         }
-        if distance_squared(walk,stock.p)<sq(56) {
+        if distance_squared(walk,stock.p)<sq(56) && rehearsal?.inside==nil {
             let root=Basis(v3(stock.p,SaleRoom.level+stock.truckY),stock.yaw,stock.pitch)
             let lod=rehearsal?.quality ?? (distance_squared(walk,stock.p)<sq(18) ? 0:1)
             liftEngine(stock,root,min(lod,1),clock,book)
+            if rehearsal?.driver==true || live?.stage == .strapping && (live?.age ?? 10)<3.58 {
+                gentlyDriver(stock,root:root,lod:min(lod,1),clock:clock,lookingBack:stock.speed < -0.15,
+                              lifting:live?.lifting ?? 0,step:live.map{$0.stage == .strapping ? 1-ease(2.71,3.58,$0.age):ease(0,0.65,$0.age)} ?? 1)
+            }
         }
         if distance_squared(walk,V2(444,993.5))<sq(54) {
             for tub in stock.tubs where tub.support != .parcel {
@@ -58,6 +65,10 @@ extension Mesh {
                 let root=Basis(v3(tub.p,SaleRoom.level+tub.elevation),tub.yaw,tub.pitch)
                 markedTub(book,root,lod,clock,nil,strap:false,bung:false,damage:tub.scuff)
             }
+        }
+        if distance_squared(walk,SaleRoom.cake)<sq(37),live?.stage != .darkness,rehearsal?.inside==nil {
+            let course=rehearsal?.course ?? PartyCourse.live(g.visible)
+            penrynTable(book,course,distance(walk,SaleRoom.cake),clock)
         }
         if rehearsal?.actors != false && distance_squared(walk,SaleRoom.cake)<sq(45) {
             for (i,person) in ["dace","hedley"].enumerated() {
@@ -86,7 +97,7 @@ extension Mesh {
             case "wheelT":socket=base.moved(.zero,driver.steer,driver.tail)
             case "forks":socket=base.moved(up*lift.lift)
             case "steer":
-                socket=base.moved(.zero,0,pi/9).moved(.zero,driver.handwheel).moved(.zero,0,-pi/9)
+                socket=GentlySeat.wheelFrame(root,handwheel:driver.handwheel)
             default:socket=base
             }
             drawPart(part,socket,gold)
@@ -104,7 +115,7 @@ extension Mesh {
     }
 
     func markedTub(_ lib:ArtLibrary,_ base:Basis,_ lod:Int,_ clock:Float,_ number:Int?,
-                   strap:Bool,bung:Bool,open:Float=0,damage:Float=0) {
+                   strap:Bool,bung:Bool,open:Float=0,damage:Float=0,sealing:Float?=nil) {
         guard let tub=lib["lotbin",lod] else {return}
         let ink=ArtPaint()
         for part in tub.parts {
@@ -112,6 +123,8 @@ extension Mesh {
             switch part.name {
             case "strap":if !strap || open>0.011 {continue}
             case "lid":socket=socket.moved(.zero,0,open*1.88)
+            case "bung" where sealing != nil:
+                socket=DrainShot.plug(base,sealing ?? 0)
             case "bung" where !bung:
                 socket=base.moved(V3(-0.335,0.145,0.5165),0,0,pi/2+sin(clock*2.4)*0.067)
             default:break
@@ -132,7 +145,7 @@ extension Mesh {
         t = .identity
     }
 
-    func auctionFace(_ lot:RingPoses.Lot,_ price:Float,_ time:Float) {
+    func auctionFace(_ lot:RingPoses.Lot,_ price:Float,_ time:Float,_ card:Bool=true) {
         let face=SaleRoom.dial
         let bell=lot.bell(time).map{time-$0} ?? 12
         let live=lot.called != nil && bell>=10 && lot.stage(time) != .passed
@@ -156,7 +169,7 @@ extension Mesh {
         box(.zero,V3(0.51,0.684,0.118),rgb(0xefe0b5),.paint)
         label("LOT",V3(0,0.183,0.064),V2(0.316,0.113),0x233943,0)
         label(String(lot.ticket),V3(0,-0.07,0.064),V2(0.399,0.245),0x1f3838,0)
-        if lot.ticket==48 {
+        if lot.ticket==48 && card {
             t=face.moved(V3(0,-1.34,0.236),0,0,0.048)
             box(.zero,V3(2.65,0.533,0.054),rgb(0xb89665),.matte)
             label("THOUSANDS",V3(0,0,0.03),V2(2.28,0.303),0x2a3535,0)

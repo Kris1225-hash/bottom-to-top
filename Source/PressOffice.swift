@@ -26,7 +26,7 @@ enum Wrapper {
         Edition("scilly","SCILLY","Last week's news, if there was a boat",0x07625d)
     ]
     static let byArea=Dictionary(uniqueKeysWithValues:editions.map{($0.id,$0)})
-    static let articles=Dictionary(uniqueKeysWithValues:PressCopy.stories.map{($0.key,$0)})
+    static let articles=Dictionary(uniqueKeysWithValues:(PressCopy.stories+LotPress.stories).map{($0.key,$0)})
     static let locals=Dictionary(grouping:PressCopy.stories.filter{$0.key.hasPrefix("local/")},by:{ $0.area })
     static func local(_ area:String,_ issue:Int,_ proof:Bool=true)->Scoop {
         let desk=locals[area] ?? locals["all"]!
@@ -83,6 +83,7 @@ struct PaperFile:Codable {
     mutating func publish(_ key:String) {
         guard Wrapper.articles[key] != nil,!news.contains(key) else {return}
         if key=="job/19/sell" {news.removeAll{$0=="street/valet"}}
+        if key.hasPrefix("job/20/") {news.removeAll{$0.hasPrefix("job/20/")}}
         if key.hasPrefix("job/19/") {news.removeAll{$0.hasPrefix("job/19/")}}
         if key.hasPrefix("job/7/") {news.removeAll{$0.hasPrefix("job/7/")}}
         news.insert(key,at:0)
@@ -128,6 +129,12 @@ extension Run {
     }
     mutating func makeFrontPage(_ job:Int) {
         var key="job/"+String(job)
+        if job==SaleRoom.job {
+            guard let sold=lotBook else {return}
+            papers?.news.removeAll{$0.hasPrefix("job/20/")}
+            guard sold.early==0,sold.deal != .saw || sold.read.contains("saw") else {return}
+            key=sold.issue
+        }
         if job==7 {
             guard let ending=story?.ending else {return}
             switch ending {
@@ -183,7 +190,7 @@ struct PaperReader {
 }
 
 extension Wrapper {
-    static let smalls=PressCopy.stories.filter{$0.key.hasPrefix("small/")}
+    static let smalls=(PressCopy.stories+LotPress.stories).filter{$0.key.hasPrefix("small/")}
     static let hints=PressCopy.stories.filter{$0.key.hasPrefix("tip/")}
     static let serials:Set<String>=["milk-one","milk-two","milk-three","parrot-one","parrot-two","susan-one","susan-two"]
 }
@@ -192,6 +199,9 @@ extension PaperFile {
     func available(_ item:Scoop,_ current:Run)->Bool {
         let name=String(item.key.dropFirst(6))
         switch name {
+        case "tub":return current.lotBook.map{$0.deal != .clock && !$0.vanBack && !$0.read.contains("tub")} ?? false
+        case "engraved":return current.lotBook?.engraved==false
+        case "pockets":return (current.lotBook?.early ?? 0)>0
         case "gloves":return news.contains("job/0")
         case "half-ticket":return quiet==false
         case "half-found":return quiet==true

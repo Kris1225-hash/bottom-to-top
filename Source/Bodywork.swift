@@ -13,21 +13,22 @@ struct BodyRepair {
     let marked:Bool
     let pennyLoad:Bool
     let customVan:Bool
+    let parcelCab:Bool
     private static let lock=NSLock()
     private static var recent=[BodyRepair]()
 
-    static func asset(_ vehicle:Vehicle,_ stock:ArtModel,_ wear:PanelWear,_ detail:Int,marked:Bool=false,pennyLoad:Bool=false,customVan:Bool=false)->BodyRepair {
+    static func asset(_ vehicle:Vehicle,_ stock:ArtModel,_ wear:PanelWear,_ detail:Int,marked:Bool=false,pennyLoad:Bool=false,customVan:Bool=false,parcelCab:Bool=false)->BodyRepair {
         lock.lock()
         defer {lock.unlock()}
-        if let found=recent.lastIndex(where:{$0.vehicle==vehicle && $0.wear==wear && $0.detail==detail && $0.marked==marked && $0.pennyLoad==pennyLoad && $0.customVan==customVan}) {
+        if let found=recent.lastIndex(where:{$0.vehicle==vehicle && $0.wear==wear && $0.detail==detail && $0.marked==marked && $0.pennyLoad==pennyLoad && $0.customVan==customVan && $0.parcelCab==parcelCab}) {
             if found==recent.count-1 {return recent[found]}
             let item=recent.remove(at:found);recent.append(item)
             return item
         }
         let shape=Crease(vehicle,wear,marked && vehicle == .hatch && detail==0)
         let shell=ArtModel(stock,shape)
-        let cut=detail==0 ? BodySkin(vehicle,shell[joint:"body"],pennyLoad:pennyLoad):nil
-        let item=BodyRepair(vehicle:vehicle,wear:wear,model:shell,cut:cut,detail:detail,marked:marked,pennyLoad:pennyLoad,customVan:customVan)
+        let cut=detail==0 || parcelCab ? BodySkin(vehicle,shell[joint:"body"],pennyLoad:pennyLoad,parcelCab:parcelCab):nil
+        let item=BodyRepair(vehicle:vehicle,wear:wear,model:shell,cut:cut,detail:detail,marked:marked,pennyLoad:pennyLoad,customVan:customVan,parcelCab:parcelCab)
         if recent.count>=10 {recent.removeFirst()}
         recent.append(item)
         return item

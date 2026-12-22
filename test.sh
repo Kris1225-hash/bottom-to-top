@@ -57,6 +57,7 @@ check_step corners Build/Sim --corner-life
 check_step penryn Build/Sim --keast-crossing
 check_step fish-quay Build/Sim --fish-quay
 check_step lot-rivals Build/Sim --lot-rivals
+check_step lot-playthroughs Build/Sim --lot
 check_step half-board Build/Sim --half-board
 check_step harbour-stop Build/Jobs --harbour-stop
 check_step bank-parking Build/Sim --bank-parking
@@ -82,6 +83,8 @@ if [[ "${1:-}" == --metal ]]; then
     check_step transporter ./Build/Render --cab-jump
     check_step alarms ./Build/Render --alarms
     check_step skipper ./Build/Render --skipper
+    check_step parade-coach ./Build/Render --parade-coach
+    check_step tide-price ./Build/Render --price
     check_step fish-art ./Build/Render --fish-quay
     check_step holiday-art ./Build/Render --half-board
     check_step coach-art ./Build/Render --harbour-stop

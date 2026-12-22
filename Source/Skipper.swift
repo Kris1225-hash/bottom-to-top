@@ -54,6 +54,7 @@ enum Skipper {
         var paper=Paper()
         var speed:Float=0
         var thumbprint=false
+        var cab:Cab?
         static let rival=Pose(livery:.halfBoard,paper:.bare)
     }
 
@@ -82,6 +83,9 @@ enum Skipper {
     struct Skin {
         let model:ArtModel
         let front:BodySkin?
+        let cabFront:BodySkin?
+        let mirrorless:ArtPart?
+        let mirrorFaces:[ArtFace]
         let originalArea,keptArea:Float
 
         init(_ stock:ArtModel,level:Int) {
@@ -112,6 +116,14 @@ enum Skipper {
             let triangles=controls.reduce(0){$0+$1.pieces.reduce(0){$0+$1.faces.count}}
             model=ArtModel(parts:controls,triangles:triangles)
             front=level==0 ? BodySkin(.van,body):nil
+            let cab=level<2 ? BodySkin(.van,body,parcelCab:true):nil
+            cabFront=cab
+            if let cab,level==0 {
+                let mirror=Cab.splitMirrors(cab.body)
+                mirrorless=mirror.body;mirrorFaces=mirror.faces
+            } else {
+                mirrorless=nil;mirrorFaces=[]
+            }
             originalArea=all;keptArea=kept
         }
     }
@@ -129,7 +141,7 @@ enum Skipper {
         mesh.t=body
         frame(mesh,paint.paint,detail)
         if detail<2 || fraction(pose.left)+fraction(pose.right)+fraction(pose.pull)>0.002 {
-            hold(mesh,detail)
+            hold(mesh,detail,pose.cab?.action == .listen)
             rack(mesh,body,pose.pull,detail)
         } else {
             mesh.box(V3(0,0.594,-2.226),V3(1.70,0.093,0.77),rgb(0x393a2f),.rubber)
@@ -156,10 +168,10 @@ enum Skipper {
         }
     }
 
-    private static func hold(_ m:Mesh,_ lod:Int) {
+    private static func hold(_ m:Mesh,_ lod:Int,_ portOpen:Bool) {
         let plywood=rgb(0x8a775e),roof=rgb(0x777a6e),metal=rgb(0x515b54),bed=rgb(0x3a3d35)
         m.box(V3(0,0.484,-1.346),V3(1.721,0.060,2.51),bed,.rubber,base:false)
-        m.box(V3(0,1.419,-0.108),V3(1.720,1.719,0.055),roof,.matte,base:false)
+        Cab.bulkhead(m,m.t,portOpen,lod)
         m.box(V3(0,2.268,-1.371),V3(1.692,0.039,2.47),roof,.matte,base:false)
         for s:Float in [-1,1] {
             m.box(V3(s*0.845,1.382,-1.360),V3(0.039,1.732,2.432),plywood,.matte,base:false)

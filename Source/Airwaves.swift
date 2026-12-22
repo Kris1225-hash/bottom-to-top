@@ -208,6 +208,7 @@ extension Game {
             return
         }
         if state.story?.queue.isEmpty==false {state.story?.advance(dt)}
+        if state.sale != nil {return}
         if state.penny != nil || state.boxOffice != nil {
             tickSlipway(dt)
             return

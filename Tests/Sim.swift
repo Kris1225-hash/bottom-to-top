@@ -3,8 +3,34 @@ import simd
 @main struct SimTest {
     static func main() {
         let w=Network(),c=Catalog(w)
-        let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/SimSaves",isDirectory:true)))
+        let namespace=CommandLine.arguments.contains("--lot") ? "SimSale-\(ProcessInfo.processInfo.processIdentifier)":"SimSaves"
+        let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/"+namespace,isDirectory:true)))
         let part=CommandLine.arguments.dropFirst().first ?? "full"
+        if part=="--lot" {
+            let requested=CommandLine.arguments.dropFirst(2).filter{!$0.hasPrefix("--")}
+            let versions=LotTake.Version.allCases.filter{requested.isEmpty || requested.contains($0.rawValue)}
+            if versions.isEmpty {print("Unknown Lot 47 ending");exit(1)}
+            for version in versions {
+                let ride=LotTake(g,version)
+                ride.reload = !CommandLine.arguments.contains("--no-load")
+                g.automatic=false
+                ride.onEvent={print(version.rawValue+"  "+$0)}
+                while !ride.finished && ride.issue==nil {
+                    let input=ride.tick(g)
+                    g.step(1/60,input)
+                }
+                if let issue=ride.issue {print("FAIL • "+issue);exit(1)}
+                do {
+                    g.store()
+                    let a=try g.saves.load()
+                    guard a.run.lotBook==g.state.lotBook,a.checkpoint==nil else {
+                        print("FAIL • final book");exit(1)
+                    }
+                } catch {print("FAIL • record • "+String(describing:error));exit(1)}
+            }
+            print("PASS • Lot 47, \(versions.count) takes")
+            return
+        }
         if part=="--half-board" {
             do {try HalfBoardTests.run(c,saves:g.saves)}
             catch {print(error);exit(1)}

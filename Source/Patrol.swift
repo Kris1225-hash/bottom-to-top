@@ -62,6 +62,7 @@ extension Police {
 }
 extension Game {
     func roomForPatrol(_ pos:V2,_ law:Law)->Bool {
+        if !lotSpawnClear(pos,radius:4,convoy:state.sale?.chase) {return false}
         if MeridianSentries.enters(pos,radius:2.65) {return false}
         if law.cops.contains(where:{distance_squared($0.p,pos)<sq(7.6)}) {return false}
         if traffic.contains(where:{distance_squared($0.p,pos)<sq(7.6)}) {return false}

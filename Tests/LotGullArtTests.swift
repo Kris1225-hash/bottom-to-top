@@ -1,7 +1,7 @@
 import Foundation
 import simd
 
-private struct LotGullTriangle {
+struct LotGullTriangle {
     let a,b,c:V3
     let m:Paint
     var lo:V3 {simd_min(a,simd_min(b,c))}
@@ -27,7 +27,7 @@ private struct LotGullTriangle {
         [edge(t.a,t.b),edge(t.b,t.c),edge(t.c,t.a),t.edge(a,b),t.edge(b,c),t.edge(c,a)].compactMap{$0}
     }
 }
-private struct LotGullIndex {
+struct LotGullIndex {
     private let stride:Float=0.22
     private var cells=[SIMD3<Int32>:[Int]]()
     let faces:[LotGullTriangle]
@@ -56,7 +56,7 @@ private struct LotGullIndex {
         return marks
     }
 }
-private func lotGullFaces(_ part:ArtPart,_ root:Basis)->[LotGullTriangle] {
+func lotGullFaces(_ part:ArtPart,_ root:Basis)->[LotGullTriangle] {
     part.pieces.flatMap{pieces in pieces.faces.map{LotGullTriangle(a:root.at($0.a),b:root.at($0.b),c:root.at($0.c),m:pieces.material)}}
 }
 
@@ -69,13 +69,9 @@ extension LotGullTests {
         let skin=parcel[joint:"body"]
         let van=lotGullFaces(skin,Basis(skin.pivot))
         let hud=work[joint:"body"]
-        let cockpitDash=lotGullFaces(hud,Basis(Vehicle.van.eye+hud.pivot))
-        // CarTrim's van dashboard pad replaces the raw asset's false deck.
-        let corners=[V3(-0.875,1.1625,0.963),V3(0.875,1.1625,0.963),
-                     V3(0.875,1.1625,1.283),V3(-0.875,1.1625,1.283)]
-        let dashboard=[LotGullTriangle(a:corners[0],b:corners[1],c:corners[2],m:.matte),
-                       LotGullTriangle(a:corners[0],b:corners[2],c:corners[3],m:.matte)]
-        let dashIndex=LotGullIndex(dashboard),cockpitIndex=LotGullIndex(cockpitDash)
+        // The native work dashboard is shared by the road and insert.
+        let dashboard=lotGullFaces(hud,Basis(Vehicle.van.eye+hud.pivot))
+        let dashIndex=LotGullIndex(dashboard)
         let index=LotGullIndex(van)
         let dt:Float=1/60, input=LotGulls.Input(position:.zero,yaw:0,windowOpen:true)
         var flock=LotGulls(),count=[LotGulls.Spot:Int](),hits=[LotGulls.Spot:[(Float,V3)]]()
@@ -113,15 +109,17 @@ extension LotGullTests {
                                 // are supplied when the exterior trim is drawn.
                                 let glass=material == .window && p.x < -0.86 && p.y>1.26 && p.y<2.295 && p.z>0.523 && p.z<1.22
                                 let falseDeck=spot == .dash && (1.158...1.396).contains(p.y) && abs(p.x)<0.873 &&
-                                    (-0.282...1.243).contains(p.z)
+                                    (0.544...1.243).contains(p.z)
                                 // Sole web contact lies directly on the support by design.
                                 let toe=b.standing && abs(p.y-spot.feet.y)<0.012 && distance(xz(p),xz(spot.feet))<0.09
                                 return (spot == .dash && glass) || falseDeck || toe
                             }
-                            let dashHits=spot == .dash ? dashIndex.hits(tri) {_,_ in false}:[]
+                            let dashHits=spot == .dash ? dashIndex.hits(tri) {p,_ in
+                                b.standing && abs(p.y-spot.feet.y)<0.007 && distance_squared(xz(p),xz(spot.feet))<sq(0.09)
+                            }:[]
                             if let hit=(marks+dashHits).first,hits[spot,default:[]].count<300 {hits[spot,default:[]].append((b.contact,hit))}
                         }
-                        if b.standing,joint.name=="body" {
+                        if b.standing,b.contact==1,joint.name=="body" {
                             for t in joint.pieces.flatMap(\.faces) {
                                 for q in [t.a,t.b,t.c] where abs(q.y)<0.00001 {
                                     let p=frame.at(q)
@@ -135,15 +133,9 @@ extension LotGullTests {
                         }
                     }
                 }
-                let driver=b.root(.identity,cockpit:true)
+                let driver=root
                 for joint in part.parts {
                     for t in lotGullFaces(joint,b.part(joint,driver)) {
-                        if b.local,b.spot == .dash {
-                            let marks=cockpitIndex.hits(t) {_,_ in false}
-                            if let hit=marks.first,hits[.dash,default:[]].count<300 {
-                                hits[.dash,default:[]].append((b.contact,hit))
-                            }
-                        }
                         for x:Float in [-0.11,0,0.11] {for y:Float in [-0.24,-0.125,-0.028] {
                             if let d=t.ray(Vehicle.van.eye,V3(x,y,1)),d>0,d<18 {
                                 winds.append((b.spot,t.a,d))

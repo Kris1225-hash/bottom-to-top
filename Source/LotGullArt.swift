@@ -34,10 +34,7 @@ extension LotGulls.Sample {
                 at.y+=(y+0.002-q.y)*blend
                 nose+=(0.088-spot.pitch)*blend
                 roll+=(0.028-spot.bank)*blend
-            case .dash:
-                let dash=V3(-0.674,1.120,0.832)
-                at+=(dash-spot.feet)*ease(0.68,0.98,contact)
-            case .roof:break
+            case .dash,.roof:break
             }
         }
         // A grounded gull flattens its knees and puffs out its neck. Keep
@@ -68,7 +65,8 @@ extension LotGulls.Sample {
             let torque=energy*(0.097*sin(wave)-0.031)
             // Sweep wings back around their shoulders when flaring or
             // slipping through the window. The tips stay on their wrists.
-            let arm=root.moved(shoulder,1.45*sign*tuck,0,sign*mix(strike,0.11,tuck))
+            let sweep:Float=spot == .dash ? 1.53:1.45
+            let arm=root.moved(shoulder,sweep*sign*tuck,0,sign*mix(strike,0.11,tuck))
             if joint.name == "armL" || joint.name == "armR" {return arm}
             return arm.moved(joint.pivot-shoulder,0.09*sign*tuck,torque*(1-tuck),
                              sign*mix(curl,0.064,tuck))

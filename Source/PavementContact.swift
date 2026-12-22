@@ -113,6 +113,9 @@ extension Game {
         for cop in state.law.cops where abs(cop.p-p).max()<range && sameStreetLevel(p,cop.p) {
             obstacles.append(.vehicle(cop.hull))
         }
+        if let vans=state.sale?.chase,!vans.actors.isEmpty {
+            obstacles+=lotFootObstacles(near:p,range:range,convoy:vans)
+        }
         return obstacles
     }
 
@@ -256,7 +259,7 @@ extension Game {
         let path=PavementContact.Motion(from:before.p,to:car.p,yaw:before.yaw,endYaw:car.yaw,model:car.model)
         let contact=streetVehicleStop(path,includeJo:true)
         let hold=keast?.stop(path)
-        let t=min(contact?.t ?? 1,hold ?? 1,streetLampStop(path) ?? 1)
+        let t=min(contact?.t ?? 1,hold ?? 1,streetLampStop(path) ?? 1,lotStreetStop(path,convoy:state.sale?.chase) ?? 1)
         guard t<1 else {return}
         var speed:Float=0
         if let contact,contact.t<=t {
@@ -311,7 +314,7 @@ extension Game {
         let path=PavementContact.Motion(from:before.p,to:car.p,yaw:before.yaw,endYaw:car.yaw,model:.patrol)
         let contact=streetVehicleStop(path,includeJo:true)
         let hold=keast?.stop(path)
-        let t=min(contact?.t ?? 1,hold ?? 1,streetLampStop(path) ?? 1)
+        let t=min(contact?.t ?? 1,hold ?? 1,streetLampStop(path) ?? 1,lotStreetStop(path,convoy:state.sale?.chase) ?? 1)
         guard t<1 else {return}
         if let contact,contact.t<=t {
             let n=contact.normal(path)

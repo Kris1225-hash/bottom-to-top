@@ -23,4 +23,27 @@ struct QuayProof {
     var van=true
     var birds:LotGulls?
     var quality:Int?
+    var boat:ThriftDay?
+    var inside:Float?
+    var course:PartyCourse?
+}
+
+enum ThriftDay:String,CaseIterable {
+    case birthday, padlocks, working, sawn
+    var chalk:Bool {self != .working}
+}
+
+enum PartyCourse:String,CaseIterable {
+    case covered, whole, half, last
+    static func live(_ s:Run)->PartyCourse {
+        if let b=s.sale {
+            if b.deal == .clock && b.stage == .curtain {return .whole}
+            return .covered
+        }
+        switch s.lotBook?.deal {
+        case .saw:return .half
+        case .clock:return .last
+        default:return .covered
+        }
+    }
 }

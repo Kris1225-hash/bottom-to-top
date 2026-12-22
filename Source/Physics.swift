@@ -47,15 +47,16 @@ extension Game {
         }
         // A short night keeps a continuous run from spending most of Scotland in darkness.
         let dayFactor=ease(5.7,7.1,state.hours)*(1-ease(17.9,19.6,state.hours))
-        let hourLength:Float=state.boxOffice != nil ? 360:mix(37,205,dayFactor)
+        let hourLength:Float=state.sale != nil ? 354:state.boxOffice != nil ? 360:mix(37,205,dayFactor)
         state.hours=(state.hours+dt/hourLength).truncatingRemainder(dividingBy:24)
         weather.advance(&state,dt)
         if let t=overrideHour {state.hours=t}
         showIntro-=dt;noticeClock-=dt;regionClock-=dt;saveClock+=dt
         flash=max(0,flash-dt*2.8);damageClock-=dt;camShake=max(0,camShake-dt*2.4);hornClock-=dt
         if state.visitor != nil {stepVisitor(dt)}
+        let lotBefore=state.sale==nil ? nil:lotTrafficPose
         let before=state.pos,beforeSpeed=state.speed,beforeFloor=state.storey
-        if state.demoPage != nil || atLoft || state.atGig || state.atBank || state.atDeck || state.atScope || state.atOche || state.projecting || state.shift?.insert != nil || state.tow?.step == .lower {state.velocity = .zero}
+        if state.sale?.locked==true || state.demoPage != nil || atLoft || state.atGig || state.atBank || state.atDeck || state.atScope || state.atOche || state.projecting || state.shift?.insert != nil || state.tow?.step == .lower {state.velocity = .zero}
         else if state.aboard {pilot(dt,input)}
         else if littleLight != nil || handingOver || state.ride?.stopping==true || state.busLocked || state.driving && state.shift?.finished==true {
             state.speed=0;state.velocity = .zero;state.slide=0;brakeLights=true
@@ -74,7 +75,8 @@ extension Game {
         if state.driving {state.record=max(state.record,abs(state.speed))}
         let plipper=state.demo != nil && !state.motoring
         if input.horn && !heldBell && plipper {demoPlip()}
-        if !state.projecting && !plipper && input.horn && hornClock<0 && (!(deliveringFilm || atSmallLight) || !heldBell) {
+        if input.horn && !heldBell && state.sale != nil {ringLot()}
+        if !state.projecting && state.sale?.canCall != true && !plipper && input.horn && hornClock<0 && (!(deliveringFilm || atSmallLight) || !heldBell) {
             hornClock=deliveringFilm ? 0.29:0.55;sound?(state.cycling ? .cycleBell:.beep)
             if deliveringFilm {ringArchive()}
             if !heldBell {
@@ -115,7 +117,8 @@ extension Game {
         if state.atOche {advanceDarts(dt,input)}
         if state.penny != nil {advanceBankRoom(dt,input)}
         if state.sounds != nil {stepSounding(dt,input)}
-        if state.trial != nil {updateGrid(dt,before)}
+        if state.sale != nil {advanceSale(dt,input,moved,from:lotBefore)}
+        else if state.trial != nil {updateGrid(dt,before)}
         else {updateJob(dt)}
         if mode != .street {return}
         if state.car != nil {
@@ -141,8 +144,10 @@ extension Game {
         else if deliveringFilm && routeEnabled {guideRedway(dt)}
         else if routeEnabled,let j=state.job,j.shift != nil,j.stage>=2 {guidePlatform()}
         else if let target=goal,routeEnabled,!needsTow,state.sounds==nil {
-            let stop=state.job?.stage==1 ? nextStand:nil
-            nav.update(world,state.pos,target.interaction,target.id,dt,stand:stop,heading:stop==nil ? nil:state.direction)
+            if state.sale==nil || !lotGuidance(target.id,dt) {
+                let stop=state.job?.stage==1 ? nextStand:nil
+                nav.update(world,state.pos,target.interaction,target.id,dt,stand:stop,heading:stop==nil ? nil:state.direction)
+            }
         }
         let area=state.aboard ? SailingGround.zone(state.pos):world.area(state.pos)
         if area != lastArea {lastArea=area;regionClock=3.7}
@@ -207,6 +212,7 @@ extension Game {
         if state.lampFalls != nil {p+=fallingLampPush(p,0.37,1.72)}
         p+=cairnSheetPush(p,0.37)
         if TramWorks.near(p,2) {p+=TramWorks.pushes(state.boxOffice,p,0.37)}
+        if SaleRoom.inBay(p) {p+=SaleRoom.stockPush(state,p,0.37)}
         if distance_squared(PennyBank.centre,p)<sq(5.8) {
             p+=change.obstacle(p,0.37)
             let q=abs(PennyBank.local(p))

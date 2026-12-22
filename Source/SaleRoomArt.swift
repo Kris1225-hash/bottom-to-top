@@ -250,7 +250,7 @@ private struct HallArt {
             m.t=Basis(v3(SaleRoom.seat(i),y),-pi/2)
             m.box(V3(0.19,1.071,0.38),V3(0.172,0.034,0.173),deep,.metal)
             m.box(V3(-0.128,1.06,0.38),V3(0.28,0.015,0.2),ivory,.paint)
-            m.t=m.t.moved(V3(-0.128,1.071,0.38),0,pi/2)
+            m.t=m.t.moved(V3(-0.128,1.071,0.38),pi,pi/2)
             m.label(String(i),.zero,V2(0.182,0.148),0x2a3433,0)
             m.t=Basis(V3(SaleRoom.railX,y,993.5))
         }

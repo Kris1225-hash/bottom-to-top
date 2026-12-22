@@ -282,8 +282,10 @@ final class Renderer {
         phases?.mark(.shadow)
         dashLabels.removeAll(keepingCapacity:true)
         wingCount=0
+        let parcelPose=view.skipper?.id==time.car?.id ? view.skipper?.pose:time.car?.id==SaleRoom.vanID ? time.deliveryPose:nil
+        let parcel=view.seat?.model == .van && parcelPose?.cab != nil
         if let seat=view.seat {
-            try mirrors(game,seat,quality,frame,dynamicBatch,glazing,cb,slot,poles,movingBulbs)
+            try mirrors(game,seat,quality,frame,dynamicBatch,glazing,cb,slot,poles,movingBulbs,parcel:parcel)
         }
         let desc=MTLRenderPassDescriptor()
         desc.colorAttachments[0].texture=target
@@ -369,7 +371,7 @@ final class Renderer {
             stats.triangles+=2*spray.particles.count
         }
         if let seat=view.seat {
-            try cab(enc,seat,time,frame,slot)
+            try cab(enc,seat,time,frame,slot,parcel:parcel)
         }
         enc.endEncoding()
         stats.bytes=device.currentAllocatedSize
@@ -385,7 +387,7 @@ extension Renderer {
     // the forward scene's RT resources intact when selecting rear tiles.
     private func mirrors(_ game:Game,_ seat:DrivingSeat,_ quality:Quality,_ front:FrameUniforms,_ moving:Batch?,
                          _ glazing:MTLBuffer?,_ cb:MTLCommandBuffer,_ slot:Int,
-                         _ poles:PoleRenderState,_ bulbs:ArraySlice<V3>)throws {
+                         _ poles:PoleRenderState,_ bulbs:ArraySlice<V3>,parcel:Bool=false)throws {
         let q=Quality(name:"Mirror",width:mirror.width,height:mirror.height,shadows:quality.shadows,near:125,middle:255,far:390,ray:quality.ray)
         let map=stream.batches(seat.rear,q,poles)
         var rear=FrameUniforms(game,seat.rear,q,Float(mirror.width)/Float(mirror.height))
@@ -397,18 +399,23 @@ extension Renderer {
         let batches=map.world+(moving.map{[$0]} ?? [])
         try mirrorPass(mirror,mirrorDepth,&rear,batches,glazing,cb)
         let s=game.visible
-        let left=seat.wingVisible(-1,front.viewX.w),right=seat.wingVisible(1,front.viewX.w)
+        let left=seat.wingVisible(-1,front.viewX.w,parcel:parcel)
+        let right=seat.wingVisible(1,front.viewX.w,parcel:parcel)
         guard left || right,let owner=s.car else {return}
-        flank.reset()
-        let road=Chassis.frame(game.catalog,s.pos,s.yaw,owner.model,true,s.storey)
-        flank.motor(owner.model,owner.color,road,detail:1,steer:s.steer,spin:game.tireSpin,
-                    lights:front.lampPower>0.015,time:s.clock,hp:s.integrity,number:owner.id,
-                    suspension:V2(game.pitch,game.lean),wear:owner.wear)
-        let data=try require(flankUpload.upload(device,slot,flank.v),"mirror body upload")
-        let car=Batch(data,flank.count,[],flank.v[0].pos)
-        let set=[car]+batches
+        var set=batches
+        if !parcel {
+            // The ordinary cockpit suppresses its body in the world batch.
+            // The Parcel already has a single physical shell in that batch.
+            flank.reset()
+            let road=Chassis.frame(game.catalog,s.pos,s.yaw,owner.model,true,s.storey)
+            flank.motor(owner.model,owner.color,road,detail:1,steer:s.steer,spin:game.tireSpin,
+                        lights:front.lampPower>0.015,time:s.clock,hp:s.integrity,number:owner.id,
+                        suspension:V2(game.pitch,game.lean),wear:owner.wear)
+            let data=try require(flankUpload.upload(device,slot,flank.v),"mirror body upload")
+            set.insert(Batch(data,flank.count,[],flank.v[0].pos),at:0)
+        }
         func wing(_ side:Float,_ texture:MTLTexture)throws {
-            let cam=seat.wing(side)
+            let cam=seat.wing(side,parcel:parcel)
             let aspect=Float(texture.width)/Float(texture.height)
             var frame=rear
             frame.vp=cam.vp(aspect)
@@ -459,9 +466,9 @@ extension Renderer {
         }
         enc.endEncoding()
     }
-    private func cab(_ enc:MTLRenderCommandEncoder,_ seat:DrivingSeat,_ time:Run,_ frame:FrameUniforms,_ slot:Int)throws {
+    private func cab(_ enc:MTLRenderCommandEncoder,_ seat:DrivingSeat,_ time:Run,_ frame:FrameUniforms,_ slot:Int,parcel:Bool=false)throws {
         let interior=try require(ArtLibrary.shared?[seat.model.cabin,0],"Cabin model")
-        dash.driverCabin(seat,time,interior)
+        dash.driverCabin(seat,time,interior,parcel:parcel)
         dashLabels=dash.labels
         let b=try require(dashUpload.upload(device,slot,dash.v),"Cabin buffer")
         var local=frame

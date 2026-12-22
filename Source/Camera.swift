@@ -9,6 +9,7 @@ struct Viewpoint {
     var seat:DrivingSeat?
     var filmShift=V2.zero
     var salesInsert=false
+    var skipper:Skipper.Display?
     var forward:V3 {unit(target-eye)}
     var cameraUp:V3 {let x=unit(cross(up,forward));return up*cos(bank)+x*sin(bank)}
     var horizontal:V3 {unit(cross(cameraUp,forward))}
@@ -124,6 +125,11 @@ final class Camera {
         if g.mode == .street,let light=g.littleLight,let frame=coastView(g,light) {
             last=nil
             viewpoint=frame
+            return viewpoint
+        }
+        if g.mode == .street,let show=g.saleCamera(back:back,angle:cam) {
+            last=nil;yaw=yawOf(xz(show.forward))
+            viewpoint=show
             return viewpoint
         }
         if g.mode == .street,let b=g.state.boxOffice,let show=Platers.shot(g.state,b,g.catalog) {
@@ -667,6 +673,8 @@ extension Mesh {
         let s=g.visible,eye=xz(cam.eye)
         rackStock(g.catalog,eye)
         penrynSale(g,cam.eye)
+        penrynBoat(g,cam.eye,panes)
+        if let sale=s.sale {fishTraffic(g,sale,eye,dark:fr.lampPower>0.015)}
         cairnCity(g.catalog,g.sheetPresentation,g.sheetMotion,cam,aspect:fr.info.y/max(1,fr.info.z),daylight:fr.sun.w)
         if let aircraft=g.observer {kite(aircraft,cam.eye,panes)}
         showroomPeople(g,cam)
@@ -730,13 +738,19 @@ extension Mesh {
                 root.p.y+=0.105*(1-ease(2.9,6.14,radial))
             } else if id==Platers.truckID {root.p.y+=0.125}
             let movement=owner ? V2(g.pitch,g.lean):.zero
-            if !owner || cam.seat==nil {
+            let display=model == .van && cam.skipper?.id==id ? cam.skipper:nil
+            let skipper=display?.drawPose ?? (id==SaleRoom.vanID ? s.deliveryPose:nil)
+            let driverParcel=owner && cam.seat != nil && skipper?.cab != nil
+            let parcelLevel=driverParcel ? 0:Skipper.Cab.level(d)
+            if !owner || cam.seat==nil || driverParcel {
                 let win = id==PennyBank.car && model == .classic ? bank.rider:nil
                 let cargo = id==PennyBank.van && model == .van && bank.cargo &&
                     d<29 && dot(eye-pos,dir(yaw)) < -2.57
                 let close=owner || d<(model == .wren ? 31:15) || ((win != nil || s.buyer(id) != nil) && d<54) || cargo
+                let lod=skipper?.cab != nil ? parcelLevel:close ? 0:d<54 ? 1:2
+                let hasTrim=skipper?.cab != nil ? lod<2:close
                 var trim:CarTrim?
-                if close,let panes,let cut=cargo ? BodySkin.pennyVan:BodySkin.fleet[model.rawValue] {
+                if hasTrim,let panes,let cut=cargo ? BodySkin.pennyVan:BodySkin.fleet[model.rawValue] {
                     let previous=owner ? g.displacedDrivers.first{$0.car.id==id && $0.exitTransfer != nil}:nil
                     let between=owner && previous==nil && g.displacementBlocksEntry
                     let change=previous?.exitTransfer ?? g.transfer.flatMap{a in
@@ -744,11 +758,16 @@ extension Mesh {
                     }
                     if change != nil {driverVisible=true}
                     trim=CarTrim(cut,panes,s,between ? nil:change,owner,running && !between,id,previous?.driverID,
-                                 win:win,pennyLoad:cargo,detail:d<19 ? 0:1)
+                                 win:win,pennyLoad:cargo,detail:skipper?.cab != nil ? lod:d<19 ? 0:1)
+                    trim?.skipperDriver=driverParcel
                 }
                 let evidence=model == .cairn ? CarEvidence(s,id):nil
                 if trim?.change==nil && !owner {trim?.exam=evidence?.angle ?? 0}
-                motor(model,color,root,detail:close ? 0:d<54 ? 1:2,steer:owner ? s.steer:wheelTurn,spin:owner ? g.tireSpin:travel/0.35,stop:brake,lights:running && dark && !(owner && s.quietCairn),time:s.clock+liveryTime,hp:hp,number:id,suspension:movement,cab:trim,rim:rim,wear:wear)
+                motor(model,color,root,detail:lod,steer:owner ? s.steer:wheelTurn,spin:owner ? g.tireSpin:travel/0.35,stop:brake,lights:running && dark && !(owner && s.quietCairn),time:s.clock+liveryTime,hp:hp,number:id,suspension:movement,cab:trim,rim:rim,wear:wear,skipper:skipper)
+                if id==SaleRoom.vanID && d<90 {
+                    marketCargo(g,Chassis(root,movement,0,0).shell,cam.eye,d<21 ? 0:d<50 ? 1:2,
+                                cab:skipper?.cab,drawBirds:display?.birds==nil)
+                }
                 if let evidence,let trim {
                     telltales(Chassis(root,movement,0,0).shell,evidence,trim,d)
                 }
@@ -761,6 +780,9 @@ extension Mesh {
                 if let box=s.job?.flowers,owner || trim?.change?.entering==false {
                     flowerRack(root,model,box,movement)
                 }
+            }
+            if let flock=display?.birds {
+                lotGulls(flock,shell:Chassis(root,movement,0,0).shell,eye:cam.eye)
             }
             guard running && ((dark && !(owner && s.quietCairn)) || brake) && (owner || d<58),let rig=LampRig.fleet[model.rawValue] else {return}
             let shell=Chassis(root,movement,0,0).shell
@@ -837,7 +859,7 @@ extension Mesh {
                   hero:true,time:s.clock+fit.duration,glance:0.22*sin(1.34*fit.duration))
             joFitting=nil
         }
-        else if !cam.salesInsert && g.reader?.source==nil && g.biscuitPage==nil && !s.cycling && !s.seatedAtDesk && !s.atGig && (!PennyBank.inside(s.pos) || distance_squared(s.pos,eye)>sq(0.78)) && s.shift?.insert==nil && g.mounting==nil && !s.atDeck && !s.atScope && !s.atOche && !g.change.viewing && g.recorder==nil && g.lens==nil && !driverVisible && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.standingY(s.pos,s.storey))>2.24) {human(v3(s.pos,g.catalog.standingY(s.pos,s.storey)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock,carry:s.job?.flowers,staff:s.shift != nil && s.job?.stage==2,prop:s.answering>0.01 ? .handset(s.answering):nil)}
+        else if !cam.salesInsert && s.sale?.hidden != true && g.reader?.source==nil && g.biscuitPage==nil && !s.cycling && !s.seatedAtDesk && !s.atGig && (!PennyBank.inside(s.pos) || distance_squared(s.pos,eye)>sq(0.78)) && s.shift?.insert==nil && g.mounting==nil && !s.atDeck && !s.atScope && !s.atOche && !g.change.viewing && g.recorder==nil && g.lens==nil && !driverVisible && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.standingY(s.pos,s.storey))>2.24) {human(v3(s.pos,g.catalog.standingY(s.pos,s.storey)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock,carry:s.job?.flowers,staff:s.shift != nil && s.job?.stage==2,prop:s.answering>0.01 ? .handset(s.answering):nil)}
         t = .identity
         for d in g.dust {
             crown(d.p,V3(repeating:d.size*min(1,d.life*4)),d.color,4,d.luminous ? .glow:.matte)

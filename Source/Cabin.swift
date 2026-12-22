@@ -123,7 +123,7 @@ extension DrivingSeat {
 
 
 extension Mesh {
-    func driverCabin(_ seat:DrivingSeat,_ s:Run,_ asset:ArtModel) {
+    func driverCabin(_ seat:DrivingSeat,_ s:Run,_ asset:ArtModel,parcel:Bool=false) {
         reset()
         guard let car=s.car else {return}
         let ink=rgb(0x111b22),trim=rgb(0x293640),color=rgb(car.color)
@@ -138,12 +138,12 @@ extension Mesh {
         driver(s,s.clothes.wearing.fabric)
         if car.model == .wren {
             driverPod(s,palette)
-        } else {
+        } else if !parcel {
             roadTrim(seat,s,trim,ink,color,classic)
             s.pillion?.cabin(self,seat,s.clock)
         }
         let sweep=seat.wipers
-        for x in [sweep.hubs.x,sweep.hubs.y] {
+        for x in (!parcel || seat.active) ? [sweep.hubs.x,sweep.hubs.y]:[] {
             let angle=seat.active ? seat.blade:0.012
             let a=sweep.point(x,angle,sweep.inner)
             let b=sweep.point(x,angle,sweep.outer)
@@ -156,10 +156,13 @@ extension Mesh {
             box(mid+tab,V3(0.018,0.023,0.023),trim)
         }
         mirrorAssembly(seat)
-        for side:Float in [-1,1] {
-            let start=v.count
-            wingMirror(side,seat,color)
-            if side<0 {s.pillion?.swingCabinPanel(self,from:start,seat:seat)}
+        if parcel {Skipper.Cab.mirrors(self,seat.model.eye)}
+        else {
+            for side:Float in [-1,1] {
+                let start=v.count
+                wingMirror(side,seat,color)
+                if side<0 {s.pillion?.swingCabinPanel(self,from:start,seat:seat)}
+            }
         }
         instrument(s,false,glow)
         instrument(s,true,glow)
@@ -458,15 +461,16 @@ extension DrivingSeat {
         if model == .cairn {return V3(CairnSix.mirror.x*side,CairnSix.mirror.y,CairnSix.mirror.z)-model.eye}
         return Self.wingPoint(side)
     }
-    func wingVisible(_ side:Float,_ aspect:Float)->Bool {
-        let cam=local,q=wingLocation(side)-offset
+    func wingVisible(_ side:Float,_ aspect:Float,parcel:Bool=false)->Bool {
+        let centre=parcel ? Skipper.Cab.mirrorPoint(side)-model.eye:wingLocation(side)
+        let cam=local,q=centre-offset
         let f=dot(cam.forward,q)
         let height=f*tan(field/2)
         return f > -0.08 && abs(dot(cam.horizontal,q))<height*aspect+0.26 && abs(dot(cam.vertical,q))<height+0.2
     }
-    func wing(_ side:Float)->Viewpoint {
-        let glass=wingLocation(side)
-        let outside=model == .cairn ? CairnSix.mirror.x+0.052:model.width*0.5+0.191
+    func wing(_ side:Float,parcel:Bool=false)->Viewpoint {
+        let glass=parcel ? Skipper.Cab.mirrorPoint(side)-model.eye:wingLocation(side)
+        let outside=parcel ? 1.142:model == .cairn ? CairnSix.mirror.x+0.052:model.width*0.5+0.191
         let p=shell.at(V3(side*outside,model.eye.y+glass.y,model.eye.z+glass.z))
         let direction=shell.rotate(V3(side*0.244,-0.145,-1))
         return Viewpoint(eye:p,target:p+direction*28,fov:0.674)

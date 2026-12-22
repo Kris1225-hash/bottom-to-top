@@ -45,7 +45,8 @@ enum DayTicket {
         Stop(4897.334,7245.633,16.15,0,Starter(4899.501,7242.183,0.52381)), // 16 Two of a kind
         Stop(370.882,1510.441,14.90,390),                                 // 17 Small change
         Stop(970.47,22794.61,17.75,340),                                // 18 Box office
-        Stop(5812,8866.18,15.48,149)                                     // 19 Demonstrator
+        Stop(5812,8866.18,15.48,149),                                    // 19 Demonstrator
+        Stop(403.38,1009.24,5.75,10)                                      // 20 Lot 47
     ]
 
     static func stop(_ id:Int)->Stop? {stops.indices.contains(id) ? stops[id]:nil}

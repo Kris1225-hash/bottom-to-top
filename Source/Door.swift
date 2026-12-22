@@ -119,7 +119,7 @@ struct BodySkin {
         let (windows,pane)=cut(glass,deck:false)
         return BoxSeat.Skin(body:shell,glass:windows,door:door,pane:pane)
     }
-    init(_ vehicle:Vehicle,_ source:ArtPart,pennyLoad:Bool=false) {
+    init(_ vehicle:Vehicle,_ source:ArtPart,pennyLoad:Bool=false,parcelCab:Bool=false) {
         let d=DoorShape(vehicle)
         shape=d
         var hull=[ArtBatch](),windows=[ArtBatch](),l=[ArtBatch](),r=[ArtBatch](),gl=[ArtBatch](),gr=[ArtBatch]()
@@ -130,8 +130,9 @@ struct BodySkin {
         }
         let clipLeft=door(-1),clipRight=door(1)
         let wall=d.x-0.112
+        let rearCut=parcelCab ? Skipper.Cab.port.z:d.hip.z-0.355
         let cushion=[V4(1,0,0,wall),V4(-1,0,0,wall),V4(0,1,0,-d.belt+0.014),
-                     V4(0,-1,0,d.belt+0.223),V4(0,0,1,-d.hip.z+0.355),V4(0,0,-1,d.kneeRoom)]
+                     V4(0,-1,0,d.belt+0.223),V4(0,0,1,-rearCut),V4(0,0,-1,d.kneeRoom)]
         // Parcel 83's rear panes were drawn on top of solid rear doors.
         // Cut just underneath each pane, keeping its black rim and glazing.
         let rearCuts:[[V4]] = pennyLoad && vehicle == .van ? [-1,1].map { s in
@@ -198,6 +199,9 @@ enum WrenDoor {
 
 struct CarTrim {
     var skin:BodySkin
+    var skipperCab:Skipper.Cab?
+    var skipperDriver=false
+    var driverShell:ArtPart?
     let glass:Mesh
     var exam:Float=0
     let change:VehicleTransfer?
@@ -238,8 +242,19 @@ struct CarTrim {
     func assemble(_ mesh:Mesh,_ rig:Chassis,_ tint:ArtPaint) {
         let d=shape,root=rig.shell
         let back=boxSeat==nil ? nil:skin.boxRear
-        mesh.drawPart(back?.body ?? skin.body,root,tint)
-        glass.drawPart(back?.glass ?? skin.glass,root,tint)
+        mesh.drawPart(driverShell ?? back?.body ?? skin.body,root,tint)
+        let glazing=back?.glass ?? skin.glass
+        glass.drawPart(skipperCab == nil ? glazing:Skipper.Cab.clear(glazing),root,tint)
+        if skipperCab != nil && detail>0 {
+            for side:Float in [-1,1] {
+                let vane=side<0 ? skin.upperL:skin.upperR
+                let sheet=side<0 ? Skipper.Cab.rollPane(vane,skipperCab?.opening ?? 0):vane
+                mesh.drawPart(side<0 ? skin.left:skin.right,root,tint)
+                glass.drawPart(Skipper.Cab.clear(sheet),root,tint)
+            }
+            if let skipperCab {mesh.skipperRider(skipperCab,root,time,1)}
+            return
+        }
         if let back,let boxSeat {
             let leaf=BoxSeat.doorFrame(root,boxSeat.door)
             mesh.drawPart(back.door,leaf,tint)
@@ -250,7 +265,8 @@ struct CarTrim {
         let h=d.hip
         let m=ArtLibrary.shared
         let chair=m?["seat_"+d.trim,0],panel=m?["panel_"+d.trim,0]
-        let rear=h.z-0.332,centre=(d.back+d.hinge)*0.5
+        let rear=skipperCab == nil ? h.z-0.332:Skipper.Cab.port.z
+        let centre=(d.back+d.hinge)*0.5
         let padY=d.belt-0.016
         let padH=padY-d.sill
         // Fill the volume left after removing the concealed solid deck.
@@ -270,11 +286,11 @@ struct CarTrim {
             mesh.box(V3(h.x,1.297,3.073),V3(0.472,0.135,0.316),ink)
         } else {
             mesh.box(V3(0,d.deck-0.042,(rear+d.kneeRoom)*0.5),V3(2*d.x-0.19,0.083,span),ink,.rubber)
-            if back==nil {
+            if back==nil && skipperCab==nil {
                 mesh.box(V3(0,(d.deck+d.belt)*0.5,rear),V3(2*d.x-0.178,d.belt-d.deck,0.055),ink)
             }
             mesh.box(V3(0,(d.deck+padY)*0.5,d.kneeRoom),V3(2*d.x-0.17,padY-d.deck,0.055),ink)
-            mesh.box(V3(0,padY-0.083,d.kneeRoom-0.12),V3(2*d.x-0.22,0.177,0.32),trim)
+            if skipperCab==nil {mesh.box(V3(0,padY-0.083,d.kneeRoom-0.12),V3(2*d.x-0.22,0.177,0.32),trim)}
             mesh.box(V3(0,h.y-0.071,h.z+0.211),V3(0.184,0.26,0.55),ink)
         }
         if !d.tall && back==nil {
@@ -287,16 +303,22 @@ struct CarTrim {
             for s:Float in [-1,1] {
                 mesh.box(p+V3(0.361*s,0.199,-0.116),V3(0.239,0.162,0.156),ink)
             }
-        } else if d.vehicle == .van {
+        } else if d.vehicle == .van && skipperCab==nil {
             mesh.box(V3(0,1.478,rear-0.055),V3(1.725,1.47,0.053),trim)
         }
         let mirror=V3(0,d.roof-0.084,d.top+0.022)
-        mesh.box(mirror,V3(0.22,0.071,0.034),ink)
-        mesh.box(mirror+V3(0,0,-0.018),V3(0.202,0.059,0.006),rgb(0x63758c),.metal)
-        mesh.beam(mirror,mirror+V3(0,0.124,-0.06),0.019,ink)
-        let steering=d.vehicle == .cairn ? d.vehicle.eye+DrivingSeat.wheel:h+V3(0,0.389,0.384)
-        mesh.beam(steering,steering+V3(0,-0.046,0.286),0.071,ink)
-        if d.vehicle == .cairn,let cabin=m?[d.vehicle.cabin,0] {
+        if !skipperDriver {
+            mesh.box(mirror,V3(0.22,0.071,0.034),ink)
+            mesh.box(mirror+V3(0,0,-0.018),V3(0.202,0.059,0.006),rgb(0x63758c),.metal)
+            mesh.beam(mirror,mirror+V3(0,0.124,-0.06),0.019,ink)
+        }
+        let native=d.vehicle == .cairn || skipperCab != nil
+        let steering=native ? d.vehicle.eye+DrivingSeat.wheel:h+V3(0,0.389,0.384)
+        if skipperCab==nil {mesh.beam(steering,steering+V3(0,-0.046,0.286),0.071,ink)}
+        if skipperDriver {
+            // The moving wheel and Jo's hands render in the driver's seat pass.
+        } else if native,let cabin=m?[d.vehicle.cabin,0] {
+            if skipperCab != nil {mesh.drawPart(cabin[joint:"body"],root.moved(d.vehicle.eye),tint)}
             let wheel=root.moved(d.vehicle.eye).applied(to:DrivingSeat.wheelBasis(owner ? steer:0))
             mesh.drawPart(cabin[joint:"wheel"],wheel,tint)
         } else {
@@ -313,8 +335,13 @@ struct CarTrim {
             if d.vehicle == .wren && side<0 {continue}
             let frame=door(root,side)
             mesh.drawPart(side<0 ? skin.left:skin.right,frame,tint)
-            glass.drawPart(side<0 ? skin.upperL:skin.upperR,frame,tint)
-            let pos=V3(h.x*side,h.y,h.z)
+            let vane=side<0 ? skin.upperL:skin.upperR
+            if let skipperCab {
+                let sheet=side<0 ? Skipper.Cab.rollPane(vane,skipperCab.opening):vane
+                glass.drawPart(Skipper.Cab.clear(sheet),frame,tint)
+                if side<0 {Skipper.Cab.windowSeal(mesh,frame)}
+            } else {glass.drawPart(vane,frame,tint)}
+            let pos=side<0 && skipperCab != nil ? Skipper.Cab.passenger:V3(h.x*side,h.y,h.z)
             let scaleY=min(1,(d.roof-h.y+0.007)/0.764)
             if let chair {
                 let seat=root.moved(pos).scaled(V3(side,scaleY,1))
@@ -371,8 +398,9 @@ struct CarTrim {
             }
         }
         mesh.t = .identity
-        if running || change != nil {occupant(mesh,root,steering)}
-        if let win {win.draw(mesh,root,d.vehicle,time,detail:detail)}
+        if !skipperDriver && (running || change != nil) {occupant(mesh,root,steering)}
+        if let skipperCab {mesh.skipperRider(skipperCab,root,time,detail)}
+        else if let win {win.draw(mesh,root,d.vehicle,time,detail:detail)}
         else {pillion?.draw(mesh,root,d.vehicle,time)}
         if pennyLoad {mesh.pennyLining(root,detail);mesh.pennyCargo(root,detail)}
     }

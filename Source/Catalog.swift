@@ -327,6 +327,7 @@ final class Catalog {
         FishQuay.install(self)
         SaleRoom.install(self)
         harbourStop=HarbourStop(self)
+        SaleRoom.jobs(self)
         harbourStop?.install(in:self)
     }
     func site(_ id:String)->Site { markers[lookup[id]!] }

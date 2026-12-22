@@ -35,6 +35,7 @@ struct DayTicketBook {
         case Vane.job:return "Someone just towed a second car with your plates. Follow the lorry and steal it back."
         case PennyBank.job:return "Win wants a bank robbed. Get past the penny falls and see what’s in the strongroom."
         case ComfortZone.job:return "Watch the mugs, pick a loaner, then get a blue Cairn past a woman with the paperwork."
+        case SaleRoom.job:return "A tub of whiting, a borrowed van and a boat that’s for sale twice before breakfast."
         case Platers.job:return "Recover a stolen taxi, shake the tail and mix a live gig. Get it right and they’ll play an encore."
         default:return ticket.brief
         }

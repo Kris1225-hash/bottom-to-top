@@ -76,3 +76,37 @@ enum SaleRoom {
         return level+(t<0.47 ? 0.145:t<0.94 ? 0.29:0.435)
     }
 }
+
+// All landing positions are metres in the road world. The day ticket,
+// payphone, main journey, atlas and in-car GPS use the same sites.
+extension SaleRoom {
+    static let job=20
+    static let jobName="Lot 47"
+    static let start="pq64",door="pq-door",slip="pq-slip",rail="pq-nine"
+    static let charge="pq-gently",shutter="pq-rear",bus="pq-bus",turn="pq-coast"
+    static let blue="pq-blue",stop="pq-coach",camp="pq-saw",post="pq-keys"
+    static let nine=seat(9)
+    static let vanID=49047
+    static let tail=V2(456.2,998.3)
+    static let buyer=V2(421.625,nine.y)
+    static let step=V2(435.15,1001.85)
+    static func jobs(_ c:Catalog) {
+        c.mark(start,.job,jobName,FishQuay.phoneStand,pi/2,job)
+        func spot(_ id:String,_ name:String,_ p:V2) {c.mark(id,.board,name,p,0,job)}
+        spot(door,"Nance   /   Front door",bath)
+        spot(slip,"Cold store   /   Quay",nance)
+        spot(rail,"Button nine",buyer)
+        spot(charge,"Gently   /   Lift truck",step)
+        spot(shutter,"Bay two",tail)
+        if let h=c.harbourStop {
+            spot(bus,"Harbour Parade",h.van.p)
+            spot(blue,"The blue door",h.bellPress.p)
+            spot(stop,"Truro   /   Coach",h.board.p)
+        }
+        if let half=c.halfBoard {
+            spot(camp,"Half Board   /   Gate",half.vanBay.p)
+            spot(post,"Sawn in Two   /   Reception",half.entryphoneUse.p)
+        }
+        spot(turn,"Penryn   /   The clock",FishQuay.publicApproach)
+    }
+}

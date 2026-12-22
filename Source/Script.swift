@@ -12,7 +12,7 @@ struct AirLine:Codable,Equatable {
         guard let radioUnit else {return true}
         return (0...6).contains(radioUnit) && ["nettle","burdock","dandelion","thistle","kite","thistle","thistle"][radioUnit]==voice
     }
-    static let cast=["jo","nel","mags","finn","kit","ash","sol","iona","mae","rona","maz","joss","ray","sal","bev","tape","control","nettle","burdock","dandelion","thistle","kite","win","senga","rafferty","dot","shug","beattie","donnie","comfort","reg","imogen"]
+    static let cast=["jo","nel","mags","finn","kit","ash","sol","iona","mae","rona","maz","joss","ray","sal","bev","tape","control","nettle","burdock","dandelion","thistle","kite","win","senga","rafferty","dot","shug","beattie","donnie","comfort","reg","imogen","hedley","dace","halves","jory","nance","treve","martin"]
     var name:String {
         switch voice {
         case "tape":return "AIR CHECK"
@@ -80,6 +80,7 @@ extension Run {
     func pitch(_ id:Int)->AirScene {
         switch id {
         case ComfortZone.job:return demoPitch()
+        case SaleRoom.job:return LotSpeech.offer(lotBook != nil)
         case Platers.job:return boxPitch()
         case PennyBank.job:return pennyPitch()
         case Vane.job:
@@ -202,6 +203,7 @@ extension Run {
         let b=job.bonus
         switch job.id {
         case ComfortZone.job:return demoReceipt(job)
+        case SaleRoom.job:return LotSpeech.receipt(job.sale)
         case Platers.job:return boxReceipt(job)
         case PennyBank.job:return pennyReceipt(job)
         case Vane.job:

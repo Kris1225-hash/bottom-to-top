@@ -42,7 +42,8 @@ let contracts:[Contract]=[
     Vane.contract,
     .init(id:PennyBank.job,name:PennyBank.title,sender:"WIN / PENNY BANK",brief:"Win’s got a bank wants robbing. Take the switch or the side door, work the penny falls and look in the strongroom. The clock starts when you lift the keys.",start:PennyBank.start,seconds:202,payment:1420,zone:"TRURO",tint:0xffb06b,receipt:"Book balanced. The money and the apology are separate trips."),
     .init(id:Platers.job,name:Platers.title,sender:"SENGA / PLATERS’ HALL",brief:"Somebody’s nicked a box office on four wheels. Fetch it from the tram works, shake the tail and bring it home before the gig. They’ll need you on the sound desk.",start:Platers.start,seconds:175,payment:1280,zone:"GLASGOW",tint:0xf49370,receipt:"Slipway 98.5   /   The gig is on your radio."),
-    .init(id:ComfortZone.job,name:ComfortZone.title,sender:"COMFORT ADDO / H5",brief:"Somebody’s collecting the last two Cairn Sixes from Car Park 4. One gets a new owner, one gets crushed. Borrow a car, find the demonstrator and bring it out before Reg points.",start:ComfortZone.start,seconds:360,payment:1800,zone:"MILTON KEYNES",tint:0xf2be45,receipt:"Mileage unwarranted. Keys handed over.")
+    .init(id:ComfortZone.job,name:ComfortZone.title,sender:"COMFORT ADDO / H5",brief:"Somebody’s collecting the last two Cairn Sixes from Car Park 4. One gets a new owner, one gets crushed. Borrow a car, find the demonstrator and bring it out before Reg points.",start:ComfortZone.start,seconds:360,payment:1800,zone:"MILTON KEYNES",tint:0xf2be45,receipt:"Mileage unwarranted. Keys handed over."),
+    .init(id:SaleRoom.job,name:SaleRoom.jobName,sender:"HEDLEY / PENRYN QUAY",brief:"Buy a tub of whiting for a man who can’t bid on his own fish. Stop the clock in the ring or slip in round the back. Load it yourself and leave the bung out.",start:SaleRoom.start,seconds:270,payment:860,zone:"PENRYN",tint:0xf29bb5,receipt:"One tub, blue. Contents as described, more or less.")
 ]
 struct ActiveJob:Codable {
     var id:Int
@@ -59,6 +60,8 @@ struct ActiveJob:Codable {
     var change:ChangeRun?
     var demo:DemoRun?
     var boxOffice:BoxRun?
+    var sale:LotRun?
+    var hammer:LotRecovery?
     var tail:Tail?
     var reply,plan:Int?
     var iron,bronze:FieldTake?
@@ -68,6 +71,7 @@ struct ActiveJob:Codable {
     var carID:Int = -1
     var contract:Contract {contracts[id]}
     var goals:[String] {
+        if id==SaleRoom.job {return sale?.goals ?? [SaleRoom.door,SaleRoom.slip]}
         if id==ComfortZone.job {return demo?.goals ?? [ComfortZone.approach]}
         if id==Platers.job {return boxOffice?.goals ?? [Platers.front,Platers.arch]}
         if id==PennyBank.job {return change?.goals ?? [PennyBank.main,PennyBank.crank]}
@@ -99,6 +103,7 @@ struct ActiveJob:Codable {
         }
     }
     func goalText(_ hot:Bool)->String {
+        if let sale {return sale.task}
         if let demo {return demo.task(hot)}
         if let boxOffice {return boxOffice.task(hot)}
         if let change {return change.task(hot)}
@@ -185,6 +190,7 @@ struct Run:Codable {
     static let currentRevision=26
     var pennyBook:PennyDiary?
     var hallBook:HallDiary?
+    var lotBook:LotBook?
     var loftBook:DooBook?
     var revision=Run.currentRevision
     var pos:V2
@@ -298,6 +304,12 @@ final class SaveBank {
     }
     private func decode(_ data:Data)throws->Archive {
         let a=try JSONDecoder().decode(Archive.self,from:data)
+        if a.run.job?.id==SaleRoom.job {
+            guard let start=a.checkpoint,start.job==nil,!start.motoring,start.law.level==0,
+                  distance_squared(start.pos,FishQuay.phoneStand)<sq(3.31) else {
+                throw GameError.message("Missing Penryn call")
+            }
+        }
         if a.run.job?.id==ComfortZone.job {
             guard let start=a.checkpoint,start.job==nil,!start.motoring,ComfortZone.atDesk(start.pos),
                   a.run.demo?.prior==(start.demoBook ?? DemoDiary()) else {
@@ -359,7 +371,7 @@ final class SaveBank {
                   r.job.map({contracts.indices.contains($0.id)}) ?? true, r.availableStations.contains(r.station),r.policeLog?.valid != false,r.validPressing,r.validDarts,
                   r.pin.map({abs($0.x)<50000 && abs($0.y)<50000}) ?? true,
                   r.railAge.map({(0...BranchTrain.finish).contains($0)}) ?? true,
-                  r.loftBook?.valid != false,r.validStory,r.validCairn,r.validCairnSaleClaims,r.validDeck,r.validCabJump,r.demonstratorValid,r.visitor?.valid != false,r.papers?.valid != false,r.biscuits?.valid != false,r.wardrobe?.valid != false,r.validLampFalls,r.goodTow,r.validBox,r.validChange,r.validRide,r.validBlackbird,r.validGridArchive,r.vesselOK,r.validSounding,r.validBike,r.validCinema,r.validShift,
+                  r.loftBook?.valid != false,r.validStory,r.saleValid,r.validCairn,r.validCairnSaleClaims,r.validDeck,r.validCabJump,r.demonstratorValid,r.visitor?.valid != false,r.papers?.valid != false,r.biscuits?.valid != false,r.wardrobe?.valid != false,r.validLampFalls,r.goodTow,r.validBox,r.validChange,r.validRide,r.validBlackbird,r.validGridArchive,r.vesselOK,r.validSounding,r.validBike,r.validCinema,r.validShift,
                   r.parked.count<4000,r.parked.allSatisfy({abs($0.p.x)<50000 && abs($0.p.y)<50000}) else {
                 throw GameError.message("Incompatible road book")
             }

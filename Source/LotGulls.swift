@@ -44,7 +44,7 @@ struct LotGulls:Codable {
             case .leftMirror:return V3(-1.100,1.681,1.550)
             case .rightMirror:return V3(1.100,1.681,1.550)
             case .bonnet:return V3(-0.647,1.050,2.165)
-            case .dash:return V3(-0.674,1.163,1.042)
+            case .dash:return V3(-0.642,1.6313,1.538)
             }
         }
         var yaw:Float {
@@ -53,11 +53,12 @@ struct LotGulls:Codable {
             case .leftMirror:return pi*0.5
             case .rightMirror:return -pi*0.5
             case .bonnet:return pi-0.22
-            case .dash:return pi+0.10
+            case .dash:return -pi*0.5+0.085
             }
         }
         var pitch:Float {self == .bonnet ? 0.254:0}
-        var bank:Float {self == .bonnet ? -0.030:0}
+        var bank:Float {self == .bonnet ? -0.030:self == .dash ? 0.13:0}
+        var bodyRise:Float {self == .dash ? 0.169:0.216}
         var admission:Float {
             switch self {
             case .roof:return 11
@@ -88,28 +89,28 @@ struct LotGulls:Codable {
             case .roof:return 1.08
             case .leftMirror,.rightMirror:return 1.12
             case .bonnet:return 1.22
-            case .dash:return 1.62
+            case .dash:return 1.85
             }
         }
         /// Flight coordinates, with a shared origin at the trunk. At contact the
         /// Blender standing feet replace the flying model's tucked toes.
         func path(_ u:Float,_ size:Float)->V3 {
-            let goal=feet+up*(0.216*size)
+            let goal=feet+up*(bodyRise*size)
             let k=sat(u)
             let t=k+k*k*(1-k)*0.83
             if self == .dash {
                 // Dive beside the cab, fold the wings, cross the open pane
                 // squarely, then sink onto the far end of the dashboard.
-                let outside=V3(-1.48,1.742,0.88)
-                let inside=V3(-0.650,1.624,0.88)
-                let across=(inside-outside)/0.29
-                if t<0.49 {
-                    return Self.cubic(gate,V3(-2.55,2.82,0.88),outside-across*(0.49/3),outside,t/0.49)
+                let outside=V3(-1.42,1.825,0.861)
+                let inside=V3(-0.739,1.814,1.034)
+                let across=V3(1.24,0,0.17)
+                if t<0.41 {
+                    return Self.cubic(gate,V3(-2.64,2.79,0.861),outside-across*(0.41/3),outside,t/0.41)
                 }
-                if t<0.78 {
-                    return lerp(outside,inside,(t-0.49)/0.29)
+                if t<0.72 {
+                    return Self.cubic(outside,outside+across*(0.31/3),inside-V3(0,0,0.112),inside,(t-0.41)/0.31)
                 }
-                return Self.cubic(inside,inside+across*(0.22/3),goal+up*0.115,goal,(t-0.78)/0.22)
+                return Self.cubic(inside,inside+V3(0.075,0.018,0.138),goal+V3(0.028,0.061,-0.239),goal,(t-0.72)/0.28)
             }
             let a,b:V3
             switch self {
@@ -204,6 +205,11 @@ struct LotGulls:Codable {
     /// Keep the pane open until the departure clears it. The input opens the
     /// admission window; this output reserves the physical opening.
     var usesWindow:Bool {s.birds.contains{$0.spot == .dash && $0.occupied}}
+
+    var cabThreat:Float {
+        guard let gull=s.birds.first(where:{$0.spot == .dash && $0.fixed}) else {return 0}
+        return ease(0.07,0.54,gull.contact)
+    }
 
     private static func finite(_ p:V3,_ bound:Float=200_000)->Bool {
         abs(p.x)<=bound && abs(p.y)<=bound && abs(p.z)<=bound
@@ -522,7 +528,7 @@ struct LotGulls:Codable {
 
     private func localFlight(_ bird:Bird)->V3 {
         let spot=bird.spot,u=bird.contact
-        if bird.flight == .rest {return spot.feet+up*0.216*bird.size}
+        if bird.flight == .rest {return spot.feet+up*spot.bodyRise*bird.size}
         return spot.path(u,bird.size)+bird.ingress*(1-ease(0,0.31,u))
     }
     private func localFacing(_ b:Bird,_ t:Float)->Float {
@@ -533,12 +539,13 @@ struct LotGulls:Codable {
         if b.flight == .climb {
             // Back off a close perch before swinging the tail around.
             // The dash route must face the opening while crossing it.
-            let start:Float=spot == .dash ? 0.09:0.21
-            let end:Float=spot == .dash ? 0.26:0.47
+            let start:Float=spot == .dash ? 0.215:0.21
+            let end:Float=spot == .dash ? 0.46:0.47
             return b.entryYaw+angle(nose+pi-b.entryYaw)*ease(start,end,b.departAt-t)
         }
         let entering=b.entryYaw+angle(nose-b.entryYaw)*ease(0,0.28,t)
-        return entering+angle(spot.yaw-entering)*ease(0.70,0.98,t)
+        let flare=spot == .dash ? ease(0.57,0.77,t):ease(0.70,0.98,t)
+        return entering+angle(spot.yaw-entering)*flare
     }
 
     func samples()->[Sample] {
@@ -555,7 +562,7 @@ struct LotGulls:Codable {
                 bank=b.spot.bank*ease(0.8,1,t)
             }
             var q=b.fixed ? localFlight(b):b.p
-            if standing {q.y-=0.216*b.size}
+            if standing {q.y-=b.spot.bodyRise*b.size}
             var bird=Sample(id:b.id,spot:spot,p:q,yaw:b.fixed ? localFacing(b,t):b.yaw,
                             pitch:pitch,bank:bank,local:b.fixed,standing:standing,
                             size:b.size,clock:phase,contact:t)
@@ -566,7 +573,7 @@ struct LotGulls:Codable {
                 let settle=b.flight == .rest ? ease(0,0.25,b.age):0
                 bird.look=(0.45*tanh(3.7*sin(phase*1.91))+0.16*sin(phase*3.8))*settle
                 bird.nod=(-0.28*hello+0.04*cos(phase*7.7))*settle
-                bird.crouch=0.086*hello*settle
+                bird.crouch=(b.spot == .dash ? 0.215:0)+0.086*hello*settle
             } else {
                 bird.tuck=b.fixed ? ease(0.54,0.95,t):0
                 if spot == .dash && b.fixed {

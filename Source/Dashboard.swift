@@ -184,6 +184,7 @@ extension Canvas {
             else if view.salesInsert,let d=g.state.demo {examPanel(g,ui,view,d)}
             else if let lamp=g.state.show,g.mode == .street {showPanel(ui,g.state,lamp)}
             else if g.mode == .street,let b=g.state.penny,b.moving {bankPanel(g,ui,b,view)}
+            else if let b=g.visible.sale,g.mode == .street {saleOverlay(g,ui,b,view)}
             else if let b=g.state.boxOffice,b.locked,g.mode == .street {boxPanel(g,ui,b,view)}
             else if g.atLoft && g.mode == .street,let round=g.loft.round {loftCard(g,ui,round,view)}
             else if g.state.atOche && g.mode == .street,let d=g.state.darts {dartPanel(g,ui,d,view)}
@@ -431,7 +432,7 @@ extension Canvas {
             panel(38,36,436,127,11,tar,0.9)
             box(39,49,5,97,tint)
             text(job.contract.name.uppercased(),62,54,22,parchment,.black,.left,1,0,0.08,276)
-            if job.demo?.stage == .settle || job.change?.inTransit==false || job.boxOffice?.timed==false {text("OFF CLOCK",454,57,12,mint,.black,.right,1,1.16)}
+            if job.sale?.ticking==false || job.sale?.deal == .saw || job.demo?.stage == .settle || job.change?.inTransit==false || job.boxOffice?.timed==false {text("OFF CLOCK",454,57,12,mint,.black,.right,1,1.16)}
             else {text(duration(job.time),454,54,18,job.time<=25 ? coral:lemon,.mono,.right)}
             let task:String
             if let crate=job.flowers {
@@ -469,10 +470,19 @@ extension Canvas {
             if [0,5,9].contains(job.id) {status+="    /    CASE \(Int(job.quality))%"}
             if job.id==6 && job.stage==1 {status="OVER LIMIT   "+String(format:"%.1f / 5.0s",job.over)}
             if let d=job.demo,let word=gridCue(d,g,ui) {status=word}
+            if let b=job.sale {
+                status=g.saleStatus
+                if b.goals.count>1 {status=status.replacingOccurrences(of:"Switch route",with:ui.hint("G","→")+"   Switch")}
+            }
             text(status.uppercased(),62,127,12,tint,.bold,.left,1,0.6,0,381)
             box(58,152,396,3,0x304047)
             let budget=job.pressing==nil ? job.contract.seconds:Pressing.duration
-            if let b=job.boxOffice,!b.timed {
+            if let sale=job.sale,!sale.ticking || sale.deal == .saw {
+                for i in 0..<10 {
+                    let full=Float(i)*10<sale.haul
+                    box(58+Float(i)*39.6,152,37.1,3,full ? (sale.haul<35 ? coral:tint):0x455156)
+                }
+            } else if let b=job.boxOffice,!b.timed {
                 let steps=[BoxStage.yard,.inside,.cab,.run,.passenger,.hall,.desk,.window]
                 for (i,k) in steps.enumerated() {
                     box(58+Float(i)*49.5,152,46.5,3,k.rawValue<=b.stage.rawValue ? tint:0x455156)
@@ -601,7 +611,8 @@ extension Canvas {
             text(ui.hint("SHIFT","RB") + "   "+pace+"      "+ui.hint("M","↑")+"   Map",1432,830,13,parchment,.bold,.center)
         }
         var prompt="",keyName="E"
-        if g.atLongStay {prompt=g.nextWatch==6 ? "Long Stay   /   Tea at sunrise   •   06:00":"Long Stay   /   Tea at six   •   18:00"}
+        if let (button,word)=g.salePrompt {(keyName,prompt)=(button,word)}
+        else if g.atLongStay {prompt=g.nextWatch==6 ? "Long Stay   /   Tea at sunrise   •   06:00":"Long Stay   /   Tea at six   •   18:00"}
         else if g.chipOrder {prompt=s.hotChips ? "Still hot   /   Sprint boost":"Cod Shop   /   Chips   £3   /   Sprint boost"}
         else if let shop=g.ragNearby {prompt="Back on the Rail    /    "+shop.town+"    ·    Try on"}
         else if let (key,title)=g.biscuitPrompt {prompt=title;keyName=key}
@@ -680,7 +691,7 @@ extension Canvas {
             keyName="WASD";prompt="Move to the tape case or a car"
         } else if g.showIntro>0 {keyName="WASD";prompt="Drive   •   Space to handbrake"}
         var alternative:String?
-        if !s.motoring,s.penny==nil,s.boxOffice==nil,keyName=="E",s.shift==nil,s.tow?.step != .lower {
+        if !s.motoring,s.penny==nil,s.sale==nil,s.boxOffice==nil,keyName=="E",s.shift==nil,s.tow?.step != .lower {
             if g.bikeInReach {alternative="Ride  /  Plover"}
             else if let i=g.nearbyCar,!g.deliveringFilm {alternative="Drive  /  "+s.parked[i].model.name}
         }

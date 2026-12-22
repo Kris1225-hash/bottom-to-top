@@ -132,9 +132,38 @@ extension Game {
                 }
             }
         }
+        // At Penryn the harbour arm turns across both directions of the
+        // A39 in a very short throat. Keep its queue clear of the left turn.
+        if crosses && key=="penryn" && r.style == .quay {hold=max(hold,13.9)}
         return JunctionTurn(from:car.ref,to:next,start:r.meters-before,finish:after,
                             cap:min(end.style.limit*car.wanted,limit),hold:hold,node:node,
                             yields:roundabout || crosses,roundabout:roundabout,line:samples)
+    }
+
+    // Truro's two eastern arms run side by side before converging onto
+    // the same roundabout lane. Hold a second arrival before its curve
+    // so the first vehicle clears instead of both stopping at one nose.
+    func truroMergeLimit(_ car:Traffic,_ turn:JunctionTurn)->Float? {
+        guard turn.roundabout,turn.from==car.ref,world.head(turn.from)=="truroe",
+              car.s<turn.start else {return nil}
+        let distance=turn.start-car.s
+        guard distance<max(21,car.speed*1.95) else {return nil}
+        let lowerPriority=world.roads[turn.from.id].style == .quay
+        let claimed=traffic.contains{other in
+            guard let enter=other.turn,enter.to==turn.to,enter.from != turn.from else {return false}
+            if other.ref==enter.to || (other.ref==enter.from && other.s>=enter.start) {return true}
+            let approach=enter.start-other.s,style=world.roads[enter.from.id].style
+            if world.roads[enter.from.id].ring {return approach>=0 && approach<max(18,other.speed*2)}
+            return lowerPriority && style != .quay && approach>=0 && approach<max(5.5,other.speed*1.1)
+        }
+        let circling=state.sale?.chase.actors.contains{van in
+            world.roads.indices.contains(van.lane.id) && world.roads[van.lane.id].ring &&
+                world.head(van.lane)=="truroe" &&
+                distance_squared(van.p,turn.node)<sq(max(20,van.speed*2))
+        } ?? false
+        guard claimed || circling else {return nil}
+        let beforeMerge=max(0,distance-1.85)
+        return min(beforeMerge*1.4,sqrt(beforeMerge*12))
     }
 
     // The straight sight lines used on the road extend into adjacent
@@ -271,6 +300,7 @@ extension Game {
             if d<sq(original ? 34:102) || d>sq(275) || sample.p.y<72 {continue}
             if traffic.contains(where:{distance_squared($0.p,sample.p)<sq(15)}) {continue}
             if (state.streetCycleObstacle(sample.p)?.distanceTo(sample.p) ?? 5)<3.6 {continue}
+            if !lotSpawnClear(sample.p,radius:3.75,convoy:state.sale?.chase) {continue}
             if MeridianSentries.enters(sample.p,radius:3.75) {continue}
             if state.parked.contains(where:{$0.onStreet && abs($0.p.y-sample.p.y)<6 && distance_squared($0.p,sample.p)<sq(5)}) {continue}
             let model:Vehicle=random.pick(road.style.dual ? [.truck,.van,.coupe,.hatch,.hatch,.taxi,.classic,.rally]:[.hatch,.coupe,.van,.rally,.taxi,.classic,.hatch])
@@ -293,6 +323,7 @@ extension Game {
             if MeridianSentries.enters(sample.p,radius:0.43) || world.pedestrianEdge(sample.p)<0.42 ||
                 length(catalog.obstruction(sample.p,0.47))>0 || sample.p.y<4 || inlet(sample.p)<14 {continue}
             if (state.streetCycleObstacle(sample.p)?.distanceTo(sample.p) ?? 5)<0.44 {continue}
+            if !lotSpawnClear(sample.p,radius:0.6,convoy:state.sale?.chase) {continue}
             if people.contains(where:{distance_squared($0.p,sample.p)<4}) {continue}
             people.append(Walker(ref:ref,s:s,p:sample.p,yaw:yawOf(sample.f),phase:walkers.f()*tau,pace:walkers.range(0.78,1.68),timer:walkers.range(3,15),clothing:walkers.int(50),side:side,height:walkers.range(0.91,1.09)))
         }
@@ -464,6 +495,11 @@ extension Game {
                 }
 
             }
+            if let vans=state.sale?.chase,!vans.actors.isEmpty {
+                if let cap=lotStreetLimit(car.p,car.yaw,car.model,car.speed,convoy:vans) {wish=min(wish,cap)}
+                if let turn=car.turn,let cap=lotJunctionLimit(car,turn,gap,convoy:vans) {wish=min(wish,cap)}
+            }
+            if let turn=car.turn,let limit=truroMergeLimit(car,turn) {wish=min(wish,limit)}
             let look=max(13,car.speed*1.47+8,sq(car.speed)/19+13)
             let merging=r.style.dual && gap<max(52,car.speed*3.6) && car.turn.map{!world.roads[$0.to.id].style.dual}==true
             for other in traffic.indices where idx != other {
@@ -842,6 +878,7 @@ extension Game {
             if !displacedDrivers.isEmpty,let cap=displacedDriverTrafficLimit(v,unitCar.yaw,.patrol,unitCar.speed) {
                 desired=min(desired,cap)
             }
+            if let cap=lotStreetLimit(v,unitCar.yaw,.patrol,unitCar.speed,convoy:state.sale?.chase) {desired=min(desired,cap)}
             if let cap=keast?.yieldLimit(unitCar.hull,dir(unitCar.yaw),unitCar.speed) {desired=min(desired,cap)}
             if redCab && visible {
                 desired=unitCar.paceTaxi(p,f*state.speed,desired)

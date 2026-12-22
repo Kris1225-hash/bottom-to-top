@@ -16,6 +16,61 @@ extension QA {
             s.view=Viewpoint(eye:eye,target:centre,fov:fov)
             try autoreleasepool {try snap("quay-"+id)}
         }
+        if opt.has("--table") {
+            var p=QuayProof()
+            defer {g.quayProof=nil}
+            let h=SaleRoom.level
+            let table=Basis(v3(SaleRoom.cake,h+0.853),pi)
+            p.actors=false;p.quality=0
+            for course in PartyCourse.allCases {
+                p.course=course;g.quayProof=p
+                try shot("tea-"+course.rawValue,7.97,0.21,table.at(V3(0.09,0.827,0.67)),table.at(V3(0.00,0.076,0.018)),0.84)
+            }
+            p.loaded=true;p.leaves=1;p.driver=false
+            for (name,t) in [("boot",Float(0.41)),("cake",1.72),("glove",2.65),("edge",3.16),("gone",3.68)] {
+                p.time=t;p.inside=t;g.quayProof=p
+                let lens=DrainShot.eye(Skipper.parked,t)
+                try shot("bung-"+name,6.24,0.135,lens.eye,lens.target,lens.fov)
+            }
+            p=QuayProof()
+            p.audience=true;p.ring=true;p.time=3.29;p.lot.called=1;p.lot.glove=3.64;p.lot.reach=5.44
+            p.remaining=92;g.quayProof=p
+            let frame=Basis(v3(SaleRoom.nine,h),-pi/2)
+            let marks:[(V3,V3,Float)]=[
+                (V3(-0.465,1.41,-0.268),V3(-0.49,1.055,0.81),1.31),
+                (V3(-0.465,1.334,-0.112),V3(-0.49,1.19,0.61),1.38),
+                (V3(-0.412,1.574,1.77),V3(-0.49,1.287,0.01),0.919),
+                (V3(-0.642,2.127,-1.899),V3(-0.65,1.504,0.63),0.891),
+                (V3(-0.336,1.821,1.509),V3(-0.51,1.231,0.08),1.042),
+                (V3(-0.52,1.257,-0.207),V3(-0.48,1.07,0.73),1.385)
+            ]
+            for (i,m) in marks.enumerated() {
+                try shot("watch-"+String(i),6.11,0,frame.at(m.0),frame.at(m.1),m.2)
+            }
+            log("PASS • Party service, drain bore and sightlines • "+String(captures)+" pictures")
+            try saveLog("party.txt");return
+        }
+        if opt.has("--thrift") {
+            var photo=QuayProof()
+            defer {g.quayProof=nil}
+            for deal in SeaThrift.State.allCases {
+                photo.boat=deal;g.quayProof=photo
+                if deal == .sawn {
+                    try shot("halved",8.03,0.24,V3(420.29,7.71,969.07),V3(419.07,7.08,976.62),0.938)
+                    try shot("sawn",9.14,0.03,V3(418.62,6.52,973.23),V3(420.67,6.45,976.09),0.81)
+                } else {
+                    try shot(deal.rawValue,7.55,0.12,V3(450.78,3.64,955.39),V3(444.36,1.62,965.86),0.74)
+                    if deal == .padlocks {try shot("padlock",9.75,0.2,V3(444.71,1.82,962.25),V3(443.8,1.15,964.12),0.67)}
+                }
+            }
+            photo.boat = .birthday;g.quayProof=photo
+            try shot("bows",9.1,0.18,V3(449.69,1.72,961.38),V3(446.83,1.29,964.7),0.721)
+            try shot("port",9.68,0.03,V3(448.62,3.20,968.86),V3(445.99,1.72,966.12),0.98)
+            try shot("tea",8.35,0.10,V3(441.39,2.03,964.23),V3(441.09,1.98,966.58),0.795)
+            try shot("stern",9.77,0,V3(434.6,2.72,961.38),V3(441.98,1.77,965.8),0.773)
+            log("PASS • Sea Thrift • 9 pictures")
+            return
+        }
         if opt.has("--crew") {
             var p=QuayProof()
             p.faces=true;p.time=2.02
@@ -68,7 +123,7 @@ extension QA {
             p.ring=false;p.audience=false;p.driver=true;p.faces=false
             g.quayProof=p
             try shot("tubs",9.7,0.34,V3(434.2,h+2.55,993.32),V3(444.5,h+0.67,988.5))
-            try shot("gently",9.7,0.34,V3(439.28,h+1.54,1003.11),V3(436.02,h+1.07,1000.80),0.709)
+            try shot("gently",9.7,0.34,V3(439.58,h+1.56,1003.15),V3(436.12,h+1.04,1000.8),0.757)
             var fork=p.fork
             var drive=GentlyPilot(target:fork.correct,from:fork)
             var met=false,docked=false
