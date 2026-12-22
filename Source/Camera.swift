@@ -288,7 +288,7 @@ final class Camera {
         var radius:Float=drive ? (cam==1 ? 11.8:close ? 1.06:6.96)+moving*0.93+max(0,carHeight-1.6)*0.82:(cam==1 ? 5.67:cam==2 ? 2.61:3.85)
         if s.cycling {radius=cam==1 ? 7.4:cam==2 ? 2.41:4.27}
         let room=drive ? nil:g.catalog.studio(p)
-        let indoors=room?.inside(p)==true || MeltShop.inside(p) || SoundWatch.inside(p) || Coinage.inside(p) || OldFerry.inside(p) || PennyBank.inside(p) || Platers.inside(p) || ComfortZone.inside(p)
+        let indoors=room?.inside(p)==true || MeltShop.inside(p) || SoundWatch.inside(p) || Coinage.inside(p) || OldFerry.inside(p) || PennyBank.inside(p) || Platers.inside(p) || ComfortZone.inside(p) || SaleRoom.inside(p)
         if indoors {radius=min(radius,cam==2 ? 1.72:2.44)}
         if covered && !close {radius=min(radius,drive ? (s.cycling ? 3.65:cam==1 ? 6.18:5.72):3.61)}
         let offset:Float=s.cycling && cam==2 ? 0.54:drive ? 0:indoors ? 0.52:0.43

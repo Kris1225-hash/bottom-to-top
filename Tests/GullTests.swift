@@ -9,7 +9,10 @@ extension Assemblies {
         let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/CoastSaves")))
         g.fresh();g.automatic=false;g.routeEnabled=false
         let birds=g.gulls
-        try check(birds.places.count==9 && birds.places.flatMap{$0.rests}.count==10,"missing roosts")
+        let rests=birds.places.flatMap(\.rests)
+        let quay=rests.filter {FishQuay.gullFeet.contains($0.feet)}
+        try check(birds.places.count==9 && rests.count==13 && quay.count==3 &&
+                  Set(quay.map(\.feet))==Set(FishQuay.gullFeet),"missing roosts")
         let arm=GullRig.shoulder,tip=GullRig.wrist
         let flying=models["gull",0]!,resting=models["quaygull",0]!
         try check(flying.parts.count==6 && resting.parts.count==2,"rig")

@@ -5,6 +5,12 @@ import simd
         let w=Network(),c=Catalog(w)
         let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/SimSaves",isDirectory:true)))
         let part=CommandLine.arguments.dropFirst().first ?? "full"
+        if part=="--half-board" {
+            do {try HalfBoardTests.run(c,saves:g.saves)}
+            catch {print(error);exit(1)}
+            return
+        }
+        if part=="--fish-quay" {exit(FishQuayTests.checks(g)==0 ? 0:1)}
         if part=="--box-ride" {
             var failed=false
             // The film driver keeps the first set unbroken, while normal

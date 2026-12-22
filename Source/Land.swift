@@ -181,7 +181,7 @@ extension Network {
             let section=surface(road,hit.section)
             if section.walk {
                 let kerb:Float=hit.edge<0.21 ? 0.102:0.072
-                return top+kerb*MiltonKerbs.scale(road,p)
+                return top+kerb*MiltonKerbs.scale(road,p)*FishQuay.kerbScale(road,hit.along,hit.side)*HarbourKerbs.scale(road,hit.along,hit.side)
             }
             if !section.urban && !road.ring && !section.bridge && hit.edge<0.54 {return top-0.042}
             if section.bridge && hit.edge<1.5 {return top}
@@ -291,6 +291,7 @@ extension Network {
         return ground
     }
     func floorY(_ p:V2)->Float {
+        if let h=FishQuay.surface(p) {return h}
         if let d=FirthBank.surface(p) {return d}
         if let (link,q)=span(p) {return link.height(q.y)}
         if let deck=walkway(p) {return deck}

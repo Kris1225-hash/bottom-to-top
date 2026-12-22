@@ -124,7 +124,9 @@ final class Catalog {
     private(set) var breakawayPoles=[Int:MiltonLamp]()
     private(set) var mooringGardens=MiltonBoulevards()
     private(set) var mkReturns=MKReturns()
+    private(set) var harbourStop:HarbourStop?
     private(set) var paperPlaces=[PaperPlace]()
+    private(set) var halfBoard:HalfBoard?
     private(set) var biscuitSites=[BiscuitSite]()
     private(set) var ragStalls=[RagStall]()
     private(set) var ragStallTiles=[Tile:[RagStall]]()
@@ -305,6 +307,8 @@ final class Catalog {
         LongStay.install(self)
         CairnSheets.install(self)
         // Every plot and terrain modifier must be present for the LOD survey.
+        halfBoard=HalfBoard(w)
+        halfBoard?.install(in:self)
         protectFoundations()
         placeClydeSigns()
         miltonBoulevards=MiltonBoulevards.make(self)
@@ -320,6 +324,10 @@ final class Catalog {
         BiscuitSites.install(biscuitSites,in:self)
         ragStalls=RagMarket.install(in:self)
         ragStallTiles=Dictionary(grouping:ragStalls,by:{Tile(xz($0.origin))})
+        FishQuay.install(self)
+        SaleRoom.install(self)
+        harbourStop=HarbourStop(self)
+        harbourStop?.install(in:self)
     }
     func site(_ id:String)->Site { markers[lookup[id]!] }
     func reserve(_ shape:OBB) {
@@ -863,6 +871,8 @@ struct Forecourt {
 }
 extension Catalog {
     func paved(_ p:V2)->Bool {
+        if FishQuay.surface(p) != nil {return true}
+        if halfBoard?.surface(p) != nil {return true}
         if miltonBoulevards.height(p) != nil || mooringGardens.height(p) != nil {return true}
         if ComfortZone.surface(p) != nil || CodShop.surface(p) != nil {return true}
         if Canting.yardFloor(p) || Canting.surface(p) != nil {return true}
@@ -879,6 +889,8 @@ extension Catalog {
         return y
     }
     func contactBeforeMilton(_ p:V2)->Float {
+        if let h=FishQuay.surface(p) {return SaleRoom.inside(p) ? SaleRoom.floor(p):h}
+        if let h=halfBoard?.surfaceHeight(p) {return h}
         if let h=ComfortZone.surface(p) ?? CodShop.surface(p) {return h}
         if let s=MultiStorey.approach(p),let h=MultiStorey.height(at:.init(p:p,support:s)) {return h}
         if let feet=LongStay.walkHeight(p) {return feet}
@@ -1010,6 +1022,7 @@ extension Catalog {
         }
     }
     func driveway(_ p:V2)->Bool {
+        if halfBoard?.surface(p) != nil {return true}
         if ComfortZone.surface(p) != nil || CodShop.surface(p) != nil {return true}
         if FirthBank.surface(p) != nil {return true}
         return walkSurfaces[Tile(p,32)]?.contains(where:{$0.service && $0.height(at:p) != nil})==true
@@ -1121,7 +1134,7 @@ extension Catalog {
         if riverStreet && SteelValley.nearby(p,28) {return steel.landscape(p,ground)}
         if redways && edge>2.62 && Redway.near(p) {return Redway.ground(p,ground)}
         if edge>2.7 && FirthBank.near(p) {return FirthBank.depth(p,ground)}
-        return ground
+        return halfBoard?.terrain(p,ground,edge) ?? ground
     }
     private func graded(_ p:V2,_ edge:Float)->Float {
         let terrain=world.terrain(p,edge:edge)
@@ -1182,6 +1195,9 @@ extension Catalog {
     }
     func terrainLOD(_ key:Tile,_ lod:Int)->Int {
         let p=key.mid
+        // Match the four-metre retaining wall profile in all quay tiles.
+        if key.lo.x<=477 && key.lo.x+Tile.side>=364 &&
+            key.lo.y<=1060 && key.lo.y+Tile.side>=962 {return 0}
         if Canting.near(p,Tile.side*0.5+29) || TramWorks.near(p,Tile.side*0.5+14) {return 0}
         if (p.y<153 && p.y > -183 && abs(p.x)<417) ||
             (p.y>35700 && p.y<36534 && abs(p.x-1440)<451 && abs(inlet(p))<324) {return 0}

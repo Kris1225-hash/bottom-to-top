@@ -32,6 +32,7 @@ check_step parking Build/Atlas --parking-deck
 check_step courtyards Build/Atlas --mk-returns
 check_step stairs Build/Atlas --stair-clearance
 check_step arcade ./test-penny.sh
+check_step lift-truck ./gently.sh
 check_pair jobs ./jobs.sh sailing ./sailing.sh
 check_pair trip ./sim.sh controls ./test-pad.sh
 check_step day-tickets Build/Sim --day-tickets
@@ -54,6 +55,9 @@ check_step junctions Build/Sim --junctions
 check_step street-contact Build/Sim --street-contact
 check_step corners Build/Sim --corner-life
 check_step penryn Build/Sim --keast-crossing
+check_step fish-quay Build/Sim --fish-quay
+check_step half-board Build/Sim --half-board
+check_step harbour-stop Build/Jobs --harbour-stop
 check_step bank-parking Build/Sim --bank-parking
 check_step loft Build/Sim --doo
 check_step basin-signs Build/Atlas --clyde-signs
@@ -76,6 +80,9 @@ if [[ "${1:-}" == --metal ]]; then
     check_step way-in ./Build/Render --meridian-way-in
     check_step transporter ./Build/Render --cab-jump
     check_step alarms ./Build/Render --alarms
+    check_step fish-art ./Build/Render --fish-quay
+    check_step holiday-art ./Build/Render --half-board
+    check_step coach-art ./Build/Render --harbour-stop
     check_step clothes-stalls ./Build/Render --rag-market
     check_step biscuits ./Build/Render --biscuits
     check_step street-press ./Build/Render --paper-sellers

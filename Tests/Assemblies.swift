@@ -739,6 +739,9 @@ extension Assemblies {
             let head=try require(library[id.rawValue,0],id.rawValue)
             let body:String
             switch id {
+            case .dace:body="dace"
+            case .hedley:body="hedley"
+            case .halves:body="walker2"
             case .comfort:body="comfort"
             case .reg:body="reg"
             case .imogen:body="imogen"
@@ -761,7 +764,12 @@ extension Assemblies {
             // its crown to her actual street head and the 2.29 m side door.
             // BankPassengersCheck tests both seated levels against the roof.
             let top:Float=id == .win ? 0.465:id == .senga || id == .rafferty ? 0.38:0.333
-            try check(points.allSatisfy{abs($0.x)<0.165 && $0.y > -0.065 && $0.y<top && abs($0.z)<0.195},
+            // Dace's hair falls onto the left shoulder, down to y=1.426.
+            let collar:Float=id == .dace ? -0.075:-0.065
+            if id == .dace {
+                try check(points.filter{$0.y < -0.065}.allSatisfy{$0.x < -0.08},"only the plait clears the collar")
+            }
+            try check(points.allSatisfy{abs($0.x)<0.165 && $0.y>collar && $0.y<top && abs($0.z)<0.195},
                       id.rawValue+" hat and collar clearance")
             if id == .win || id == .keast {
                 let crown=points.map(\.y).max() ?? 0

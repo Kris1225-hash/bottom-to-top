@@ -17,6 +17,7 @@ struct NavPath {
         cooldown-=delta
         if name==choice && length_squared(target-at)<1 && (cooldown>0 || distance_squared(lastStart,from)<7){return}
         choice=name;lastStart=from;target=at;cooldown=0.45;points=[from];next=0;turn=0
+        if stand==nil && fishQuay(world,from,at,name) {return}
         let facing=stand.map{dot($0.forward,heading ?? $0.forward)>0.3} ?? true
         if simd_distance(from,at)<28 && facing {
             points.append(at);distance=simd_distance(from,at);next=distance

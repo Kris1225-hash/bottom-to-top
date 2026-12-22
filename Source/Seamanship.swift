@@ -61,7 +61,7 @@ extension Network {
     // Sample the two arch piers separately so there is a real passage.
     func seaRoom(_ p:V2)->Float {
         let coast=inlet(p)
-        var d=min(40,1.1-coast)
+        var d=min(40,1.1-coast,FishQuay.seaClearance(p))
         if coast > -16 {
             let floor=terrain(p)
             d=min(d,-floor-1.18)

@@ -17,6 +17,12 @@ enum JobTestError:Error {case fail(String)}
             if failed>0 {exit(1)}
             return
         }
+        if CommandLine.arguments.contains("--harbour-stop") {
+            try harbourStopChecks(c,check)
+            print("\(passes) Harbour Parade gameplay checks • \(failed) failed")
+            if failed>0 {exit(1)}
+            return
+        }
         if CommandLine.arguments.contains("--demonstrator") {
             try demonstratorTests(c,check)
             print("\(passes) Demonstrator checks • \(failed) failed")

@@ -26,9 +26,13 @@ final class TileBuilder {
         if medium {pavement();stripes();links();lizardYards();shopPaving(atlas.aprons[tile]);bayLines()}
         shopPaving(atlas.cornishFootways[tile],seated:true)
         shillingPlots()
+        fishQuay()
+        saleRoom()
+        harbourParadeScenery()
         miltonStreetScenery()
         mkSetBacks()
         newsStands()
+        halfBoardScenery()
         biscuitStonework()
         mooringGardenScenery()
         ragMarketScenery()
@@ -112,10 +116,12 @@ final class TileBuilder {
         }
         let n=steps+1,works=Canting.here(tile.mid,Tile.side)
         let cut=LongStayTerrain.crosses(tile)
+        let fishCut=FishQuayCut(tile)
         for j in 0..<steps {for i in 0..<steps {
             let k=j*n+i
             let a=nodes[k],b=nodes[k+n],c=nodes[k+n+1],d=nodes[k+1]
             if cut && LongStayTerrain.replace(a,b,c,d,in:mesh) {continue}
+            if fishCut.terrain(a,b,c,d,mesh) {continue}
             // The stone portal spans these three steep quads. The roof,
             // sides and tunnel lining replace the hillside all the way
             // to the next row of four metre terrain vertices.
@@ -133,6 +139,7 @@ final class TileBuilder {
         func skirt(_ a:Int,_ b:Int) {
             let p=nodes[a],q=nodes[b]
             if cut && LongStayTerrain.replaceSkirt(p,q,in:mesh) {return}
+            if fishCut.skirt(p,q,mesh) {return}
             mesh.quad(p.p,q.p,q.p-up*9,p.p-up*9,(p.color+q.color)*0.46,.field,normal:up)
         }
         for j in 0..<steps {
@@ -226,9 +233,11 @@ final class TileBuilder {
                 }
                 if section.walk && !village {
                     let outer=edge+side*2.62
-                    if !MiltonDrivewayArt.walk(mesh,network:w,road:road,a:a,b:b,side:side,
+                    if !fishMouthWalk(road,a,b,side,h,foot,curb) &&
+                        !MiltonDrivewayArt.walk(mesh,network:w,road:road,a:a,b:b,side:side,
                                                 lift:h,foot:foot,kerb:curb) &&
-                        !miltonKerbWalk(road,a,b,side,h,foot,curb) {
+                        !miltonKerbWalk(road,a,b,side,h,foot,curb) &&
+                        !harbourParadeKerb(road,a,b,side,h,foot,curb) {
                         strip(edge,outer,0.072,foot,.paving)
                         strip(edge,edge+side*0.21,0.102,curb,.stone)
                         let p=w.asphalt(a.p+r0*edge,h-0.076),q=w.asphalt(b.p+r1*edge,h-0.076)
@@ -500,6 +509,7 @@ final class TileBuilder {
             // Keep tree belts and copses. Save the centre of a cut
             // meadow for the flock, instead of a uniform scatter.
             if !city && !Holding.high(pos) && (plot.grain(pos) || (dense<0.61 && (plot.crop%3 != 0 || style<0.55))) {continue}
+            if FishQuay.surface(pos) != nil {continue}
             let y=atlas.groundMesh(pos,pitch)
             if y>142 || y<1.35 || (pos.y>28160 && pos.y<28700 && abs(pos.x-1160)<120) {continue}
             let needle=style<0.36 ? "spruce":"pine"
@@ -520,7 +530,7 @@ final class TileBuilder {
                 let tint=rng.f()
                 if !atlas.busy(p,2.66+size) && e>2.6 && !DeerGround.reserved(p,1.2) {
                     let root=v3(p,atlas.groundMesh(p,pitch))
-                    if !atlas.stairCovers(p,size*2.70) && !atlas.mkReturns.covers(p,size) {mesh.heath("outcrop",root,tint*tau,size*1.94,tint,1)}
+                    if !atlas.stairCovers(p,size*2.70) && !atlas.mkReturns.covers(p,size) && FishQuay.surface(p)==nil {mesh.heath("outcrop",root,tint*tau,size*1.94,tint,1)}
                 }
             } else {
                 // Keep the old terrain scattering sequence for the tors.
@@ -538,7 +548,7 @@ final class TileBuilder {
                     let scale=size*(i==0 ? 1.74:meadow.range(0.94,1.54))
                     let name=(i==0 && bloom) ? "buttercup":(meadow.chance(north ? 0.67:0.35) ? "sedge":"bentgrass")
                     let root=v3(whereAt,atlas.groundMesh(whereAt,pitch))
-                    if !atlas.stairCovers(whereAt,scale*0.58) && !atlas.mkReturns.covers(whereAt,scale*0.56) {mesh.meadow(name,root,turn,scale,mid,blossom)}
+                    if !atlas.stairCovers(whereAt,scale*0.58) && !atlas.mkReturns.covers(whereAt,scale*0.56) && FishQuay.surface(whereAt)==nil {mesh.meadow(name,root,turn,scale,mid,blossom)}
                 }
             }
         }

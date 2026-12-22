@@ -239,6 +239,7 @@ extension Game {
     func tyreSurface(_ p:V2,_ hit:RoadHit)->(dirt:Bool,grass:Bool) {
         let trail=hit.id<0 || world.roads[hit.id].style == .trail
         if !trail && hit.edge<=0.38 {return (false,false)}
+        if catalog.halfBoard?.surface(p) != nil {return (true,false)}
         let paved=MultiStorey.approach(p) != nil || world.span(p) != nil || LizardYard.contains(p) || (hit.edge>0.38 && catalog.driveway(p))
         return (!paved,!paved && hit.edge>2.6)
     }

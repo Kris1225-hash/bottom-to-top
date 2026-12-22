@@ -342,6 +342,21 @@ import simd
                             rise=0.01296+0.05904*(d-gate.clear)/gate.taper
                         }
                     }
+                    // Survey each Cornwall access from its civil drawing,
+                    // independently of the renderer and collision helpers.
+                    // Penryn takes the whole kerb down to road level.
+                    if road.a=="quay0" && road.b=="quay1" && probe.side>0 {
+                        let d=min(abs(probe.along-95),abs(probe.along-161))
+                        let u=clamp((d-4.22)/2.45,0,1)
+                        rise=0.072*u*u*(3-2*u)
+                    }
+                    // The three coach-stop tapers retain a 13.68 mm lip.
+                    if (road.a=="truroe" && road.b=="clay0" && probe.side<0) ||
+                       (road.b=="truroe" && road.a=="clay0" && probe.side>0) {
+                        let s=road.a=="truroe" ? probe.along:road.meters-probe.along
+                        let d=min(abs(s-20.1),abs(s-38.3),abs(s-55.7))
+                        rise=0.01368+0.05832*clamp((d-3.85)/1.24,0,1)
+                    }
                     let expected=grade(point.y)+profile.lift+0.095+rise
                     if abs(w.contactY(point)-expected)<0.002 {footways+=1}
                     else {print("Contact height mismatch at",point);exit(1)}

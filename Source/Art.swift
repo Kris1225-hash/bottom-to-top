@@ -156,6 +156,7 @@ enum Portrait:String,CaseIterable {
     case comfort="portraitcomfort",reg="portraitreg",imogen="portraitimogen"
     case senga="portraitsenga",rafferty="portraitrafferty"
     case win="portraitwin",keast="portraitkeast"
+    case dace="portraitdace",hedley="portraithedley",halves="portraithalves"
     case courier="portraitlead",dock="portraitdock",town="portraittown"
     case mix="portraitmix",satchel="portraitsatchel",isla="portraitisla"
     static func local(_ kind:Int)->Portrait {
@@ -220,6 +221,7 @@ struct ArtLibrary {
             (["elm","oak","pine","spruce"],3),(["outcrop","heather","gorse"],2),
             (["bentgrass","sedge","buttercup"],1),(["timingarch","pennant"],2),
             (["weighhouse","forklift","stillage","skip","pallet"],2),
+            (["fisherlift","dace","hedley"],2),(["lotbin"],3),
             (["senga","rafferty","donnie","aggie","maryhill","comfort","reg","imogen"],2),
             (["wincopper","wincardy","keast","crossingstick"],2),
             (["boxbass","boxbow","boxfiddle","boxguitar","boxhorn","boxvoice","raffkit","ticketlight"],3),
@@ -340,7 +342,15 @@ struct ArtLibrary {
                 }
                 if let kind=Portrait(rawValue:key.name) {
                     let pivot=V3(0,1.50,-0.005)
-                    guard m.triangles<=([Portrait.senga,.rafferty,.comfort,.reg,.imogen].contains(kind) ? 2900:[Portrait.win,.keast].contains(kind) ? 2600:kind == .isla ? 1720:1500),m.parts.count==3,
+                    let budget:Int
+                    switch kind {
+                    case .senga,.rafferty,.comfort,.reg,.imogen,.dace,.hedley,.halves:budget=2900
+                    case .win,.keast:budget=2600
+                    case .isla:budget=1720
+                    default:budget=1500
+                    }
+                    guard m.triangles<=budget else {throw GameError.message("Portrait over budget • "+key.name)}
+                    guard m.parts.count==3,
                           Set(m.parts.map(\.name))==["head","eyes","closed"],
                           m.parts.allSatisfy({distance($0.pivot,pivot)<0.0002}) else {
                         throw GameError.message("Incorrect eye or neck rig for \(key.name)")
@@ -415,9 +425,9 @@ struct ArtLibrary {
                         throw GameError.message("Incorrect Freehub bicycle joint or triangle count")
                     }
                 }
-                let localActor=["wincopper","wincardy","keast","senga","rafferty","donnie","aggie","maryhill","comfort","reg","imogen"].firstIndex(of:key.name)
+                let localActor=["wincopper","wincardy","keast","senga","rafferty","donnie","aggie","maryhill","comfort","reg","imogen","dace","hedley"].firstIndex(of:key.name)
                 if let i=localActor {
-                    guard (0...1).contains(key.level),m.triangles<=[[9000,1500],[4700,1300],[4900,1350],[5100,1200],[5100,1200],[3600,930],[3600,930],[3600,930],[5100,1200],[5100,1200],[5100,1200]][i][key.level],m.parts.count==13 else {
+                    guard (0...1).contains(key.level),m.triangles<=[[9000,1500],[4700,1300],[4900,1350],[5100,1200],[5100,1200],[3600,930],[3600,930],[3600,930],[5100,1200],[5100,1200],[5100,1200],[5150,1200],[5150,1200]][i][key.level],m.parts.count==13 else {
                         throw GameError.message("Check the figure budget for "+key.name)
                     }
                     if i==0 && key.level==0 {

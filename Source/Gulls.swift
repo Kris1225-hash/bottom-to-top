@@ -207,7 +207,10 @@ struct GullGround {
         for j in c.world.landings {
             let a=Roost(j.at(1.588,3.84,0.097),j.outward,25,1,0.31)
             let b=Roost(j.at(1.588,-3.36,0.097),j.outward,30,-1,1.5)
-            list.append(GullGround(j.title,j.at(0),j.outward,38,[a,b],Float(list.count)))
+            let quay=j.port == .penryn ? FishQuay.gullFeet.enumerated().map {i,p in
+                Roost(p,V2(-0.06,-1),23.0+Float(i)*4,i==2 ? 1:-1,0.21+Float(i)*0.58)
+            }:[]
+            list.append(GullGround(j.title,j.at(0),j.outward,38,[a,b]+quay,Float(list.count)))
         }
         for d in c.world.districts {
             for (place,p,out) in [(d.port,d.mainBoat,d.mainOut),(d.localPier,d.origin+d.boat,d.outward)] {
