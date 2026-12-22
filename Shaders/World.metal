@@ -1294,6 +1294,14 @@ half4 glazing(Vary in,constant Frame &fr,float4 bounce) {
     float3 d=v/dist,n=normalize(float3(in.normal));
     float rim=pow(saturate(1.-abs(dot(d,n))),3.);
     float3 colour=mix(atmosphere(reflect(d,n),fr),bounce.rgb,bounce.a)*float3(in.tint);
+    if(in.mat==52u) {
+        // Clear, untinted Parcel glass. The real cab remains legible at
+        // normal incidence, with a stronger reflection at the rake.
+        float3 sky=mix(atmosphere(reflect(d,n),fr),bounce.rgb,bounce.a*.36);
+        colour=sky*float3(.83,.91,.92)+float3(.025,.032,.033);
+        float opacity=.085+rim*.29+.23*smoothstep(10.,38.,dist);
+        return half4(half3(finishColor(colour)),half(opacity));
+    }
     if(in.mat==27u) {
         // Tinted automotive glass transmits the actual cabin geometry.
         float3 sky=mix(atmosphere(reflect(d,n),fr),bounce.rgb,bounce.a);
@@ -1380,7 +1388,7 @@ fragment half4 glass_ray_fragment(Vary in [[stage_in]],constant Frame &fr [[buff
     float3 n=normalize(float3(in.normal));
     n=dot(v,n)<0.?n:-n;
     float4 bounce=0.;
-    if(dist<126. && (uint(fr.weather.w)&2u)==0u) bounce=traceMirror(in.world,n,dist,reflect(v/dist,n),fr,scene,meshes,in.mat==4u);
+    if(dist<(in.mat==52u ? 31. : 126.) && (uint(fr.weather.w)&2u)==0u) bounce=traceMirror(in.world,n,dist,reflect(v/dist,n),fr,scene,meshes,in.mat==4u);
     return glazing(in,fr,bounce);
 }
 fragment half4 ray_fragment(Vary in [[stage_in]], constant Frame &fr [[buffer(1)]],
