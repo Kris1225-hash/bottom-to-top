@@ -8,6 +8,7 @@ import simd
     static func run()throws{
         if CommandLine.arguments.contains("--bus-door") {try Assemblies.busCamera(Catalog(Network()));return}
         if CommandLine.arguments.contains("--gulls") {try Assemblies.roosts(Catalog(Network()),try ArtLibrary.bundled.get());return}
+        if CommandLine.arguments.contains("--bank-riders") {try BankPassengersCheck.run();return}
         if CommandLine.arguments.contains("--riders") {try Assemblies.transfer(Catalog(Network()));return}
         if CommandLine.arguments.contains("--works") {try Assemblies.worksTest(Catalog(Network()));return}
         if CommandLine.arguments.contains("--rail") {try Assemblies.railway(Catalog(Network()));return}
@@ -30,6 +31,7 @@ import simd
         precondition(noFrames.cadence==0 && noFrames.intervals.isEmpty && noFrames.missing==2)
         print("PASS • presentation gaps, zero stamps, out-of-order and unavailable samples")
         try Assemblies.check()
+        try BankPassengersCheck.run()
         try Assemblies.kiteChecks(try ArtLibrary.bundled.get())
         try Assemblies.saloon()
         for p in [V3(4167.3174,59.902092,17349.502),V3(-15431,5.93,35750),V3(1411.54,9.51,36313.90),V3(16,-48,0)] {

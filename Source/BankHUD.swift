@@ -273,6 +273,17 @@ extension Canvas {
             text("Account",895,223,20,I.blue,.bold,.left,0.84,0,0.14)
             text("0001",1248,217,25,I.red,.mono,.right)
             text("In trust",895,328,29,pen,.bold,.left,1,0.6,0.16)
+            // A clipping held down with two scraps of old tape.
+            let photo=v.count
+            box(1089,276,144,158,0x422337,0.26)
+            box(1084,269,144,158,0xfff9e8)
+            keastPrint(1090,275,132)
+            box(1123,260,59,18,0xe1c173,0.72)
+            box(1123,419,59,14,0xe1c173,0.72)
+            for n in photo..<v.count {
+                let c=V2(1156,348),q=v[n].pos.lowHalf-c
+                v[n].pos.lowHalf=c+V2(q.x*0.9968-q.y*0.0799,q.x*0.0799+q.y*0.9968)
+            }
             text("F. Hocking",899,471,41,pen,.bold,.left,0.95,0.2,0.195,335)
             path([V2(893,532),V2(1140,516),V2(1079,537),V2(1184,526)],pen)
         } else if page==1 {

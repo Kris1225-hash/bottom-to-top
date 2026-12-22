@@ -404,7 +404,7 @@ private extension Mesh {
 }
 
 extension Mesh {
-    func pennyPeople(_ g:Game,_ cam:Viewpoint) {
+    func pennyPeople(_ g:Game,_ cam:Viewpoint,_ passengers:BankPassengers) {
         let c=g.catalog,s=g.visible,t0=s.clock,eye=xz(cam.eye)
         let before=t
         defer {t=before}
@@ -428,11 +428,7 @@ extension Mesh {
         let job=s.penny
         if distance_squared(eye,PennyBank.centre)<sq(82) {
             let own=s.pennyBook?.paid ?? 0
-            if job?.lockedOut==true {
-                if job?.stage == .yard || job?.stage == .escape,let yard=c.shillingYard {
-                    actor("wincardy",yard.frame.point(V2(9.54,3.8)),yard.carYaw+pi)
-                }
-            } else {
+            if job?.lockedOut != true {
                 let indoors=job?.hand != nil && (s.job?.reply==1 || job?.stage != .cabinet)
                 let spots=indoors ? PennyBank.point(2.393,-0.597):PennyBank.point(2.881,3.789)
                 let facing=PennyBank.yaw+(indoors ? -1.70:-0.368)
@@ -442,6 +438,9 @@ extension Mesh {
                 actor(noCoat ? "wincardy":"wincopper",spots,facing+look*0.45,look*0.52)
             }
         }
+        if case .outside(let win)=passengers.win {
+            actor("wincardy",win.p,win.yaw,win.glance,win.speed)
+        }
         guard let lane=c.keastLane,distance_squared(lane.footGate,eye)<sq(81) else {return}
         guard let beat=g.keastEndingPose(job) else {return}
         let host=beat.keast
@@ -449,7 +448,7 @@ extension Mesh {
         let money=job?.money==true
         let showing=money && closing && beat.greeting
         actor("keast",host.p,host.yaw,host.glance,host.speed,true,host.signal,showing)
-        if let win=beat.win,closing || job?.stage == .delivery {
+        if case .crossing=passengers.win,let win=beat.win,closing || job?.stage == .delivery {
             actor("wincardy",win.p,win.yaw,win.glance,win.speed)
         }
         if closing {
@@ -633,5 +632,154 @@ extension Mesh {
         t=vault
         box(V3(-0.432,0.893,0.098),V3(0.151,0.25,0.027),brassTrim,.metal)
         box(V3(-0.432,0.887,0.119),V3(0.036,0.112,0.036),blackwood)
+    }
+}
+
+/// Exactly one rendering location for Win during the escape. The ordinary
+/// pavement and crossing rigs keep ownership before and after the drive.
+struct BankPassengers {
+    enum Win {
+        case outside(KeastCrossing.Actor), car(Pillion), crossing
+    }
+    let win:Win?
+    let cargo:Bool
+
+    init(_ g:Game,_ s:Run) {
+        guard let run=s.penny,run.lockedOut else {win=nil;cargo=false;return}
+        cargo=true
+        win=Self.win(g,s,run)
+    }
+
+    var rider:Pillion? {
+        if case .car(let rider)=win {return rider}
+        return nil
+    }
+
+    private static func win(_ g:Game,_ s:Run,_ run:ChangeRun)->Win? {
+        func parkedCar()->Parked? {s.parked.first{$0.id==PennyBank.car}}
+        if run.stage == .escape || run.stage == .yard {
+            guard let parked=parkedCar() else {return nil}
+            if let door=nearside(g,s,parked) {
+                return .outside(KeastCrossing.Actor(p:door.p,yaw:parked.yaw+0.595))
+            }
+            // For an overflow bay with its left door against a wall or a
+            // parked car, Win is already on board when Jo reaches the yard.
+            return .car(Pillion(17,1,win:true))
+        }
+        guard run.money==false else {return nil}
+        if run.stage == .driving,let car=s.car,car.id==PennyBank.car {
+            if let board=g.transfer,board.entering,board.car.id==car.id,board.side>0,
+               let door=nearside(g,s,board.car) {
+                return .car(Pillion(17,board.time,win:true,floor:door.floor))
+            }
+            return .car(Pillion(17,1,win:true))
+        }
+        guard let parked=parkedCar(),let lane=g.catalog.keastLane else {return .crossing}
+        if run.stage == .ending && run.curtain>=6.2 {return .crossing}
+        let since:Float
+        if let at=g.change.winAlighted {since=max(0,s.clock-at)}
+        else if run.stage == .delivery {since=run.waited}
+        else if run.stage == .driving {since=0}
+        else {return .crossing}
+        if since>5.25 {return .crossing}
+        let verge=lane.frame.point(KeastCrossing.winVerge)
+        guard let door=nearside(g,s,parked),
+              let path=vergePath(g,s,parked,door.p,verge) else {return .crossing}
+
+        let progress=sat(since/1.24)
+        if progress<1 {return .car(Pillion(17,1-progress,win:true,floor:door.floor))}
+        var travel=max(0,since-1.24)*2.58
+        for i in 1..<path.count {
+            let a=path[i-1],b=path[i],leg=distance(a,b)
+            if travel<leg {
+                let p=lerp(a,b,travel/leg)
+                let pace=2.58*ease(0,0.33,min(travel,leg-travel))
+                return .outside(KeastCrossing.Actor(p:p,yaw:yawOf(b-a),speed:pace))
+            }
+            travel-=leg
+        }
+        return .crossing
+    }
+
+    private static func nearside(_ g:Game,_ s:Run,_ car:Parked)->(p:V2,floor:Float)? {
+        let d=DoorShape(.classic),base=Chassis.frame(g.catalog,car.p,car.yaw,.classic,true)
+        let wait=xz(base.at(v3(Pillion.wait(.classic))))
+        guard clear(g,s,car,wait) else {return nil}
+        for yaw:Float in [0.35,0.71,1.12] {
+            let edge=d.leaf(base,-1,yaw).at(V3(-d.x,d.belt,d.back+0.035))
+            if !clear(g,s,car,xz(edge)) {return nil}
+        }
+        let floor=base.localPoint(v3(wait,g.catalog.contactY(wait)+0.009)).y
+        return (wait,floor)
+    }
+
+    private static func vergePath(_ g:Game,_ s:Run,_ car:Parked,_ start:V2,_ end:V2)->[V2]? {
+        let body=car.box,f=dir(car.yaw),r=right(f)
+        func valid(_ points:[V2])->Bool {
+            for i in 1..<points.count {
+                let a=points[i-1],b=points[i],steps=max(1,Int(ceil(distance(a,b)/0.23)))
+                for j in 0...steps {
+                    let p=lerp(a,b,Float(j)/Float(steps))
+                    if body.distanceTo(p)<0.38 || !clear(g,s,car,p) {return false}
+                }
+            }
+            return true
+        }
+        if valid([start,end]) {return [start,end]}
+        let side=body.half.x+0.49
+        for direction:Float in [-1,1] {
+            let endOfCar=car.p+f*(direction*(body.half.y+0.52))
+            let route=[start,endOfCar-r*side,endOfCar+r*side,end]
+            if valid(route) {return route}
+        }
+        return nil
+    }
+
+    private static func clear(_ g:Game,_ s:Run,_ car:Parked,_ p:V2)->Bool {
+        let r:Float=0.36
+        return g.catalog.clearForFoot(p,r) && length_squared(g.catalog.countryCollision(p,r))<0.00001 &&
+            !s.parked.contains{$0.id != car.id && distance_squared($0.p,p)<sq(6) && $0.box.distanceTo(p)<r}
+    }
+}
+
+extension Mesh {
+    // Stock panels have a single outer face. With the rear windows open
+    // to the camera, fit the ply lining and the bulkhead behind the seats.
+    func pennyLining(_ root:Basis,_ detail:Int) {
+        let old=t
+        defer {t=old}
+        t=root
+        let board=rgb(0x946949),rib=rgb(0x655444),roof=rgb(0x695e50)
+        box(V3(0,1.397,-0.021),V3(1.745,1.737,0.051),roof,.matte)
+        for s:Float in [-1,1] {
+            box(V3(0.862*s,1.412,-1.299),V3(0.041,1.713,2.536),board,.matte)
+        }
+        box(V3(0,2.233,-1.277),V3(1.717,0.066,2.54),roof,.matte)
+        if detail != 0 {return}
+        for n in -3...3 {
+            box(V3(0.221*Float(n),1.62,-0.062),V3(0.064,1.158,0.053),rib,.matte)
+        }
+        for s:Float in [-1,1] {
+            for z:Float in [-0.78,-1.424,-2.18] {
+                box(V3(0.823*s,1.531,z),V3(0.054,1.344,0.07),rib,.matte)
+            }
+        }
+        box(V3(0,2.172,-1.28),V3(0.34,0.041,0.108),rgb(0xffdf9d),.lamp)
+    }
+    func pennyCargo(_ root:Basis,_ detail:Int) {
+        guard let stack=ArtLibrary.shared?["pennyskip",detail],
+              let bag=ArtLibrary.shared?["coinbag",detail] else {return}
+        let paint=ArtPaint()
+        // The pallets rest on the raised load deck between the arches.
+        // A few loose bags sit against the strapped rear stack.
+        let old=t
+        defer {t=old}
+        t=root
+        box(V3(0,0.603,-1.159),V3(1.526,0.086,2.25),rgb(0x4b443b),.matte)
+        drawModel(stack,root.moved(V3(-0.097,0.646,-1.755),-0.083),paint)
+        drawModel(stack,root.moved(V3(0.126,0.646,-0.713),0.17),paint)
+        drawModel(bag,root.moved(V3(-0.408,1.244,-1.751),-0.29,0.095).scaled(V3(1.17,1.61,1.19)),paint)
+        drawModel(bag,root.moved(V3(0.351,1.257,-1.858),0.31,-0.12).scaled(V3(1.19,1.59,1.13)),paint)
+        drawModel(bag,root.moved(V3(-0.031,1.245,-1.509),-0.43,0.225).scaled(V3(1.10,1.28,1.18)),paint)
     }
 }

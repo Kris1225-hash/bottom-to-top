@@ -32,6 +32,9 @@ struct BodySkin {
         guard let car=ArtLibrary.shared?[vehicle.asset,0] else {return nil}
         return BodySkin(vehicle,car[joint:"body"])
     }
+    static let pennyVan:BodySkin? = ArtLibrary.shared?[Vehicle.van.asset,0].map {
+        BodySkin(.van,$0[joint:"body"],pennyLoad:true)
+    }
     static func area(_ face:ArtFace)->Float {length(cross(face.b-face.a,face.c-face.a))*0.5}
     // The positive half-space of each plane belongs to the clipped part.
     private static func split(_ points:[V3],_ plane:V4)->([V3],[V3]) {
@@ -73,7 +76,7 @@ struct BodySkin {
         }
         fan(pts,&inside)
     }
-    init(_ vehicle:Vehicle,_ source:ArtPart) {
+    init(_ vehicle:Vehicle,_ source:ArtPart,pennyLoad:Bool=false) {
         let d=DoorShape(vehicle)
         shape=d
         var hull=[ArtBatch](),windows=[ArtBatch](),l=[ArtBatch](),r=[ArtBatch](),gl=[ArtBatch](),gr=[ArtBatch]()
@@ -86,6 +89,12 @@ struct BodySkin {
         let wall=d.x-0.112
         let cushion=[V4(1,0,0,wall),V4(-1,0,0,wall),V4(0,1,0,-d.belt+0.014),
                      V4(0,-1,0,d.belt+0.223),V4(0,0,1,-d.hip.z+0.355),V4(0,0,-1,d.kneeRoom)]
+        // Parcel 83's rear panes were drawn on top of solid rear doors.
+        // Cut just underneath each pane, keeping its black rim and glazing.
+        let rearCuts:[[V4]] = pennyLoad && vehicle == .van ? [-1,1].map { s in
+            [V4(Float(s),0,0,-0.169),V4(-Float(s),0,0,0.711),
+             V4(0,1,0,-1.669),V4(0,-1,0,2.051),V4(0,0,-1,-2.565)]
+        } : []
         var original:Float=0,retained:Float=0,removed:Float=0
         for group in source.pieces {
             let clear=group.material == .window
@@ -96,6 +105,13 @@ struct BodySkin {
                 if vehicle != .truck && vehicle != .wren && !clear && abs(face.n.y)>0.80 {
                     Self.trim(face,cushion,&waste,&intact)
                 } else {intact.append(face)}
+                if !clear && !rearCuts.isEmpty {
+                    for opening in rearCuts {
+                        var outside=[ArtFace]()
+                        for piece in intact {Self.trim(piece,opening,&waste,&outside)}
+                        intact=outside
+                    }
+                }
                 if vehicle == .wren {rightSide=intact} // the saloon has separate leaves
                 else {for p in intact {Self.trim(p,clipLeft,&a,&rightSide)}}
                 for p in rightSide {Self.trim(p,clipRight,&b,&c)}
@@ -144,11 +160,16 @@ struct CarTrim {
     let owner,running:Bool
     let formerDriver:Int?
     let pillion:Pillion?
+    let win:Pillion?
+    let pennyLoad:Bool
+    let detail:Int
     let id:Int
     let person:V2
     let heading,time,steer:Float
-    init(_ skin:BodySkin,_ panes:Mesh,_ state:Run,_ transfer:VehicleTransfer?,_ owner:Bool,_ active:Bool,_ number:Int,_ formerDriver:Int?=nil) {
+    init(_ skin:BodySkin,_ panes:Mesh,_ state:Run,_ transfer:VehicleTransfer?,_ owner:Bool,_ active:Bool,_ number:Int,_ formerDriver:Int?=nil,
+         win:Pillion?=nil,pennyLoad:Bool=false,detail:Int=0) {
         self.formerDriver=formerDriver
+        self.win=win;self.pennyLoad=pennyLoad;self.detail=detail
         pillion=owner && state.ride?.carID==number ? state.pillion:nil
         self.skin=skin;glass=panes;change=transfer;self.owner=owner;running=active;id=number
         person=state.pos;heading=state.yaw;time=state.clock;steer=state.steer
@@ -162,7 +183,7 @@ struct CarTrim {
         return sat(change.angle/1.128)
     }
     func door(_ root:Basis,_ side:Float)->Basis {
-        if side<0,let pillion,pillion.angle>0 {return shape.leaf(root,side,pillion.angle)}
+        if side<0,let seat=win ?? pillion,seat.angle>0 {return shape.leaf(root,side,seat.angle)}
         guard let c=change,!c.sliding,c.side==side,c.angle>0 else {return root}
         return shape.leaf(root,side,c.angle)
     }
@@ -285,7 +306,9 @@ struct CarTrim {
         }
         mesh.t = .identity
         if running || change != nil {occupant(mesh,root,steering)}
-        pillion?.draw(mesh,root,d.vehicle,time)
+        if let win {win.draw(mesh,root,d.vehicle,time,detail:detail)}
+        else {pillion?.draw(mesh,root,d.vehicle,time)}
+        if pennyLoad {mesh.pennyLining(root,detail);mesh.pennyCargo(root,detail)}
     }
 }
 

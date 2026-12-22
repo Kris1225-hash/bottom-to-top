@@ -6,10 +6,13 @@ import simd
 struct Pillion {
     let skin:Int
     let progress:Float
+    let win:Bool
+    let floor:Float
 
-    init(_ skin:Int,_ seated:Float) {
+    init(_ skin:Int,_ seated:Float,win:Bool=false,floor:Float=0) {
         self.skin=max(0,skin)
         progress=sat(seated)
+        self.win=win;self.floor=floor
     }
 
     static func supports(_ model:Vehicle)->Bool {Lift.supports(model)}
@@ -29,10 +32,11 @@ struct Pillion {
                  accent:rgb([0xf8bb44,0x95483e,0x398d8a,0x83bdb8,0xf1d5a8][(skin/4)%5]))
     }
 
-    func draw(_ mesh:Mesh,_ root:Basis,_ model:Vehicle,_ time:Float) {
+    func draw(_ mesh:Mesh,_ root:Basis,_ model:Vehicle,_ time:Float,detail:Int=0) {
         guard Self.supports(model) else {return}
         let d=DoorShape(model)
-        figure(mesh,root,d,V3(-d.hip.x,d.hip.y,d.hip.z),d.deck,d.roof,time)
+        let seat=V3(-d.hip.x-(win ? 0.037:0),d.hip.y,d.hip.z)
+        figure(mesh,root,d,seat,d.deck,d.roof,time,detail)
     }
 
     func cabin(_ mesh:Mesh,_ seat:DrivingSeat,_ time:Float) {
@@ -44,7 +48,7 @@ struct Pillion {
         let previous=mesh.eyeForPortraits
         mesh.eyeForPortraits=seat.offset
         defer {mesh.eyeForPortraits=previous}
-        figure(mesh,Basis(-eye),d,pelvis,eye.y-0.867,eye.y+0.273,time)
+        figure(mesh,Basis(-eye),d,pelvis,eye.y-0.867,eye.y+0.273,time,0)
     }
 
     /// Apply to the first-person left door card and wing-mirror vertices
@@ -62,10 +66,11 @@ struct Pillion {
     }
 
     private func figure(_ mesh:Mesh,_ frame:Basis,_ d:DoorShape,_ cushion:V3,
-                        _ floor:Float,_ roof:Float,_ time:Float) {
-        guard let actor=ArtLibrary.shared?[walker,0] else {return}
-        let a=progress,paint=palette
-        let standing=v3(Self.wait(d.vehicle),0.91)
+                        _ deck:Float,_ roof:Float,_ time:Float,_ detail:Int) {
+        guard let actor=ArtLibrary.shared?[win ? "wincardy":walker,win ? detail:0] else {return}
+        let a=progress,paint=win ? ArtPaint():palette
+        let height:Float=win ? 0.924:1
+        let standing=v3(Self.wait(d.vehicle),0.91*height+floor)
         let settle=ease(0.40,0.68,a)
         let duck=ease(0.215,0.418,a)-ease(0.53,0.72,a)
         let step=d.vehicle == .van ? Float(0.248):0
@@ -74,33 +79,43 @@ struct Pillion {
         let pelvis=lerp(approach,cushion,settle)
         let yaw=mix(0.595,-0.88,ease(0.21,0.48,a))*(1-ease(0.49,0.76,a))
         let hips=Basis(pelvis,yaw)
-        let scale=mix(1,min(1,(roof-cushion.y)/0.91),ease(0.22,0.42,a))
+        // Win's coiffure is higher than the standing walker heads.
+        let headroom:Float=win ? 1.034:0.91
+        let scale=mix(height,min(height,(roof-cushion.y)/headroom),ease(0.22,0.42,a))
         let stretch=V3(repeating:scale)
         let breathing=sin(time*1.71+Float(skin%19))
-        let lean=0.121*settle-0.83*duck-0.026+0.009*breathing
+        let lean=(win ? 0.03:0.121)*settle-0.83*duck-0.026+0.009*breathing
         let chest=hips.moved(.zero,0,lean,-duck*0.31)
         let spine=actor[joint:"torso"].pivot
         func emit(_ part:ArtPart,_ pose:Basis,_ size:V3?=nil) {
             mesh.drawPart(part,frame.applied(to:pose.scaled(size ?? stretch)),paint)
         }
-        emit(actor[joint:"body"],hips.moved(-spine*scale))
+        // The central skirt shell hangs past the knees in the walking
+        // mesh. Gather the folds at the back of the seat as she sits.
+        let hem=win ? V3(scale,scale*mix(1,0.28,settle),scale):stretch
+        emit(actor[joint:"body"],hips.moved(-spine*hem),hem)
         emit(actor[joint:"torso"],chest)
         let bodyFrame=frame.applied(to:chest.scaled(stretch))
-        clothing(mesh,bodyFrame)
+        if !win {clothing(mesh,bodyFrame)}
         let head=actor[joint:"head"]
         let glance=ease(0.18,0.96,sin(time*0.57+Float(skin%31)))*settle
         let neck=chest.moved((head.pivot-spine)*scale,0.47*glance+0.24*duck,
                              -lean*0.64+0.03*breathing)
-        headwear(mesh,head,frame.applied(to:neck.scaled(stretch)),paint,time)
+        let face=frame.applied(to:neck.scaled(stretch))
+        if win {mesh.drawHead(head,face,paint,.win,17,time)}
+        else {headwear(mesh,head,face,paint,time)}
         let door=d.leaf(.identity,-1,angle)
         let outer=V3(-d.x-0.022,d.belt-0.112,d.back+0.17)
         let pull=V3(-d.x+0.135,d.belt-0.13,d.back+d.swing*0.61)
+        var leftShin=V3.zero,leftFoot=V3.zero
         for sign:Float in [-1,1] {
             let k=sign<0 ? "L":"R"
             let thigh=actor[joint:"thigh"+k],shin=actor[joint:"shin"+k],shoe=actor[joint:"shoe"+k]
             let joint=hips.at((thigh.pivot-spine)*scale)
-            let bend=sign>0 ? ease(0.28,0.56,a):ease(0.46,0.773,a)
-            let ankle=V3(standing.x+0.09*sign,shoe.pivot.y,standing.z-0.057*sign)
+            // Win sits sideways on the sill, then swings both feet in together.
+            let bend=win ? ease(0.35-sign*0.033,0.732-sign*0.033,a):
+                (sign>0 ? ease(0.28,0.56,a):ease(0.46,0.773,a))
+            let ankle=V3(standing.x+0.09*sign,shoe.pivot.y*height+floor,standing.z-0.057*sign)
             var launch=ankle
             if let board=d.steps(-1).first {
                 let climb=sign>0 ? ease(0.10,0.27,a):ease(0.19,0.40,a)
@@ -109,17 +124,35 @@ struct Pillion {
             }
             // Roof clearance shortens the seated upper body. The knees still need
             // full-length thighs to bridge the cushion and reach the footwell.
-            let legScale=mix(1,max(scale,0.97),settle)
-            let legSize=V3(max(0.87,scale),legScale,max(0.87,scale))
+            let legScale=mix(height,max(scale,(win ? 0.852:0.97)*height),settle)
+            let hemWidth=win ? mix(1,0.83,settle):1
+            let legSize=V3(max(0.87*height,scale)*hemWidth,legScale,max(0.87*height,scale))
             // Low sports-car floors run up towards the firewall; stretch
             // forwards there instead of tucking the knees under the chin.
-            let footRoom=mix(0.688,0.406,ease(0.21,0.48,cushion.y-floor))
-            let boot=V3(cushion.x+sign*0.119,floor+shoe.pivot.y*legScale,
+            let footRoom=mix(0.688,0.406,ease(0.21,0.48,cushion.y-deck))
+            let boot=V3(cushion.x+sign*(win ? 0.098:0.119),deck+shoe.pivot.y*legScale,
                         min(d.kneeRoom-0.193,cushion.z+footRoom+sign*0.019))
-            let target=lerp(launch,boot,bend)+up*(sin(pi*bend)*(0.246+0.26*d.sill))
-            let leg=Reach(joint,target,hips.z+hips.x*(sign*0.11),distance(thigh.pivot,shin.pivot)*legScale,
+            let arc=sin(pi*bend)
+            let target=lerp(launch,boot,bend)+up*(arc*(win ? 0.13:0.246+0.26*d.sill))
+            let leg=Reach(joint,target,hips.z+hips.x*(sign*(win ? 0.077:0.11)),distance(thigh.pivot,shin.pivot)*legScale,
                           distance(shin.pivot,shoe.pivot)*legScale,hips.z)
-            emit(thigh,leg.upper,legSize);emit(shin,leg.lower,legSize)
+            if win {
+                if sign<0 {leftShin=leg.lower.p;leftFoot=leg.end}
+                else {
+                    let seam=Hem(frame,hips,leftShin,leg.lower.p,leftFoot,leg.end,scale,settle)
+                    seam.sew(mesh,actor[joint:"thighL"],paint)
+                    seam.sew(mesh,thigh,paint)
+                }
+            } else {emit(thigh,leg.upper,legSize)}
+            if win {
+                // Stockings disappear into a full-length double-lined skirt.
+                // Only the twelve centimetres above the shoe are exposed.
+                let visible=V3(legSize.x,legSize.y*0.35,legSize.z)
+                let rise=leg.lower.y*(distance(shin.pivot,shoe.pivot)*visible.y)
+                var calf=leg.lower
+                calf.p=leg.end+rise
+                emit(shin,calf,visible)
+            } else {emit(shin,leg.lower,legSize)}
             emit(shoe,Basis(leg.end,yaw+0.075*sign,-sin(pi*bend)*0.24),V3(repeating:legScale))
 
             let arm=actor[joint:"arm"+k],sleeve=actor[joint:"forearm"+k]
@@ -135,7 +168,7 @@ struct Pillion {
             let reach=Reach(shoulder,hand,hips.x*(sign*0.43)-up+hips.z*0.12,
                             distance(arm.pivot,sleeve.pivot)*scale,0.352*scale,hips.z)
             emit(arm,reach.upper);emit(sleeve,reach.lower)
-            sleeveDetail(mesh,frame.applied(to:reach.upper.scaled(stretch)),sign)
+            if !win {sleeveDetail(mesh,frame.applied(to:reach.upper.scaled(stretch)),sign)}
         }
         let fasten=ease(0.935,1,a)
         if fasten>0 {
@@ -166,6 +199,56 @@ struct Pillion {
             mesh.box(buckle,V3(0.055,0.045,0.033)*scale,rgb(0x272b2e))
             mesh.box(buckle+up*(0.025*scale),V3(0.029,0.009,0.022)*scale,rgb(0xac4035))
             mesh.t=saved
+        }
+    }
+}
+
+extension Pillion {
+    // Skin the two overlapping Blender panels to the same curve. A ribbon
+    // down the front of the skirt passes across the lap, over both knees
+    // and down to the ankle. Its cross-section keeps the woven gold bands.
+    struct Hem {
+        let root:Basis
+        let hip,knee,heel,thigh,shin,side:V3
+        let upperWidth,lowerWidth,depth,lap,rest:Float
+        init(_ frame:Basis,_ hips:Basis,_ l:V3,_ r:V3,_ a:V3,_ b:V3,_ scale:Float,_ seat:Float) {
+            root=frame
+            hip=hips.p
+            knee=(l+r)*0.5
+            heel=(a+b)*0.5
+            side=unit(hips.x*2+unit(r-l)+unit(b-a))
+            // Resolve forward in the plane normal to the bend. Neither the
+            // thigh nor the calf is a suitable rigid axis for this garment.
+            thigh=unit(cross(side,hip-knee))
+            shin=unit(cross(side,knee-heel))
+            upperWidth=max(0.16*scale,0.5*distance(l,r)+0.072*scale)
+            lowerWidth=max(0.184*scale,0.5*distance(a,b)+0.086*scale)
+            depth=scale
+            lap=seat
+            rest=mix(0.995,0.876,seat)
+        }
+        private func point(_ p:V3)->V3 {
+            let s=sat((0.91-p.y)/0.41)
+            let u=sat((0.50-p.y)/0.37)
+            let body=lerp(hip,knee,s)+(heel-knee)*(u*rest)
+            let waist=ease(0.56,0.91,p.y)
+            let radius=mix(0.187,0.247,1-ease(0.118,0.82,p.y))
+            let width=mix(mix(upperWidth,lowerWidth,u),0.187*depth,waist)
+            let w=mix(depth,width/radius,0.92)
+            let turn=ease(0.33,0.64,p.y)
+            let forward=unit(lerp(shin,thigh,turn))
+            let lapTurn=lerp(forward,unit(cross(side,up)),waist*lap)
+            let fold=mix(1,0.48+0.14*waist,lap)
+            return root.at(body+side*(p.x*w)+lapTurn*(p.z*depth*fold))
+        }
+        func sew(_ mesh:Mesh,_ panel:ArtPart,_ palette:ArtPaint) {
+            for batch in panel.pieces {
+                let (color,paint)=palette.resolve(batch)
+                for f in batch.faces {
+                    let a=point(f.a+panel.pivot),b=point(f.b+panel.pivot),c=point(f.c+panel.pivot)
+                    mesh.tri(a,b,c,color,paint)
+                }
+            }
         }
     }
 }

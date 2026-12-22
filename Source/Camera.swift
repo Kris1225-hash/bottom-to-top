@@ -522,7 +522,8 @@ extension Mesh {
         if distance_squared(eye,Coinage.centre)<sq(124) {marketLife(g,eye)}
         peopleOnCall(g,eye)
         liftPeople(g,eye)
-        pennyPeople(g,cam)
+        let bank=BankPassengers(g,s)
+        pennyPeople(g,cam,bank)
         let power=fr.lampPower
         let dark=power>0.015
         if s.tow != nil {recoveryVehicle(g,eye,dark,panes)}
@@ -536,16 +537,20 @@ extension Mesh {
             let root=Chassis.frame(g.catalog,pos,yaw,model,owner || d<42)
             let movement=owner ? V2(g.pitch,g.lean):.zero
             if !owner || cam.seat==nil {
-                let close=owner || d<(model == .wren ? 31:15)
+                let win = id==PennyBank.car && model == .classic ? bank.rider:nil
+                let cargo = id==PennyBank.van && model == .van && bank.cargo &&
+                    d<29 && dot(eye-pos,dir(yaw)) < -2.57
+                let close=owner || d<(model == .wren ? 31:15) || (win != nil && d<54) || cargo
                 var trim:CarTrim?
-                if close,let panes,let cut=BodySkin.fleet[model.rawValue] {
+                if close,let panes,let cut=cargo ? BodySkin.pennyVan:BodySkin.fleet[model.rawValue] {
                     let previous=owner ? g.displacedDrivers.first{$0.car.id==id && $0.exitTransfer != nil}:nil
                     let between=owner && previous==nil && g.displacementBlocksEntry
                     let change=previous?.exitTransfer ?? g.transfer.flatMap{a in
                         a.car.id==id && a.entering==owner && (owner || (!running && distance_squared(a.car.p,pos)<0.01)) ? a:nil
                     }
                     if change != nil {driverVisible=true}
-                    trim=CarTrim(cut,panes,s,between ? nil:change,owner,running && !between,id,previous?.driverID)
+                    trim=CarTrim(cut,panes,s,between ? nil:change,owner,running && !between,id,previous?.driverID,
+                                 win:win,pennyLoad:cargo,detail:d<19 ? 0:1)
                 }
                 motor(model,color,root,detail:close ? 0:d<54 ? 1:2,steer:owner ? s.steer:wheelTurn,spin:owner ? g.tireSpin:travel/0.35,stop:brake,lights:running && dark,time:s.clock+liveryTime,hp:hp,number:id,suspension:movement,cab:trim,rim:rim,wear:wear)
                 if let box=s.job?.flowers,owner || trim?.change?.entering==false {

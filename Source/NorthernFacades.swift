@@ -1,7 +1,7 @@
 import simd
 
-// Art on the existing parcel. The old lot, road-facing apron, foundation,
-// collision, signs and household reservations are still the physical layout.
+// Select the street-facing side of an existing parcel and infill smaller
+// factory plots with local houses. Keep plot draws and station IDs stable.
 struct NorthernFacade {
     let town:String
     let turnsAway:Bool

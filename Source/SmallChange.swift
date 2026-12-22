@@ -19,6 +19,7 @@ final class BankRoom {
     var hover:Float=0
     var recoil:Float=0
     var foley:Float=0
+    var winAlighted:Float?
     var current:Bool {front && !powerCut}
     func shut(_ i:Int)->Bool {
         if i==2 {return !unlocked}
@@ -202,6 +203,13 @@ extension Game {
         }
     }
     func bankStage(_ next:OpeStage) {
+        if next == .delivery && state.penny?.stage == .driving {
+            // A nearside exit uses the same door. Win waits for Jo's
+            // visual transfer to finish before she opens it again.
+            let delay=transfer.flatMap { $0.side<0 ? $0.duration-$0.age:nil } ?? 0
+            change.winAlighted=state.clock+max(0,delay)
+        }
+        if next == .driving {change.winAlighted=nil}
         state.job?.change?.stage=next;state.job?.stage=next.rawValue
         state.job?.change?.waited=0;jobChoice=0;state.job?.plan=0;nav=NavPath()
         change.viewing=state.atBank

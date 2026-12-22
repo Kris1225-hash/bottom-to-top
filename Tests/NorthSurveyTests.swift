@@ -36,7 +36,7 @@ enum NorthSurveyTests {
                 if !changed.insert(lot.seed).inserted || (21800...23800).contains(lot.p.y) ||
                     SteelValley.nearby(lot.p) || lot.frontage==nil || c.busy(lot.p,0.1)==false ||
                     c.clearForFoot(lot.p,0.37) || lot.size.z<=0 ||
-                    facade.home != nil && (lot.size.z>=13.5 || lot.frontage != .forge) {misses+=1}
+                    facade.home != nil && (lot.size.z>=13.5 || lot.frontage != facade.home || !lot.sign.isEmpty) {misses+=1}
 #endif
             }
         }

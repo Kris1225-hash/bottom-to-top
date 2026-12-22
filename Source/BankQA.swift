@@ -14,6 +14,10 @@ extension QA {
             s.view=PennyBank.view(eye,aim,fov);try snap(name)
         }
         log("Hard Shoulder FM • Little Ope • "+r.device.name+" • "+s.ui.preset.name)
+        if opt.has("--wardrobe") {
+            try wardrobe()
+            try saveLog("seats.txt");return
+        }
         try pose("01-win",V3(4.54,1.65,12.26),V3(0,2.97,1.78),0.93)
         g.state.hours=15.64
         g.state.pos=PennyBank.point(0.71,5.41)
@@ -65,6 +69,41 @@ extension QA {
         try saveLog("penny.txt")
     }
 
+    /// A stationary fitting on the actual Penryn road. The main --penny
+    /// proof gets its comparison cameras by entering and driving both cars.
+    private func wardrobe()throws {
+        guard let lane=g.catalog.keastLane else {throw GameError.message("Penryn missing")}
+        g.state.hours=14.31;g.state.wet=0;g.state.clock=35
+        for van in [false,true] {
+            g.state.job=nil
+            let car=Parked(id:van ? PennyBank.van:PennyBank.car,p:lane.frame.point(V2(-1.42,-28)),
+                           yaw:lane.frame.yaw,model:van ? .van:.classic,color:van ? 0xd8cb93:0x1a6374)
+            g.enter(car)
+            g.state.job=ActiveJob(id:PennyBank.job,time:140,change:ChangeRun(stage:.driving,money:van,prior:PennyDiary()))
+            g.noticeClock=0
+            let root=Chassis.frame(g.catalog,car.p,car.yaw,car.model,true)
+            func take(_ key:String,_ eye:V3,_ aim:V3,_ fov:Float)throws {
+                s.view=Viewpoint(eye:root.at(eye),target:root.at(aim),fov:fov)
+                try snap(key)
+            }
+            if van {
+                try take("load-l",V3(-0.69,2.28,-5.10),V3(-0.38,1.76,-2.66),0.59)
+                try take("load-r",V3(0.69,2.28,-5.10),V3(0.38,1.76,-2.66),0.59)
+                continue
+            }
+            var xfer=VehicleTransfer(car,xz(root.at(V3(1.62,0,-0.45))),car.yaw,true)
+            for n in [0,31,45,55,61,69,75,100] {
+                xfer.age=xfer.duration*Float(n)*0.01
+                g.transfer=xfer
+                try take("door-"+String(n),V3(-3.738,1.32,0.28),V3(-0.91,0.77,-0.47),0.987)
+            }
+            g.transfer=nil
+            try take("street",V3(-2.95,1.47,2.05),V3(-0.39,1.06,-0.45),0.56)
+            try take("glass",V3(-0.75,1.48,3.08),V3(0,1.018,-0.44),0.475)
+            s.view=DrivingSeat(g,car.model,-1.231,0.13).windshield;try snap("inside")
+        }
+    }
+
     private func arcadeDrive(_ version:OpeRide.Version)throws {
         let ride=try OpeRide(g,version)
         ride.onEvent={ [weak self] message in self?.log(message) }
@@ -78,6 +117,15 @@ extension QA {
         func shot(_ name:String,_ condition:Bool=true)throws {
             guard condition,shots.insert(name).inserted else {return}
             try snap(prefix+name)
+        }
+        func exterior(_ key:String,_ car:Parked,_ eye:V3,_ aim:V3,_ fov:Float)throws {
+            guard !shots.contains(key) else {return}
+            let view=s.view,hud=s.ui.showHUD
+            defer {s.view=view;s.ui.showHUD=hud}
+            s.ui.showHUD=false
+            let base=Chassis.frame(g.catalog,car.p,car.yaw,car.model,true)
+            s.view=Viewpoint(eye:base.at(eye),target:base.at(aim),fov:fov)
+            try shot(key)
         }
         while !ride.finished && ride.issue==nil && ride.frames<40000 {
             g.step(frameTime,ride.tick(g,frameTime))
@@ -107,12 +155,34 @@ extension QA {
                 case .escape:try shot("12-hurry",b.waited>0.42)
                 case .yard:try shot("13-cars",g.nearbyCar != nil)
                 case .driving:
+                    if let car=g.state.car {
+                        if !front,let t=g.transfer,t.entering,t.time>0.54 {
+                            try exterior("13-board",car,V3(-3.70,1.62,-0.35),V3(-0.85,0.86,-0.55),0.79)
+                        }
+                        if distance(g.state.pos,PennyBank.centre)>145 {
+                            if front {
+                                try exterior("14-sacks",car,V3(-0.69,2.28,-5.10),V3(-0.38,1.76,-2.66),0.59)
+                                try exterior("14-load",car,V3(0.69,2.28,-5.10),V3(0.38,1.76,-2.66),0.59)
+                            } else {
+                                try exterior("14-ride",car,V3(-2.95,1.47,2.05),V3(-0.39,1.06,-0.45),0.56)
+                                try exterior("14-windscreen",car,V3(-0.75,1.48,3.08),V3(0,1.018,-0.44),0.475)
+                                if distance(g.state.pos,PennyBank.centre)>308 {
+                                    try exterior("14-pass",car,V3(-2.95,1.75,22),V3(-0.39,1.03,-0.45),0.155)
+                                }
+                            }
+                        }
+                    }
                     try shot("14-chase",g.state.law.level>0 && g.state.law.seen && abs(g.state.speed)>14)
                     try shot("15-road",g.state.escapes>0 && abs(g.state.speed)>9)
-                case .delivery:try shot("16-layby",b.waited>0.4)
+                case .delivery:
+                    if !front,let car=g.state.parked.first(where:{$0.id==PennyBank.car}) {
+                        if b.waited>0.588 {try exterior("16-step",car,V3(-4.6,1.72,-3.2),V3(-1.4,0.83,-0.69),0.721)}
+                        if b.waited>1.74 {try exterior("16-walk",car,V3(-4.6,1.72,-3.2),V3(-1.4,0.83,-0.69),0.848)}
+                    }
+                    try shot("16-layby",b.waited>0.4)
                 case .ending:
                     try shot("17-gate",b.curtain>1.5)
-                    try shot("18-turn",b.curtain>6.1)
+                    try shot("18-turn",b.curtain>(front ? 4.22:6.1))
                     try shot("19-cross",b.curtain>10.88)
                     try shot("19-hello",b.curtain>17.4)
                 }

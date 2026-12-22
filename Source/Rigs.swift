@@ -220,7 +220,14 @@ extension Mesh {
                 a=root.applied(to:reach.upper);b=root.applied(to:reach.lower)
                 c=root.moved(reach.end,s*0.135)
             } else {(a,b,c)=limb.solve(root,drop)}
-            drawPart(model[joint:l ? "thighL":"thighR"],a,paint)
+            if portrait == .win && motion>0.001 && !cinema && !perched {
+                if !l {
+                    let (_,lb,lc)=left.solve(root,drop)
+                    let seam=Pillion.Hem(.identity,root.moved(spine.pivot),lb.p,b.p,lc.p,c.p,length(root.y),0)
+                    seam.sew(self,model[joint:"thighL"],paint)
+                    seam.sew(self,model[joint:"thighR"],paint)
+                }
+            } else {drawPart(model[joint:l ? "thighL":"thighR"],a,paint)}
             drawPart(model[joint:l ? "shinL":"shinR"],b,paint)
             drawPart(model[joint:l ? "shoeL":"shoeR"],c,paint)
             let arm=model[joint:l ? "armL":"armR"],sleeve=model[joint:l ? "forearmL":"forearmR"]

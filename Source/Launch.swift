@@ -98,7 +98,7 @@ struct Options {
         let r=session.composer.renderer
         if !r.warning.isEmpty {print(r.warning)}
         if options.has("--pad-edges") {try QA(session,options).padEdges();return}
-        if options.has("--penny") {try QA(session,options).arcade();return}
+        if options.has("--penny") && !options.has("--clip") {try QA(session,options).arcade();return}
         if options.has("--gulls") {try QA(session,options).roosts();return}
         if options.has("--control") {try QA(session,options).controlRoom();return}
         if options.has("--home") && !options.has("--clip") {try QA(session,options).homeProof();return}

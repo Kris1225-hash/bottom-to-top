@@ -695,13 +695,35 @@ extension Assemblies {
         func check(_ yes:Bool,_ why:String)throws {
             if !yes {throw GameError.message("Portrait and throw test • \(why)")}
         }
-        for (i,id) in Portrait.allCases.enumerated() {
+        for id in Portrait.allCases {
             let head=try require(library[id.rawValue,0],id.rawValue)
-            let base=try require(library[i==0 ? "courier":"walker"+String((i-1)%4),0],"base")
+            let body:String
+            switch id {
+            case .win:body="wincardy"
+            case .keast:body="keast"
+            case .courier:body="courier"
+            case .dock:body="walker0"
+            case .town:body="walker1"
+            case .mix:body="walker2"
+            case .satchel:body="walker3"
+            case .isla:body="walker0"
+            }
+            let base=try require(library[body,0],"base "+body)
             let neck=base[joint:"head"]
             let points=head.parts.flatMap{$0.pieces.flatMap{$0.faces.flatMap{[$0.a,$0.b,$0.c]}}}
             try check(head.parts.allSatisfy{distance($0.pivot,neck.pivot)<0.001},"shared neck pivot")
-            try check(points.allSatisfy{abs($0.x)<0.165 && $0.y > -0.065 && $0.y<0.333 && abs($0.z)<0.195},"hat and collar clearance")
+            // Win has a 46 cm beehive measured from the neck pivot. Compare
+            // its crown to her actual street head and the 2.29 m side door.
+            // BankPassengersCheck tests both seated levels against the roof.
+            let top:Float=id == .win ? 0.465:0.333
+            try check(points.allSatisfy{abs($0.x)<0.165 && $0.y > -0.065 && $0.y<top && abs($0.z)<0.195},
+                      id.rawValue+" hat and collar clearance")
+            if id == .win || id == .keast {
+                let crown=points.map(\.y).max() ?? 0
+                let street=neck.pieces.flatMap{$0.faces}.map{max($0.a.y,$0.b.y,$0.c.y)}.max() ?? 0
+                let height=(neck.pivot.y+crown)*(id == .win ? 0.924:0.987)
+                try check(abs(crown-street)<0.012 && height<2.29-0.25,id.rawValue+" standing height or LOD mismatch")
+            }
             let first=Mesh()
             first.eyeForPortraits=V3(0,1.62,2)
             first.drawHead(neck,.identity,ArtPaint(),id,0,0)

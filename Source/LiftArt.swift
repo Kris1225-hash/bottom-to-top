@@ -3,6 +3,9 @@ import simd
 
 extension Run {
     var pillion:Pillion? {
+        if car?.id==PennyBank.car,let b=penny,b.money==false,b.stage == .driving {
+            return Pillion(17,1,win:true)
+        }
         guard let ride,ride.atDoor,ride.carID==car?.id else {return nil}
         return Pillion(ride.skin,ride.seated)
     }

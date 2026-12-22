@@ -24,6 +24,7 @@ enum Frontage:String,CaseIterable {
 }
 extension Lot {
     var frontage:Frontage? {
+        if let house=northernFacade?.home {return house}
         let z=p.y
         let commercial=kind == .office || kind == .city
         switch kind {

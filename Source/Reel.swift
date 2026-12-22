@@ -72,6 +72,7 @@ final class ReelWriter {
 
 extension QA {
     func clip()throws {
+        if opt.has("--penny") {try changeReel();return}
         if opt.has("--double") {try recoveryReel();return}
         if opt.has("--home") {try homeReel();return}
         if opt.has("--first-fare") {try firstFare();return}
@@ -478,5 +479,93 @@ extension QA {
         try writer.close()
         log("PASS • \(driver.frames) source ticks, \(driver.saves) saves and \(driver.resumes) reloads, five clean lifts, zero contacts, signed on foot • \(writer.count) frames")
         try saveLog("home-reel.txt")
+    }
+}
+
+extension QA {
+    /// One continuous run of the quiet entrance and the Kestrel. Keep the
+    /// simulation running between edits. The only hold is the player's
+    /// decision on the job card and the receipt, both paused game screens.
+    func changeReel()throws {
+        s.start();g.automatic=false
+        s.ui.showHUD=true;s.ui.sony=true;s.ui.padActive=true
+        s.ui.quality=clamp(opt.int("--quality",3),0,r.ray==nil ? 2:3)
+        let writer=try ReelWriter(self,"Small change"),dt:Float=1/60
+        let ride=try OpeRide(g,.sideKestrel)
+        s.camera.cam=0;s.camera.recenter(g);g.routeEnabled=true
+        var previous="",motoring=false
+        var pursuit=0,pages=0,ending=0
+        var cuts=Set<String>()
+        log("Small change  •  Little Ope to Penryn  •  "+r.device.name+"  •  "+s.ui.preset.name)
+        log("60 Hz gameplay • \(writer.fps) fps • real time excerpts including vehicle-mounted cameras")
+        func put(_ name:String,_ view:Viewpoint?=nil)throws {
+            let cut=name != previous
+            if cut {
+                cuts.insert(name)
+                log(String(format:"%6.2fs   ",Double(writer.ticks)/60)+name+"  |  tick \(ride.frames)")
+            }
+            previous=name
+            let old=s.view
+            if let view {s.ui.showHUD=false;s.view=view}
+            defer {s.ui.showHUD=true;s.view=old}
+            try writer.push(self,cut)
+        }
+        while !ride.finished && ride.issue==nil && ride.frames<40000 {
+            try autoreleasepool {
+                g.step(dt,ride.tick(g,dt))
+                if motoring != g.state.driving {motoring=g.state.driving;s.camera.recenter(g)}
+                s.ui.seconds+=dt
+                s.view=s.camera.update(g,dt)
+                let t=ride.elapsed
+                if g.mode == .brief(PennyBank.job) {
+                    for _ in 0..<171 {try put("Win has a bank wants robbing")}
+                    return
+                }
+                func book(_ name:String)throws {
+                    if let b=g.state.penny,b.page != nil {pages+=1}
+                    try put(name)
+                }
+                func car(_ name:String,_ eye:V3,_ aim:V3,_ fov:Float)throws {
+                    guard let ride=g.state.car else {throw GameError.message("Lost the Kestrel in "+name)}
+                    let body=Chassis.frame(g.catalog,ride.p,ride.yaw,ride.model,true)
+                    try put(name,Viewpoint(eye:body.at(eye),target:body.at(aim),fov:fov))
+                }
+                if t<1.81 {
+                    try put("Little Ope",PennyBank.view(V3(4.63-t*0.12,1.82,12.7-t*1.32),V3(0.802,2.68,3.407),0.837))
+                } else if t<3.48 {
+                    try put("Winifred Hocking",PennyBank.view(V3(2.36,1.461,5.59-(t-1.81)*0.151),V3(2.884,1.289,3.81),0.76))
+                } else if t>=21.44 && t<25.01 {try put("A quieter entrance")}
+                else if t>=39.02 && t<42.8 {try put("The side door")}
+                else if t>=46.31 && t<55.56 {try put("Watch the lamps")}
+                else if t>=128.37 && t<137.01 {try put("The last penny")}
+                else if t>=137.18 && t<142.62 {try put("The red telephone")}
+                else if t>=172.78 && t<177.18 {try put("The strongroom")}
+                else if t>=208.26 && t<212.79 {try book("Account 0001")}
+                else if t>=258.4 && t<263.04 {try put("The alarm")}
+                else if t>=271.27 && t<274.76 {try put("Win or the money")}
+                else if t>=274.76 && t<276.75 {
+                    try car("The left door",V3(-3.71,1.47,-0.92),V3(-0.887,0.84,-0.44),0.798)
+                } else if t>=283.6 && t<290.13 {try put("Carland")}
+                else if t>=290.13 && t<292.66 {
+                    try car("Two up",V3(-0.62,1.471,3.24),V3(0,1.012,-0.43),0.474)
+                } else if t>=292.66 && t<302.67 {try put("Past the patrol")}
+                else if t>=315.56 && t<320.57 {try put("Heading for the coast")}
+                else if t>=337.17 && t<342.56 {try put("The blue gate")}
+                else if g.state.penny?.stage == .ending {try put("Mr Keast");ending+=1}
+                else {writer.cue=nil}
+                if g.state.law.level>0 && g.state.law.seen && writer.ticks>0 &&
+                    t>=283.6 && t<302.67 {pursuit+=1}
+            }
+        }
+        if let reason=ride.issue {throw GameError.message(reason)}
+        guard ride.finished,g.state.pennyBook?.paid==2,g.state.escapes>0,g.state.contacts==0,
+              ride.pages==[0,1,2],ride.coins>0,ride.litDrops==ride.coins,
+              pursuit>60,pages>120,ending>900,cuts.contains("The left door") else {
+            throw GameError.message("Missing Small change scene, photo, chase or payout • \(pursuit), \(pages), \(ending)")
+        }
+        for _ in 0..<188 {try autoreleasepool {try put("The receipt")}}
+        try writer.close()
+        log("PASS • \(ride.frames) input ticks • \(ride.litDrops) lit drops • pursuit and escape • \(g.state.contacts) contacts • \(writer.count) video frames • \(writer.ticks*800) stereo samples per channel")
+        try saveLog("penny-reel.txt")
     }
 }

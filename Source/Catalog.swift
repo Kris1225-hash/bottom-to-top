@@ -360,7 +360,11 @@ final class Catalog {
             size.x-=2*inset;size.z-=2*inset
         }
         let h=ground ?? siteDatum(kind,p,size,yaw)
-        let obj=Lot(kind:kind,p:p,yaw:yaw,size:size,seed:seed,sign:sign,height:h,keepsSkyline:keepsSkyline,northernFacade:northernFacade)
+        // A plot is reserved and graded from the road. Give the whole
+        // building its final facing before siting signs, doors and aprons.
+        let facing=northernFacade?.turnsAway==true ? angle(yaw+pi):yaw
+        let obj=Lot(kind:kind,p:p,yaw:facing,size:size,seed:seed,sign:northernFacade?.home==nil ? sign:"",
+                    height:h,keepsSkyline:keepsSkyline,northernFacade:northernFacade)
         let body=obj.body
         let key=Tile(p)
         for k in -1...1 {for j in -1...1 {occupied[parcelKey.offset(j,k),default:[]].append(parcel)}}
