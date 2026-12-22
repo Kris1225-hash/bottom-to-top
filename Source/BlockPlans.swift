@@ -5,6 +5,8 @@ import simd
 // The palette seed is independent of streaming order and camera position.
 enum Frontage:String,CaseIterable {
     case granite,harbour,inn,brick,grit,harl,croft,linen,island,grid,forge
+    case closehouse,closebar,closeshop
+    var tenement:Bool {self == .closehouse || self == .closebar || self == .closeshop}
 
     var metres:V3 {
         switch self {
@@ -14,6 +16,7 @@ enum Frontage:String,CaseIterable {
         case .brick:return V3(14,6,10)
         case .grit:return V3(14,6.1,11)
         case .harl:return V3(14,6.2,10)
+        case .closehouse,.closebar,.closeshop:return V3(15.6,12.70,11.6)
         case .croft:return V3(11,3.55,9)
         case .linen:return V3(14,6,10)
         case .island:return V3(11,3.8,9)
@@ -32,6 +35,11 @@ extension Lot {
         case .pub:return .inn
         case .cottage,.croft,.city,.office:break
         default:return nil
+        }
+        if commercial && Canting.here(p,91) && z>22200 {
+            if sign.isEmpty || sign.hasPrefix("NO ") {return .closehouse}
+            if sign.hasPrefix("THE ") && sign != "THE CO-OP" || seed%13==3 {return .closebar}
+            return .closeshop
         }
         if Scilly.owns(p) {return commercial && (!sign.isEmpty || seed%4==0) ? .harbour:.granite}
         if p.x < -11000 {return .island}
@@ -72,7 +80,7 @@ struct StreetPlan {
     }
     func shape(_ bay:Int,_ level:Int)->(V3,V3) {
         let f=Float(level)
-        let span=spacing*(1-0.074*f)-(bays>1 ? (kind == .grid ? 0.04:0.39):0)
+        let span=spacing*(1-0.074*f)-(bays>1 ? (kind == .grid || kind.tenement ? 0.04:0.39):0)
         let sx=(Float(bay)+0.5-Float(bays)*0.5)*spacing*(1-0.074*f)
         let position=V3(sx,height*f,-depth*0.013*f)
         let scale=V3(span,height,depth*(1-0.14*f))/kind.metres
@@ -95,6 +103,8 @@ extension Frontage {
         case .inn:return [.init(0.8,1.2)]
         case .brick:return [-Float(14)/3+1.30,1.30,Float(14)/3+1.30].map{ServiceDoor($0,0.90)}
         case .grit:return [.init(-5.7,0.95),.init(5.7,0.95)]
+        case .closehouse,.closeshop:return [.init(0,1.20)]
+        case .closebar:return [.init(-6.70,1.20)]
         case .harl:return [-Float(14)/3+1.25,1.25,Float(14)/3+1.25].map{ServiceDoor($0,0.90)}
         case .croft:return [.init(0,0.95)]
         case .linen:return [.init(-5.6,1),.init(5.6,1)]

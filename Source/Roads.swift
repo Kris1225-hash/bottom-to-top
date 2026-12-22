@@ -133,6 +133,7 @@ final class Network {
     var nodes=[String:V2]()
     var links=[String:[LaneRef]]()
     var roads=[Road]()
+    private(set) var plotRoadCount=0
     var circles=[Roundabout]()
     var main=Route()
     var mainStarts=[Int:Float]()
@@ -151,7 +152,9 @@ final class Network {
     var linkspans=[Linkspan]()
     private(set) var landings=[Jetty]()
     init() {
-        createMainland();createDistricts();indexNetwork()
+        createMainland();createDistricts()
+        plotRoadCount=roads.count
+        shipyardRoads();indexNetwork()
         valleys=ValleyFloor(roads)
         for d in districts {
             if let pier=ports.first(where:{$0.scene==d.port}) {
@@ -313,10 +316,13 @@ final class Network {
         }
         return h
     }
-    @inline(__always) func edgeDistance(_ p:V2)->Float {
+    @inline(__always) func plotEdge(_ p:V2)->Float {
+        edgeDistance(p,before:plotRoadCount)
+    }
+    @inline(__always) func edgeDistance(_ p:V2,before count:Int=Int.max)->Float {
         guard let segs=grid[Tile(p,Network.cell)] else {return 30}
         var dist:Float=30
-        for seg in segs {
+        for seg in segs where seg.id<count {
             let v=p-seg.a
             let t=sat(dot(v,seg.delta)*seg.inv)
             let d=length_squared(v-seg.delta*t)

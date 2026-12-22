@@ -219,7 +219,7 @@ struct ArtLibrary {
             (["bentgrass","sedge","buttercup"],1),(["timingarch","pennant"],2),
             (["weighhouse","forklift","stillage","skip","pallet"],2),
             (["wincopper","wincardy","keast","crossingstick"],2),
-            (["pennybank","tuppence"],3),
+            (["pennybank","tuppence"],3),(["closehouse","closebar","closeshop"],3),
             (["sunchair","elevenses","weatherbox","windowboat","coinbag","pennyskip"],2),
             (["gull"],3),(["quaygull"],2),
             (["kelham"],3),(["gantry","hoist","magnet","toolchest"],2),
@@ -240,6 +240,7 @@ struct ArtLibrary {
     }
     static let rigidBudgets:[String:[Int]]=[
         "sunchair":[1540,144],"elevenses":[1950,194],"weatherbox":[880,80],
+        "closehouse":[2960,610,148],"closebar":[3480,688,154],"closeshop":[3210,615,148],
         "windowboat":[2570,298],"coinbag":[606,78],"pennyskip":[2570,312],
         "crossingstick":[1120,156],"tuppence":[7600,1680,260],"pennybank":[10800,3600,850],
         "cutlers":[2150,350,84],"rolling":[1780,324,76],

@@ -200,6 +200,9 @@ extension Assemblies {
             let lots=all.filter{$0.frontage==kind}
             guard !lots.isEmpty else {throw GameError.message("No sites for "+kind.rawValue)}
             var previous=2100
+            if kind.tenement {
+                previous=try require(ArtLibrary.rigidBudgets[kind.rawValue]?.first,"Missing close budget")+1
+            }
             for lod in 0...2 {
                 guard let item=library[kind.rawValue,lod],item.triangles<previous,item.triangles>16 else {
                     throw GameError.message("Invalid detail for "+kind.rawValue)
@@ -241,9 +244,24 @@ extension Assemblies {
                         }
                         windowFaces+=1
                     }
-                    let expected=lot.sign.isEmpty || lod==2 ? 0:1
+                    var expected=lot.sign.isEmpty || lod==2 ? 0:1
+                    if kind.tenement && lod<2 {
+                        expected=0
+                        for i in 0..<plan.bays {
+                            let n=lot.seed+i*157
+                            let number=String(1+n%178)
+                            let signs=ClydesideShop.signs(lot,kind,i)
+                            let count=1+signs.count+((kind == .closehouse && n%4==0) ? 1:0)
+                            guard mesh.labels.count>=expected+count,
+                                  mesh.labels[expected].text==number,
+                                  Array(mesh.labels[(expected+1)..<(expected+1+signs.count)].map(\.text))==signs else {
+                                throw GameError.message("Misdirected stair or shop \(lot.seed), \(kind), bay \(i)")
+                            }
+                            expected+=count
+                        }
+                    }
                     guard mesh.labels.count==expected else {throw GameError.message("Incorrect shop sign count")}
-                    if let label=mesh.labels.first {
+                    for label in mesh.labels {
                         let q=label.pos-base.p
                         guard dot(label.f,base.z)>0.99 && abs(dot(q,base.x))<lot.size.x*0.54 &&
                                 dot(q,base.z)>lot.size.z*0.5 && q.y>1.9 && q.y<4.8 &&

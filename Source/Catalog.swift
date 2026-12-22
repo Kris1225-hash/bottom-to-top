@@ -319,7 +319,8 @@ final class Catalog {
         let two:Float=5.84+trim,three:Float=8.45+trim
         let house=roll<8 ? two:three
         if kind == .city || kind == .office {
-            if p.x < -11000 {size.y=two}
+            if Canting.here(p,91) && z>22200 {size.y=12.34+trim}
+            else if p.x < -11000 {size.y=two}
             else if p.x < -3500 {size.y=special ? 17.1:roll<4 ? two:three}
             else if z<2500 {size.y=house}
             else if z<7850 {size.y=roll==0 ? 11.3:house}
@@ -362,12 +363,21 @@ final class Catalog {
         let h=ground ?? siteDatum(kind,p,size,yaw)
         // A plot is reserved and graded from the road. Give the whole
         // building its final facing before siting signs, doors and aprons.
-        let facing=northernFacade?.turnsAway==true ? angle(yaw+pi):yaw
+        let backToMotorway:Bool
+        if !special && Canting.here(p,91) && (kind == .city || kind == .office) {
+            let near=world.nearest(p)
+            backToMotorway=near.id>=0 && world.roads[near.id].style == .motorway && near.edge<30
+        } else {backToMotorway=false}
+        let facing=northernFacade?.turnsAway==true || backToMotorway ? angle(yaw+pi):yaw
         let obj=Lot(kind:kind,p:p,yaw:facing,size:size,seed:seed,sign:northernFacade?.home==nil ? sign:"",
                     height:h,keepsSkyline:keepsSkyline,northernFacade:northernFacade)
         let body=obj.body
         let key=Tile(p)
         for k in -1...1 {for j in -1...1 {occupied[parcelKey.offset(j,k),default:[]].append(parcel)}}
+        // The access routes to the Clyde cross a few older tree belts.
+        // Keep their survey reservations, never the trunks in a live lane.
+        if (kind == .oak || kind == .pine || kind == .tree),Canting.here(p),
+           world.edgeDistance(p)<2.54,world.plotEdge(p)>=2.5 {return}
         // Retain the lot reservation so a dock change cannot move a later
         // parked car or reshuffle a player's saved district.
         if !special && world.span(p,margin:length(body.half)+0.5) != nil {return}
@@ -390,6 +400,7 @@ final class Catalog {
             else if kind == .station {addStudio(obj)}
             else if kind == .wheal || kind == .cathedral {wallsOfMonument(obj)}
             else if tree {addWall(OBB(p,V2(repeating:0.56)),size.y,h,2)}
+            else if obj.frontage?.tenement==true {closeWalls(obj)}
             else {addWall(body,size.y,h)}
         }
         if special {
@@ -615,7 +626,7 @@ extension Catalog {
         let pubs=["THE LANTERN","THE BLACK HARE","HALF WAY","THE SEAGULL","THE SPINDLE","THE ANCHOR","OLD OAK","THE STAG","THE MILL","THE PIT"]
         let shops=["HARBOUR","MEWS & CO","ARCADE","THE CO-OP","BAKERY","SIX TO TEN","NORTHLINE","GROCER","PENNINE","RECORDS","CAFE","GALLERY","TASTY","OFF LICENCE","COD SHOP","WORKSHOP","LAUNDRY","BOOKS","POST","GROOVE"]
         var wendron=false
-        for road in w.roads where !road.ring {
+        for road in w.roads.prefix(w.plotRoadCount) where !road.ring {
             // Keep the original B3297 layout checkpoint at the first
             // untouched road segment. This keeps the layout of other
             // towns and the IDs in existing road books stable.
@@ -652,7 +663,7 @@ extension Catalog {
                         let base=sample.p+lat*(margin+depth/2+rng.range(3.9,city ? 9.2:6.8))
                         let size=V3(width,height,depth)
                         let clearance=length(xz(size))*0.47
-                        if !busy(base,clearance) && w.edgeDistance(base)>clearance && plotInlet(base)>20 && (abs(w.terrain(base,plotSurvey:true)-grade(z))<4) {
+                        if !busy(base,clearance) && w.plotEdge(base)>clearance && plotInlet(base)>20 && (abs(w.terrain(base,edge:w.plotEdge(base),plotSurvey:true)-grade(z))<4) {
                             var which:Feature=city ? rng.pick([.office,.city,.city]):industry ? rng.pick([.works,.warehouse,.mill,.mill]):country ? .croft:.cottage
                             var sign=""
                             if rng.chance(0.085) && !city {which = .pub;sign=rng.pick(pubs)}
@@ -661,13 +672,13 @@ extension Catalog {
                             lot(which,base,yaw,size,sign,special:false,northernFacade:northern)
                             if !wendron && style != .motorway && rng.chance(0.16) && vehicles.count<(sample.p.x < -3500 ? 452:375) {
                                 let a=sample.p+lat*(margin+1.9)
-                                if !busy(a,2.2) && w.edgeDistance(a)>1.25 {
+                                if !busy(a,2.2) && w.plotEdge(a)>1.25 {
                                     park(rng.pick([.van,.coupe,.hatch,.taxi,.classic,.rally]),a,yawOf(f)+(side>0 ? pi:0),rng.pick(paints))
                                 }
                             }
                             if city && rng.chance(0.69) {
                                 let other=base+lat*(depth+17)
-                                if !busy(other,16) && w.edgeDistance(other)>14 && plotInlet(other)>34 {
+                                if !busy(other,16) && w.plotEdge(other)>14 && plotInlet(other)>34 {
                                     lot(.office,other,yaw,V3(rng.range(15,26),rng.range(17,61),rng.range(12,24)),"",special:false)
                                 }
                             }
@@ -676,7 +687,7 @@ extension Catalog {
                     } else {
                         let gap=margin+rng.range(13,22)
                         let base=sample.p+lat*gap
-                        if rng.chance(0.22) && !busy(base,11) && w.edgeDistance(base)>10 && plotInlet(base)>24 {
+                        if rng.chance(0.22) && !busy(base,11) && w.plotEdge(base)>10 && plotInlet(base)>24 {
                             let kind:Feature=z>19800 ? .croft:rng.pick([.cottage,.shed,.warehouse])
                             lot(kind,base,yaw,V3(rng.range(9,16),rng.range(4,7),rng.range(7,12)),"",special:false)
                         }
@@ -693,7 +704,7 @@ extension Catalog {
                     let gap=style.width/2+(inTown ? rng.range(2.3,4.5):rng.range(3.4,18))
                     let pos=frame.p+right(frame.f)*(gap*side)
                     let alpine=pos.y>20000 || (pos.y>17000 && pos.y<18600)
-                    if rng.chance(inTown ? 0.37:0.73*r.forest) && !busy(pos,1.75) && w.edgeDistance(pos)>2.5 && plotInlet(pos)>18 && !isBridge(pos) {
+                    if rng.chance(inTown ? 0.37:0.73*r.forest) && !busy(pos,1.75) && w.plotEdge(pos)>2.5 && plotInlet(pos)>18 && !isBridge(pos) {
                         let which:Feature = alpine && rng.chance(0.77) ? .pine:rng.pick([.oak,.tree,.tree])
                         let h=rng.range(4.5,inTown ? 8:alpine ? 14:10)
                         let rad=h*(which == .pine ? 0.38:0.57)

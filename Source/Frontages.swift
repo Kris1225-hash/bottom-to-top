@@ -13,7 +13,7 @@ extension Frontage {
         switch self {
         case .brick,.forge,.linen:paint.surface = .redBrick
         case .granite,.harbour:paint.surface = .limewash
-        case .grit:paint.surface = .gritstone
+        case .grit,.closehouse,.closebar,.closeshop:paint.surface = .gritstone
         case .harl,.croft:paint.surface = .harling
         case .island:paint.surface = .flagstone
         case .inn:paint.surface = .limewash
@@ -62,6 +62,15 @@ extension Frontage {
             paint.stone=take([0xccb892,0xc7aa7f,0xb9a983])
             paint.trim=take([0xeee5cd,0xd7caaa,0x493e34])
             paint.accent=ink
+        case .closehouse,.closeshop,.closebar:
+            let pale=self == .closebar || (self == .closehouse ? dice.chance(0.16):dice.chance(0.76))
+            paint.wall=pale ? take([0xc9aa79,0xb19a76,0xc8ac7f,0xb99a70,0xc4b398]):
+                                take([0x994634,0xb96045,0x98513a,0xa35c47,0xb66a4d,0x914d37])
+            paint.stone=pale ? take([0xe6c99d,0xd7bf99,0xc2ab8a]):take([0xc88063,0xd99272,0xbd7257])
+            paint.door=take([0x134841,0x4b2927,0x10454c,0x112d45,0x38243b])
+            paint.trim=take([0xf1e5c7,0xe0dbcf,0xdfd1bd,0xf9ecd8])
+            paint.accent=take([0x713333,0x2b5a58,0x8f3726,0x263f63,0x6b2543])
+            paint.slate=take([0x303644,0x364453,0x414857,0x545359])
         case .croft,.harl:
             paint.wall=take([0xe2dfcf,0xd7d3be,0xc9cbc0,0xddd5bc,0xd5c6b1,0xf4f2e6])
             paint.stone=take([0x929286,0x9d927f,0x827c72])
@@ -92,6 +101,10 @@ extension Mesh {
                 let (offset,scale)=plan.shape(bay,tier)
                 let frame=root.moved(offset)
                 drawModel(model,frame.scaled(scale),palette)
+                if kind.tenement {
+                    if lod<2 {stairDetails(lot,kind,bay,frame,scale)}
+                    continue
+                }
                 if lod<2 && lot.localWorks == .forge,let iron=ArtLibrary.shared?["forgeframes",lod] {
                     drawModel(iron,frame.scaled(scale),palette)
                 }
@@ -196,5 +209,73 @@ extension Mesh {
             extent=V2(width-0.31,h*0.785)
         }
         label(title,point,extent,ink)
+    }
+}
+
+extension Mesh {
+    func stairDetails(_ lot:Lot,_ kind:Frontage,_ bay:Int,_ frame:Basis,_ size:V3) {
+        t=frame
+        let n=lot.seed+bay*157
+        let names=ClydesideShop.signs(lot,kind,bay)
+        func name(_ str:String,_ x:Float,_ y:Float,_ z:Float,_ width:Float,_ height:Float,_ tint:Int) {
+            label(str,V3(x,y,z)*size,V2(width*size.x,height*size.y),tint)
+        }
+        // Number the tiled stairs independently of the paired shop units.
+        let number=String(1+n%178)
+        if kind == .closehouse {
+            name(number,0,2.97,5.87,0.41,0.23,0x402722)
+            if n%4==0 {
+                name(["ARGYLE","RIVERSIDE","THE CRESCENT","ELDER PLACE","QUEENS TERRACE"][(n/4)%5],0,3.70,5.811,2.52,0.24,0x543b29)
+            }
+            lamps.append(frame.at(V3(0,2.63,4.97)*size))
+        } else if kind == .closebar {
+            name(number,-6.70,2.83,5.817,0.4,0.206,0xffedca)
+            name(names[0],1.09,2.93,5.927,12.98,0.352,0xffdf90)
+            lamps.append(frame.at(V3(6.95,2.48,4.95)*size))
+            for x:Float in [-4.95,4.10] {lamps.append(frame.at(V3(x,3.47,6.32)*size))}
+        } else {
+            name(number,0,2.83,5.819,0.392,0.20,0xffedca)
+            for (i,x) in [Float(4.29),-4.29].enumerated() {
+                name(names[i],x,3.10,5.901,5.93,0.328,0xfff0d2)
+                lamps.append(frame.at(V3(x,3.41,6.30)*size))
+            }
+            if lod==0 {windowGoods(n,frame.scaled(size))}
+        }
+    }
+
+    // The shop window is a 2.8 m glazed cabinet with 70 cm of depth.
+    // In the record shop LP sleeves face the street. The repair shop
+    // sells bakelite radios. A third has groceries on a stepped shelf.
+    private func windowGoods(_ seed:Int,_ shop:Basis) {
+        let old=t
+        defer {t=old}
+        t=shop.moved(V3(-4.36,0.736,5.303))
+        let base=t,wood=rgb(0x936847),midnight=rgb(0x213035),bone=rgb(0xe8d3a4)
+        let colors=[0xa5422e,0xe4bc56,0x244572,0x8ca573,0x642b4e,0xe26842]
+        for j in 0..<2 {
+            let y=Float(j)*0.638
+            box(V3(0,y,-0.013),V3(2.746,0.052,0.49),wood,.trim)
+            for i in 0..<4 {
+                t=base.moved(V3(-0.98+Float(i)*0.642,y+0.036,0.07),Float((i+j)%3-1)*0.074)
+                let col=rgb(colors[(seed+i+j*4)%colors.count])
+                switch seed%3 {
+                case 0:
+                    box(V3(0,0.23,0),V3(0.459,0.459,0.052),col,.trim)
+                    box(V3(0,0.393,0.032),V3(0.372,0.034,0.019),bone,.trim)
+                    t=t.moved(V3(0,0.191,0.036),0,-pi*0.5)
+                    cylinder(.zero,0.142,0.012,midnight,10)
+                    cylinder(V3(0,0.011,0),0.059,0.013,bone,8)
+                case 1:
+                    if let radio=ArtLibrary.shared?["weatherbox",1] {
+                        drawModel(radio,t.scaled(V3(repeating:0.871)),ArtPaint())
+                    }
+                default:
+                    box(V3(0,0.112,0),V3(0.609,0.224,0.421),wood,.trim)
+                    box(V3(0,0.105,0.213),V3(0.293,0.114,0.017),bone,.trim)
+                    for k in -1...1 {cylinder(V3(Float(k)*0.173,0.268,0.02),0.096,0.126,col,6,top:0.063)}
+                }
+            }
+            t=base
+        }
     }
 }

@@ -171,7 +171,7 @@ extension Network {
         branch("carlisle","gretna",.primary,"B721",[V2(2920,19590),V2(2940,19880),V2(2770,20140)])
         branch("gretna","moffat",.primary,"A75",[V2(1990,20180),V2(1690,20320),V2(1580,20640),V2(1760,20980)],name:"solway")
         branch("solway1","solway2",.quay,"PORT",[V2(1410,20210),V2(1190,20250),V2(1200,20430)],name:"port")
-        branch("hamilton","kilsyth",.urban,"M8",[V2(910,22590),V2(690,22770),V2(680,23040),V2(870,23240),V2(1130,23360)],name:"west")
+        branch("hamilton","kilsyth",.urban,"A8",[V2(910,22590),V2(690,22770),V2(680,23040),V2(870,23240),V2(1130,23360)],name:"west")
         branch("west1","glasgow",.avenue,"CLYDESIDE",[V2(910,22910)])
         branch("stirling","perthw",.primary,"A84",[V2(1290,23950),V2(1200,24270),V2(1420,24690),V2(1780,24930)])
         branch("perthe","dunkeld",.urban,"A93",[V2(2420,24880),V2(2490,25170),V2(2340,25450)])
