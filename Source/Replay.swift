@@ -233,7 +233,13 @@ final class RoadTest {
                     var leg=Trail(name,33)
                     // Give the passenger room to clear the apron at Penrith.
                     if k==7 {actions.append(.hold(1.8))}
-                    leg.append(p-f*2.4);leg.append(p+f*(k==3 ? 0.2:4))
+                    leg.append(p-f*2.4)
+                    if k==2 {
+                        // Pass on the workshop side of the Red Soil paper box.
+                        leg.append(p+f*4-right(f)*3.6)
+                    } else {
+                        leg.append(p+f*(k==3 ? 0.2:4))
+                    }
                     let leave=exit[k-2]
                     let target=end ? w.main.meters:forecourt(k).2
                     let reach=approach[k-2]
