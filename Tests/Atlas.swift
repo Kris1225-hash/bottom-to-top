@@ -203,6 +203,10 @@ import simd
             }
         }
         let catalog=Catalog(w)
+        if CommandLine.arguments.contains("--mk-returns") {
+            do {try MKReturnsTests.run(catalog)}catch{print(error);exit(1)}
+            return
+        }
         if CommandLine.arguments.contains("--parking-deck") {
             do {try DeckCheck.run(catalog)}catch{print(error);exit(1)}
             return

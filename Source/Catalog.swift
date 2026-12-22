@@ -121,6 +121,7 @@ final class Catalog {
     var planters=[Tile:[TownPlanter]]()
     private(set) var miltonBoulevards=MiltonBoulevards()
     private(set) var mooringGardens=MiltonBoulevards()
+    private(set) var mkReturns=MKReturns()
     var household=[Tile:[HouseholdItem]]()
     private var redways=false,riverStreet=false
     var redwayProps=[Tile:[Redway.Prop]]()
@@ -305,6 +306,7 @@ final class Catalog {
         ComfortZone.jobSites(self)
         mooringGardens=MooringGarden.make(self)
         mooringGardens.reserveStreetFurniture(self)
+        mkReturns=MKReturns.make(self)
     }
     func site(_ id:String)->Site { markers[lookup[id]!] }
     func reserve(_ shape:OBB) {

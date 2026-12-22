@@ -26,6 +26,7 @@ final class TileBuilder {
         shopPaving(atlas.cornishFootways[tile],seated:true)
         shillingPlots()
         miltonStreetScenery()
+        mkSetBacks()
         mooringGardenScenery()
         miltonParkingDirections()
         if Canting.near(tile.mid,Tile.side/2+18) {cantingQuay()}
@@ -515,7 +516,7 @@ final class TileBuilder {
                 let tint=rng.f()
                 if !atlas.busy(p,2.66+size) && e>2.6 && !DeerGround.reserved(p,1.2) {
                     let root=v3(p,atlas.groundMesh(p,pitch))
-                    if !atlas.stairCovers(p,size*2.70) {mesh.heath("outcrop",root,tint*tau,size*1.94,tint,1)}
+                    if !atlas.stairCovers(p,size*2.70) && !atlas.mkReturns.covers(p,size) {mesh.heath("outcrop",root,tint*tau,size*1.94,tint,1)}
                 }
             } else {
                 // Keep the old terrain scattering sequence for the tors.
@@ -533,7 +534,7 @@ final class TileBuilder {
                     let scale=size*(i==0 ? 1.74:meadow.range(0.94,1.54))
                     let name=(i==0 && bloom) ? "buttercup":(meadow.chance(north ? 0.67:0.35) ? "sedge":"bentgrass")
                     let root=v3(whereAt,atlas.groundMesh(whereAt,pitch))
-                    if !atlas.stairCovers(whereAt,scale*0.58) {mesh.meadow(name,root,turn,scale,mid,blossom)}
+                    if !atlas.stairCovers(whereAt,scale*0.58) && !atlas.mkReturns.covers(whereAt,scale*0.56) {mesh.meadow(name,root,turn,scale,mid,blossom)}
                 }
             }
         }

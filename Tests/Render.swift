@@ -6,6 +6,7 @@ import simd
         do {try run()} catch {print(error);exit(1)}
     }
     static func run()throws{
+        if CommandLine.arguments.contains("--mk-returns") {try MKReturnsArtTests.run(Catalog(Network()));return}
         if CommandLine.arguments.contains("--boulevards") {try Assemblies.miltonBoulevards();return}
         if CommandLine.arguments.contains("--mooring-garden") {try Assemblies.mooringGarden();return}
         if CommandLine.arguments.contains("--meridian-way-in") {
