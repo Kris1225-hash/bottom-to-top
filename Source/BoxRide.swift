@@ -23,6 +23,7 @@ final class BoxRide {
     private(set) var pages=[Int](),peak=0,contacts=0,patrol=false,seen=false
     private(set) var pay=0,hits=0,seconds:Float=0
     private(set) var saved=0
+    var reloadDuringSong=true
     var consoleKey:((String)->Void)?
     private func key(_ g:Game,_ name:String) {
         if let input=consoleKey {input(name)} else {g.deskButton(name)}
@@ -175,7 +176,7 @@ final class BoxRide {
                     key(g,String(cue.lane+1))
                     onEvent?("\(frames)   \(cue.caption) • \(b.panel.beat)")
                 }
-                if !savedGig && b.panel.beat>71.42 {load(g);savedGig=true}
+                if reloadDuringSong && !savedGig && b.panel.beat>71.42 {load(g);savedGig=true}
             case .decision:
                 if b.age>3.1 {key(g,"e")}
                 else if b.age>1.61 && b.snapped==nil {key(g,version.loud ? "left":"right")}

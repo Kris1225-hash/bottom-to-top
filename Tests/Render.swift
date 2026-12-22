@@ -23,6 +23,8 @@ import simd
             try Assemblies.clyde()
             try Assemblies.slipway(c)
         try Assemblies.stage()
+        try Assemblies.floorTests()
+        try WheelhouseChecks.run(c)
         try Assemblies.boxSeat(c)
         try Assemblies.turntable()
             try Assemblies.quay()

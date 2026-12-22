@@ -19,6 +19,22 @@ extension QA {
             s.view=Viewpoint(eye:eye,target:aim,fov:fov)
             try snap("clyde-"+key)
         }
+        if opt.has("--wheelhouse-phase") {
+            var show=SlipwayStory(loud:true)
+            switch opt.read("--wheelhouse-phase") {
+            case "before":break
+            case "held":show.active = .held
+            case "stack":
+                show.heard=SlipwayLink.held.bit | SlipwayLink.fork.bit | SlipwayLink.stack.bit | SlipwayLink.herring.bit
+            case "wave","turned":
+                show.heard=SlipwayLink.held.bit | SlipwayLink.fork.bit | SlipwayLink.stack.bit | SlipwayLink.herring.bit
+                if opt.read("--wheelhouse-phase")=="wave" {show.active = .wave}
+                else {show.heard |= SlipwayLink.wave.bit}
+            default:throw GameError.message("Wheelhouse phase must be before, held, stack, wave or turned")
+            }
+            g.state.story=AirStory()
+            g.state.story?.slipway=show
+        }
         let replay=opt.read("--basin-views")
         if !replay.isEmpty {
             for row in try String(contentsOfFile:replay,encoding:.utf8).split(separator:"\n").dropFirst() {
@@ -32,6 +48,25 @@ extension QA {
             }
             try saveLog("clyde.txt");return
         }
+        if opt.has("--press") {
+            s.ui.showHUD=true
+            let links=SlipwayLink.allCases.flatMap{$0.captions(false)+$0.captions(true)}
+            let band=BoxLines.scenes.sorted{$0.key<$1.key}.flatMap{$0.value}.map{AirLine($0.0,$0.1)}
+            for voice in ["senga","rafferty","donnie","dot","shug","beattie"] {
+                let words=(links+band).filter{$0.voice==voice}
+                guard let sample=words.max(by:{$0.words.count<$1.words.count}) else {
+                    throw GameError.message("Voice missing in Slipway • "+voice)
+                }
+                g.state.story=AirStory()
+                g.state.story?.log("Slipway 98.5",[sample],playFrom:0,interrupt:true)
+                g.mode = .summary(Platers.job,1280)
+                try take("press-"+voice,Platers.xyz(1.23,1.91,4.18),Platers.xyz(0,1.753,-5.42),0.904)
+                g.mode = .street
+                try take("air-"+voice,Platers.xyz(1.23,1.91,4.18),Platers.xyz(0,1.753,-5.42),0.904)
+            }
+            try saveLog("clyde.txt")
+            return
+        }
         if opt.has("--band") {
             if !opt.has("--board") {s.ui.page = .photo;s.ui.photoGuide=false}
             g.state.hours=21.15
@@ -43,6 +78,18 @@ extension QA {
             _=show.panel.advance(to:60.025,dt:1/60)
             g.state.job=ActiveJob(id:Platers.job,time:125,stage:BoxStage.song.rawValue,boxOffice:show)
             try take("51-band",Platers.xyz(0,2.22,1.19),Platers.xyz(0,2.29,-5.32),1.08)
+            let takes:[(String,V3,V3,Float)]=[
+                ("57-queue",V3(-3.821,2.867,-3.061),V3(1.8,1.441,4.87),1.075),
+                ("58-hall",V3(1.87,4.41,7.232),V3(0,1.461,-2.2),1.163),
+                ("59-desk",V3(1.648,1.9,2.38),V3(-0.171,1.39,4.096),0.844),
+                ("60-monitor",V3(-0.373,1.811,4.837),V3(0.03,1.341,2.864),1.027),
+                ("61-talk",V3(-1.423,2.933,-0.21),V3(1.5,1.41,3.86),0.913),
+                ("62-hands",V3(0.14,1.728,4.4),V3(0,1.039,3.515),0.846)
+            ]
+            for (k,eye,look,lens) in takes {
+                let view=Platers.frame(eye,look,lens)
+                try take(k,view.eye,view.target,view.fov)
+            }
             for role in PlayerRole.allCases {
                 let base=role.stand,drum=role == .drums
                 try take("5\(role.rawValue+2)-"+role.name,

@@ -51,6 +51,13 @@ extension Mesh {
                 t = .identity
             }
             let base=root.scaled(scale)
+            if lot.kind == .crane && lot.p==SlipwayScenery.crane,
+               let split=SlipwayStock.cranes[lod] {
+                drawPart(split.body,base,paint)
+                fittings.append(TurningPart(part:split.detail,base:base,paint:paint,turnsPerHour:0))
+                t = .identity
+                return true
+            }
             for part in art.parts {
                 if part.name=="rotor" {
                     var dice=RNG(lot.seed)

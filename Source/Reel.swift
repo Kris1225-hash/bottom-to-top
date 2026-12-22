@@ -36,8 +36,11 @@ final class ReelWriter {
         try encoder.run()
         qa.g.sound={ [weak self] event in self?.cue=event}
     }
-    func push(_ qa:QA,_ newCut:Bool=false)throws {
+    func push(_ qa:QA,_ newCut:Bool=false,clean:Bool=false)throws {
         if ticks%(60/fps)==0 {
+            let page=qa.s.ui.page,guide=qa.s.ui.photoGuide
+            defer {qa.s.ui.page=page;qa.s.ui.photoGuide=guide}
+            if clean {qa.s.ui.page = .photo;qa.s.ui.photoGuide=false}
             _=try qa.frame(sync:newCut || count==0)
             let data=pixels(qa.s.composer.frame)
             try pipe.fileHandleForWriting.write(contentsOf:data)
@@ -74,6 +77,7 @@ final class ReelWriter {
 
 extension QA {
     func clip()throws {
+        if opt.has("--box") {try boxReel();return}
         if opt.has("--doo") {try dooReel();return}
         if opt.has("--penny") {try changeReel();return}
         if opt.has("--double") {try recoveryReel();return}

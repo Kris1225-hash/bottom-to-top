@@ -99,6 +99,7 @@ final class Renderer {
     let builder:RTBuilder
     let stream:WorldStream
     let current=Mesh(150000)
+    private let hallFloor=HallFloor()
     private var serviceRoom:(title:String,mesh:Batch)?
     private func workshopMap(_ title:String)throws->(world:[Batch],casters:[Batch],fittings:[TurningPart],flock:[PastureAnimal]) {
         if serviceRoom?.title != title {
@@ -217,11 +218,15 @@ final class Renderer {
             let cab=BodySkin.fleet[model.rawValue].map{CarTrim($0,carPanes,game.state,nil,false,false,car.id)}
             current.motor(model,preview.color,.identity,hp:car.hp,number:car.id,cab:cab,rim:preview.rimID,wear:preview.wear)
         } else {
-            current.animated(game,view,&frame,carPanes)
+            current.animated(game,view,&frame,carPanes,hallFloor)
         }
         let time=game.visible
         for part in map.fittings {
-            current.drawPart(part.part,part.pose(time.hours,time.clock,game.recorder?.pose),part.paint)
+            if part.part.name==SlipwayScenery.fitting {
+                current.slipwayJib(part,SlipwayScenery(time),time.clock)
+            } else {
+                current.drawPart(part.part,part.pose(time.hours,time.clock,game.recorder?.pose),part.paint)
+            }
         }
         if !indoors {current.wildlife(game,view,time.clock)}
         for sheep in map.flock {

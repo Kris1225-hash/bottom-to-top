@@ -1,4 +1,5 @@
 import Foundation
+import Metal
 import simd
 
 extension QA {
@@ -7,7 +8,7 @@ extension QA {
         s.ui.quality=clamp(opt.int("--quality",3),0,r.ray==nil ? 2:3)
         s.ui.showHUD=true
         log("Hard Shoulder FM • Platers’ Hall • \(r.device.name) • \(s.ui.preset.name)")
-        let which=opt.read("--take")
+        let which=opt.read("--take",opt.has("--profile-show") ? "arch":"")
         let list=BoxRide.Version.allCases.filter{which.isEmpty ? (!opt.has("--one") || $0 == .arch):$0.rawValue==which}
         guard !list.isEmpty else {throw GameError.message("No such Box office route • "+which)}
         for version in list {
@@ -41,17 +42,24 @@ extension QA {
                 tap(.south)
             } else {tap(key=="left" ? .left:key=="right" ? .right:.south)}
         }
-        let photos = !opt.has("--fast") && (opt.has("--all-shots") || v == .arch || v == .buzzer || opt.has("--take"))
+        let profile=opt.has("--profile-show")
+        let photos = !profile && !opt.has("--fast") && (opt.has("--all-shots") || v == .arch || v == .buzzer || opt.has("--take"))
         func photo(_ key:String,_ when:Bool=true,_ pose:Viewpoint?=nil)throws {
             if !photos || !when || shots.contains(key) {return}
             if opt.has("--focus") && !key.hasPrefix(opt.read("--focus")) {return}
             shots.insert(key)
-            let prior=s.view,shown=s.ui.showHUD
-            defer {s.view=prior;s.ui.showHUD=shown}
-            if let pose {s.view=pose;s.ui.showHUD=false}
+            let prior=s.view,shown=s.ui.showHUD,page=s.ui.page,guide=s.ui.photoGuide
+            defer {s.view=prior;s.ui.showHUD=shown;s.ui.page=page;s.ui.photoGuide=guide}
+            if let pose {s.view=pose;s.ui.showHUD=false;s.ui.page = .photo;s.ui.photoGuide=false}
             try snap(v.rawValue+"-"+key)
         }
+        let starts:[Double]=[1,17,36,52,74,88,101,115,297,324,342,364]
+        let frames=clamp(opt.int("--frames",960)/starts.count,10,225)
+        var profileIndex=0,window=0,peak:UInt64=0,mem=0,world=0,rt=0
+        var cpu=[Double](),gpu=[Double](),wall=[Double]()
+        var csv="beat,cpu_ms,gpu_ms,wall_ms,phys_footprint_B,metal_B,triangles,rt_triangles\n"
         while !trip.finished && trip.issue==nil && trip.frames<40400 {
+            let start=profile ? ProcessInfo.processInfo.systemUptime:0
             let input=trip.tick(g,dt)
             if !trip.finished && trip.issue==nil {g.step(dt,input)}
             if g.state.driving != driven {s.camera.recenter(g);driven=g.state.driving}
@@ -91,6 +99,20 @@ extension QA {
             case .check:try photo("21-desk",b.age>1.39)
             case .song:
                 let beat=b.panel.beat
+                if profile,profileIndex<starts.count,beat>=starts[profileIndex] {
+                    let tick=(ProcessInfo.processInfo.systemUptime-start)*1000
+                    let pair=try autoreleasepool {try frame(sync:window==0)}
+                    let span=(ProcessInfo.processInfo.systemUptime-start)*1000
+                    window+=1
+                    if window>24 {
+                        cpu.append(tick+pair.0);gpu.append(pair.1);wall.append(span)
+                        let fp=footprint(),size=r.device.currentAllocatedSize
+                        peak=max(peak,fp);mem=max(mem,size)
+                        world=max(world,r.stats.triangles);rt=max(rt,r.stats.rtTriangles)
+                        csv+="\(beat),\(tick+pair.0),\(pair.1),\(span),\(fp),\(size),\(r.stats.triangles),\(r.stats.rtTriangles)\n"
+                    }
+                    if window==24+frames {window=0;profileIndex+=1}
+                }
                 try photo("22-count",beat > -2.963)
                 try photo("23-mix",beat>13.5)
                 try photo("24-bass",beat>22.2)
@@ -98,7 +120,7 @@ extension QA {
                 try photo("26-horn",beat>52.62)
                 try photo("27-band",beat>88.23,Platers.frame(V3(0,2.189,1.2),V3(0,2.156,-5.29),1.023))
                 try photo("28-crowd",beat>96.21,Platers.frame(V3(-3.82,2.089,-3.17),V3(1.823,1.87,5.311),1.025))
-                try photo("29-drum",beat>104.37,Platers.frame(V3(2.1,2.141,-4.07),V3(0,1.622,-6.86),0.757))
+                try photo("29-drum",beat>104.37,Platers.frame(V3(1.469,2.452,-5.127),V3(0,1.752,-6.86),0.881))
                 try photo("30-hands",beat>108.4,Platers.frame(V3(0.14,1.728,4.4),V3(0,1.039,3.515),0.846))
                 try photo("31-encore",beat>317.42)
                 try photo("32-hand",beat>351.18)
@@ -113,6 +135,16 @@ extension QA {
         guard s.ui.quality==preset,trip.finished,trip.saved==2,trip.contacts==0,buttonsPressed>=18,trip.hits==11,trip.pay>=1280,
               trip.peak>0,trip.patrol,trip.seen,g.state.escapes>0 else {
             throw GameError.message("Cab incomplete • \(v) • \(buttonsPressed) controls, \(trip.contacts) contacts, \(trip.hits) of 11")
+        }
+        if profile {
+            guard cpu.count==frames*starts.count else {throw GameError.message("Incomplete concert samples")}
+            let q=s.ui.preset
+            log("\(q.name) • \(q.width)x\(q.height) • \(cpu.count) measured frames, 12 live windows after 24 warmups each")
+            log("CPU update + encode  "+describe(cpu))
+            log("GPU commands         "+describe(gpu))
+            log("wall, serial + wait  "+describe(wall))
+            log("Wall >16.667 ms: \(wall.filter{$0>1000/60}.count) • peak footprint \(peak) B • peak Metal \(mem) B • triangles \(world) / RT \(rt)")
+            try csv.write(to:out.appendingPathComponent(v.rawValue+"-concert.csv"),atomically:true,encoding:.utf8)
         }
         try photo("38-receipt")
         let input=buttons ? "injected DualSense":v == .watchman ? "pointer":"keyboard"

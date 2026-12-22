@@ -150,7 +150,8 @@ extension Mesh {
         }
     }
 
-    func dancingBelle(_ clock:Float,_ eye:V2) {
+    func dancingBelle(_ s:Run,_ view:V3,_ panes:Mesh?=nil) {
+        let eye=xz(view),clock=s.clock
         let p=Canting.centre+Canting.berth
         let d=distance_squared(p,eye)
         guard d<sq(328) else {return}
@@ -161,7 +162,11 @@ extension Mesh {
                       0.0031*cos(clock*1.028),0.016*sin(clock*1.913))
         let old=t
         defer {t=old}
-        drawModel(model,bob,ArtPaint())
+        if let stock=SlipwayStock.boats[level] {
+            slipwayBoat(stock,bob,view,SlipwayScenery(s),clock,panes)
+        } else {
+            drawModel(model,bob,ArtPaint())
+        }
         if level>=2 {return}
         t = .identity
         for s:Float in [1,-1] {

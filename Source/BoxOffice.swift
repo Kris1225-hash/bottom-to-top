@@ -28,6 +28,14 @@ struct HallDesk:Codable,Equatable {
     private(set) var channels:Int
     let encore:Bool
     var cursor=0
+    /// Movement in the last 180 ms of the physical faders. The previous
+    /// mask also preserves a half-finished throw across a mid-song save.
+    private(set) var thrownFrom:Int?
+    private(set) var thrownAt:Double?
+    private(set) var thrownLane:Int?
+    private mutating func slide(_ index:Int) {
+        thrownFrom=channels;thrownAt=beat;thrownLane=index
+    }
     private(set) var action=0,called=0,hits=0,onBeat=0,combo=0,mistakes=0
     private(set) var energy:Float=0.29
     var feedback="",flash:Float=0
@@ -42,6 +50,9 @@ struct HallDesk:Codable,Equatable {
         (0...count).contains(action) && (0...count).contains(called) &&
         (0...action).contains(hits) && (0...hits).contains(onBeat) && (0...hits).contains(combo) &&
         (0...7).contains(channels) && (0...3).contains(cursor) &&
+        (0...7).contains(thrownFrom ?? 0) && (0...3).contains(thrownLane ?? 0) &&
+        (thrownFrom==nil)==(thrownLane==nil) && (thrownFrom==nil)==(thrownAt==nil) &&
+        ((encore ? 284.0: -4.0)...beat).contains(thrownAt ?? beat) &&
         (0...1000000).contains(mistakes) && (0...1.4).contains(flash) && feedback.utf8.count<=96 &&
         (0...1).contains(energy)
     }
@@ -60,7 +71,7 @@ struct HallDesk:Codable,Equatable {
         guard index==cue.lane else {
             line("Other channel")
             mistakes=min(999999,mistakes+1);combo=0;energy=max(0.073,energy-0.061)
-            if index<3 {channels ^= 1<<index}
+            if index<3 {slide(index);channels ^= 1<<index}
             return false
         }
         let inTime=abs(beat-cue.beat)<=1.001
@@ -69,6 +80,7 @@ struct HallDesk:Codable,Equatable {
         if inTime {onBeat+=1}
         energy=min(1,energy+(inTime ? 0.162:0.098))
         line(perfect ? "Right on it":inTime ? "In time":beat<cue.beat ? "A little early":"A little late",1.15)
+        slide(index)
         channels=cue.up ? channels | cue.mask:channels & ~cue.mask
         return true
     }
@@ -81,6 +93,7 @@ struct HallDesk:Codable,Equatable {
         var events=0,voice:String?
         if countDown && floor(beat)>floor(old) {events |= Int(floor(beat))%2==0 ? 1:2}
         while let cue=next,beat-cue.beat>4.00001 {
+            slide(cue.lane)
             channels=cue.up ? channels | cue.mask:channels & ~cue.mask
             action+=1;combo=0;energy=max(0.073,energy-0.087)
             line("Covered by the band",1.18);events |= 4

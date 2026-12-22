@@ -519,7 +519,7 @@ struct TrafficPool {
     let power,red,distance:Float
 }
 extension Mesh {
-    func animated(_ g:Game,_ cam:Viewpoint,_ fr:inout FrameUniforms,_ panes:Mesh?=nil) {
+    func animated(_ g:Game,_ cam:Viewpoint,_ fr:inout FrameUniforms,_ panes:Mesh?=nil,_ crowd:HallFloor?=nil) {
         reset()
         eyeForPortraits=cam.eye
         let s=g.visible,eye=xz(cam.eye)
@@ -528,12 +528,16 @@ extension Mesh {
         if Redway.near(eye,246) {pictureShow(s,eye)}
         ferries(g,eye)
         seagulls(g.gulls,cam)
-        if Canting.near(eye,335) {dancingBelle(s.clock,eye);loftFlock(g,cam)}
+        if Canting.near(eye,335) {dancingBelle(s,cam.eye,panes);loftFlock(g,cam)}
         if TramWorks.near(eye,182) {
             let b=s.boxOffice,entry=b?.entry ?? 0
             tramMachine(b?.angle ?? pi,b?.carriage ?? 0,b?.front==true ? entry:0,b?.front==false ? entry:0,b?.shutters ?? 0,TramWorks.near(eye,54))
         }
-        if distance_squared(eye,Platers.centre)<sq(30) {houseShow(s,cam);ayeRights(s,cam)}
+        if distance_squared(eye,Platers.centre)<sq(30) {
+            houseShow(s,cam)
+            ayeRights(s,cam)
+            crowd?.draw(self,g,cam)
+        }
         if distance_squared(eye,PennyBank.centre)<sq(160) {liveArcade(g,cam)}
         if eye.y<2890 {harbourLife(g,eye,panes)}
         if FirthBank.near(eye,338) {

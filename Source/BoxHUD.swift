@@ -187,8 +187,8 @@ extension Canvas {
             let on=pulse==i
             disc(V2(550+Float(i)*23,649),on ? 6+1.9*breath:4.3,on ? hue:0x50616c)
         }
-        text(headline,800,633,25.1,hue,.black,.center,1,0,0,345)
-        text(String(format:"%02d   /   %02d",max(1,Int(floor(beat/4))+1),d.encore ? 24:32),1082,642,13.7,parchment,.mono,.right)
+        text(headline,800,633,24.6,hue,.black,.center,1,0,0,318)
+        text(String(format:"%02d / %02d",max(1,Int(floor(beat/4))+1),d.encore ? 24:32),1082,642,13.7,parchment,.mono,.right)
         let left:Float=527,width:Float=546
         box(left,691,width,3,0x344657)
         box(800-width/4,687,width/2,11,hue,0.26)
@@ -203,9 +203,9 @@ extension Canvas {
             let ink=asked && inside ? base:parchment
             panel(x,DeskZone.y,144,81,6,c)
             if here {box(x+5,DeskZone.y-6,134,3.3,0xfff9da)}
-            let k=ui.padActive ? here ? ui.padName("A"):"":String(i+1)
-            text(k,x+17,740,14,ink,.black)
-            text(i==3 ? "All":HallDesk.names[i],x+71,740,17,ink,.black,.center)
+            if !ui.padActive {text(String(i+1),x+13,741,13,ink,.mono)}
+            let centre:Float=ui.padActive ? 72:81
+            text(i==3 ? "All":HallDesk.names[i],x+centre,740,17,ink,.black,.center,1,0,0,104)
             let on=(d.channels & (1<<i)) != 0
             let status=i<3 ? on ? "UP":"DOWN":"GROUP"
             text(asked ? (upcoming!.up ? "BRING UP":"TAKE OUT"):status,x+71,775,11.6,ink,.black,.center,1,1.25)

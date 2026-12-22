@@ -60,6 +60,7 @@ extension Mesh {
     func houseShow(_ s:Run,_ cam:Viewpoint) {
         let b=s.boxOffice
         let board=b?.panel ?? HallDesk()
+        if let b,b.onStage {operatorAtDesk(b,cam,s.clock)}
         let playing=b?.stage == .song && !board.countDown
         let time=s.clock
         let beat=playing ? Float(board.beat):time*0.62
@@ -93,7 +94,7 @@ extension Mesh {
                 let a=Float(i*11+j*4)
                 beam(V3(x,1.132,z),V3(x+0.019*cos(a),1.132,z+0.019*sin(a)),0.004,ivory)
             }
-            let bar:Float=on ? 0.025:0.311
+            let bar=board.fader(i)
             box(V3(x,1.103,bar),V3(0.104,0.051,0.061),tone,.paint)
             box(V3(x,1.13,bar),V3(0.105,0.006,0.012),ivory,.metal)
             box(V3(x,1.084,0.382),V3(0.121,0.011,0.02),tone,board.cursor==i ? .lit:.paint)
@@ -108,5 +109,70 @@ extension Mesh {
             beam(V3(i,1.122,-0.039),V3(i+sin(a)*0.066,1.122+cos(a)*0.066,-0.038),0.004,dark)
         }
         t = .identity
+    }
+}
+
+extension HallDesk {
+    func fader(_ i:Int)->Float {
+        func offset(_ value:Int)->Float {value & (1<<i) != 0 ? 0.025:0.311}
+        let closed=offset(channels)
+        guard let old=thrownFrom,let at=thrownAt else {return closed}
+        return mix(offset(old),closed,ease(0,0.36,Float(beat-at)))
+    }
+    /// The player can move the cursor while the last fader is still
+    /// travelling. Let go of its cap before reaching for the next one.
+    func palm(_ left:Bool)->V3 {
+        let side:Float=left ? 1:-1
+        let home=V3(0.235*side,1.177,0.343)
+        let elapsed=Float(beat-(thrownAt ?? -100))
+        func grip(_ slot:Int)->V3 {
+            if (slot<2) != left {return home}
+            let x=0.303-Float(slot)*0.202
+            return V3(x,1.173,fader(slot)+0.038)
+        }
+        let previous=thrownLane.map(grip) ?? home
+        let pick=next?.lane ?? cursor
+        let move=next.map{1-ease(2.0,4,Float($0.beat-beat))} ?? 0
+        let selected=grip(pick)
+        let desired=lerp(home,selected,move)
+        let k=ease(0.54,1.29,elapsed)
+        return lerp(previous,desired,k)+up*(sin(pi*k)*0.061)
+    }
+}
+
+extension Mesh {
+    func operatorAtDesk(_ b:BoxRun,_ cam:Viewpoint,_ clock:Float) {
+        guard let actor=ArtLibrary.shared?["courier",0] else {return}
+        let desk=Platers.console
+        let player=Mesh.fabrics(0,true)
+        let song=b.stage == .song,talk=b.stage == .answer
+        let step=talk ? ease(0.01,0.67,b.age):0
+        let seat=Basis(V3(-0.552*step,0.007,0.836),pi)
+        let sway=song ? 0.036*sin(Float(b.panel.beat)*pi):0.019*cos(2.23*clock)
+        let spine=actor[joint:"torso"].pivot
+        let torso=seat.moved(spine,step*0.19,-0.348+sway-0.16*step,0.61*sway)
+        let focus=sin(clock*1.214)
+        let neck=torso.moved(actor[joint:"head"].pivot-spine,0.173*focus,
+                             (song ? 0.226:0.292)+0.027*focus+step*0.173)
+        let firstPerson=distance_squared(cam.eye,desk.at(neck.p+up*0.13))<sq(0.595)
+        if !firstPerson {
+            drawHead(actor[joint:"head"],desk.applied(to:neck),player,.courier,0,clock)
+            drawPart(actor[joint:"torso"],desk.applied(to:torso),player)
+            for part in ["body","thighL","thighR","shinL","shinR","shoeL","shoeR"] {
+                let shape=actor[joint:part]
+                drawPart(shape,desk.applied(to:seat.moved(shape.pivot)),player)
+            }
+        }
+        for left in [true,false] {
+            let key=left ? "L":"R"
+            let side:Float=left ? -1:1
+            let arm=actor[joint:"arm"+key],sleeve=actor[joint:"forearm"+key]
+            let shoulder=torso.at(arm.pivot-spine)
+            let old=song ? b.panel.palm(left):V3(-side*0.285,1.151,0.329)
+            let hand=lerp(old,left ? V3(-0.317,1.16,0.32):V3(-0.818,1.208,0.252),step)
+            let pose=Reach(shoulder,hand-up*0.009,V3(-side*0.49,-1,0.55),distance(sleeve.pivot,arm.pivot),0.342,V3(0,0,-1))
+            if !firstPerson {drawPart(arm,desk.applied(to:pose.upper),player)}
+            drawPart(sleeve,desk.applied(to:pose.lower),player)
+        }
     }
 }

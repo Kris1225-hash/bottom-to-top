@@ -80,6 +80,7 @@ extension Assemblies {
         for lot in all where shapes.contains(lot.kind) {
             plants+=1
             let turning=lot.kind == .windmill
+            let jib=lot.kind == .crane && lot.p==SlipwayScenery.crane
             if turning {turbines+=1}
             let root=Basis(v3(lot.p,lot.height),lot.yaw)
             let ratio=lot.size.y/53
@@ -88,10 +89,16 @@ extension Assemblies {
                 let m=Mesh()
                 m.lod=level
                 m.decorate(lot)
-                guard m.count>0 && m.fittings.count==(turning ? 1:0) else {
+                guard m.count>0 && m.fittings.count==(turning || jib ? 1:0) else {
                     throw GameError.message("Missing \(lot.kind) or loose fitting at \(lot.p)")
                 }
                 guard let rotor=m.fittings.first else {continue}
+                if jib {
+                    guard rotor.part.name==SlipwayScenery.fitting,rotor.radiansPerSecond==0,
+                          rotor.turnsPerHour==0,distance(rotor.base.p,root.p)<0.01,
+                          !rotor.part.pieces.isEmpty else {throw GameError.message("Loose Slipway jib")}
+                    continue
+                }
                 let pivot=root.at(V3(0,lot.size.y,ratio*4))
                 let tips=Set(rotor.part.pieces.flatMap{$0.faces}.flatMap{[$0.a,$0.b,$0.c]}.filter{length($0)>21})
                 guard !tips.isEmpty && rotor.radiansPerSecond>0 else {throw GameError.message("Static turbine")}
