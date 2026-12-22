@@ -827,6 +827,21 @@ float3 roofSlates(float3 c,float3 p,float3 n,float distanceToEye,float wet) {
     return c*(1.-wet*.137);
 }
 
+// Analytic ambient fill for car park 4. Direct light is accumulated
+// separately from the CPU-selected steel fixtures and their RT masks.
+bool meridianCeiling(float3 p) {
+    float3 q=p-float3(5803.,15.06,8557.);
+    if(abs(q.x)>32.36 || abs(q.z)>32.84 || q.y<-.09 || q.y>=6.61) return false;
+    float z=q.x>0. ? q.z+24. : 24.-q.z;
+    if(abs(abs(q.x)-23.1)<5.3 && z>=0. && z<=24.) {
+        float a=clamp(min(z,24.-z),0.,2.75);
+        float rise=(3.35/21.25)*(a*a/5.5+max(min(z,24.-z)-2.75,0.));
+        if(q.y>3.35+(z<12. ? rise:3.35-rise)-.16) return false;
+    }
+    if(q.x< -28.9 && q.x> -31.9 && q.z> -19. && q.z< -8.) return q.y<3.35+(q.z+19.)*.30455;
+    return true;
+}
+
 half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,float2 beams,uint occluded,float keyVisibility=1.) {
     const uint m=in.mat;
     float3 p=in.world,c=float3(in.tint),n=float3(in.normal);
@@ -835,9 +850,10 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
     d/=dist;
     if(dot(n,d)>0.) n=-n;
     float3 l=fr.sun.xyz;
-    float daylight=fr.sun.w,dusk=fr.weather.x,wet=fr.weather.y;
+    bool indoor=meridianCeiling(p);
+    float daylight=fr.sun.w,dusk=fr.weather.x,wet=indoor ? 0.:fr.weather.y;
     float light=max(0.,dot(n,l));
-    float3 reflectionNormal=(m==1 || m==28 || m==47) ? wetNormal(p,n,dist,fr) : n;
+    float3 reflectionNormal=!indoor && (m==1 || m==28 || m==47) ? wetNormal(p,n,dist,fr) : n;
     float3 r=reflect(d,reflectionNormal);
     float rim=pow(saturate(1.+dot(d,n)),3.);
     float3 glow=0.;
@@ -852,6 +868,18 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
             c=mix(c,reflected,(.045+rim*.06+wet*(.17+.32*rim))*smoothstep(.08,.57,smoothNoise(p.xz*.23)));
             shine=.06+wet*.67;
         }
+    } else if(m==28 && indoor) {
+        // Trowelled concrete panels and thin expansion joints.
+        float2 uv=p.xz-float2(5803.,8557.);
+        float2 panel=uv/float2(4.41,4.335);
+        float2 grid=abs(fract(panel+.5)-.5);
+        float near=1.-smoothstep(17.,48.,dist);
+        float seam=(1.-smoothstep(.0013,.004,min(grid.x,grid.y)))*near;
+        float pepper=smoothNoise(uv*2.73)-.5;
+        float polish=smoothNoise(uv*.44);
+        c*=.978+(pepper*.09+.072*grain)*near-.205*seam+.085*(hash2(floor(panel+.5))-.5);
+        c=mix(c,reflected,(.014+.092*rim)*polish);
+        shine=.061+.155*polish;
     } else if(m==28) {
         // Staggered, warm granite flags. Thin recessed joints fade before
         // their spacing becomes smaller than a pixel along the street.
@@ -1052,6 +1080,18 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
         float3 sky=float3(.069,.081,.097)*max(0.,n.y);
         shaded+=c*(warm+sky+rim*.163)*(.27+.73*daylight);
     }
+    if(indoor) {
+        float3 q=p-float3(5803.,15.06,8557.);
+        float edge=1.-smoothstep(1.3,12.,min(32.5-abs(q.x),33.-abs(q.z)));
+        float high=saturate(-n.y);
+        float3 fill=float3(.44,.464,.49)+high*float3(.17,.141,.108);
+        float tint=.5+.5*sin(q.z*.197);
+        fill+=float3(.104,.097,.069)*tint;
+        float counter=1.-smoothstep(1.74,4.34,length(q.xz-float2(11.6,28.2)));
+        fill+=counter*float3(.612,.421,.22)*(1.-smoothstep(2.48,3.27,q.y));
+        shaded=mix(c*fill,shaded,.205+.49*edge);
+        shaded+=float3(.028,.029,.032)*high;
+    }
     shaded=boothLighting(p,n,c,shaded,fr,keyVisibility);
     if(m==49u) {
         // Independently oriented coin faces. The little stamped numeral,
@@ -1087,7 +1127,9 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
     if(beams.x+beams.y>0.) {
         float3 bulb=mix(float3(.84,.942,1.),float3(1.,.793,.438),fr.beamR.w);
         float retro=m==46 ? .87:(m==17 || m==19 ? .36:.0);
-        shaded+=bulb*(beams.x+beams.y)*(.104+.55*c+retro*c*.57);
+        float energy=beams.x+beams.y;
+        if(indoor) energy*=.74/(1.+.186*energy);
+        shaded+=bulb*energy*(.104+.55*c+retro*c*.57);
     }
     if((fr.trafficLamps[2].w>0. || fr.rear.w>0.) && dist<94.) {
         shaded+=trafficLight(p,n,r,shine,c,fr);
@@ -1104,6 +1146,16 @@ half4 shadeSurface(Vary in,constant Frame &fr,float visibility,float4 bounce,flo
             if(d2<345. && delta.y>0.) {
                 float3 toLamp=delta*rsqrt(max(.05,d2));
                 float spot=smoothstep(.22,.82,toLamp.y);
+                if(source.w>=4.) {
+                    if(delta.y>3.05 || d2>=63.5 || !indoor) continue;
+                    float3 tone=source.w>5. ? float3(1.,.637,.336):float3(.811,.937,1.);
+                    float att=(1.-smoothstep(19.,63.5,d2))*12.6/(9.83+d2);
+                    float diffuse=saturate(dot(n,toLamp));
+                    float glint=pow(saturate(dot(toLamp,r)),42.)*shine;
+                    float shadow=(occluded & (1u<<i)) ? .106:1.;
+                    shaded+=tone*(.148*c+shadow*(c*diffuse*.821+glint*.884+.128*diffuse))*att;
+                    continue;
+                }
                 bool dome=source.w>=2.;
                 float att=dome ? (1.-smoothstep(.81,2.89,d2))*(source.w-2.)*spot :
                                  (1.-smoothstep(112.,345.,d2))*source.w*spot;
@@ -1319,7 +1371,7 @@ fragment half4 ray_fragment(Vary in [[stage_in]], constant Frame &fr [[buffer(1)
         }
         if(m==1 || m==28 || m==47) {
             float2 waves=in.world.xz*2.1;
-            mirror=normalize(wetNormal(in.world,n,dist,fr)+(float3(smoothNoise(waves),.5,smoothNoise(waves.yx+9.))-.5)*.033);
+            mirror=normalize((meridianCeiling(in.world) ? n:wetNormal(in.world,n,dist,fr))+(float3(smoothNoise(waves),.5,smoothNoise(waves.yx+9.))-.5)*.033);
         }
         float3 reflected=reflect(incident,mirror);
         if(dot(n,reflected)>.001) {
@@ -1356,7 +1408,10 @@ fragment half4 ray_fragment(Vary in [[stage_in]], constant Frame &fr [[buffer(1)
             if(source.w==0.)break;
             float3 delta=source.xyz-origin;
             float d2=dot(delta,delta);
-            if(d2>.09 && d2<(source.w>=2. ? 2.89 : 345.) && delta.y>0. && delta.y*delta.y>.0484*d2 && dot(delta,n)>.0) {
+            bool tube=source.w>=4.;
+            if(tube && (delta.y>3.05 || !meridianCeiling(in.world))) continue;
+            if(d2>.09 && d2<(tube ? 63.5:source.w>=2. ? 2.89 : 345.) && delta.y>0. &&
+               (tube || delta.y*delta.y>.0484*d2) && dot(delta,n)>.0) {
                 float reach=sqrt(d2);
                 ray segment(origin,delta/reach,.004,reach-.10);
                 if(street.intersect(segment,scene,0xff).type==intersection_type::triangle) mask|=1u<<i;

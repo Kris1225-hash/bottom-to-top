@@ -69,10 +69,11 @@ enum Assemblies {
         print("PASS • \(poses) full-body poses • grounded soles and moving bounds")
         var checked=0
         for car in Vehicle.allCases {
+            if car == .cairn && library[car.asset,0] == nil {continue}
             for level in 0...2 {
                 guard let model=library[car.asset,level] else {throw GameError.message("Missing car "+car.name)}
                 let id=car.name+" L"+String(level)
-                let limits=car == .wren ? [6800,1550,264]:
+                let limits=car == .cairn ? [6944,1411,235]:car == .wren ? [6800,1550,264]:
                     [Vehicle.rally,.classic,.coupe,.hatch].contains(car) ? [5500,1150,200]:[5800,1300,230]
                 guard model.triangles<=limits[level] else {throw GameError.message(id+" triangle budget exceeded")}
                 let names=Set(model.parts.map{$0.name})
@@ -717,6 +718,9 @@ extension Assemblies {
             let head=try require(library[id.rawValue,0],id.rawValue)
             let body:String
             switch id {
+            case .comfort:body="comfort"
+            case .reg:body="reg"
+            case .imogen:body="imogen"
             case .senga:body="senga"
             case .rafferty:body="rafferty"
             case .win:body="wincardy"

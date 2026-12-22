@@ -28,11 +28,15 @@ function check_pair {
 }
 check_pair atlas ./check-world.sh import ./test-art.sh
 check_step north Build/Atlas --north-survey
+check_step parking Build/Atlas --parking-deck
 check_step stairs Build/Atlas --stair-clearance
 check_step arcade ./test-penny.sh
 check_pair jobs ./jobs.sh sailing ./sailing.sh
 check_pair trip ./sim.sh controls ./test-pad.sh
+check_step day-tickets Build/Sim --day-tickets
 check_step live Build/Sim live
+check_step parking-drive Build/Sim --meridian
+check_step sentries Build/Sim --sentries
 check_step volunteer Build/Sim lift
 check_step keepers Build/Sim keepers
 check_step ferry-road Build/Jobs --ferry-traffic

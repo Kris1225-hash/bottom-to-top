@@ -141,14 +141,14 @@ extension Game {
     func headTurnLimit(_ car:Traffic,_ turn:JunctionTurn,_ index:Int)->Float {
         let look:Float=8
         func nearby(_ box:OBB)->Bool {distance_squared(box.p,car.p)<sq(13)}
-        var obstacles=state.parked.map(\.box).filter(nearby)
+        var obstacles=state.parked.filter(\.onStreet).map(\.box).filter(nearby)
         for other in traffic.indices where index != other && nearby(traffic[other].box) {
             obstacles.append(traffic[other].box)
         }
         let size=state.car.map{V2($0.model.width,$0.model.length)} ?? V2(0.84,0.84)
         let player=OBB(state.pos,size,state.yaw)
-        if nearby(player) {obstacles.append(player)}
-        if let cycle=state.cycleObstacle(car.p,13) {obstacles.append(cycle)}
+        if onPublicStreet && nearby(player) {obstacles.append(player)}
+        if let cycle=state.streetCycleObstacle(car.p,13) {obstacles.append(cycle)}
         if obstacles.isEmpty {return turn.cap}
         var probe=car
         for step in 1...Int(look*4) {
@@ -268,8 +268,9 @@ extension Game {
             let d=distance_squared(sample.p,p)
             if d<sq(original ? 34:102) || d>sq(275) || sample.p.y<72 {continue}
             if traffic.contains(where:{distance_squared($0.p,sample.p)<sq(15)}) {continue}
-            if (state.cycleObstacle(sample.p)?.distanceTo(sample.p) ?? 5)<3.6 {continue}
-            if state.parked.contains(where:{abs($0.p.y-sample.p.y)<6 && distance_squared($0.p,sample.p)<sq(5)}) {continue}
+            if (state.streetCycleObstacle(sample.p)?.distanceTo(sample.p) ?? 5)<3.6 {continue}
+            if MeridianSentries.enters(sample.p,radius:3.75) {continue}
+            if state.parked.contains(where:{$0.onStreet && abs($0.p.y-sample.p.y)<6 && distance_squared($0.p,sample.p)<sq(5)}) {continue}
             let model:Vehicle=random.pick(road.style.dual ? [.truck,.van,.coupe,.hatch,.hatch,.taxi,.classic,.rally]:[.hatch,.coupe,.van,.rally,.taxi,.classic,.hatch])
             let wanted=random.range(0.81,1.06)*(band==1 ? 1.17:1)
             let v=min(road.style.limit*wanted,model.maxSpeed*0.91)
@@ -287,8 +288,9 @@ extension Game {
             let d=distance_squared(sample.p,p)
             if d<sq(original ? 8:48) || d>sq(162) {continue}
             if !original && world.town(sample.p,margin:10)==nil && walkers.chance(0.82) {continue}
-            if world.pedestrianEdge(sample.p)<0.42 || length(catalog.obstruction(sample.p,0.47))>0 || sample.p.y<4 || inlet(sample.p)<14 {continue}
-            if (state.cycleObstacle(sample.p)?.distanceTo(sample.p) ?? 5)<0.44 {continue}
+            if MeridianSentries.enters(sample.p,radius:0.43) || world.pedestrianEdge(sample.p)<0.42 ||
+                length(catalog.obstruction(sample.p,0.47))>0 || sample.p.y<4 || inlet(sample.p)<14 {continue}
+            if (state.streetCycleObstacle(sample.p)?.distanceTo(sample.p) ?? 5)<0.44 {continue}
             if people.contains(where:{distance_squared($0.p,sample.p)<4}) {continue}
             people.append(Walker(ref:ref,s:s,p:sample.p,yaw:yawOf(sample.f),phase:walkers.f()*tau,pace:walkers.range(0.78,1.68),timer:walkers.range(3,15),clothing:walkers.int(50),side:side,height:walkers.range(0.91,1.09)))
         }
@@ -335,13 +337,14 @@ extension Game {
         crowdClock-=dt
         if crowdClock<=0 {
             crowdClock=0.47
-            traffic.removeAll{distance_squared($0.p,state.pos)>sq(315) || ($0.wait>25 && distance_squared($0.p,state.pos)>sq(104))}
-            people.removeAll{distance_squared($0.p,state.pos)>sq(183)}
+            traffic.removeAll{distance_squared($0.p,state.pos)>sq(315) || ($0.wait>25 && distance_squared($0.p,state.pos)>sq(104)) ||
+                              MeridianSentries.enters($0.box)}
+            people.removeAll{distance_squared($0.p,state.pos)>sq(183) || MeridianSentries.enters($0.p,radius:0.31)}
             spawnCrowd()
             if FirthBank.near(state.pos,63) {startQuayShift()}
             if Redway.near(state.pos,139) {startGardenWalks()}
         }
-        let playerP=state.pos
+        let playerP=state.pos,streetPlayer=onPublicStreet
         let keast=keastReservation()
         let localRoad=world.nearest(playerP)
         var offences=false
@@ -364,10 +367,10 @@ extension Game {
             car.alerted=max(0,car.alerted-dt)
             var pull:Float=0
             if !r.style.dual && !r.ring && r.style != .trail {
-                if hornClock>0 && dist<sq(74) && dot(car.p-playerP,state.direction)>0 && state.driving {
+                if streetPlayer && hornClock>0 && dist<sq(74) && dot(car.p-playerP,state.direction)>0 && state.driving {
                     car.alerted=max(car.alerted,2.6)
                 }
-                if car.ref.id==localRoad.id && state.driving && dist<sq(81) &&
+                if streetPlayer && car.ref.id==localRoad.id && state.driving && dist<sq(81) &&
                     dot(state.direction,f) < -0.7 && localRoad.side*dot(state.direction,localRoad.f) > -1.55 {
                     car.alerted=max(car.alerted,1.6)
                 }
@@ -418,7 +421,7 @@ extension Game {
                     let overlap=divided && wasYielding && localRoad.id==r.id &&
                         length_squared(incoming)<sq(12.25) && abs(state.speed)>0.5 &&
                         abs(dot(f,state.direction))<0.86
-                    let nearPlayer=state.driving && (inJunction || crossing || overlap)
+                    let nearPlayer=streetPlayer && state.driving && (inJunction || crossing || overlap)
                     let leftMerge = !r.style.dual && !turn.roundabout && world.roads[turn.to.id].style == .motorway &&
                         dot(right(turn.line[0].f),turn.line.last!.f) < -0.35
                     let axis=right(turn.line.last!.f)
@@ -489,7 +492,7 @@ extension Game {
             let reversingLane=car.turn.map {
                 $0.to==$0.from.flipped && (car.ref==$0.to || car.s >= $0.start)
             } ?? false
-            if !reversingLane && localRoad.id==car.ref.id && dist<sq(look+8) {
+            if streetPlayer && !reversingLane && localRoad.id==car.ref.id && dist<sq(look+8) {
                 let forward:Float=car.ref.reverse ? -1:1
                 let ahead=(car.ref.reverse ? r.meters-localRoad.along:localRoad.along)-car.s
                 let side=localRoad.side*forward+car.shoulder
@@ -514,21 +517,21 @@ extension Game {
             let headTurn=reversingLane && car.turn?.node==world.nodes["head"]
             if headTurn,let turn=car.turn {wish=min(wish,headTurnLimit(car,turn,idx))}
             let delta=playerP-car.p
-            if !headTurn && (reversingLane || localRoad.id != car.ref.id || dist<sq(13)) && dist<sq(look+6) && dot(delta,f)>0 && abs(dot(delta,right(f)))<(state.driving ? 2.35:1.65) {
+            if streetPlayer && !headTurn && (reversingLane || localRoad.id != car.ref.id || dist<sq(13)) && dist<sq(look+6) && dot(delta,f)>0 && abs(dot(delta,right(f)))<(state.driving ? 2.35:1.65) {
                 let clearance=dot(delta,f)-(car.model.length+(state.car?.model.length ?? (state.cycling ? 1.78:0.82)))*0.5
                 let lead=state.driving ? state.speed*dot(f,state.direction):dot(f,state.velocity)
                 wish=min(wish,Traffic.following(clearance,lead,car.speed))
             }
             if state.tow != nil,let limit=haulingTrafficLimit(car,look) {wish=min(wish,limit)}
             // Keep the car you just left solid to passing AI.
-            for parked in state.parked where !headTurn && abs(parked.p.y-car.p.y)<look+5 && abs(parked.p.x-car.p.x)<look+5 {
+            for parked in state.parked where parked.onStreet && !headTurn && abs(parked.p.y-car.p.y)<look+5 && abs(parked.p.x-car.p.x)<look+5 {
                 let v=parked.p-car.p,along=dot(f,v)
                 if along>0 && along<look+4 && abs(dot(right(f),v))<0.53*(parked.model.width+car.model.width) {
                     let clearance=along-(parked.model.length+car.model.length)*0.5
                     wish=min(wish,Traffic.following(clearance,0,car.speed))
                 }
             }
-            if let rack=state.cycleObstacle(car.p,look+4) {
+            if let rack=state.streetCycleObstacle(car.p,look+4) {
                 let v=rack.p-car.p,along=dot(f,v)
                 let across=abs(dot(f,rack.r)),aligned=abs(dot(right(f),rack.r))
                 let width=rack.half.x*aligned+rack.half.y*across
@@ -544,6 +547,11 @@ extension Game {
                 }
             }
             if !displacedDrivers.isEmpty,let cap=displacedDriverTrafficLimit(car) {wish=min(wish,cap)}
+            if MultiStorey.near(car.p,40) {
+                for cop in state.law.cops where cop.sentry != nil {
+                    if let cap=MeridianSentries.yieldForPost(car,cop,look) {wish=min(wish,cap)}
+                }
+            }
             let zebra=zebraLimit(car,r)
             if let zebra {wish=min(wish,zebra)}
             let crossing=keast?.yieldLimit(car.box,f,car.speed)
@@ -564,8 +572,11 @@ extension Game {
             car.travelled+=car.speed*dt
             car.p+=unit(target.p-car.p)*min(distance(target.p,car.p),dt*(car.speed+min(4,car.speed*0.6)))
             keepTrafficClear(&car,before,traffic[idx].shoulder,dt,keast:keast)
+            if MeridianSentries.enters(car.box) {
+                car=before;car.speed=0;car.braking=true;car.wait=priorWait+dt
+            }
             maybeHonkAtJo(&car)
-            if let model=state.car?.model,distance_squared(state.pos,car.p)<sq(9) {
+            if streetPlayer,let model=state.car?.model,distance_squared(state.pos,car.p)<sq(9) {
                 let hero=OBB(state.pos,V2(model.width,model.length),state.yaw)
                 let push=hero.separate(car.box)
                 if push != .zero {
@@ -578,9 +589,11 @@ extension Game {
                     let held=state.busLocked || displacementBlocksEntry || state.ride?.stopping==true
                     // Keep the whole footprint solid, including while an
                     // interrupted driver waits to rejoin their lane.
-                    let share=held ? 1:0.25+0.20*abs(alignment)
+                    let share:Float=held || MeridianSentries.enters(OBB(hero.p+push,V2(model.width,model.length),state.yaw)) ?
+                        1:0.25+0.20*abs(alignment)
                     state.pos+=push*(1-share)
                     car.p-=push*share
+                    if MeridianSentries.enters(car.box) {car.p+=push*share;car.speed=0}
                     // Use speed along the lane, not movement from easing
                     // back onto the spline or the mesh's lagging yaw.
                     let closing=max(0,dot(roadAxis*trafficSpeed-motion,normal))
@@ -612,7 +625,7 @@ extension Game {
             if w.quay==nil && w.garden==nil {w.timer-=dt}
             w.panic=max(0,w.panic-dt)
             if streetThreat(w.p) {w.panic=max(w.panic,1.75)}
-            if state.cycling && hornClock>0 && distance_squared(playerP,w.p)<sq(11) && dot(w.p-playerP,state.direction)>0 {w.panic=2.1}
+            if streetPlayer && state.cycling && hornClock>0 && distance_squared(playerP,w.p)<sq(11) && dot(w.p-playerP,state.direction)>0 {w.panic=2.1}
             let before=w
             if let i=w.garden {
                 walkGarden(&w,catalog.gardenRoutes[i],dt)
@@ -644,9 +657,10 @@ extension Game {
                 w.ref=before.ref;w.s=before.s;w.side=before.side
             }
             var correction=catalog.obstruction(dest,0.29)
-            if let rack=state.cycleObstacle(dest) {correction+=rack.push(dest,radius:0.34)}
-            for a in state.parked where abs(a.p.y-dest.y)<5 && abs(a.p.x-dest.x)<4 {correction+=a.box.push(dest,radius:0.34)}
-            if length_squared(correction)>0.0001 || world.floorY(dest)<0.5 || world.pedestrianEdge(dest)<0.31 {
+            if let rack=state.streetCycleObstacle(dest) {correction+=rack.push(dest,radius:0.34)}
+            for a in state.parked where a.onStreet && abs(a.p.y-dest.y)<5 && abs(a.p.x-dest.x)<4 {correction+=a.box.push(dest,radius:0.34)}
+            if MeridianSentries.enters(wish,radius:0.34) || length_squared(correction)>0.0001 ||
+                world.floorY(dest)<0.5 || world.pedestrianEdge(dest)<0.31 {
                 w.ref=w.ref.flipped;w.s=road.meters-w.s;w.side*=(-1);w.timer=0
             } else {
                 w.phase+=Gait(speed).advance(distance(w.p,dest),w.height)
@@ -673,7 +687,7 @@ extension Game {
         state.law.cold=0;state.law.grace=6;state.law.seen=true
         state.law.rewardable=true
         state.law.descriptionAtReport=PatrolSubject(state)
-        state.law.sighting(state.pos,state.yaw,state.speed)
+        state.law.sighting(state.pos,state.yaw,state.speed,storey:state.storey)
         if escalation {
             state.law.spawn=0;state.law.elapsed=0;state.law.arrest=0
             say("Wanted  /  "+why,3.3);sound?(.wrong);emit("wanted \(state.law.level): "+why)
@@ -689,18 +703,28 @@ extension Game {
         let verified=redCab && state.boxOffice?.confirmed==true && state.law.descriptionAtReport==PatrolSubject(state)
         law.elapsed+=dt;law.spawn-=dt
         let p=state.pos
-        let f=state.direction
+        let f=state.direction,streetPlayer=onPublicStreet
         if law.report==nil {
-            law.report=law.path.last ?? TracePoint(p:p,yaw:state.yaw)
+            law.report=law.path.last ?? TracePoint(p:p,yaw:state.yaw,storey:state.storey)
         }
         let alert=law.report!
-        if !verified && law.spawn<=0 && law.cops.count<law.level && law.cold<3 {
-            if deployRoadblock(&law,alert) {
-                law.spawn=2.7
-            } else if let car=sendPatrol(law,alert) {
-                law.cops.append(car)
-                law.spawn=redCab ? 3.9:2.7
-            } else {law.spawn=0.2}
+        // Older saves or a failed separation must never leave a unit
+        // physically occupying a different floor of Meridian.
+        law.cops.removeAll{MultiStorey.near($0.p,3.5) && MeridianSentries.enters($0.hull)}
+        let guarding = !verified && prepareSentries(&law,alert)
+        if !verified && law.spawn<=0 && law.cold<3 {
+            if guarding {
+                if law.cops.count<law.level+2,let car=sendSentry(law) {
+                    law.cops.append(car);law.spawn=1.14
+                } else {law.spawn=0.28}
+            } else if law.cops.filter({$0.reserveSentry != true}).count<law.level {
+                if deployRoadblock(&law,alert) {
+                    law.spawn=2.7
+                } else if let car=sendPatrol(law,alert) {
+                    law.cops.append(car)
+                    law.spawn=redCab ? 3.9:2.7
+                } else {law.spawn=0.2}
+            }
         }
         // All units receive the same latest sighting. While no one has
         // eyes on the player, the trace freezes and a short projected
@@ -715,7 +739,7 @@ extension Game {
             // Foot pace is for the arrest threshold. The vehicle lead
             // calculation would aim through the runner when cornering.
             law.descriptionAtReport=PatrolSubject(state)
-            law.sighting(p,state.yaw,state.speed)
+            law.sighting(p,state.yaw,state.speed,storey:state.storey)
             if law.getaway==nil && state.job==nil {law.getaway=Getaway(reported:PatrolSubject(state))}
         }
         let mark=law.report ?? alert
@@ -728,7 +752,7 @@ extension Game {
             let range=distance(v,p)
             if let block=law.getaway?.roadblock,block==v {
                 law.cops[k].lost=observed[k] ? 0:unitCar.lost+dt
-                if range<10 {
+                if streetPlayer && range<10 {
                     if state.driving || state.cycling {roadblockContact(unitCar,hero)}
                     hero.p=state.pos
                     if observed[k] && hero.penetration(unitCar.hull) > -1.16 && abs(pace)<4.2 {near=true}
@@ -757,7 +781,13 @@ extension Game {
                 let look=redCab ? max(2,Int(unitCar.speed*0.175)):max(3,Int(unitCar.speed*0.23))
                 goal=law.path[min(law.path.count-1,nearest+look)].p
             }
+            let order=unitCar.sentry.map{MeridianSentries.post($0).approach(unitCar)}
+            let sweep=guarding && order==nil ? meridianSweepAim(unitCar):nil
+            if let order {goal=order.aim}
+            else if let sweep {goal=sweep}
+            else {goal=meridianChaseAim(unitCar,goal)}
             var top=Float(16+law.level*6)+min(4,law.elapsed*0.21)
+            if sweep != nil {top=min(top,13)}
             // Patrol saloons are quick on a trunk road. A blind single
             // carriageway, loose track or farm gate costs them speed.
             let location=world.nearest(v)
@@ -774,13 +804,13 @@ extension Game {
             let (dirt,grass)=tyreSurface(v,location)
             if dirt {top=min(top,Vehicle.patrol.maxSpeed*roadGrip(.patrol,dirt,grass))}
             if !visible {top=min(top,max(2,distance(goal,v)*0.84+4))}
-            let (aim,speed)=unitCar.shadow(law.cops,k,goal,top)
-            let turn=angle(yawOf(aim-v)-unitCar.yaw)
+            let (aim,speed)=order.map{($0.aim,$0.speed)} ?? unitCar.shadow(law.cops,k,goal,top)
+            let turn=order?.held==true ? 0:angle(yawOf(aim-v)-unitCar.yaw)
             var desired=min(speed,separationKnown*1.35+abs(known)*0.81+2)*(1-sat(abs(turn)*0.59)*0.79)
-            if !visible && distance_squared(v,goal)<sq(2.8) {desired=0}
+            if order==nil && !visible && distance_squared(v,goal)<sq(2.8) {desired=0}
             // At the back bumper, match the subject instead of repeatedly
             // accelerating into it. The other unit can move up the flank.
-            if visible,let model=state.car?.model,dot(dir(unitCar.yaw),f)>0.73 {
+            if streetPlayer && visible,let model=state.car?.model,dot(dir(unitCar.yaw),f)>0.73 {
                 let d=p-v,along=dot(f,d)
                 let follow=max(0,state.speed)
                 let half=(model.length+Vehicle.patrol.length)*0.5
@@ -815,7 +845,7 @@ extension Game {
             let limit=min(rate,15/max(6,unitCar.speed))
             unitCar.yaw+=clamp(turn,-dt*limit,dt*limit)
             unitCar.lastHit-=dt
-            let probe=v+dir(unitCar.yaw)*unitCar.speed*dt
+            let probe=order?.held==true ? v:v+dir(unitCar.yaw)*unitCar.speed*dt
             let collision=catalog.obstruction(probe,1.06)+catalog.countryCollision(probe,1.06)
             unitCar.p=probe+collision
             if length_squared(collision)>0.00001 || floorHazard(probe) {
@@ -823,8 +853,11 @@ extension Game {
                 if floorHazard(probe) {unitCar.p=v}
                 if unitCar.stuck>0.55 {unitCar.yaw+=dt*3.5}
             } else {unitCar.stuck=max(0,unitCar.stuck-dt*0.1)}
-            let separation=range<9 ? -unitCar.hull.penetration(hero):range
-            if observed[k] && separation<1.16 && abs(pace)<4.2 {near=true}
+            if MeridianSentries.enters(unitCar.hull) {
+                unitCar.p=v;unitCar.yaw=before.yaw;unitCar.speed=0
+            }
+            let separation=streetPlayer && range<9 ? -unitCar.hull.penetration(hero):range
+            if streetPlayer && observed[k] && separation<1.16 && abs(pace)<4.2 {near=true}
             if separation<0 && unitCar.lastHit<=0 && state.driving {
                 // Only motion into the contact surface transfers energy.
                 // A parallel sideswipe has very little closing velocity.
@@ -840,14 +873,20 @@ extension Game {
                     unitCar.lastHit=2.25
                 }
             }
-            confinePatrol(&unitCar,law.cops,k,state.motoring ? hero:nil,v)
+            confinePatrol(&unitCar,law.cops,k,streetPlayer && state.motoring ? hero:nil,v)
             keepPatrolClear(&unitCar,before,keast:keast)
+            if MeridianSentries.enters(unitCar.hull) {
+                unitCar.p=v;unitCar.yaw=before.yaw;unitCar.speed=0
+            }
             unitCar.travelled=(unitCar.travelled ?? 0)+distance(unitCar.p,v)
             unitCar.wheelTurn=clamp(turn*2.1,-1,1)
             law.cops[k]=unitCar
         }
         let block=law.getaway?.roadblock
-        law.cops.removeAll{$0.p != block && ($0.lost>14 || $0.stuck>6)}
+        law.cops.removeAll { car in
+            let discharged = !guarding && car.reserveSentry==true && car.lost>5 && distance_squared(p,car.p)>sq(45)
+            return car.p != block && (discharged || (car.sentry==nil && car.lost>14) || car.stuck>6)
+        }
         law.seen=visible
         let held=airSearch(&law,dt)
         if let escape=law.getaway {

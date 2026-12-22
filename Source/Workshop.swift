@@ -27,8 +27,17 @@ struct Workshop {
     // A model's original paint may be exclusive. Keep that colour available
     // for the rest of this visit, including after a successful respray.
     var arrival=0
-    var chips:[Int] {paints.contains(arrival) ? paints:paints+[arrival]}
-    var chipName:String {Self.paintNames.indices.contains(colour) ? Self.paintNames[colour]:"Original"}
+    var factoryColour:Int?=nil
+    var chips:[Int] {
+        var choices=paints
+        if !choices.contains(arrival) {choices.append(arrival)}
+        if let factoryColour,!choices.contains(factoryColour) {choices.append(factoryColour)}
+        return choices
+    }
+    var chipName:String {
+        if Self.paintNames.indices.contains(colour) {return Self.paintNames[colour]}
+        return paint==factoryColour ? "Kingfisher":"Original"
+    }
     var paint:Int {chips[colour]}
     var wheelName:String {Self.rims[wheel]}
     mutating func choose(_ next:Row,_ car:Parked) {
@@ -72,7 +81,8 @@ extension Game {
     func openWorkshop(_ site:Site) {
         guard let car=state.car else {return}
         state.speed=0;state.velocity = .zero;state.steer=0;state.slide=0
-        workshop=Workshop(title:site.title,arrival:car.color)
+        workshop=Workshop(title:site.title,arrival:car.color,
+                          factoryColour:car.model == .cairn ? CairnSix.factoryColour:nil)
         workshop.choose(.service,car)
         mode = .shop
         noticeClock=0;flash=0;camShake=0;sound?(.couple)

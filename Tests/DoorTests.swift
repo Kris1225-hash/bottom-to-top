@@ -11,6 +11,7 @@ extension Assemblies {
         var test=Run(c)
         let base=Basis(V3(1.22,0.04,12.57),0.735,0.15,-0.138)
         for car in Vehicle.allCases {
+            if car == .cairn && book[car.asset,0] == nil {continue}
             let skin=try require(BodySkin.fleet[car.rawValue],car.name+" door skin")
             let d=skin.shape
             for name in ["seat_","panel_"] {

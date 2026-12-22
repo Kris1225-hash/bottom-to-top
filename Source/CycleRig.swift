@@ -166,9 +166,9 @@ struct PloverPose {
         default:return Basis(part.pivot)
         }
     }
-    static func ground(_ c:Catalog,_ p:V2,_ yaw:Float,_ roll:Float)->Basis {
+    static func ground(_ c:Catalog,_ p:V2,_ yaw:Float,_ roll:Float,_ support:MultiStorey.Support?=nil)->Basis {
         let offset=dir(yaw)*(Bicycle.wheelbase/2)
-        let a=c.contactY(p+offset),b=c.contactY(p-offset)
+        let a=c.floorProbe(p+offset,p,support),b=c.floorProbe(p-offset,p,support)
         let grade=clamp(atan2(a-b,Bicycle.wheelbase),-0.34,0.34)
         return Basis(v3(p,(a+b)*0.5+0.004),yaw,grade,roll)
     }
@@ -209,7 +209,7 @@ extension Mesh {
         let t=mounting?.seated ?? (bike.mounted ? 1:0)
         let pose=PloverPose(bike,mix(0.235,s.steer,ease(0,0.63,t)),s.clock,s.speed,mounting)
         let yaw=bike.mounted ? s.yaw:bike.parkedYaw
-        let root=PloverPose.ground(c,p,yaw,t>0 ? pose.roll:0.105)
+        let root=PloverPose.ground(c,p,yaw,t>0 ? pose.roll:0.105,bike.storey)
         let paint=ArtPaint(paint:rgb(Bicycle.color),accent:rgb(0xf5b64a),car:true,
                            lights:bike.mounted && power>0.08,stop:false)
         for part in model.parts {drawPart(part,root.applied(to:pose.transform(part)),paint)}
@@ -233,7 +233,7 @@ extension Mesh {
             if !change.entering {at=lerp(s.pos,at,u)}
             let turn=yaw+change.yaw*(1-ease(0,1,u))
             let angle=u*change.walk*2.94
-            human(v3(at,c.contactY(at)+0.008),turn,angle,3.38*sin(pi*u),0,1.02,hero:true,time:s.clock)
+            human(v3(at,c.floorProbe(at,p,bike.storey,walking:true)+0.008),turn,angle,3.38*sin(pi*u),0,1.02,hero:true,time:s.clock)
         } else if bike.mounted || mounting != nil,let hero=ArtLibrary.shared?["courier",0] {
             cyclist(hero,root,pose,s.clock)
         }

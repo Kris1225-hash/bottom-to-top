@@ -6,6 +6,16 @@ import simd
         do {try run()} catch {print(error);exit(1)}
     }
     static func run()throws{
+        if CommandLine.arguments.contains("--vehicle-cpu") || CommandLine.arguments.contains("--cairn-art") {
+            let c=Catalog(Network()),book=try ArtLibrary.bundled.get()
+            try Assemblies.check()
+            try Assemblies.cockpit(c)
+            try Assemblies.hinges(c)
+            if CommandLine.arguments.contains("--cairn-art") || book[Vehicle.cairn.asset,0] != nil {
+                try Assemblies.cairnArt(c,book)
+            }
+            return
+        }
         if CommandLine.arguments.contains("--bus-door") {try Assemblies.busCamera(Catalog(Network()));return}
         if CommandLine.arguments.contains("--gulls") {try Assemblies.roosts(Catalog(Network()),try ArtLibrary.bundled.get());return}
         if CommandLine.arguments.contains("--bank-riders") {try BankPassengersCheck.run();return}
@@ -20,6 +30,7 @@ import simd
         if CommandLine.arguments.contains("--audio") {
             try Assemblies.radio()
             let c=Catalog(Network())
+            try Assemblies.cairnSound();try Assemblies.cairnMix(c)
             try Assemblies.clyde()
             try Assemblies.slipway(c)
             try Assemblies.stage()
@@ -73,10 +84,12 @@ import simd
         try Assemblies.fishing(c)
         try Assemblies.airfreight(c)
         try Assemblies.monuments(c)
+        try Assemblies.meridianSigns()
         try Assemblies.acoustics(c)
         try Assemblies.industrial(c)
         try Assemblies.cornwall(c)
         try Assemblies.radio()
+        try Assemblies.cairnSound();try Assemblies.cairnMix(c)
         try Assemblies.clyde()
         try Assemblies.slipway(c)
         try Assemblies.quay()

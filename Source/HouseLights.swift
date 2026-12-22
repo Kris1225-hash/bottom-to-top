@@ -20,7 +20,7 @@ extension Platers {
             return nil
         case .pages:
             guard let cab=s.redCab,let pose=BoxSeat.pose(b) else {return nil}
-            return BoxSeat.view(Chassis.frame(catalog,cab.p,cab.yaw,.taxi,true),pose)
+            return BoxSeat.view(Chassis.frame(catalog,cab.p,cab.yaw,.taxi,true,cab.storey),pose)
         case .check:
             let drift=sin(b.age*0.44)
             return frame(V3(-0.373,1.811+0.061*drift,4.837),V3(0.03,1.341,2.864),1.027)

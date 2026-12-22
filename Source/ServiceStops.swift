@@ -118,7 +118,7 @@ struct Lift {
     ]
     static func supports(_ model:Vehicle)->Bool {
         switch model {
-        case .hatch,.coupe,.rally,.taxi,.classic,.van:return true
+        case .hatch,.coupe,.rally,.taxi,.classic,.van,.cairn:return true
         default:return false
         }
     }

@@ -325,6 +325,7 @@ final class Game {
                 run.revision=23
             }
             if run.revision==23 {run.revision=24}
+            if run.revision==24 {run.openMeridian(catalog);run.revision=25}
             catalog.fitPlover(&run)
             return run
         }
@@ -399,7 +400,7 @@ final class Game {
         if !state.motoring && !Platers.inside(p) && !OldFerry.inside(p) && !PennyBank.inside(p) && catalog.studio(p)?.inside(p) != true {
             for i in state.parked.indices where abs(state.parked[i].p.y-p.y)<6 {
                 let d=distance_squared(state.parked[i].p,p)
-                if d<carBest && state.parked[i].box.distanceTo(p)<2.4 {carBest=d;nearbyCar=i}
+                if d<carBest && state.parked[i].box.distanceTo(p)<2.4 && state.canReach(state.parked[i].p,on:state.parked[i].storey) {carBest=d;nearbyCar=i}
             }
         }
         if let j=state.job {
@@ -501,7 +502,8 @@ final class Game {
                 !OldFerry.inside(pos) && !PennyBank.inside(pos) && catalog.studio(pos)?.inside(pos) != true &&
                 catalog.clearForFoot(pos,0.39) && length(catalog.countryCollision(pos,0.4))<0.05 &&
                 world.floorY(pos)>0 && !floorHazard(pos) && (state.cycleObstacle(pos)?.distanceTo(pos) ?? 2)>0.48 &&
-                !state.parked.contains(where:{$0.box.distanceTo(pos)<0.48})
+                (state.storey != nil || !state.parked.contains(where:{$0.onStreet && $0.box.distanceTo(pos)<0.48})) &&
+                deckExit(pos) != nil
             }
             if car.model == .wren {
                 // Both doors of the bus are well ahead of the midpoint.
@@ -520,13 +522,13 @@ final class Game {
                     if clear(pos) {dest=pos;break}
                 }
             }
-            guard let dest else {say("Both doors blocked");return}
+            guard let dest,let exit=deckExit(dest) else {say("Both doors blocked");return}
             state.job?.flowers?.release()
             transfer=VehicleTransfer(car,dest,state.yaw,false)
             band.left(car.id,listeningIn)
             state.gearbox=nil;throttle=0
             state.parked.append(car);state.car=nil
-            state.pos=dest;state.velocity = .zero;state.speed=0;state.slide=0;state.steer=0;state.lift=0;state.airborne=0
+            state.pos=dest;state.storey=exit.support.saved;state.velocity = .zero;state.speed=0;state.slide=0;state.steer=0;state.lift=0;state.airborne=0
             if state.boxOffice != nil {boxParked(car)}
             emit("exited \(car.model.name)")
         } else {
@@ -560,7 +562,7 @@ final class Game {
     func enter(_ car:Parked) {
         state.gearbox=nil;throttle=0
         transfer=nil;mounting=nil
-        state.car=car;state.pos=car.p;state.yaw=car.yaw;state.speed=0;state.slide=0;state.steer=0;state.velocity = .zero
+        state.car=car;state.pos=car.p;state.storey=car.storey;state.yaw=car.yaw;state.speed=0;state.slide=0;state.steer=0;state.velocity = .zero
         state.airborne=0;state.lift=0;state.firstCar=true
         if !state.vehicleIDs.contains(car.model.rawValue) {state.vehicleIDs.append(car.model.rawValue)}
         say(car.model.name+"   /   "+car.model.detail,3.6)
@@ -653,7 +655,10 @@ final class Game {
         case .studio:openDesk(site)
         case .sound:openRecorder(site)
         case .garage:
-            if !state.driving {say("Pull a car into the workshop");return}
+            if !state.driving {
+                if !recallCairn() {say("Pull a car into the workshop")}
+                return
+            }
             if state.law.level>0 {say("Workshop shut while the law is watching");return}
             openWorkshop(site)
         case .postcard:
@@ -849,7 +854,10 @@ final class Game {
         for s:Float in [0,-7,7,-15,15,-25,25] {
             let m=road.sample((rev ? road.meters-h.along:h.along)+s,reverse:rev,offset:-road.style.lane)
             if length(catalog.obstruction(m.p,1.1))<0.01 && (state.cycleObstacle(m.p)?.distanceTo(m.p) ?? 3)>1.4 && !state.parked.contains(where:{$0.box.distanceTo(m.p)<1.4}) {
-                state.pos=m.p;state.yaw=yawOf(m.f);break
+                state.pos=m.p;state.yaw=yawOf(m.f);state.storey=nil
+                state.car?.p=m.p;state.car?.yaw=yawOf(m.f);state.car?.storey=nil
+                if state.cycling {state.bike?.storey=nil}
+                break
             }
         }
         state.speed=0;state.velocity = .zero;state.slide=0;state.steer=0;state.lift=0

@@ -95,7 +95,7 @@ enum PavementContact {
 
 extension Game {
     private var streetOnFoot:Bool {
-        !state.motoring && !state.atDeck && !state.atScope && !state.atOche && !state.projecting
+        onPublicStreet && !state.motoring && !state.atDeck && !state.atScope && !state.atOche && !state.projecting
     }
 
     private func sameStreetLevel(_ a:V2,_ b:V2)->Bool {
@@ -104,7 +104,7 @@ extension Game {
 
     private func streetVehicles(near p:V2,range:Float,includeJo:Bool)->[PavementContact.Obstacle] {
         var obstacles=[PavementContact.Obstacle]()
-        if includeJo,let car=state.car,abs(state.pos-p).max()<range,sameStreetLevel(p,state.pos) {
+        if includeJo,onPublicStreet,let car=state.car,abs(state.pos-p).max()<range,sameStreetLevel(p,state.pos) {
             obstacles.append(.vehicle(OBB(state.pos,V2(car.model.width,car.model.length),state.yaw)))
         }
         for car in traffic where abs(car.p-p).max()<range && sameStreetLevel(p,car.p) {
@@ -122,11 +122,12 @@ extension Game {
               catalog.contactY(p)-catalog.contactY(from)<0.51 else {return false}
         if state.tow != nil && length_squared(haulingObstacle(p,radius))>0.0001 {return false}
         if distance_squared(p,PennyBank.centre)<sq(5.8) && length_squared(change.obstacle(p,radius))>0.0001 {return false}
-        if let bicycle=state.cycleObstacle(p),lift<1.1,bicycle.distanceTo(p)<radius-0.004 {return false}
-        return !state.parked.contains{abs($0.p-p).max()<6 && $0.box.distanceTo(p)<radius-0.004}
+        if let bicycle=state.streetCycleObstacle(p),lift<1.1,bicycle.distanceTo(p)<radius-0.004 {return false}
+        return !state.parked.contains{$0.onStreet && abs($0.p-p).max()<6 && $0.box.distanceTo(p)<radius-0.004}
     }
 
     func keepJoOnFoot(from:V2,to:V2)->V2 {
+        guard onPublicStreet else {return to}
         let move=length(to-from)
         var obstacles=streetVehicles(near:from,range:6+move,includeJo:false)
         for w in people where distance_squared(from,w.p)<sq(1+move) && sameStreetLevel(from,w.p) {
@@ -141,6 +142,7 @@ extension Game {
     }
 
     func keepWalkerOnFoot(from:V2,to:V2,sidestep:Bool=false)->V2 {
+        guard !MeridianSentries.enters(to,radius:PavementContact.walkerRadius) else {return from}
         let move=length(to-from)
         var obstacles=streetVehicles(near:from,range:6+move,includeJo:true)
         if streetOnFoot,distance_squared(from,state.pos)<sq(1+move),sameStreetLevel(from,state.pos) {
@@ -148,7 +150,8 @@ extension Game {
         }
         let radius=PavementContact.walkerRadius
         return PavementContact.step(from:from,to:to,radius:radius,around:obstacles,sidestep:sidestep) {
-            streetFooting(from,$0,radius) && (!sidestep || world.pedestrianEdge($0)>=0.31)
+            !MeridianSentries.enters($0,radius:radius) && streetFooting(from,$0,radius) &&
+                (!sidestep || world.pedestrianEdge($0)>=0.31)
         }
     }
 
@@ -175,7 +178,7 @@ extension Game {
             let nose=(model.width*abs(dot(dir,right(f)))+model.length*abs(dot(dir,f)))*0.5
             return ahead>0 && ahead<nose+min(28,2+0.87*speed) && abs(across)<width+0.48 && sameStreetLevel(centre,p)
         }
-        if let car=state.car,approaching(state.pos,state.yaw,state.direction*state.speed+right(state.direction)*state.slide,
+        if onPublicStreet,let car=state.car,approaching(state.pos,state.yaw,state.direction*state.speed+right(state.direction)*state.slide,
                                          car.model,hornClock>0) {return true}
         for car in traffic where approaching(car.p,car.yaw,dir(car.yaw)*car.speed,car.model) {return true}
         for car in state.law.cops where approaching(car.p,car.yaw,dir(car.yaw)*car.speed,.patrol) {return true}
@@ -227,6 +230,7 @@ extension Game {
     }
 
     func keepDriverClear(from:V2,yaw:Float,to:V2,model:Vehicle)->V2 {
+        guard onPublicStreet else {return to}
         let path=PavementContact.Motion(from:from,to:to,yaw:yaw,endYaw:state.yaw,model:model)
         guard let stop=streetVehicleStop(path,includeJo:false) else {return to}
         let n=stop.normal(path)

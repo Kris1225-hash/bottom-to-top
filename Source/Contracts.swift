@@ -131,6 +131,7 @@ struct ActiveJob:Codable {
 struct TracePoint:Codable {
     var p:V2
     var yaw:Float
+    var storey:MultiStorey.Support?
 }
 struct Police:Codable {
     var p:V2
@@ -142,6 +143,8 @@ struct Police:Codable {
     // Optional to keep older road books compatible, even during a chase.
     var travelled:Float?
     var wheelTurn:Float?
+    var sentry:MultiStorey.Portal?
+    var reserveSentry:Bool?
 }
 struct Law:Codable {
     var getaway:Getaway?
@@ -161,17 +164,18 @@ struct Law:Codable {
     var reportedSpeed:Float?
     var descriptionAtReport:PatrolSubject?
     var searchTime:Float {Float(6+level*2)}
-    mutating func sighting(_ p:V2,_ yaw:Float,_ speed:Float) {
-        report=TracePoint(p:p,yaw:yaw)
+    mutating func sighting(_ p:V2,_ yaw:Float,_ speed:Float,storey:MultiStorey.Support?=nil) {
+        let point=TracePoint(p:p,yaw:yaw,storey:storey)
+        report=point
         reportedSpeed=speed
-        if path.last.map({distance_squared($0.p,p)>sq(2.8)}) ?? true {
-            path.append(TracePoint(p:p,yaw:yaw))
+        if path.last.map({distance_squared($0.p,p)>sq(2.8) || $0.storey != storey}) ?? true {
+            path.append(point)
             if path.count>160 {path.removeFirst(20)}
         }
     }
 }
 struct Run:Codable {
-    static let currentRevision=24
+    static let currentRevision=25
     var pennyBook:PennyDiary?
     var hallBook:HallDiary?
     var loftBook:DooBook?
@@ -179,6 +183,7 @@ struct Run:Codable {
     var pos:V2
     var yaw:Float=0
     var car:Parked?
+    var storey:MultiStorey.Support?
     var bike:Bicycle?
     var helm:Helm?
     var leftAtTresco:Bool?
@@ -228,6 +233,7 @@ struct Run:Codable {
     var railAge:Float?
     var railViaWicker:Bool?
     var vehicleIDs=[Int]()
+    var cairnOwned:Bool?
     var station:Int=0
     var cut:RadioCut?
     var practice:Pressing?
@@ -246,7 +252,7 @@ struct Run:Codable {
     var mph:Int {Int(abs(speed)*2.236936+0.5)}
     var direction:V2 {dir(yaw)}
     var integrity:Float {helm?.hull ?? car?.hp ?? 100}
-    init(_ c:Catalog){pos=c.start;parked=c.vehicles}
+    init(_ c:Catalog){pos=c.start;parked=c.initialFleet}
 }
 struct Archive:Codable {
     var run:Run
@@ -331,7 +337,7 @@ final class SaveBank {
                   r.job.map({contracts.indices.contains($0.id)}) ?? true, r.availableStations.contains(r.station),r.policeLog?.valid != false,r.validPressing,r.validDarts,
                   r.pin.map({abs($0.x)<50000 && abs($0.y)<50000}) ?? true,
                   r.railAge.map({(0...BranchTrain.finish).contains($0)}) ?? true,
-                  r.loftBook?.valid != false,r.validStory,r.goodTow,r.validBox,r.validChange,r.validRide,r.validBlackbird,r.validGridArchive,r.vesselOK,r.validSounding,r.validBike,r.validCinema,r.validShift,
+                  r.loftBook?.valid != false,r.validStory,r.validCairn,r.validDeck,r.goodTow,r.validBox,r.validChange,r.validRide,r.validBlackbird,r.validGridArchive,r.vesselOK,r.validSounding,r.validBike,r.validCinema,r.validShift,
                   r.parked.count<4000,r.parked.allSatisfy({abs($0.p.x)<50000 && abs($0.p.y)<50000}) else {
                 throw GameError.message("Incompatible road book")
             }

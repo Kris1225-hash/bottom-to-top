@@ -2,19 +2,19 @@ import Foundation
 import simd
 
 enum Vehicle:Int,CaseIterable,Codable {
-    case hatch, coupe, van, rally, taxi, classic, patrol, truck, wren
-    var name:String {["Midge GT","Vesper S","Parcel 83","Marten RX","Harbour Cab","Kestrel ’71","Division 6","Atlas Freight","Wren 24"][rawValue]}
-    var detail:String {["FRONT DRIVE • HATCH","REAR DRIVE • SPORT","DIESEL • COURIER","ALL WHEEL • RALLY","HYBRID • CAB","REAR DRIVE • CLASSIC","INTERCEPTOR","HAULAGE","LOW ENTRY • MIDIBUS"][rawValue]}
-    var maxSpeed:Float {[43,66,36,55,44,52,59,31,26][rawValue]}
-    var power:Float {[10.7,16.9,7.2,14,9.6,12.2,15.4,5.6,5.1][rawValue]}
-    var grip:Float {[1.06,1.13,0.85,1.22,1,0.89,1.12,0.78,0.91][rawValue]}
-    var turn:Float {[1.1,0.96,0.85,1.12,1,0.92,1,0.74,0.81][rawValue]}
-    var mass:Float {[1,1.25,1.9,1.3,1.48,1.6,1.53,2.6,2.54][rawValue]}
-    var width:Float {[1.85,2.02,2.08,1.96,1.93,2.02,1.97,2.34,2.36][rawValue]}
-    var length:Float {[3.94,4.6,5.35,4.22,4.68,4.92,4.75,7.2,7.36][rawValue]}
-    var height:Float {[1.57,1.27,2.45,1.52,1.69,1.42,1.54,3.22,3.155][rawValue]}
-    var tone:Float {[1.03,1.24,0.76,1.16,0.92,0.8,1.07,0.62,0.67][rawValue]}
-    var paint:Int {[0xef492d,0xffb526,0xe9dfbd,0x38a7bc,0x20333c,0x7bb48d,0xe5edf0,0xc54938,0xf9ae33][rawValue]}
+    case hatch, coupe, van, rally, taxi, classic, patrol, truck, wren, cairn
+    var name:String {["Midge GT","Vesper S","Parcel 83","Marten RX","Harbour Cab","Kestrel ’71","Division 6","Atlas Freight","Wren 24","Cairn Six"][rawValue]}
+    var detail:String {["FRONT DRIVE • HATCH","REAR DRIVE • SPORT","DIESEL • COURIER","ALL WHEEL • RALLY","HYBRID • CAB","REAR DRIVE • CLASSIC","INTERCEPTOR","HAULAGE","LOW ENTRY • MIDIBUS","TWIN TURBO • STRAIGHT SIX"][rawValue]}
+    var maxSpeed:Float {[43,66,36,55,44,52,59,31,26,CairnSix.maximumSpeed][rawValue]}
+    var power:Float {[10.7,16.9,7.2,14,9.6,12.2,15.4,5.6,5.1,CairnSix.power][rawValue]}
+    var grip:Float {[1.06,1.13,0.85,1.22,1,0.89,1.12,0.78,0.91,1.18][rawValue]}
+    var turn:Float {[1.1,0.96,0.85,1.12,1,0.92,1,0.74,0.81,0.99][rawValue]}
+    var mass:Float {[1,1.25,1.9,1.3,1.48,1.6,1.53,2.6,2.54,1.54][rawValue]}
+    var width:Float {[1.85,2.02,2.08,1.96,1.93,2.02,1.97,2.34,2.36,CairnSix.width][rawValue]}
+    var length:Float {[3.94,4.6,5.35,4.22,4.68,4.92,4.75,7.2,7.36,CairnSix.length][rawValue]}
+    var height:Float {[1.57,1.27,2.45,1.52,1.69,1.42,1.54,3.22,3.155,CairnSix.height][rawValue]}
+    var tone:Float {[1.03,1.24,0.76,1.16,0.92,0.8,1.07,0.62,0.67,1.15][rawValue]}
+    var paint:Int {[0xef492d,0xffb526,0xe9dfbd,0x38a7bc,0x20333c,0x7bb48d,0xe5edf0,0xc54938,0xf9ae33,CairnSix.factoryColour][rawValue]}
 }
 // All dimensions are measured on the near Blender body. Hinge, leading
 // rake and latch line differ even on vehicles that share seat furniture.
@@ -35,6 +35,7 @@ struct DoorShape {
         case .patrol:(x,back,hinge,top,sill,belt,roof)=(0.918,-0.280,0.818,0.363,0.284,0.868,1.298)
         case .truck:(x,back,hinge,top,sill,belt,roof)=(1.14,2.025,3.017,3.017,1.206,1.843,2.586)
         case .wren:(x,back,hinge,top,sill,belt,roof)=(1.154,1.959,3.031,3.031,0.510,1.176,2.322)
+        case .cairn:(x,back,hinge,top,sill,belt,roof)=CairnSix.door
         }
     }
 }
@@ -48,6 +49,7 @@ struct Parked:Codable {
     var hp:Float=100
     var rim:Int?
     var wear:PanelWear?
+    var storey:MultiStorey.Support?
     var box:OBB {OBB(p,V2(model.width,model.length),yaw)}
 }
 enum SiteType:String,Codable {
@@ -285,6 +287,7 @@ final class Catalog {
         Platers.install(self)
         TramWorks.install(self)
         Doocot.register(self)
+        MultiStorey.install(self)
         layStairFlagstones()
         placeYardProps(clyde:true)
         // Every plot and terrain modifier must be present for the LOD survey.
@@ -384,6 +387,7 @@ final class Catalog {
         let body=obj.body
         let key=Tile(p)
         for k in -1...1 {for j in -1...1 {occupied[parcelKey.offset(j,k),default:[]].append(parcel)}}
+        if !special && MultiStorey.replaces(p,kind) {return}
         // The access routes to the Clyde cross a few older tree belts.
         // Keep their survey reservations, never the trunks in a live lane.
         if (kind == .oak || kind == .pine || kind == .tree),Canting.here(p),
@@ -826,6 +830,7 @@ extension Catalog {
         return walkSurfaces[Tile(p,32)]?.contains(where:{$0.height(at:p) != nil})==true
     }
     func contactY(_ p:V2)->Float {
+        if let s=MultiStorey.approach(p),let h=MultiStorey.height(at:.init(p:p,support:s)) {return h}
         if let y=Canting.surface(p) {return y}
         if Platers.apron.distanceTo(p)<=0 {return Platers.level}
         if TramWorks.near(p) {return TramWorks.deck}
@@ -1055,6 +1060,7 @@ extension Catalog {
     }
     func ground(_ p:V2,_ edge:Float)->Float {
         let ground=graded(p,edge)
+        if MultiStorey.near(p,5),edge>0.4 {return MultiStorey.ground(p,ground)}
         if TramWorks.near(p,11) {return TramWorks.ground(p,edge,ground)}
         if Canting.near(p,23) {return Canting.ground(p,edge,ground)}
         if riverStreet && SteelValley.nearby(p,28) {return steel.landscape(p,ground)}

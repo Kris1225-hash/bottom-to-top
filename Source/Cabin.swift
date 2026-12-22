@@ -4,17 +4,21 @@ import simd
 extension Chassis {
     // One suspension and road frame for the outside, bonnet, lamp emitters
     // and seat. Sample each contact on the same surface as the wheels.
-    static func frame(_ catalog:Catalog,_ p:V2,_ yaw:Float,_ car:Vehicle,_ full:Bool)->Basis {
+    static func frame(_ catalog:Catalog,_ p:V2,_ yaw:Float,_ car:Vehicle,_ full:Bool,_ support:MultiStorey.Support?=nil)->Basis {
         let f=dir(yaw),r=right(f)
-        var ground=catalog.contactY(p)
+        var ground=catalog.standingY(p,support)
         var pitch=atan(gradeSlope(p.y)*f.y)
         var roll=atan(gradeSlope(p.y)*r.y)
-        if full {
-            let spacing=car.length*0.34
-            let front=catalog.contactY(p+f*spacing),back=catalog.contactY(p-f*spacing)
+        if full || support != nil {
+            let axle=car.length*0.34
+            let nose=car == .cairn ? CairnSix.frontAxle:axle
+            let tail=car == .cairn ? -CairnSix.rearAxle:axle
+            let halfTrack=car == .cairn ? CairnSix.track:1
+            let front=catalog.floorProbe(p+f*nose,p,support),back=catalog.floorProbe(p-f*tail,p,support)
             ground=max(ground-0.05,(front+back)*0.5)
-            pitch=clamp(atan((front-back)/(spacing*2)),-0.5,0.5)
-            roll=clamp(atan((catalog.contactY(p+r)-catalog.contactY(p-r))*0.5),-0.35,0.35)
+            pitch=clamp(atan((front-back)/(nose+tail)),-0.5,0.5)
+            let crown=catalog.floorProbe(p+r*halfTrack,p,support)-catalog.floorProbe(p-r*halfTrack,p,support)
+            roll=clamp(atan(crown/(halfTrack*2)),-0.35,0.35)
         }
         return Basis(v3(p,ground+0.008),yaw,pitch,roll)
     }
@@ -23,7 +27,7 @@ extension Chassis {
 extension Vehicle {
     var cabin:String {
         switch self {
-        case .coupe,.rally:return "cabin_sport"
+        case .coupe,.rally,.cairn:return "cabin_sport"
         case .classic:return "cabin_classic"
         case .truck,.van:return "cabin_work"
         case .wren:return "cabin_wren"
@@ -33,6 +37,7 @@ extension Vehicle {
     var eye:V3 {
         // In the commercial vehicles the cab sits above the front axle.
         if self == .wren {return V3(0.546,1.803,2.391)}
+        if self == .cairn {return CairnSix.eye}
         let x=width*0.195
         let heights:[Float]=[1.258,1.046,1.829,1.241,1.312,1.131,1.174,2.393]
         let seat:[Float]=[-0.173,-0.239,0.867,-0.120,0.041,-0.482,-0.094,2.37]
@@ -51,14 +56,15 @@ struct DrivingSeat {
     let field:Float
     let phase:Float
     let wet:Float
-    static let screenBase=V3(0,-0.196,0.855)
-    static let screenUp=V3(0,0.8,-0.6)
-    static let hubs:[Float]=[-0.419,0.25]
-    static let start:Float=0.064
-    static let sweep:Float=1.658
+    static let screenBase=WiperSweep.standard.base
+    static let screenUp=WiperSweep.standard.up
+    static let hubs=[WiperSweep.standard.hubs.x,WiperSweep.standard.hubs.y]
+    static let start=WiperSweep.standard.start
+    static let sweep=WiperSweep.standard.arc
     static let period:Float=1.54
-    static let inner:Float=0.112,outer:Float=0.61
-    var blade:Float {Self.start+Self.sweep*(0.5-0.5*cos(2*pi*phase))}
+    static let inner=WiperSweep.standard.inner,outer=WiperSweep.standard.outer
+    var wipers:WiperSweep {model == .cairn ? .cairn:.standard}
+    var blade:Float {wipers.angle(phase)}
     var active:Bool {wet>0.032}
     var local:Viewpoint {Viewpoint(eye:offset,target:offset+gaze,fov:field)}
     var eye:V3 {shell.at(model.eye+offset)}
@@ -77,7 +83,7 @@ struct DrivingSeat {
     init(_ game:Game,_ vehicle:Vehicle,_ orbit:Float,_ lift:Float) {
         let s=game.visible
         model=vehicle
-        let root=Chassis.frame(game.catalog,s.pos,s.yaw,vehicle,true)
+        let root=Chassis.frame(game.catalog,s.pos,s.yaw,vehicle,true,s.storey)
         shell=Chassis(root,V2(game.pitch,game.lean),s.steer,game.tireSpin*0.35).shell
         let head=clamp(orbit,-1.236,1.236)
         let look=clamp(-0.125-lift,-0.501,0.307)
@@ -89,9 +95,15 @@ struct DrivingSeat {
         offset=V3(x,y+0.003*sin(s.clock*3.1),0)
         gaze=v3(dir(head)*cos(look),sin(look))
         field=1.153+0.047*sat(abs(s.speed)/44)
-        wet=s.rain
+        wet=MultiStorey.underCover(root.at(vehicle.eye)) ? 0:s.rain
         let t=s.clock/Self.period
         phase=wet>0.032 ? t-floor(t):0
+    }
+}
+
+enum CairnBonnet {
+    static let part=ArtLibrary.shared?[Vehicle.cairn.asset,0].map {
+        BodySkin.bonnet($0[joint:"body"],start:CairnSix.door.hinge-0.009,height:0.545...(CairnSix.door.belt+0.105))
     }
 }
 
@@ -101,7 +113,7 @@ extension DrivingSeat {
         Basis(wheel,0,-0.244).moved(.zero,0,0,-steer*1.241)
     }
     static func arm(_ hub:Float,_ theta:Float,_ radius:Float)->V3 {
-        screenBase+V3(hub-cos(theta)*radius,0,0)+screenUp*(sin(theta)*radius)
+        WiperSweep.standard.point(hub,theta,radius)
     }
     static func ratio(_ s:Run)->Float {
         MotorReading.ratio(s)
@@ -119,7 +131,7 @@ extension Mesh {
         let sport=car.model.cabin=="cabin_sport"
         let classic=car.model == .classic
         let warm=classic || car.model == .hatch
-        let glow=warm ? 0xffc273:sport ? 0x9ce9fc:0x8af5c9
+        let glow=car.model == .cairn ? 0xf7cc92:warm ? 0xffc273:sport ? 0x9ce9fc:0x8af5c9
         drawPart(asset[joint:"body"],.identity,palette)
         let wheel=asset[joint:"wheel"]
         drawPart(wheel,DrivingSeat.wheelBasis(s.steer),palette)
@@ -130,23 +142,24 @@ extension Mesh {
             roadTrim(seat,s,trim,ink,color,classic)
             s.pillion?.cabin(self,seat,s.clock)
         }
-        for x in DrivingSeat.hubs {
+        let sweep=seat.wipers
+        for x in [sweep.hubs.x,sweep.hubs.y] {
             let angle=seat.active ? seat.blade:0.012
-            let a=DrivingSeat.arm(x,angle,DrivingSeat.inner)
-            let b=DrivingSeat.arm(x,angle,DrivingSeat.outer)
+            let a=sweep.point(x,angle,sweep.inner)
+            let b=sweep.point(x,angle,sweep.outer)
             let mid=lerp(a,b,0.54)
             let tab=V3(0,0.009,0.011)
             segment(a,b,0.0095,ink,.rubber,0.011)
             segment(lerp(a,mid,0.22)+tab,mid+tab*2,0.006,trim,.matte)
             segment(lerp(b,mid,0.19)+tab,mid+tab*2,0.006,trim,.matte)
-            segment(DrivingSeat.arm(x,angle,0),mid+tab*2,0.012,ink,.matte)
+            segment(sweep.point(x,angle,0),mid+tab*2,0.012,ink,.matte)
             box(mid+tab,V3(0.018,0.023,0.023),trim)
         }
-        mirrorAssembly()
+        mirrorAssembly(seat)
         for side:Float in [-1,1] {
             let start=v.count
             wingMirror(side,seat,color)
-            if side<0 {s.pillion?.swingCabinPanel(self,from:start)}
+            if side<0 {s.pillion?.swingCabinPanel(self,from:start,seat:seat)}
         }
         instrument(s,false,glow)
         instrument(s,true,glow)
@@ -154,39 +167,53 @@ extension Mesh {
         t = .identity
     }
     private func roadTrim(_ seat:DrivingSeat,_ s:Run,_ trim:V3,_ ink:V3,_ color:V3,_ classic:Bool) {
+        let cairn=seat.model == .cairn
+        let eye=seat.model.eye,door=CairnSix.door
         // Join the scuttle to the hinges below the visible sweep.
-        box(V3(-0.37,-0.432,0.839),V3(1.65,0.405,0.212),ink)
+        if cairn {
+            box(V3(0,door.belt-0.206,door.hinge-0.091)-eye,V3(1.64,0.395,0.235),ink)
+        } else {
+            box(V3(-0.37,-0.432,0.839),V3(1.65,0.405,0.212),ink)
+        }
         footwell(s,trim,ink,classic)
         for side:Float in [-1,1] {
-            let x:Float=side<0 ? -1.172:0.455
-            let top=V3(x-side*0.108,0.292,0.48)
-            let base=V3(x,-0.235,0.859)
-            let edge=V3(x,0.275,-0.48)
-            segment(edge,V3(x,-0.41,-0.48),0.097,trim,.matte,0.104)
+            let x:Float=cairn ? side*(door.x-0.067)-eye.x:side<0 ? -1.172:0.455
+            let top=cairn ? V3(side*0.672,door.roof-0.041,door.top)-eye:V3(x-side*0.108,0.292,0.48)
+            let base=cairn ? V3(side*0.842,door.belt,door.hinge)-eye:V3(x,-0.235,0.859)
+            let edge=cairn ? V3(side*0.691,door.roof-0.048,door.back)-eye:V3(x,0.275,-0.48)
+            let centre=cairn ? (door.hinge+door.back)/2-eye.z:Float(-0.007)
+            let span=cairn ? door.hinge-door.back:Float(1.79)
+            segment(edge,V3(x,-0.41,edge.z),0.097,trim,.matte,0.104)
             let card=v.count
-            box(V3(x,-0.688,-0.007),V3(0.11,0.491,1.79),ink)
+            box(V3(x,-0.688,centre),V3(0.11,0.491,span),ink)
             box(V3(x-side*0.066,-0.434,0.013),V3(0.118,0.053,0.459),trim)
             box(V3(x-side*0.07,-0.405,0.119),V3(0.107,0.011,0.108),ink)
             for w:Float in [-0.021,0.021] {
                 box(V3(x-side*0.08+w,-0.397,0.127),V3(0.029,0.011,0.04),rgb(0x415363))
             }
-            if side<0 {s.pillion?.swingCabinPanel(self,from:card)}
+            if side<0 {s.pillion?.swingCabinPanel(self,from:card,seat:seat)}
             segment(base,top,0.072,trim,.matte,0.086)
             segment(base+V3(-side*0.032,0,-0.023),top+V3(-side*0.026,0,-0.02),0.021,ink,.rubber,0.062)
             segment(base+V3(side*0.032,0,0.016),top+V3(side*0.025,0,0.013),0.034,color,.auto,0.088)
             segment(edge,top,0.101,ink,.matte,0.081)
             // The door tops are visible during shoulder checks.
             let grip=v.count
-            let pull=V3(x,-0.284,0.02)
-            box(pull-up*0.136,V3(0.10,0.378,1.79),trim)
-            box(pull+up*0.062,V3(0.095,0.035,1.75),ink,.rubber)
+            let pull=V3(x,cairn ? door.belt-eye.y-0.035:-0.284,cairn ? centre:0.02)
+            box(pull-up*0.136,V3(0.10,0.378,span),trim)
+            box(pull+up*0.062,V3(0.095,0.035,span-0.04),ink,.rubber)
             box(pull+V3(-side*0.053,-0.028,0.31),V3(0.022,0.026,0.51),classic ? rgb(0xad764c):rgb(0x617281),.metal)
             box(pull+V3(-side*0.06,-0.092,0.29),V3(0.028,0.045,0.19),ink)
             box(pull+V3(-side*0.078,-0.1,0.274),V3(0.024,0.014,0.138),rgb(0x889498),.metal)
-            if side<0 {s.pillion?.swingCabinPanel(self,from:grip)}
+            if side<0 {s.pillion?.swingCabinPanel(self,from:grip,seat:seat)}
         }
-        box(V3(-0.367,0.372,0.05),V3(1.51,0.187,0.926),trim)
-        box(V3(-0.36,0.293,0.463),V3(1.449,0.058,0.068),ink,.rubber)
+        if cairn {
+            let edge=V3(0,door.roof-0.045,door.top)-eye
+            box(edge+V3(0,0.014,-0.636),V3(1.314,0.062,1.28),trim)
+            box(edge,V3(1.349,0.051,0.069),ink,.rubber)
+        } else {
+            box(V3(-0.367,0.372,0.05),V3(1.51,0.187,0.926),trim)
+            box(V3(-0.36,0.293,0.463),V3(1.449,0.058,0.068),ink,.rubber)
+        }
         for x:Float in [-0.79,0.068] {
             box(V3(x,0.306,0.337),V3(0.482,0.068,0.194),rgb(0x2d373a))
             box(V3(x,0.269,0.32),V3(0.41,0.012,0.014),rgb(0x19232a))
@@ -196,6 +223,10 @@ extension Mesh {
     private func bonnet(_ seat:DrivingSeat,_ color:V3) {
         let vehicle=seat.model
         guard vehicle != .truck && vehicle != .wren else {return}
+        if vehicle == .cairn {
+            if let hood=CairnBonnet.part {drawPart(hood,Basis(-vehicle.eye),ArtPaint(paint:color))}
+            return
+        }
         // Match the nose length, shoulder lines and current respray.
         let sports=vehicle == .coupe || vehicle == .rally
         let left = -seat.model.eye.x
@@ -228,15 +259,17 @@ extension Mesh {
             }
         }
     }
-    private func mirrorAssembly() {
+    private func mirrorAssembly(_ seat:DrivingSeat) {
         let ink=rgb(0x101823)
         // Right-hand drive. The mirror belongs over the console. Keep
         // its bracket and glass well away from the sightline over the lane.
-        let centre=V3(-0.364,0.171,0.543)
+        let centre=seat.model == .cairn ? V3(0,1.333,0.219)-seat.model.eye:V3(-0.364,0.171,0.543)
         let arm=centre+V3(0,0.034,0.048)
         segment(centre+V3(0,0.004,0.033),arm,0.018,ink,.rubber)
-        segment(arm,V3(centre.x,0.284,0.472),0.018,ink,.rubber,0.018)
-        box(V3(centre.x,0.273,0.483),V3(0.079,0.041,0.053),ink)
+        let mount=seat.model == .cairn ? V3(0,CairnSix.height-0.058,CairnSix.door.top-0.027)-seat.model.eye:
+            V3(centre.x,0.284,0.472)
+        segment(arm,mount,0.018,ink,.rubber,0.018)
+        box(mount+V3(0,-0.011,0.011),V3(0.079,0.041,0.053),ink)
         box(centre+V3(0,0,0.019),V3(0.226,0.071,0.028),ink)
         box(centre+V3(0,-0.039,0.008),V3(0.041,0.011,0.022),ink)
         box(centre+V3(0,0,0.0058),V3(0.216,0.060,0.013),rgb(0x495057),.trim)
@@ -340,9 +373,10 @@ struct Glass {
         vertical=V4(local.vertical*scale,seat.phase)
         forward=V4(local.forward,seat.wet)
         eye=V4(seat.offset,abs(speed))
-        base=V4(DrivingSeat.screenBase,DrivingSeat.hubs[0])
-        up=V4(DrivingSeat.screenUp,DrivingSeat.hubs[1])
-        sweep=V4(DrivingSeat.start,DrivingSeat.sweep,DrivingSeat.inner,DrivingSeat.outer)
+        let wipers=seat.wipers
+        base=V4(wipers.base,wipers.hubs.x)
+        up=V4(wipers.up,wipers.hubs.y)
+        sweep=V4(wipers.start,wipers.arc,wipers.inner,wipers.outer)
     }
 }
 
@@ -414,6 +448,7 @@ extension DrivingSeat {
     }
     func wingLocation(_ side:Float)->V3 {
         if model == .wren {return V3(side>0 ? 0.777:-1.894,-0.044,1.094)}
+        if model == .cairn {return V3(CairnSix.mirror.x*side,CairnSix.mirror.y,CairnSix.mirror.z)-model.eye}
         return Self.wingPoint(side)
     }
     func wingVisible(_ side:Float,_ aspect:Float)->Bool {
@@ -424,7 +459,8 @@ extension DrivingSeat {
     }
     func wing(_ side:Float)->Viewpoint {
         let glass=wingLocation(side)
-        let p=shell.at(V3(side*(model.width*0.5+0.191),model.eye.y+glass.y,model.eye.z+glass.z))
+        let outside=model == .cairn ? CairnSix.mirror.x+0.052:model.width*0.5+0.191
+        let p=shell.at(V3(side*outside,model.eye.y+glass.y,model.eye.z+glass.z))
         let direction=shell.rotate(V3(side*0.244,-0.145,-1))
         return Viewpoint(eye:p,target:p+direction*28,fov:0.674)
     }
@@ -436,7 +472,8 @@ extension Mesh {
         let root=Basis(centre,side*(side>0 ? 0.47:0.74),-0.075)
         let ink=rgb(0x141d26)
         let bus=seat.model == .wren
-        let hinge=bus ? V3(side>0 ? 0.521:-1.575,0.243,0.931):V3(side>0 ? 0.481:-1.2,-0.207,0.762)
+        let hinge=seat.model == .cairn ? V3(side*0.892,0.947,0.672)-seat.model.eye:
+            bus ? V3(side>0 ? 0.521:-1.575,0.243,0.931):V3(side>0 ? 0.481:-1.2,-0.207,0.762)
         let ball=root.at(V3(-side*0.045,-0.018,0.048))
         segment(hinge,ball,0.034,ink,.rubber,0.047)
         segment(hinge-up*0.014,ball,0.03,paint,.auto,0.044)

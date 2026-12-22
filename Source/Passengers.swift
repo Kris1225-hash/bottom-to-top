@@ -187,7 +187,7 @@ extension Mesh {
 extension Camera {
     func busStopView(_ c:Catalog,_ s:Run,_ trip:BusShift)->Viewpoint {
         let stop=c.steel.stops[trip.stop]
-        let stage=Chassis.frame(c,s.pos,s.yaw,.wren,true)
+        let stage=Chassis.frame(c,s.pos,s.yaw,.wren,true,s.storey)
         // Look down the pavement from just beyond the flag, between the
         // posts and the shelter. Stay clear of both the queue and the road.
         let from=stop.point(-2.68,6.06)

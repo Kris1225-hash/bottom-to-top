@@ -44,18 +44,19 @@ struct Pillion {
         let d=DoorShape(seat.model),eye=seat.model.eye
         // The cockpit's separate cushion is centred at (-.768,-.534,.012)
         // in eye coordinates, with its top at -.45 and the roof at +.28.
-        let pelvis=eye+V3(-0.768,-0.365,-0.032)
+        let cairn=seat.model == .cairn
+        let pelvis=cairn ? V3(-d.hip.x,d.hip.y,d.hip.z):eye+V3(-0.768,-0.365,-0.032)
         let previous=mesh.eyeForPortraits
         mesh.eyeForPortraits=seat.offset
         defer {mesh.eyeForPortraits=previous}
-        figure(mesh,Basis(-eye),d,pelvis,eye.y-0.867,eye.y+0.273,time,0)
+        figure(mesh,Basis(-eye),d,pelvis,cairn ? d.deck:eye.y-0.867,cairn ? d.roof:eye.y+0.273,time,0)
     }
 
     /// Apply to the first-person left door card and wing-mirror vertices
     /// immediately after appending each part, leaving the A/B pillars fixed.
-    func swingCabinPanel(_ mesh:Mesh,from first:Int) {
+    func swingCabinPanel(_ mesh:Mesh,from first:Int,seat:DrivingSeat) {
         guard angle>0 else {return}
-        let pivot=V3(-1.172,-0.235,0.859)
+        let pivot=seat.model == .cairn ? DoorShape(.cairn).pivot(-1)-seat.model.eye:V3(-1.172,-0.235,0.859)
         let hinge=Basis(pivot,angle).moved(-pivot)
         for i in first..<mesh.v.count {
             mesh.v[i].pos=hinge.at(mesh.v[i].pos)

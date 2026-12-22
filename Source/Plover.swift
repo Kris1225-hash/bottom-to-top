@@ -44,6 +44,7 @@ struct Bicycle:Codable {
     static let fullLock:Float=0.55
     static let color=0x1bad98
     var stand:V2?=Self.depot
+    var storey:MultiStorey.Support?
     var parkedYaw:Float=0
     var wheel:Float=0
     var crank:Float=0
@@ -66,7 +67,8 @@ extension Run {
     // Broad phase keeps cycling costs away from the rest of the map.
     func cycleObstacle(_ p:V2,_ range:Float=5)->OBB? {
         let cycle=plover
-        guard let q=cycle.stand,abs(p-q).max()<range else {return nil}
+        guard let q=cycle.stand,abs(p-q).max()<range,
+              (cycle.storey==nil && storey==nil) || canReach(q,on:cycle.storey) else {return nil}
         return cycle.box
     }
     var validBike:Bool {
@@ -114,7 +116,7 @@ extension Game {
     func mountPlover() {
         var cycle=state.plover
         guard bikeInReach,let at=cycle.stand,let box=cycle.box else {return}
-        if state.parked.contains(where:{distance_squared($0.p,at)<49 && $0.box.penetration(box)>0.01}) {
+        if state.parked.contains(where:{distance_squared($0.p,at)<49 && state.canReach($0.p,on:$0.storey) && $0.box.penetration(box)>0.01}) {
             say("Move the car away from the bike");return
         }
         if traffic.contains(where:{distance_squared($0.p,at)<25 && $0.box.penetration(box) > -0.18}) {
@@ -122,7 +124,7 @@ extension Game {
         }
         transfer=nil
         mounting=Mounting(state.pos,state.yaw,at,cycle.parkedYaw,true)
-        state.pos=at;state.yaw=cycle.parkedYaw
+        state.pos=at;state.yaw=cycle.parkedYaw;state.storey=cycle.storey
         cycle.stand=nil;state.bike=cycle
         state.velocity = .zero;state.slide=0;state.steer=0;state.speed=0;state.lift=0;state.airborne=0
         brakeLights=false;lean=0;pitch=0;drift=0
@@ -133,7 +135,7 @@ extension Game {
         guard abs(state.speed)<2.25 else {say("Slow below 5 mph to step off");return}
         let f=state.direction,side=right(f)
         let rack=OBB(state.pos,V2(0.69,1.78),state.yaw)
-        if state.parked.contains(where:{distance_squared($0.p,rack.p)<49 && rack.penetration($0.box)>0.01}) ||
+        if state.parked.contains(where:{distance_squared($0.p,rack.p)<49 && state.canReach($0.p,on:$0.storey) && rack.penetration($0.box)>0.01}) ||
            (catalog.walls[Tile(rack.p,32)] ?? []).contains(where:{$0.type != 3 && rack.penetration($0.shape)>0.024}) {
             say("Make room for the handlebars");return
         }
@@ -144,11 +146,12 @@ extension Game {
             guard catalog.clearForFoot(q,0.43),catalog.clearForFoot(lerp(q,state.pos,0.5),0.29),
                   abs(catalog.contactY(q)-catalog.contactY(state.pos))<0.4,!floorHazard(q),
                   length_squared(catalog.countryCollision(q,0.44))<0.00001,
-                  !state.parked.contains(where:{$0.box.distanceTo(q)<0.51}),
+                  !state.parked.contains(where:{$0.box.distanceTo(q)<0.51 && state.canReach($0.p,on:$0.storey)}),
+                  let landing=deckExit(q),
                   !traffic.contains(where:{distance_squared(q,$0.p)<sq(4)}) else {continue}
             b.stand=state.pos;b.parkedYaw=angle(state.yaw);b.effort=0;b.lean=0
             mounting=Mounting(q,state.yaw,state.pos,state.yaw,false)
-            state.bike=b;state.pos=q;state.steer=0;state.slide=0;state.speed=0
+            state.bike=b;state.pos=q;state.storey=landing.support.saved;state.steer=0;state.slide=0;state.speed=0
             state.velocity = .zero;state.lift=0;state.airborne=0
             sound?(.latch);emit("parked Plover");refresh()
             return
@@ -175,9 +178,10 @@ extension Game {
     func ride(_ dt:Float,_ control:Control) {
         guard var bike=state.bike,bike.mounted else {return}
         let p=state.pos,f=state.direction
-        let paving=world.edgeDistance(p)<2.3 || catalog.paved(p)
+        let deck=state.storey != nil || MultiStorey.near(p,7)
+        let paving=state.storey != nil || world.edgeDistance(p)<2.3 || catalog.paved(p)
         let wet=sat(state.wet)
-        let rise=clamp((catalog.contactY(p+f*0.75)-catalog.contactY(p-f*0.75))/1.5,-0.15,0.15)
+        let rise=clamp((catalog.floorProbe(p+f*0.75,p,state.storey)-catalog.floorProbe(p-f*0.75,p,state.storey))/1.5,-0.15,0.15)
         let v=state.speed
         let throttle=control.brake ? 0:sat(control.gas)
         let pushing=control.boost && throttle>0.15
@@ -215,10 +219,10 @@ extension Game {
             let probe=dest+forward*along
             var correction=catalog.obstruction(probe,0.35)
             correction+=catalog.countryCollision(probe+correction,0.35)
-            for parked in state.parked where abs(parked.p.y-probe.y)<5 && distance_squared(parked.p,probe)<25 {
+            for parked in state.parked where !deck && abs(parked.p.y-probe.y)<5 && distance_squared(parked.p,probe)<25 {
                 correction+=parked.box.push(probe+correction,radius:0.4)
             }
-            for i in traffic.indices where distance_squared(traffic[i].p,probe)<sq(5) {
+            for i in traffic.indices where state.storey?.aboveGround != true && distance_squared(traffic[i].p,probe)<sq(5) {
                 let c=traffic[i]
                 let body=OBB(c.p,V2(c.model.width,c.model.length),c.yaw)
                 let step=body.push(probe+correction,radius:0.39)
@@ -227,7 +231,7 @@ extension Game {
                     correction+=step
                 }
             }
-            for walker in people where distance_squared(probe,walker.p)<1.5 {
+            for walker in people where state.storey?.aboveGround != true && distance_squared(probe,walker.p)<1.5 {
                 let away=probe+correction-walker.p
                 if length_squared(away)<sq(0.64) {correction+=unit(away)*(0.64-length(away))}
             }
@@ -239,6 +243,16 @@ extension Game {
         if distance_squared(p,dest)>sq(abs(velocity)*dt+0.28) ||
            abs(catalog.contactY(dest)-catalog.contactY(p))>0.35 || floorHazard(dest) {
             strike=abs(velocity);dest=p;yaw=state.yaw;velocity=0
+        }
+        if deck {
+            let body=MultiStorey.Body.vehicle(width:0.69,length:1.78,height:1.85,yaw:yaw)
+            let motion=MultiStorey.step(state.atMeridian,toward:dest,body:body,fromYaw:state.yaw,
+                                       exteriorY:catalog.contactY(dest),occupied:state.deckObstacles(p))
+            if !motion.reached {
+                strike=max(strike,abs(velocity));velocity=0
+                yaw=angle(state.yaw+angle(yaw-state.yaw)*motion.fraction)
+            }
+            dest=motion.pose.p;bike.storey=motion.pose.support.saved;state.storey=bike.storey
         }
         if strike>0.25 {
             velocity=sign(velocity)*max(0,abs(velocity)-strike*1.25)

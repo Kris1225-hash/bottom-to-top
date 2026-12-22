@@ -325,7 +325,7 @@ extension Jobs {
             if turn>0.12 {thrown+=1}
             worst=max(worst,turn)
         }
-        check(thrown==0,"brushing a wall at 30 mph doesn't swing the car across the road (\(thrown) of 9 cars did, by up to \(inDegrees(worst))°)")
+        check(thrown==0,"brushing a wall at 30 mph doesn't swing the car across the road (\(thrown) of \(Vehicle.allCases.count) cars did, by up to \(inDegrees(worst))°)")
 
         // Stopped right beside a parked Midge, as after a light touch. Pull
         // away on full lock, forwards then backwards, and compare it with
@@ -482,7 +482,7 @@ extension Jobs {
                 if !box.valid || m.rpm>m.limit || m.rpm<640 {healthy=false}
             }
         }
-        check(healthy,"all automatic shifts stay within the saved range on all nine cars")
+        check(healthy,"all automatic shifts stay within the saved range on every car")
     }
 
     // Hills don't affect cars yet. This is here for when they do.
@@ -508,5 +508,92 @@ extension Jobs {
         }
         let names=stuck.isEmpty ? "":" (not "+stuck.joined(separator:", ")+")"
         check(stuck.isEmpty,"every car can pull away on the steepest road"+names)
+    }
+}
+
+extension Jobs {
+    static func cairnHandling(_ c:Catalog,_ check:(Bool,String)->Void) {
+        let root=URL(fileURLWithPath:"Build/CairnRoadBooks",isDirectory:true).appendingPathComponent(UUID().uuidString)
+        defer {try? FileManager.default.removeItem(at:root)}
+        let rig=HandlingRig(c:c,root:root)
+        let w=c.world,from=w.place("m6",54).s
+        func at(_ metres:Float)->RoadSample {w.sample(w.main,from+metres)}
+        func aim(_ game:Game,_ look:Float,_ offset:Float=0)->Float {
+            let progress=w.progress(game.state.pos)
+            let target=w.sample(w.main,progress+look,offset:offset).p
+            return clamp(angle(yawOf(target-game.state.pos)-game.state.yaw)*2.2,-1,1)
+        }
+        let start=at(0)
+        print("  M6 performance • \(start.p) yaw \(yawOf(start.f))")
+
+        func accelerate(_ car:Vehicle)->(mph60:Float,mph100:Float,quarter:Float,top:Float,shifts:[Int],contacts:Int) {
+            let g=rig.drive(car,start)
+            g.state.wet=0
+            var elapsed:Float=0,travel:Float=0
+            var sixty:Float=0,hundred:Float=0,quarter:Float=0
+            var shifts=[Int]()
+            while elapsed<23 && g.mode == .street && travel<690 {
+                let before=g.state.pos
+                g.step(rig.dt,Control(gas:1,steer:aim(g,max(9,g.state.speed*0.7))))
+                elapsed+=rig.dt
+                travel+=distance(before,g.state.pos)
+                let n=MotorReading(g.state).selection
+                if shifts.last != n {shifts.append(n)}
+                if sixty==0 && g.state.speed>=26.8224 {sixty=elapsed}
+                if hundred==0 && g.state.speed>=44.704 {hundred=elapsed}
+                if quarter==0 && travel>=402.336 {quarter=elapsed}
+            }
+            return (sixty,hundred,quarter,g.state.record,shifts,g.state.contacts)
+        }
+        let six=accelerate(.cairn),vesper=accelerate(.coupe),marten=accelerate(.rally)
+        func log(_ model:Vehicle,_ time:(mph60:Float,mph100:Float,quarter:Float,top:Float,shifts:[Int],contacts:Int)) {
+            print(String(format:"  %@ • 0–60 %.2fs • 0–100 %.2fs • quarter %.2fs • %.2f m/s • %@ • %d contacts",
+                         model.name,time.mph60,time.mph100,time.quarter,time.top,time.shifts.description,time.contacts))
+        }
+        log(.cairn,six);log(.coupe,vesper);log(.rally,marten)
+        check(six.mph60>0 && six.mph60<vesper.mph60 && six.mph60<marten.mph60 &&
+              six.mph100>0 && six.mph100<0.98*min(vesper.mph100,marten.mph100) &&
+              six.quarter>0 && six.quarter<vesper.quarter,
+              "Cairn pulls harder than both sports models through the quarter mile")
+        check(six.top>0.97*Vehicle.cairn.maxSpeed && six.top<=Vehicle.cairn.maxSpeed+0.01 &&
+              six.shifts.filter{$0>0}==[1,2,3,4,5,6] && max(six.contacts,vesper.contacts,marten.contacts)==0,
+              "real road reaches sixth at top speed without a skipped gear or contact")
+
+        let g=rig.drive(.cairn,at(286),26.8224)
+        let initReading=MotorReading(g.state)
+        check(initReading.cylinders==6 && initReading.limit==7350 && initReading.selection==3,
+              "the six-cylinder engine exposes the matching limiter and gear at 60 mph")
+        for _ in 0..<100 where g.state.speed>0.5 {
+            g.step(rig.dt,Control(gas:-1,steer:aim(g,max(9,g.state.speed*0.7))))
+        }
+        let brakeDistance=distance(at(286).p,g.state.pos)
+        print(String(format:"  Cairn 60 mph stop • %.1f m",brakeDistance))
+        check(g.state.speed<=0.5 && g.brakeLights && brakeDistance>14 && brakeDistance<21 && g.state.contacts==0,
+              "controlled 60 mph stop uses the footbrake with no physical contact")
+        for _ in 0..<15 {g.step(rig.dt,Control())}
+        check(MotorReading(g.state).selection==0 && MotorReading(g.state).rpm>=CairnSix.idle,
+              "shifter returns to neutral as the car stops")
+        for _ in 0..<120 {g.step(rig.dt,Control(gas:-1))}
+        check(g.state.speed<0 && g.state.speed>=(-12.01) &&
+              MotorReading(g.state).selection == -1 && g.state.contacts==0,
+              "reverse works with the same gearbox after releasing the footbrake")
+
+        // Gentle, progressively tighter lane changes around a real curve.
+        // The steering target is inside the passing envelope of both axles.
+        let curve=rig.drive(.cairn,at(381),24)
+        var worst:Float=0,roll:Float=0
+        for _ in 0..<450 {
+            let hit=w.nearest(curve.state.pos,onlyMain:true)
+            let along=w.progress(curve.state.pos)-from
+            let wheel=aim(curve,12,1.25*sin(along*0.067))
+            let gas=clamp((24-curve.state.speed)*0.20+0.036,-0.17,0.32)
+            curve.step(rig.dt,Control(gas:gas,steer:wheel))
+            worst=max(worst,abs(hit.edge+Surface.motorway.width*0.5-Surface.motorway.lane))
+            roll=max(roll,abs(curve.lean))
+        }
+        print(String(format:"  Cairn at speed • %.2fm max nominal lane deviation • %.2f° roll • %.2f m/s out",worst,roll*180/pi,curve.state.speed))
+        check(worst<2.3 && (0.006...0.067).contains(roll) && curve.state.contacts==0 && curve.state.speed>22 &&
+              Vehicle.cairn.steeringLimit(55)<Vehicle.coupe.steeringLimit(55),
+              "stable high-speed steering stays in lane and the lower roll still reads")
     }
 }

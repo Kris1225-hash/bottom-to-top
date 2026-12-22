@@ -255,9 +255,16 @@ struct Mix {
             // A camera orbit changes the exhaust/intake mix, never the RPM.
             let side=view.map {dot(unit(xz($0.eye)-s.pos),s.direction)} ?? -1
             let hood:Float=cabin>0 ? 0.5:sat(0.5+side*0.5)
-            let pull=g.throttle,drag=(1-ease(0.04,0.21,pull))*ease(3,14,abs(s.speed))
+            let cairn=car.model == .cairn
+            let parked=cairn && (ui.page != .play || !ui.audio)
+            if parked {engine=0}
+            let pull=parked ? 0:g.throttle
+            let drag=parked ? 0:(1-ease(0.04,0.21,pull))*ease(3,14,abs(s.speed))
             mill=MillField(model:car.model.rawValue,gear:gear,rpm:motor.rpm,limit:motor.limit,
                            throttle:pull,coast:drag,speed:abs(s.speed),gain:engine,hood:hood)
+            if cairn && cabin==0,let view {
+                mill.placeCairn(s.pos-xz(view.eye),unit(xz(view.horizontal)))
+            }
         }
         if let trip=g.passage {
             engine=1;wind=0.92;pitch=39;strain=0.72;step=0;slip=0;speed=0.27

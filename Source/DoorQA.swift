@@ -11,6 +11,10 @@ extension QA {
         var count=0
         let only=opt.int("--car",-1)
         for v in Vehicle.allCases where only<0 || only==v.rawValue {
+            if v == .cairn && ArtLibrary.shared?[v.asset,0] == nil {
+                if only==v.rawValue {throw GameError.message("Pack the Cairn before checking its doors")}
+                continue
+            }
             let d=DoorShape(v)
             let id=String(v.rawValue)
             let root=Chassis.frame(g.catalog,m.p,yawOf(m.f),v,true)

@@ -186,8 +186,10 @@ final class Camera {
         }
         let s=g.visible,p=s.pos,drive=s.motoring
         let jump=last==nil || distance_squared(last ?? p,p)>sq(32)
-        let base=s.aboard ? 0:g.catalog.contactY(p)
+        let base=s.aboard ? 0:g.catalog.standingY(p,s.storey)
+        let deck=MultiStorey.near(p,17),covered=s.storey?.sheltered == true
         if jump {smoothed=base;yaw=s.yaw}
+        if deck && abs(smoothed-base)>0.9 {smoothed=base}
         smoothed=mix(smoothed,base,1-exp(-dt*15))
         last=p
         recent-=dt
@@ -250,21 +252,38 @@ final class Camera {
         let room=drive ? nil:g.catalog.studio(p)
         let indoors=room?.inside(p)==true || MeltShop.inside(p) || SoundWatch.inside(p) || Coinage.inside(p) || OldFerry.inside(p) || PennyBank.inside(p) || Platers.inside(p)
         if indoors {radius=min(radius,cam==2 ? 1.72:2.44)}
+        if covered && !close {radius=min(radius,drive ? (s.cycling ? 3.65:cam==1 ? 6.18:5.72):3.61)}
         let offset:Float=s.cycling && cam==2 ? 0.54:drive ? 0:indoors ? 0.52:0.43
         let cycleHeight:Float=cam==1 ? 3.24:cam==2 ? 1.02:1.52
         let heightOffset:Float=s.cycling ? cycleHeight:indoors ? 0.68:drive ? (cam==1 ? 4.61:close ? 0.71:2.11)+moving*0.17:(cam==1 ? 1.74:0.88)
         let extra=clamp(lift,-0.32,0.92)
         let upT=heightOffset+sin(extra)*radius
         let shoulder=v3(r*offset)
-        let grade=gradeSlope(p.y)*f.y
+        var grade=gradeSlope(p.y)*f.y
+        if s.storey != nil {grade=clamp((g.catalog.floorProbe(p+f,p,s.storey)-g.catalog.floorProbe(p-f,p,s.storey))*0.5,-0.24,0.24)}
         var eye=basePos-v3(f*(radius*cos(extra)))+up*(upT-grade*radius)+shoulder
         var target=basePos+v3(f*(drive ? 4.3:2.7))+up*(drive ? 0.12+grade*4.3:0.075)+shoulder
+        if covered && !close {
+            let lookBack=xz(eye)
+            let floor=g.catalog.floorProbe(lookBack,p,s.storey,walking:!drive)
+            // Follow the slope behind the axle. The same camera height
+            // fits beneath a landing and looks over the estate's roof.
+            let liftLimit:Float=drive ? (cam==1 ? 2.75:2.38):2.17
+            eye.y=min(eye.y,floor+liftLimit+clamp(extra*2,-1.01,0.30))
+            eye.y=max(eye.y,floor+0.56)
+            if drive {target.y=smoothed+1.02+grade*4.3}
+        }
         if close && (s.car?.model == .wren || s.car?.model == .truck),let model=s.car?.model {
             // The roof of the commercial vehicles extends over the cab.
             // Mount the camera just behind its lip, including in reverse.
             let front=model.length*0.5-0.94
             eye=basePos+up*(carHeight*0.28+0.14+grade*front)+v3(f*front)
             target=eye+v3(f*10,grade*10-1.56)
+        } else if close && !back && s.car?.model == .cairn {
+            let base=Chassis.frame(g.catalog,p,s.yaw,.cairn,true,s.storey)
+            let shell=Chassis(base,V2(g.pitch,g.lean),s.steer,0).shell
+            eye=shell.at(V3(0,1.44,0.836))
+            target=eye+shell.rotate(v3(dir(angle(rotation-s.yaw))*10,-1.13+10*sin(extra)))
         } else if close && !back {
             eye=basePos+up*(carHeight*0.28+0.14)+v3(f*0.63)
             target=eye+v3(f*10,grade*10-0.87)
@@ -289,9 +308,20 @@ final class Camera {
             }
             eye.y=max(eye.y,g.catalog.contactY(xz(eye))+0.49)
         }
-        let fov:Float=indoors ? 1.16:drive ? (close ? 1.22:1.022+moving*0.14):(cam==2 ? 1.12:1.003)
+        let fov:Float=covered && !close ? (drive ? 1.19:1.12):indoors ? 1.16:drive ? (close ? 1.22:1.022+moving*0.14):(cam==2 ? 1.12:1.003)
         if g.camShake>0 {
             eye+=V3(sin(s.clock*57),cos(s.clock*79),sin(s.clock*83))*(g.camShake*0.135)
+        }
+        if deck && !close {
+            let pivot=v3(p,base+min(2.41,height+0.43))
+            eye=MultiStorey.camera(pivot,eye)
+            if drive && !s.cycling && distance_squared(xz(eye),p)<sq((s.car?.model.length ?? 4)*0.59) {
+                // A wall occupies the normal chase position. Raise the
+                // eyeline above the car before the boom gets that short.
+                let high=v3(p,base+min(2.67,carHeight+0.47))
+                eye=MultiStorey.camera(high,V3(eye.x,high.y,eye.z))
+                target.y=base+1.06+grade*4.3
+            }
         }
         let final=Viewpoint(eye:eye,target:target,fov:fov,bank:drive ? -g.lean*0.34:0)
         if let pose=entering,let start=atDoor,!back,!close {
@@ -302,7 +332,7 @@ final class Camera {
         return viewpoint
     }
     func orbitView(_ g:Game)->Viewpoint {
-        let p=v3(g.state.pos,g.state.aboard ? 1.12:g.catalog.contactY(g.state.pos)+(g.state.car.map{max(0.72,$0.model.height*0.54)} ?? 1.07+g.state.lift))
+        let p=v3(g.state.pos,g.state.aboard ? 1.12:g.catalog.standingY(g.state.pos,g.state.storey)+(g.state.car.map{max(0.72,$0.model.height*0.54)} ?? 1.07+g.state.lift))
         let f=dir(photoYaw)
         var eye=p+v3(f*photoDist*cos(photoLift),photoDist*sin(photoLift))
         if OldFerry.inside(g.state.pos) {
@@ -353,7 +383,7 @@ final class Camera {
             }
         }
         eye.y=max(eye.y,g.catalog.contactY(xz(eye))+0.25)
-        return Viewpoint(eye:eye,target:p,fov:photoLens)
+        return Viewpoint(eye:MultiStorey.camera(p,eye),target:p,fov:photoLens)
     }
 }
 struct FrameUniforms {
@@ -406,15 +436,32 @@ struct FrameUniforms {
         var power:Float=0
         if let game,let pose=BoxSeat.pose(game.visible.boxOffice),pose.lamp>0,
            let cab=game.visible.redCab {
-            let shell=Chassis.frame(game.catalog,cab.p,cab.yaw,.taxi,true)
+            let shell=Chassis.frame(game.catalog,cab.p,cab.yaw,.taxi,true,cab.storey)
             courtesy=shell.at(BoxSeat.courtesy)
             power=pose.lamp*mix(1.19,0.61,sun.w)
         }
-        guard sun.w<0.97 || reader != nil || courtesy != nil else {return}
-        var close=[(Float,V3)]()
         let eye=V3(eyeTime.x,eyeTime.y,eyeTime.z)
         let ahead=V3(lookFov.x,lookFov.y,lookFov.z)
-        for tile in tiles where !tile.lamps.isEmpty {
+        let local=MultiStorey.near(xz(eye),18) && eye.y<MultiStorey.level(2)+2
+        guard sun.w<0.97 || reader != nil || courtesy != nil || local else {return}
+        var close=[(Float,V3)]()
+        if local {
+            // Each fitting is a real finite shadow emitter on Metal RT.
+            // Keep the handful around the camera and the next bend,
+            // including when the sky is bright outside the garage.
+            var nearby=[(Float,V3,Bool)]()
+            for tube in MultiStorey.tubes {
+                let d=tube.emission-eye
+                guard d.y > -1.32,d.y<4.2,abs(d.x)<24,abs(d.z)<24 else {continue}
+                let q=length_squared(d-ahead*5.3)
+                if q<sq(19.4) {nearby.append((q,tube.emission,tube.sodium))}
+            }
+            nearby.sort{$0.0<$1.0}
+            for (i,fixture) in nearby.prefix(9).enumerated() {
+                close.append((Float(-40+i)+(fixture.2 ? 0.5:0),fixture.1))
+            }
+        }
+        for tile in tiles where sun.w<0.97 && !tile.lamps.isEmpty {
             for bulb in tile.lamps {
                 let d=bulb-eye
                 let dist=length_squared(d)
@@ -431,6 +478,12 @@ struct FrameUniforms {
         withUnsafeMutableBytes(of:&lamps) { storage in
             let list=storage.bindMemory(to:V4.self)
             for (index,item) in close.prefix(12).enumerated() {
+                if item.0 < -10 {
+                    // w=4 cool white, w=6 sodium. These stay outside the
+                    // courtesy-light power range of 2 to 3.19.
+                    list[index]=V4(item.1,item.0.rounded()==item.0 ? 4:6)
+                    continue
+                }
                 let fade=item.0<0 ? mix(1.07,0.31,sun.w)*(1-ease(90,118,distance(item.1,eye))):
                     (1-ease(range*0.69,range,sqrt(item.0)))*(1-sun.w)
                 // w ≥ 2 designates a short-range interior lamp.
@@ -484,7 +537,7 @@ struct FrameUniforms {
         sun=V4(sunDir,daylight)
         weather=V4(amber,s.wet,hour,testMode)
         storm.x=s.rain
-        car=V4(g.world.groundPoint(s.pos,s.driving ? 0.79:0.16),s.driving ? 1:0)
+        car=V4(s.storey==nil ? g.world.groundPoint(s.pos,s.driving ? 0.79:0.16):v3(s.pos,g.catalog.standingY(s.pos,s.storey)+(s.driving ? 0.79:0.16)),s.driving ? 1:0)
         forward=V4(v3(s.direction),s.car?.model.length ?? 0)
         if let trip=g.passage {
             let motion=trip.direction*trip.underway*(trip.docking ? -1:1)
@@ -528,12 +581,23 @@ struct TrafficPool {
     let front,rear,forward:V3
     let power,red,distance:Float
 }
+extension Game {
+    var showroomActors:[ShowroomActor] {
+        let m=MultiStorey.self
+        let reg=ShowroomActor(role:.reg,at:v3(m.at(10.286,28.69),m.datum+0.01),yaw:-1.985)
+        let comfort=ShowroomActor(role:.comfort,at:V3(5811.34,15.054,8869.36),yaw:pi-0.225)
+        let last=ShowroomActor(role:.imogen,at:v3(m.at(13.86,17.43),m.level(2)+0.008),yaw:pi-0.315)
+        return [reg,comfort,last]
+    }
+}
+
 extension Mesh {
     func animated(_ g:Game,_ cam:Viewpoint,_ fr:inout FrameUniforms,_ panes:Mesh?=nil,_ crowd:HallFloor?=nil) {
         reset()
         eyeForPortraits=cam.eye
         let s=g.visible,eye=xz(cam.eye)
         if let aircraft=g.observer {kite(aircraft,cam.eye,panes)}
+        showroomPeople(g,cam)
         if eye.y>35850 {littleLamp(g,eye)}
         if Redway.near(eye,246) {pictureShow(s,eye)}
         ferries(g,eye)
@@ -573,12 +637,12 @@ extension Mesh {
         if s.tow != nil {recoveryVehicle(g,eye,dark,panes)}
         var pools=[TrafficPool]()
         var driverVisible=false
-        func drawCar(_ model:Vehicle,_ pos:V2,_ yaw:Float,_ color:Int,_ id:Int,_ owner:Bool,_ brake:Bool,_ hp:Float=100,travel:Float=0,wheelTurn:Float=0,running:Bool=true,rim:Int=0,wear:PanelWear?=nil,liveryTime:Float=0) {
+        func drawCar(_ model:Vehicle,_ pos:V2,_ yaw:Float,_ color:Int,_ id:Int,_ owner:Bool,_ brake:Bool,_ hp:Float=100,travel:Float=0,wheelTurn:Float=0,running:Bool=true,rim:Int=0,wear:PanelWear?=nil,liveryTime:Float=0,support:MultiStorey.Support?=nil) {
             let d=distance(eye,pos)
             if d>219 && !owner {return}
             let behind:Float=cam.seat==nil ? (running && dark ? 27:11):154
             if !owner && dot(pos-eye,xz(cam.forward)) < -behind {return}
-            var root=Chassis.frame(g.catalog,pos,yaw,model,owner || d<42)
+            var root=Chassis.frame(g.catalog,pos,yaw,model,owner || d<42,owner ? s.storey:support)
             if id==Platers.cabID && distance_squared(pos,TramWorks.axle)<sq(9) {
                 let radial=distance(pos,TramWorks.axle)
                 root.p.y+=0.105*(1-ease(2.9,6.14,radial))
@@ -620,7 +684,7 @@ extension Mesh {
                 pools.append(TrafficPool(front:(left+rightLamp)*0.5,rear:rear,forward:shell.z,power:power,red:red,distance:d))
             }
         }
-        for c in s.parked where abs(c.p.y-eye.y)<214 && abs(c.p.x-eye.x)<214 {drawCar(c.model,c.p,c.yaw,c.color,c.id,false,false,c.hp,running:false,rim:c.rimID,wear:c.wear)}
+        for c in s.parked where abs(c.p.y-eye.y)<214 && abs(c.p.x-eye.x)<214 {drawCar(c.model,c.p,c.yaw,c.color,c.id,false,false,c.hp,running:false,rim:c.rimID,wear:c.wear,support:c.storey)}
         for c in g.traffic {drawCar(c.model,c.p,c.yaw,c.color,Int((c.wanted-0.8)*1300)+530,false,c.braking,travel:c.travelled,wheelTurn:c.wheelTurn)}
         for (i,c) in s.law.cops.enumerated() {
             drawCar(.patrol,c.p,c.yaw,0xe3e9e7,0,false,false,travel:c.travelled ?? 0,
@@ -662,7 +726,7 @@ extension Mesh {
         plover(s,g.catalog,eye,&fr,power,g.mounting)
         if s.aboard {pilotLaunch(s,panes)}
         else if let player=s.car {drawCar(player.model,s.pos,s.yaw,player.color,player.id,true,g.brakeLights && g.littleLight==nil,player.hp,running:g.littleLight==nil,rim:player.rimID,wear:player.wear)}
-        else if !s.cycling && !s.atGig && (!PennyBank.inside(s.pos) || distance_squared(s.pos,eye)>sq(0.78)) && s.shift?.insert==nil && g.mounting==nil && !s.atDeck && !s.atScope && !s.atOche && !g.change.viewing && g.recorder==nil && g.lens==nil && !driverVisible && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.contactY(s.pos))>2.24) {human(v3(s.pos,g.catalog.contactY(s.pos)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock,carry:s.job?.flowers,staff:s.shift != nil && s.job?.stage==2,prop:s.answering>0.01 ? .handset(s.answering):nil)}
+        else if !s.cycling && !s.atGig && (!PennyBank.inside(s.pos) || distance_squared(s.pos,eye)>sq(0.78)) && s.shift?.insert==nil && g.mounting==nil && !s.atDeck && !s.atScope && !s.atOche && !g.change.viewing && g.recorder==nil && g.lens==nil && !driverVisible && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.standingY(s.pos,s.storey))>2.24) {human(v3(s.pos,g.catalog.standingY(s.pos,s.storey)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock,carry:s.job?.flowers,staff:s.shift != nil && s.job?.stage==2,prop:s.answering>0.01 ? .handset(s.answering):nil)}
         t = .identity
         for d in g.dust {crown(d.p,V3(repeating:d.size*min(1,d.life*4)),d.color,4,.matte)}
     }
@@ -672,7 +736,7 @@ extension Camera {
     private func tyreCamera(_ g:Game,_ step:Mounting,_ from:Viewpoint,_ last:Viewpoint)->Viewpoint {
         let s=g.visible
         let point=s.plover.stand ?? s.pos,axis=s.cycling ? s.yaw:s.plover.parkedYaw
-        let pivot=v3(point,g.catalog.contactY(point)+0.94)
+        let pivot=v3(point,g.catalog.standingY(point,s.plover.storey)+0.94)
         guard distance_squared(from.eye,pivot)<sq(10) else {return last}
         // If the camera was pressed against a shop window, start with
         // the rear view. A short orbit here cuts through the rider.
@@ -699,14 +763,14 @@ extension Camera {
         }
         let centre=lerp(first.target,last.target,arc)
         let target=lerp(centre,pivot+v3(side*0.21),max(focus,blocked ? 1-arc:0))
-        return Viewpoint(eye:eye,target:target,fov:mix(mix(first.fov,last.fov,arc),0.844,focus))
+        return Viewpoint(eye:MultiStorey.camera(pivot,eye),target:target,fov:mix(mix(first.fov,last.fov,arc),0.844,focus))
     }
     // Interpolate around the car to avoid cutting straight through the
     // roof when the player approaches from an opposing direction.
     private func doorCamera(_ g:Game,_ move:VehicleTransfer,_ first:Viewpoint,_ last:Viewpoint)->Viewpoint {
         let s=g.visible,car=move.car
         let p=move.entering ? s.pos:car.p,yaw=move.entering ? s.yaw:car.yaw
-        let frame=Chassis.frame(g.catalog,p,yaw,car.model,true)
+        let frame=Chassis.frame(g.catalog,p,yaw,car.model,true,car.storey)
         let d=DoorShape(car.model)
         if car.model == .wren && !move.walking {
             return busDoorCamera(g,move,frame,last)
@@ -744,7 +808,7 @@ extension Camera {
         }
         eye.y=max(eye.y,g.catalog.contactY(xz(eye))+0.49)
         let fov=mix(start.fov,last.fov,u)
-        return Viewpoint(eye:eye,target:target,fov:mix(fov,0.939,focus),bank:mix(start.bank,last.bank,u))
+        return Viewpoint(eye:MultiStorey.camera(centre,eye),target:target,fov:mix(fov,0.939,focus),bank:mix(start.bank,last.bank,u))
     }
 }
 

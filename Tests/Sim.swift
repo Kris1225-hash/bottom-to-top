@@ -37,6 +37,24 @@ import simd
             do {try BankParkingTest.run(c)} catch {print(error);exit(1)}
             return
         }
+        if part=="--day-tickets" {
+            do {try DayOutChecks.run(c)} catch {print(error);exit(1)}
+            return
+        }
+        if part=="--sentries" {
+            do {try SentriesTests.run(c)} catch {print(error);exit(1)}
+            return
+        }
+        if part=="--meridian" {
+            let trace=CommandLine.arguments.contains("--trace")
+            do {
+                try MeridianParkingChecks.run(c)
+                try RampCrawlChecks.run(c,trace:trace)
+                try RampDriveChecks.run(c,writeTrace:trace)
+                try RampDriveChecks.run(c,writeTrace:trace,wet:0.72)
+            } catch {print(error);exit(1)}
+            return
+        }
         if part=="--keast-crossing" {KeastCrossingTests.run(c);return}
         if part=="--ope-ride" {
             for version in OpeRide.Version.allCases {

@@ -20,10 +20,10 @@ struct Chassis {
         }
     }
 
-    func wheel(_ pivot:V3,front:Bool)->Basis {
+    func wheel(_ pivot:V3,front:Bool,lock:Float=0.41)->Basis {
         // Turn the inner front wheel more sharply. Both wheels share
         // the turn centre in the horizontal plane (Ackermann steering).
-        let angle=steer*0.41
+        let angle=steer*lock
         let yaw=front ? atan2(tan(angle),1-tan(angle)*pivot.x/max(1.6,pivot.z*2)):0
         let pitch = -travel/max(0.20,pivot.y)
         return road.moved(pivot,yaw,pitch)
@@ -42,19 +42,21 @@ extension Vehicle {
         case .patrol:return "patrol"
         case .truck:return "truck"
         case .wren:return "wren"
+        case .cairn:return "cairn"
         }
     }
     // Fixed exhibition plates for hero cars. Other parked and passing
     // vehicles carry a persistent fleet number, independent of position.
     func plate(_ number:Int)->String {
-        if number<=7 || number==Vane.clone || self == .wren {return registration}
+        if number<=7 || number==Vane.clone || self == .wren || self == .cairn {return registration}
         let prefix=["BT","MR","KM","NH","TX","KR","BL","TR","SV"][rawValue]
         let suffix=["TOP","SKY","VAN","RLY","CAB","SUN","LUE","BOX","WRE"][rawValue]
         let digits=String(number%1000)
         return prefix+" "+String(repeating:"0",count:3-digits.count)+digits+" "+suffix
     }
     var registration:String {
-        ["BT 06 TOP","MR 52 SKY","KM 83 VAN","NH 19 RX","TX 67 CAB","KR 71 SUN","BL 06 LUE","TR 52 UK","SV 24 WRE"][rawValue]
+        if self == .cairn {return CairnSix.registration}
+        return ["BT 06 TOP","MR 52 SKY","KM 83 VAN","NH 19 RX","TX 67 CAB","KR 71 SUN","BL 06 LUE","TR 52 UK","SV 24 WRE"][rawValue]
     }
 }
 extension Mesh {
@@ -62,7 +64,8 @@ extension Mesh {
         for part in model.parts {
             switch part.name {
             case "frontL","frontR","rearL","rearR":
-                let axle=rig.wheel(part.pivot,front:part.name=="frontL" || part.name=="frontR")
+                let front=part.name=="frontL" || part.name=="frontR"
+                let axle=rig.wheel(part.pivot,front:front,lock:vehicle == .cairn ? CairnSix.wheelLock:0.41)
                 if rim != 0 && detail==0,let style=WorkshopWheel.design(rim),
                    let fit=WorkshopWheel.fleet[vehicle]?[part.name] {
                     drawPart(fit.tyre,axle,tint)

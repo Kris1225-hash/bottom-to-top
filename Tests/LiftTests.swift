@@ -70,7 +70,7 @@ extension Jobs {
             }
         }
 
-        check(Set(Vehicle.allCases.filter(Lift.supports))==Set(models),"six ordinary right-hand-drive cars can carry a lift")
+        check(Set(Vehicle.allCases.filter(Lift.supports))==Set(models+[.cairn]),"eligible right-hand-drive cars can carry a lift")
         let final=Lift.line.count-1
         stage(final,.hatch,false,false)
         check(g.waitingLift==nil && !g.liftSites.contains{$0.id==Lift.line[final].marker},"Mags waits until the broadcast ending")
@@ -145,6 +145,12 @@ extension Jobs {
             check(g.state.ride==nil && g.state.lifts?.home==[index],"\(label) cannot earn another voucher by replaying a completed ride")
         }
         g.sound=nil
+
+        stage(0,.cairn,true)
+        check(pathOK(g.liftPath(first.liftKerb),g,first.liftKerb),
+              "the Cairn’s passenger can reach the left door around the long tail")
+        check(pickup(0,.cairn,true) && g.state.validRide,
+              "the Cairn seats a passenger through the ordinary two-pip route")
 
         stage(0,.van);twoPips(g)
         advance(g) {g.state.ride?.phase == .walking}

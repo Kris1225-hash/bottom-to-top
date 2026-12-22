@@ -62,9 +62,10 @@ extension Police {
 }
 extension Game {
     func roomForPatrol(_ pos:V2,_ law:Law)->Bool {
+        if MeridianSentries.enters(pos,radius:2.65) {return false}
         if law.cops.contains(where:{distance_squared($0.p,pos)<sq(7.6)}) {return false}
         if traffic.contains(where:{distance_squared($0.p,pos)<sq(7.6)}) {return false}
-        return !state.parked.contains(where:{abs($0.p.y-pos.y)<7 && $0.box.distanceTo(pos)<2.55})
+        return !state.parked.contains(where:{$0.onStreet && abs($0.p.y-pos.y)<7 && $0.box.distanceTo(pos)<2.55})
     }
     // Approach on the correct side. If the reported car has just crossed
     // a node, dispatch down the most nearly aligned incoming street. Never
@@ -121,7 +122,7 @@ extension Game {
     func confinePatrol(_ car:inout Police,_ team:[Police],_ index:Int,_ player:OBB?,_ prev:V2) {
         let f=dir(car.yaw)
         let nearTraffic=traffic.filter{distance_squared($0.p,car.p)<sq(10)}
-        let parked=state.parked.filter{abs($0.p.y-car.p.y)<9 && abs($0.p.x-car.p.x)<9}
+        let parked=state.parked.filter{$0.onStreet && abs($0.p.y-car.p.y)<9 && abs($0.p.x-car.p.x)<9}
         for _ in 0..<9 {
             let start=car.p
             func resolve(_ body:OBB,_ following:Float) {
@@ -135,7 +136,7 @@ extension Game {
             for other in team.prefix(index) {resolve(other.hull,other.speed)}
             if let player {resolve(player,abs(state.speed))}
             if distance_squared(car.p,start)<0.000001 {break}
-            if floorHazard(car.p) {car.p=prev;car.speed=0;break}
+            if floorHazard(car.p) || MeridianSentries.enters(car.hull) {car.p=prev;car.speed=0;break}
             let hit=catalog.obstruction(car.p,1.01)
             if hit != .zero {car.p+=hit}
         }
@@ -154,6 +155,7 @@ extension Game {
             }
             if reach>=cost || reach<0.0001 {continue}
             let target=car.p+axis*reach
+            if MeridianSentries.enters(OBB(target,V2(Vehicle.patrol.width,Vehicle.patrol.length),car.yaw)) {continue}
             let blocked=length(catalog.obstruction(target,1.02))+length(catalog.countryCollision(target,1.02))
             let penalty=reach+blocked*6+(floorHazard(target) ? 100:0)+0.22*distance(target,prev)
             if penalty<cost {cost=penalty;correction=axis*reach}
@@ -174,20 +176,20 @@ extension Game {
     // At the edge of its range a crew sees movement through its windscreen.
     // At close quarters the side windows and mirrors count too. The same
     // wall and terrain intersection still applies even bumper-to-bumper.
-    func patrolView(_ car:Police,_ pos:V2,_ level:Int)->Bool {
+    func patrolView(_ car:Police,_ pos:V2,_ level:Int,storey:MultiStorey.Support?=nil)->Bool {
         let delta=pos-car.p,range=length_squared(delta)
         guard range<sq(PatrolSight.radius(level)),
               range<sq(PatrolSight.mirrors) || dot(dir(car.yaw),unit(delta)) > PatrolSight.sideLimit else {return false}
-        return catalog.clear(car.p,pos)
+        return meridianPatrolSight(car,pos,storey)
     }
 
     func classifyPatrolSightings(_ law:inout Law,_ dt:Float)->[Bool] {
         let p=state.pos
         guard var getaway=law.getaway else {
-            return law.cops.map {distance_squared($0.p,p)<sq(PatrolSight.radius(law.level)) && catalog.clear($0.p,p)}
+            return law.cops.map {distance_squared($0.p,p)<sq(PatrolSight.radius(law.level)) && meridianPatrolSight($0,p,state.storey)}
         }
         let subject=PatrolSubject(state)
-        let eyes=law.cops.map {patrolView($0,p,law.level)}
+        let eyes=law.cops.map {patrolView($0,p,law.level,storey:state.storey)}
         var witnessed=false,checking=false
         if subject != getaway.reported {
             // A previous confirmed position and both ends of the change
@@ -195,7 +197,7 @@ extension Game {
             for i in law.cops.indices where eyes[i] {
                 let cop=law.cops[i]
                 if law.seen && cop.lost==0,let mark=law.report,
-                   distance_squared(mark.p,p)<sq(8),patrolView(cop,mark.p,law.level) {witnessed=true}
+                   distance_squared(mark.p,p)<sq(8),patrolView(cop,mark.p,law.level,storey:mark.storey) {witnessed=true}
                 let movingFast=state.driving ? abs(state.speed)>14:length_squared(state.velocity)>sq(5.5)
                 if distance_squared(cop.p,p)<sq(movingFast ? 30:15) {checking=true}
             }
@@ -244,7 +246,8 @@ extension Game {
     func roadblockContact(_ cop:Police,_ hero:OBB) {
         let push=hero.separate(cop.hull)
         guard push != .zero else {return}
-        state.pos+=push
+        let target=OBB(hero.p+push,hero.half*2,yawOf(-right(hero.r)))
+        if !MeridianSentries.enters(target) {state.pos+=push}
         let normal=unit(push)
         if state.driving {
             let forward=state.direction,lateral=right(forward)
@@ -273,7 +276,7 @@ extension Game {
 extension Game {
     func paceBackup(_ law:inout Law,_ dt:Float)->Bool {
         guard law.level==2,law.getaway != nil else {return false}
-        guard law.seen,!law.cops.isEmpty,law.elapsed>=2.6,state.job==nil,state.driving,
+        guard onPublicStreet,law.seen,!law.cops.isEmpty,law.elapsed>=2.6,state.job==nil,state.driving,
               state.blackbird?.order==nil,state.speed>27 else {
             if law.getaway?.pursuitPace != nil {law.getaway?.pursuitPace=nil}
             return false

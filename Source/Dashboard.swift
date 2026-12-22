@@ -630,7 +630,8 @@ extension Canvas {
                 case .postcard:prompt="Collect  /  "+m.title
                 case .job,.sprint:prompt="Take job  /  "+m.title
                 case .finish:prompt="Sign the coast book"
-                case .garage:prompt="Open workshop"
+                case .garage:
+                    prompt=g.cairnRecallLane?.id == m.id ? "Recall Cairn Six":"Open workshop"
                 case .studio:prompt=s.job?.id==10 && s.job?.bits==3 && m.id=="tideStudio" ? "Mix the station ident":"Record a mix  /  "+m.title
                 case .vault:prompt=m.id=="yardKey" ? "Use the travelling crane":m.title
                 case .sound:prompt="Set up the recorder  /  "+m.title

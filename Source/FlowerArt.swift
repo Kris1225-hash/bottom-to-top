@@ -69,8 +69,8 @@ extension Mesh {
         }
     }
     func flowerRack(_ base:Basis,_ vehicle:Vehicle,_ box:FlowerBox,_ input:V2){
-        let high:[Float]=[1.523,1.243,2.418,1.467,1.55,1.396,1.438,3.20,3.078]
-        let rear:[Float]=[-0.41,-0.449,-1.05,-0.313,-0.72,-0.682,-0.52,-1.59,-0.06]
+        let high:[Float]=[1.523,1.243,2.418,1.467,1.55,1.396,1.438,3.20,3.078,1.419]
+        let rear:[Float]=[-0.41,-0.449,-1.05,-0.313,-0.72,-0.682,-0.52,-1.59,-0.06,-0.827]
         let rig=Chassis(base,input,0,0).shell
         let rail=rig.moved(V3(0,high[vehicle.rawValue],rear[vehicle.rawValue]))
         let rubber=rgb(0x16232a),steel=rgb(0x8c9b98)

@@ -18,24 +18,26 @@ struct MotorReading {
         guard let car=s.car else {return 0}
         return sat(abs(s.speed)/(car.model.maxSpeed*(s.tuning>0 ? 1.14:1)))
     }
-    static func forward(_ speed:Float,_ load:Float)->Int {
+    static func shifts(_ model:Vehicle)->[Float] {model == .cairn ? CairnSix.upshifts:upshifts}
+    static func forward(_ speed:Float,_ load:Float,model:Vehicle = .hatch)->Int {
+        let upshifts=shifts(model)
         let point=mix(0.51,1,ease(0.32,0.91,load))
         for i in 0..<5 where speed<point*upshifts[i] {return i+1}
         return 6
     }
     init(_ s:Run) {
         let model=s.car?.model ?? .hatch
-        let ceiling:[Float]=[6450,7580,4240,7210,5310,5630,6620,3330,2980]
-        let count:[Float]=[4,6,4,4,4,8,6,6,6]
+        let ceiling:[Float]=[6450,7580,4240,7210,5310,5630,6620,3330,2980,CairnSix.limiter]
+        let count:[Float]=[4,6,4,4,4,8,6,6,6,6]
         cylinders=count[model.rawValue]
         limit=ceiling[model.rawValue]
-        let idle:Float=model == .wren ? 655:model == .truck ? 685:model == .classic ? 740:865
+        let idle:Float=model == .cairn ? CairnSix.idle:model == .wren ? 655:model == .truck ? 685:model == .classic ? 740:865
         let speed=Self.ratio(s)
         let held=s.gearbox?.gear ?? 0
-        let index=((1...6).contains(held) ? held:Self.forward(speed,1))-1
+        let index=((1...6).contains(held) ? held:Self.forward(speed,1,model:model))-1
         let reversing=s.speed < -0.2225
         selection=reversing ? -1:s.mph==0 ? 0:index+1
-        let fraction=reversing ? sat(abs(s.speed)/14.3):speed/Self.redline[index]
+        let fraction=reversing ? sat(abs(s.speed)/14.3):speed/(model == .cairn ? CairnSix.redline:Self.redline)[index]
         let takeoff=(s.gearbox?.clutch ?? 0)*min(1360,(limit-idle)*0.24)
         rpm=clamp(fraction*limit,idle+takeoff,limit)
     }
@@ -59,17 +61,19 @@ struct Automatic:Codable {
         clutch+=min(1,dt*16)*(slip-clutch)
         if s.mph==0 {gear=0;hold=0;return}
         if s.speed<0 {gear = -1;hold=0;return}
-        let minimum=MotorReading.forward(speed,1)
+        let model=s.car?.model ?? .hatch
+        let upshifts=MotorReading.shifts(model)
+        let minimum=MotorReading.forward(speed,1,model:model)
         if gear<minimum {
             // An impact or a loaded game may have changed speed by several gears.
             gear=minimum;hold=0.36
-        } else if gear>1 && speed<MotorReading.upshifts[gear-2]*0.32 {
+        } else if gear>1 && speed<upshifts[gear-2]*0.32 {
             gear=max(minimum,gear-1);hold=0.26
         } else if hold==0 {
-            let target=MotorReading.forward(speed,demand)
+            let target=MotorReading.forward(speed,demand,model:model)
             if target>gear && !brake {gear+=1;hold=0.42}
             if target<gear && !brake && demand>0.66 &&
-                speed<MotorReading.upshifts[gear-2]*0.93 {
+                speed<upshifts[gear-2]*0.93 {
                 gear-=1;hold=0.46
             }
         }

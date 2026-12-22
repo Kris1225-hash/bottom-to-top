@@ -20,8 +20,13 @@ extension QA {
             try autoreleasepool {try snap(name)}
         }
         let short=opt.has("--short")
-        for v in Vehicle.allCases where !short || [.hatch,.classic,.van,.wren].contains(v) {
-            let site=g.catalog.site("shop"+String(v.rawValue))
+        let only=opt.int("--car",-1)
+        for v in Vehicle.allCases where only>=0 ? v.rawValue==only:!short || [.hatch,.classic,.van,.wren].contains(v) {
+            if v == .cairn && ArtLibrary.shared?[v.asset,0] == nil {
+                if only==v.rawValue {throw GameError.message("Pack the Cairn before checking its workshop shots")}
+                continue
+            }
+            let site=g.catalog.site("shop"+String(v == .cairn ? 3:v.rawValue))
             g.fresh();g.showIntro=0;g.automatic=false;g.crowdClock=999
             var car=g.state.parked.removeFirst()
             car.model=v;car.color=v.paint;car.p=site.p;car.yaw=site.yaw

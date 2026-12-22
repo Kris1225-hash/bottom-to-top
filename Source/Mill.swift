@@ -8,13 +8,21 @@ struct MillField {
     var throttle:Float=0,coast:Float=0              // 0 to 1. Coast is the engine holding the car back
     var speed:Float=0                               // Metres a second
     var gain:Float=0,hood:Float=0                   // On or off. Then 0 behind the car, 0.5 inside, 1 on its nose
+    var pan:Float=0                                 // Camera-relative balance for the Cairn
+
+    mutating func placeCairn(_ toCar:V2,_ listenerRight:V2) {
+        let metres=length(toCar)
+        pan=clamp(dot(toCar/max(0.1,metres),listenerRight),-1,1)
+        gain*=1-0.78*ease(7,33,metres)
+    }
 }
 
-// Nine engines. Every cylinder fires in its turn and lets go a pulse of gas, a
+// Every cylinder fires in its turn and lets go a pulse of gas, a
 // bit stronger or weaker and a bit sooner or later than the last one. The pulses
 // run down two manifolds into a tailpipe, and what you hear is mostly the pipes.
 // A narrow filter tracks and softens sustained firing tones.
 struct Mill {
+    static let cairnModel=9
     // One engine, as it left the factory. The numbers given here are the Midge's.
     private struct Block {
         var cylinders=4,side:UInt32=0b1010          // Which manifold each one feeds, in firing order
@@ -39,8 +47,10 @@ struct Mill {
         var brisk:Float=42,bite:Float=18            // How quickly revs and torque follow, a second
         var gap:Float=0.13                          // Seconds without torque in an upshift
         var wide:Float=0.45,loud:Float=0.95         // How far apart the manifolds sit, and its place in the mix
+        var cruiseDuck:Float=0.2
     }
     private var block=Block(),model = -1
+    private var cairn:CairnTurbos?
 
     // The driver's end of it, eased between pictures.
     private var rev:Float=0,pace:Float=0            // Rpm, and how fast that's changing
@@ -152,7 +162,8 @@ struct Mill {
         let exhaust:Float=dot(band,voice)*amount.x
         let intake:Float=(wave.w-airy)*amount.y
         let machine:Float=chime.sum()*amount.z
-        let full=exhaust+intake+machine
+        let air=cairn?.sample(white) ?? 0
+        let full=exhaust+intake+machine+air
 
         // A narrow filter that turns with the crank hears the firing note and
         // not much else, so it can be taken out without touching its neighbours.
@@ -163,8 +174,10 @@ struct Mill {
         fullSum+=full*full
         spare+=(wantSpare-spare)*(dt*30)
 
-        let middle=full-hum*spare
-        let raw=V2(middle+sway,middle-sway)
+        let centre=full-hum*spare
+        let middle=cairn?.reduceBoom(centre) ?? centre
+        let spread=sway*(cairn?.width ?? 1)
+        let raw=V2(middle+spread,middle-spread)*(cairn?.ears ?? V2(repeating:1))
         tally+=dot(raw,raw)
 
         trim+=(wantTrim-trim)*(dt*60)
@@ -189,7 +202,11 @@ struct Mill {
         // Its luck this time, and its habit every time.
         var force:Float=push*(1+spread*a+habit*Self.habits[7-slot])
         if second {force*=faint}
-        if owed || c<odds {
+        if let burst=cairn?.afterfire(),burst>0 {
+            // A hot collector catches one of the lean pulses on the lift.
+            force+=burst*(0.88+0.24*c)
+            torn.x=1.7;torn.y=1.7
+        } else if owed || c<odds {
             // This one waited until it was in the pipe.
             owed=false
             force=push*(1.5+0.35*b)
@@ -350,6 +367,7 @@ struct Mill {
         let rolling=abs(f.speed)
         var whirr=block.teeth*rolling
         var sing:Float=block.whine*(0.016+0.037*max(foot,drag))*ease(0.5,5,rolling)
+        if model==Self.cairnModel && gear>0 {whirr+=0.045*rev}
         if gear<0 {
             // Reverse is cut straight, and it has never been quiet about it.
             whirr=58*rolling
@@ -374,9 +392,11 @@ struct Mill {
         slow+=(goal-slow)*min(1,step*0.8)
         still+=step
         if abs(goal-slow)>limit*0.02 || abs(foot-load)>0.1 {still=0}
+        cairn?.steer(dt,step,field:f,share:share,load:load,heat:heat,nose:nose,steady:still,
+                     shifting:pause>0,audible:hold>0)
         let easy=mix(0.0135,0.0195,ease(0.2,0.95,share))
         let hard=mix(0.025,0.0325,ease(0.12,0.55,share))
-        let back:Float=1-0.2*ease(4,14,still),cut:Float=pause>0 ? 0.7:1
+        let back:Float=1-block.cruiseDuck*ease(4,14,still),cut:Float=pause>0 ? 0.7:1
         let aim:Float=mix(easy,hard,load*(1.6-0.6*load))*block.loud*back*cut
         let mean=tally/(64*push*push)
         tally=0
@@ -392,6 +412,7 @@ struct Mill {
         clear()
         model=f.model
         block=Self.block(model)
+        cairn=model==Self.cairnModel ? CairnTurbos():nil
         rev=clamp(f.rpm,0,max(1000,f.limit)*1.04);pace=0;slow=rev;still=0
         load=clamp(f.throttle,0,1);drag=0;nose=clamp(f.hood,0,1)
         gear=f.gear;since=9;pause=0;blip=0
@@ -501,8 +522,117 @@ struct Mill {
             b.whine=0.7;b.teeth=15;b.boost=0.5
             b.pop=0;b.brisk=14;b.bite=4.5;b.gap=0.32
             b.wide=0.42;b.loud=1.02
+        case Self.cairnModel:
+            // An even-fire inline six (1-5-3-6-2-4). The front/rear
+            // three-cylinder collectors alternate into one long silencer.
+            b.cylinders=6;b.side=0b101010;b.idle=780;b.lope=0.2
+            b.late=0.00023;b.weak=0.94;b.runner=0.00025
+            b.pipe=V4(0.0033,0.0039,0.0106,0.0027)
+            b.bounce=V4(0.38,0.49,0.41,0.44)
+            b.voice=V4(97,234,615,2640)
+            b.pulling=V4(0.76,1.22,0.95,0.53);b.lifted=V4(0.92,0.90,0.39,0.13)
+            b.most=0.46
+            b.snap=0.00014;b.rasp=0.71;b.honk=0.52
+            b.clatter=0.13;b.iron=V2(888,2970);b.rattle = .zero
+            b.whine=0.20;b.teeth=13
+            b.pop=0;b.brisk=45;b.bite=19;b.gap=0.115
+            b.wide=0.50;b.loud=1.04;b.cruiseDuck=0.26
         default:break   // Midge GT. Small, buzzy, and louder than it is fast
         }
         return b
+    }
+}
+
+// Two parallel small compressors. Their envelopes follow load and residual
+// pressure, so holding one RPM does not wind a fixed oscillator up with it.
+private struct CairnTurbos {
+    private var spool=V2.zero
+    private var low=V2.zero,high=V2.zero
+    private var lowStep=V2.zero,highStep=V2.zero
+    private var level=V2.zero,target=V2.zero,step:Float=0
+    private var vent:Float=0
+    private var blowing=false,shifting=false,armed=false
+    private var fuel:Float=0,wait:Float=0
+    private var shots=0
+    private var bass:Float=0,boom:Float=0,boomStep:Float=0
+    private var relief:Float=0,wantRelief:Float=0
+    private(set) var ears=V2(repeating:1)
+    private(set) var width:Float=1
+
+    mutating func steer(_ dt:Float,_ span:Float,field:MillField,share:Float,load:Float,
+                        heat:Float,nose:Float,steady:Float,shifting cut:Bool,audible:Bool) {
+        let pedal=sat(field.throttle)
+        let drive=audible && field.gear>0
+        let pressure=spool.sum()*0.5
+        let open=drive && pedal>0.30
+        if drive && pressure>0.31 && ((blowing && !open) || (cut && !shifting)) {
+            // The short shift breath is less open than a deliberate lift.
+            vent=max(vent,pressure*(cut ? 0.47:0.79))
+        }
+        blowing=open;shifting=cut
+
+        let demand=drive ? load*ease(0.19,0.66,share):0
+        let rates=demand>pressure ? V2(5.3,3.8):V2(2.9,2.2)
+        spool+=(V2(repeating:demand)-spool)*rates*span
+        vent*=max(0,1-span*17)
+
+        if heat<0.19 || pressure<0.20 {armed=false}
+        if drive && !cut && pedal>0.56 && pressure>0.37 && heat>0.27 {armed=true}
+        if armed && pedal<0.19 && field.coast>0.34 && share>0.31 && drive && !cut {
+            fuel=clamp(heat*1.6,0.43,1)
+            shots=heat>0.49 ? 3:2
+            wait=0.045
+            armed=false
+        }
+        if !drive || pedal>0.31 || cut || share<0.24 {
+            shots=0
+            if !drive || cut || share<0.24 {armed=false}
+        }
+        wait=max(0,wait-span)
+
+        // A breath at the front, with two broad, related bands of torn air.
+        // Leave the radio's speech band to the radio.
+        let listener=mix(0.28,1.08,nose)
+        let resolved=spool*spool
+        target=(resolved*V2(0.126,0.106)+V2(0.195,0.162)*vent)*listener
+        let l=(V2(2700,3030)+spool*V2(430,580))*(tau*dt)
+        let h=(V2(5300,6400)+spool*V2(1090,1140))*(tau*dt)
+        lowStep=l/(V2(repeating:1)+l)
+        highStep=h/(V2(repeating:1)+h)
+        step=min(1,dt*190)
+        // The long back box has a 154 Hz boom at two different crank orders.
+        // Relieve it on a held pedal while leaving a pull through it intact.
+        boomStep=tau*154*dt
+        wantRelief=0.48*ease(0.35,1.1,steady)
+
+        let balance=clamp(field.pan,-1,1)*0.64
+        let panEase=min(1,span*22)
+        ears+=(V2(1-balance,1+balance).squareRoot()-ears)*panEase
+        // Move the whole car towards the listener's ear, with less stereo
+        // separation when the exhaust ports are seen on the same side.
+        width+=(1-abs(balance)*0.94-width)*panEase
+    }
+
+    @inline(__always) mutating func sample(_ white:V2)->Float {
+        low+=(white-low)*lowStep
+        high+=(white-high)*highStep
+        level+=(target-level)*step
+        return dot(high-low,level)
+    }
+
+    @inline(__always) mutating func reduceBoom(_ signal:Float)->Float {
+        boom+=(signal-bass-boom*0.23)*boomStep
+        bass+=boom*boomStep
+        relief+=(wantRelief-relief)*step
+        return signal-boom*0.23*relief
+    }
+
+    @inline(__always) mutating func afterfire()->Float {
+        guard shots>0 && wait<=0 else {return 0}
+        shots-=1
+        wait=shots==2 ? 0.073:0.11
+        let burst=fuel
+        fuel*=0.69
+        return burst
     }
 }

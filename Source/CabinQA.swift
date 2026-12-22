@@ -50,11 +50,20 @@ extension QA {
         if opt.has("--signs") {try wayfinding();return}
         if opt.has("--movie") {try seatReel();return}
         let w=g.world
-        let stages:[(Vehicle,String,Float,Float,Float)]=[
+        var stages:[(Vehicle,String,Float,Float,Float)]=[
             (.hatch,"truron",56,16.94,0.94),(.coupe,"h6s",-51,22.67,0.22),
             (.van,"leicester",-88,11.6,0),(.rally,"inverness",100,10.53,0),
             (.taxi,"h5s",-21,21.72,0.57),(.classic,"don",-101,16.35,0),
             (.patrol,"pitlochry",-45,15.25,0.73),(.truck,"glen",255,8.13,0),(.wren,"don",73,17.43,0.54)]
+        let only=opt.int("--car",-1)
+        if ArtLibrary.shared?[Vehicle.cairn.asset,0] != nil || only==Vehicle.cairn.rawValue {
+            _=try require(ArtLibrary.shared?[Vehicle.cairn.asset,0],"Pack the Cairn before checking its cockpit")
+            stages.append((.cairn,"h5n",114,18.46,0.73))
+        }
+        if only>=0 {
+            stages=stages.filter{$0.0.rawValue==only}
+            if stages.isEmpty {throw GameError.message("Unknown cockpit vehicle")}
+        }
         s.photoRequested=true
         func point(_ index:Int,_ yaw:Float=0,_ lift:Float=0){
             s.camera.recenter(g);s.camera.cam=index
@@ -79,6 +88,12 @@ extension QA {
             point(3);try photo(id+"-seat")
             guard s.view.seat?.model==v else {throw GameError.message("wrong driving position")}
             point(3,-0.48,0.29);try photo(id+"-dash")
+            if v == .cairn {
+                point(3,-0.851,0.107);try photo(id+"-passenger")
+                point(3,0.851,0.096);try photo(id+"-offside")
+                g.state.steer=1;point(3);try photo(id+"-lock")
+                g.state.steer=0
+            }
             if v == .wren {
                 point(3,-1.166,0.329);try photo(id+"-entry")
                 point(3,0.834,0.163);try photo(id+"-offside")

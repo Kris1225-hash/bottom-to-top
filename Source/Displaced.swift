@@ -195,13 +195,13 @@ extension Game {
 
     private func displacedFootClear(_ p:V2,omitting id:Int?=nil)->Bool {
         let radius:Float=0.36
-        guard !floorHazard(p),catalog.clearForFoot(p,radius),
+        guard !MeridianSentries.enters(p,radius:radius),!floorHazard(p),catalog.clearForFoot(p,radius),
               length_squared(catalog.countryCollision(p,radius))<0.0001,
-              (state.cycleObstacle(p)?.distanceTo(p) ?? 2)>radius else {return false}
-        if let car=state.car,car.id != id,
+              (state.streetCycleObstacle(p)?.distanceTo(p) ?? 2)>radius else {return false}
+        if onPublicStreet,let car=state.car,car.id != id,
            OBB(state.pos,V2(car.model.width,car.model.length),state.yaw).distanceTo(p)<radius {return false}
         return !state.parked.contains {car in
-            car.id != id && distance_squared(car.p,p)<sq(6) && car.box.distanceTo(p)<radius
+            car.onStreet && car.id != id && distance_squared(car.p,p)<sq(6) && car.box.distanceTo(p)<radius
         }
     }
 
@@ -222,7 +222,7 @@ extension Game {
         for cop in state.law.cops where distance_squared(cop.p,p)<sq(86) {
             if blocks(OBB(cop.p,V2(Vehicle.patrol.width,Vehicle.patrol.length),cop.yaw),cop.speed) {return false}
         }
-        if source==nil,let car=state.car {
+        if onPublicStreet,source==nil,let car=state.car {
             let yaw=state.yaw+(state.speed<0 ? pi:0)
             if blocks(OBB(state.pos,V2(car.model.width,car.model.length),yaw),abs(state.speed)) {return false}
         }

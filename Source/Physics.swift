@@ -3,7 +3,8 @@ import simd
 
 extension Vehicle {
     func steeringLimit(_ speed:Float,_ steer:Float=1)->Float {
-        steer*turn*(1.74/(1+0.00079*speed*speed)+0.11)
+        let rack:Float=self == .cairn ? 1.03-0.13*ease(13,57,abs(speed)):1
+        return steer*turn*rack*(1.74/(1+0.00079*speed*speed)+0.11)
     }
 }
 
@@ -48,7 +49,7 @@ extension Game {
         if let t=overrideHour {state.hours=t}
         showIntro-=dt;noticeClock-=dt;regionClock-=dt;saveClock+=dt
         flash=max(0,flash-dt*2.8);damageClock-=dt;camShake=max(0,camShake-dt*2.4);hornClock-=dt
-        let before=state.pos,beforeSpeed=state.speed
+        let before=state.pos,beforeSpeed=state.speed,beforeFloor=state.storey
         if atLoft || state.atGig || state.atBank || state.atDeck || state.atScope || state.atOche || state.projecting || state.shift?.insert != nil || state.tow?.step == .lower {state.velocity = .zero}
         else if state.aboard {pilot(dt,input)}
         else if littleLight != nil || handingOver || state.ride?.stopping==true || state.busLocked || state.driving && state.shift?.finished==true {
@@ -75,7 +76,7 @@ extension Game {
         }
         heldBell=input.horn
         if !state.aboard && floorHazard(state.pos) {
-            state.pos=before
+            state.pos=before;state.storey=beforeFloor
             if state.driving {
                 let speed=length(V2(state.speed,state.slide))
                 state.slide=0
@@ -110,8 +111,8 @@ extension Game {
         else {updateJob(dt)}
         if mode != .street {return}
         if state.car != nil {
-            let p=state.pos,yaw=state.yaw
-            state.car?.p=p;state.car?.yaw=yaw
+            let p=state.pos,yaw=state.yaw,floor=state.storey
+            state.car?.p=p;state.car?.yaw=yaw;state.car?.storey=floor
         }
         for k in dust.indices {
             dust[k].life-=dt;dust[k].p+=dust[k].v*dt
@@ -201,12 +202,14 @@ extension Game {
             if q.x<3.96 && q.y<3.6 && state.lift>ceiling {state.lift=ceiling;state.airborne=min(0,state.airborne)}
         }
         p+=catalog.countryCollision(p,0.37,state.lift)
-        if let bike=state.cycleObstacle(p),state.lift<1.1 {p+=bike.push(p,radius:0.37)}
-        for e in state.parked where abs(e.p.y-p.y)<5 && distance_squared(e.p,p)<25 {
+        let deck=state.storey != nil || MultiStorey.near(old,8)
+        if !deck,let bike=state.cycleObstacle(p),state.lift<1.1 {p+=bike.push(p,radius:0.37)}
+        for e in state.parked where !deck && abs(e.p.y-p.y)<5 && distance_squared(e.p,p)<25 {
             p+=e.box.push(p,radius:0.39)
         }
         if catalog.contactY(p)-catalog.contactY(old)>0.52 && state.lift<0.5 {p=old}
-        p=keepJoOnFoot(from:old,to:p)
+        if state.storey?.aboveGround != true {p=keepJoOnFoot(from:old,to:p)}
+        if deck {p=onDeck(from:old,to:p)}
         state.pos=p
         state.stepPhase+=Gait(length(state.velocity)).advance(distance(p,old),1.02)
         state.speed=0;drift=0;lean=0;pitch=0;brakeLights=false
@@ -216,7 +219,7 @@ extension Game {
     func tyreSurface(_ p:V2,_ hit:RoadHit)->(dirt:Bool,grass:Bool) {
         let trail=hit.id<0 || world.roads[hit.id].style == .trail
         if !trail && hit.edge<=0.38 {return (false,false)}
-        let paved=world.span(p) != nil || LizardYard.contains(p) || (hit.edge>0.38 && catalog.driveway(p))
+        let paved=MultiStorey.approach(p) != nil || world.span(p) != nil || LizardYard.contains(p) || (hit.edge>0.38 && catalog.driveway(p))
         return (!paved,!paved && hit.edge>2.6)
     }
     func roadGrip(_ model:Vehicle,_ dirt:Bool,_ grass:Bool)->Float {
@@ -241,18 +244,22 @@ extension Game {
         let decel=(v>0.5 && i.gas<0)||(v < -0.5 && i.gas>0)
         brakeLights=decel || i.brake
         let bags=car.id==PennyBank.van && state.penny?.money==true
-        let footbrake:Float=decel ? (bags ? 15.5:18.5)*sat(abs(i.gas)):0
+        let footbrake:Float=decel ? (bags ? 15.5:model == .cairn ? 20:18.5)*sat(abs(i.gas)):0
         let brake=max(footbrake,i.brake ? 12.2:0)
         let gas:Float=i.brake ? 0:decel ? 0:i.gas
         throttle=sat(abs(gas))
         var accel=gas*model.power*tune*traction
         if bags {accel*=0.79}
         if gas<0 {accel*=0.62}
-        if gas>0 {accel*=max(0.12,1-sq(sat(abs(v)/cap))*0.84)}
+        if gas>0 {
+            accel*=max(0.12,1-sq(sat(abs(v)/cap))*0.84)
+            if model == .cairn {accel*=CairnSix.thrust(abs(v),state.gearbox?.demand ?? throttle)}
+        }
         let resistance:Float=abs(gas)<0.01 ? 3.35:0.5
         let excess=min(8,max(abs(v)-cap,0)*2.4)
         let loss=(brake*max(traction,0.72)+resistance+(dirt ? 1.25:0)+excess)*dt
-        let hill=gravityAlong(old,f,dirt)*ease(0.4,4,abs(v))
+        let deck=state.storey != nil || MultiStorey.near(old,10)
+        let hill=(state.storey != nil ? deckGrade(old,f):gravityAlong(old,f,dirt))*ease(0.4,4,abs(v))
         v+=(accel+hill)*dt
         v=sign(v)*max(0,abs(v)-loss)
         v=clamp(v,-12,max(abs(state.speed),cap))
@@ -275,8 +282,9 @@ extension Game {
         if state.job?.flowers != nil {
             jostle(dt,turnRate*v,braking,(dirt ? ease(6,18,av):0)+abs(slip)*0.035)
         }
-        lean=mix(lean,clamp(-turnRate*v*0.0036,-0.115,0.115),dt*7)
-        pitch=mix(pitch,clamp((accel-footbrake*sign(v))*0.003,-0.06,0.044),dt*6)
+        let bodySettle:Float=model == .cairn ? 0.79:1
+        lean=mix(lean,clamp(-turnRate*v*0.0036,-0.115,0.115)*bodySettle,dt*7)
+        pitch=mix(pitch,clamp((accel-footbrake*sign(v))*0.003,-0.06,0.044)*bodySettle,dt*6)
         drift=sat(abs(slip)*0.24+(i.brake && av>6 ? 0.75:0))
         tireSpin+=v*dt/0.35
         var p=old+(yawForward*v+right(yawForward)*slip)*dt
@@ -285,7 +293,7 @@ extension Game {
         var push=V2.zero
         var moment:Float=0
         let across=right(yawForward)
-        let rack=state.cycleObstacle(old,7)
+        let rack=deck ? nil:state.cycleObstacle(old,7)
         for ray:Float in [sign(v),-sign(v),0] {
             let probe=p+yawForward*(span*ray)
             var contact=catalog.obstruction(probe,radius)
@@ -295,7 +303,7 @@ extension Game {
             if state.tow != nil {contact+=haulingObstacle(probe+contact,radius)}
             p+=contact;push+=contact
             moment+=ray*dot(across,contact)
-            for parked in state.parked where abs(parked.p.y-probe.y)<6 && abs(parked.p.x-probe.x)<6 {
+            for parked in state.parked where !deck && abs(parked.p.y-probe.y)<6 && abs(parked.p.x-probe.x)<6 {
                 let b=parked.box.push(probe+contact,radius:radius)
                 p+=b;push+=b
                 moment+=ray*dot(across,b)
@@ -319,11 +327,12 @@ extension Game {
             state.slide=dot(result,right(state.direction))
             if severity>3.0 {impact(severity*0.79/model.mass,"Impact",from:-normal)}
         }
-        p=keepDriverClear(from:old,yaw:oldYaw,to:p,model:model)
+        if state.storey?.aboveGround != true {p=keepDriverClear(from:old,yaw:oldYaw,to:p,model:model)}
+        if deck {p=constrainCar(old,p,oldYaw,model)}
         state.pos=p
         if (drift>0.47 || (dirt && av>6)) && dust.count<96 && effects.chance(0.72) {
             let puff=p-yawForward*span+right(yawForward)*(effects.chance(0.5) ? 0.81:-0.81)
-            let position=world.groundPoint(puff,0.22)
+            let position=deck ? v3(puff,catalog.floorProbe(puff,p,state.storey)+0.22):world.groundPoint(puff,0.22)
             let vel=v3(-yawForward*1.8,effects.range(0.5,1.5))
             dust.append(Fleck(p:position,v:vel,life:effects.range(0.3,0.68),color:rgb(dirt ? 0xb4a78c:0xc9ccd1),size:effects.range(0.08,0.23)))
         }

@@ -25,7 +25,7 @@ extension Game {
     // A person on the stripes, or waiting at the dropped kerb, claims
     // both directions. AI can commit to a stop before the first footfall.
     func claimed(_ z:Zebra)->Bool {
-        if !state.driving && z.contains(state.pos) {return true}
+        if onPublicStreet && !state.driving && z.contains(state.pos) {return true}
         return people.contains{$0.kerb != nil && $0.ref.id==z.id}
     }
 
@@ -52,9 +52,9 @@ extension Game {
             let near=sign*approach<0
             return margin<abs(approach)*(near ? 4.1:7.4)+3.4
         }
-        if let car=state.car,danger(state.pos,state.yaw,state.speed,car.model.length*0.5) {return false}
+        if onPublicStreet,let car=state.car,danger(state.pos,state.yaw,state.speed,car.model.length*0.5) {return false}
         if state.law.cops.contains(where:{danger($0.p,$0.yaw,$0.speed,2.5)}) {return false}
-        if state.parked.contains(where:z.blocks) {return false}
+        if state.parked.contains(where:{$0.onStreet && z.blocks($0)}) {return false}
         for car in traffic where car.ref.id==z.id {
             let along=z.offset(car.p).y
             let gap=(car.ref.reverse ? along:-along)-car.model.length*0.5
@@ -98,8 +98,8 @@ extension Game {
         let local=z.offset(w.p)
         if sirenNear(z) {w.panic=max(w.panic,1.6)}
         if !phase.returned && phase.sign*local.x>0.5 {
-            let obstruction=state.parked.contains(where:z.blocks)
-            let playerCar=state.driving && z.contains(state.pos) && abs(state.speed)<1
+            let obstruction=state.parked.contains{$0.onStreet && z.blocks($0)}
+            let playerCar=onPublicStreet && state.driving && z.contains(state.pos) && abs(state.speed)<1
             let risk=w.panic>0 && abs(local.x)>z.half*0.6
             if obstruction || playerCar || risk {phase.returned=true;w.kerb=phase}
         }

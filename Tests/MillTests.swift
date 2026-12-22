@@ -5,7 +5,7 @@ extension Assemblies {
     // Cylinders, idle and limit, as MotorReading has them.
     private static let motors:[(Float,Float,Float)]=[
         (4,865,6450),(6,865,7580),(4,865,4240),(4,865,7210),(4,865,5310),
-        (8,740,5630),(6,865,6620),(6,685,3330),(6,655,2980)]
+        (8,740,5630),(6,865,6620),(6,685,3330),(6,655,2980),(6,780,7350)]
 
     static func mills()throws {
         func check(_ okay:Bool,_ name:String)throws {
@@ -37,7 +37,7 @@ extension Assemblies {
 
         // Every engine at both rates, idling and pulling.
         for rate:Float in [44_100,48_000] {
-            for model in 0..<9 {
+            for model in motors.indices {
                 let idle=play(3,rate){_ in hold(model,0,0)}
                 let pull=play(3,rate){_ in hold(model,0.8,1)}
                 let quiet=loud(part(idle,1,3,rate)),full=loud(part(pull,1,3,rate))
@@ -72,7 +72,7 @@ extension Assemblies {
             }
             return best/total
         }
-        for model in 0..<9 {
+        for model in motors.indices {
             for revs:Float in [0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1] {
                 let f=hold(model,revs,1)
                 let share=lead(part(play(2){_ in f},1,2),f.rpm/120)

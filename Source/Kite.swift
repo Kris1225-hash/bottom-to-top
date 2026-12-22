@@ -50,11 +50,12 @@ struct Kite:Codable {
     static func inbound(_ c:Catalog,_ report:TracePoint)->Kite {
         let f=dir(report.yaw),side=right(f)
         let approach=report.p+f*148-side*57
-        let at=max(c.contactY(report.p),c.contactY(approach))
+        let targetY=c.standingY(report.p,report.storey)
+        let at=max(targetY,c.contactY(approach))
         let course=unit(side*0.49-f)
         let height=safeHeight(c,approach,course*24,at+62)
         return Kite(base:v3(approach,height),velocity:v3(course*24,-2.1),yaw:yawOf(course),
-                    focus:v3(report.p,c.contactY(report.p)),phase:2.18)
+                    focus:v3(report.p,targetY),phase:2.18)
     }
 
     // Use the same look-ahead on entry, patrol and departure. Give the aircraft
@@ -63,6 +64,7 @@ struct Kite:Codable {
         let lead=p+velocity*4.2
         let side=right(unit(velocity))
         var height=target
+        if MeridianSentries.crosses(p,lead) {height=max(height,MultiStorey.level(2)+18)}
         for k in 0...10 {
             let u=Float(k)/10,q=lerp(p,lead,u)
             let margin=6+48*u
@@ -136,7 +138,7 @@ struct Kite:Codable {
         let arc=3*sin(age*1.73)+lost*(7+min(cold,10))*sin(age*1.18)
         let forward=mix(known*0.23,along*0.85+12*cos(age*0.76),lost)
         let point=mark.p+r*arc+f*forward
-        let beam=v3(point,c.contactY(point))-focus
+        let beam=v3(point,MeridianSentries.reportHeight(c,point,mark))-focus
         focus+=unit(beam)*min(length(beam)*min(1,dt*7.15),dt*77)
     }
 
@@ -155,7 +157,7 @@ struct Kite:Codable {
         let from=emitter,offset=target-from
         let u=axis,travel=dot(offset,u)
         guard travel>1 && travel<211 && length_squared(offset-u*travel)<sq(travel*Self.aperture*0.91) else {return false}
-        return c.clearSight(xz(from),xz(target),from.y,target.y,aerial:true)
+        return MeridianSentries.clear(c,xz(from),xz(target),eye:from.y,target:target.y,aerial:true)
     }
 }
 
@@ -180,7 +182,7 @@ extension Game {
         var inBeam=false
         if !law.seen && craft.reserve>0 && state.driving && call.reported==PatrolSubject(state) {
             let height=min(1.48,(state.car?.model.height ?? 1.5)*0.78)
-            let socket=v3(state.pos,catalog.contactY(state.pos)+height)
+            let socket=v3(state.pos,catalog.standingY(state.pos,state.storey)+height)
             if craft.sees(catalog,socket) {
                 pause=min(craft.reserve,dt)
                 craft.reserve=max(0,craft.reserve-pause)

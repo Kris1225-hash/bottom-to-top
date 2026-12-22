@@ -18,10 +18,10 @@ extension Jobs {
         copy.automatic=false
         copy.restore(try bank.load())
         func intact(_ r:Run)->Bool {
-            r.revision==Run.currentRevision && r.parked.count==c.vehicles.count &&
+            r.revision==Run.currentRevision && r.parked.count==c.initialFleet.count &&
             r.parked.prefix(ids.count).map(\.id)==ids && r.parked[21].hp==23 &&
             r.parked.filter{Scilly.owns($0.p)}.map(\.id)==island.map(\.id) &&
-            Set(r.parked.map(\.id)).count==c.vehicles.count
+            Set(r.parked.map(\.id)).count==c.initialFleet.count
         }
         check(island.count==16 && intact(copy.state) && copy.checkpoint.map(intact)==true,
               "Scilly adds 16 cars once to active and retry saves, preserving old IDs and damage")

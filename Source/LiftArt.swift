@@ -81,7 +81,7 @@ extension Mesh {
 func kerbView(_ c:Catalog,_ s:Run,_ ride:LiftRide)->Viewpoint? {
     guard let car=s.car else {return nil}
     let f=dir(s.yaw),side=right(f),d=DoorShape(car.model)
-    let frame=Chassis.frame(c,s.pos,s.yaw,car.model,true)
+    let frame=Chassis.frame(c,s.pos,s.yaw,car.model,true,s.storey)
     let aim=frame.at(V3(-d.x*0.73,0.94,(d.hinge+d.back)*0.5))
     let focus=ride.atDoor ? aim:lerp(aim,v3(ride.point(ride.metres),aim.y),0.39)
     for dz:Float in [-3.15,3.31,-1.18,0.38] {

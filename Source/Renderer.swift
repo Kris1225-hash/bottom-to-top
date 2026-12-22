@@ -390,7 +390,7 @@ extension Renderer {
         let left=seat.wingVisible(-1,front.viewX.w),right=seat.wingVisible(1,front.viewX.w)
         guard left || right,let owner=s.car else {return}
         flank.reset()
-        let road=Chassis.frame(game.catalog,s.pos,s.yaw,owner.model,true)
+        let road=Chassis.frame(game.catalog,s.pos,s.yaw,owner.model,true,s.storey)
         flank.motor(owner.model,owner.color,road,detail:1,steer:s.steer,spin:game.tireSpin,
                     lights:front.lampPower>0.015,time:s.clock,hp:s.integrity,number:owner.id,
                     suspension:V2(game.pitch,game.lean),wear:owner.wear)

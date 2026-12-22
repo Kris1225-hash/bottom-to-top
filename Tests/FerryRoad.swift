@@ -5,6 +5,8 @@ extension Jobs {
     static func beforeFerryRoad(_ c:Catalog,_ check:(Bool,String)->Void) {
         let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/V9FerryProfile",isDirectory:true)))
         var r=Run(c)
+        // A revision 9 save predates Meridian's additional cars.
+        r.parked=c.vehicles
         let original=r.parked.last!
         r.revision=9;r.cash=743
         let inn=FirthBank.plots.first(where:{$0.inn})!
@@ -18,12 +20,13 @@ extension Jobs {
         let other=actual.parked[0]
         guard let resumed=actual.car,let saved=g.checkpoint else {check(false,"retained V9 car and checkpoint");return}
         check(actual.revision==Run.currentRevision && actual.speed==0 && actual.pos==resumed.p &&
-              resumed.id==car.id && resumed.hp==53 && actual.cash==743 && actual.parked.last?.p==original.p &&
+              resumed.id==car.id && resumed.hp==53 && actual.cash==743 && actual.parked.first(where:{$0.id==original.id})?.p==original.p &&
               resumed.box.penetration(other.box)<0 && inn.footprint.penetration(resumed.box)<0 && inn.footprint.penetration(other.box)<0,
               "V9 driver and parked car move out of the inn without losing damage, inventory or positions elsewhere")
         check(saved.revision==Run.currentRevision && length(c.obstruction(saved.pos,0.46))<0.001 &&
-              saved.parked.allSatisfy{$0.box.distanceTo(saved.pos)>0.6} && saved.parked.count==c.vehicles.count &&
-              saved.parked.last!.id==car.id && saved.parked.last!.box.penetration(inn.footprint)<0,
+              saved.parked.allSatisfy{$0.box.distanceTo(saved.pos)>0.6} && saved.parked.count==c.initialFleet.count &&
+              saved.parked.filter({$0.id==car.id}).count==1 &&
+              saved.parked.first(where:{$0.id==car.id}).map{$0.box.penetration(inn.footprint)<0 && $0.hp==53}==true,
               "V9 checkpoint places the pedestrian on the pavement and preserves their parked car")
     }
 

@@ -11,6 +11,12 @@ enum JobTestError:Error {case fail(String)}
             if !condition {print("FAIL",name);failed+=1}
             else {print("ok    "+name);passes+=1}
         }
+        if CommandLine.arguments.contains("--cairn") {
+            try cairnTests(c,check)
+            print("\(passes) Cairn checks • \(failed) failed")
+            if failed>0 {exit(1)}
+            return
+        }
         if CommandLine.arguments.contains("--slipway") {
             try SlipwayStoriesTests.run(c,check)
             print("\(passes) Slipway checks • \(failed) failed")
@@ -360,7 +366,7 @@ enum JobTestError:Error {case fail(String)}
         let bytes=try Data(contentsOf:previous.manual)
         let migrated=Game(c,SaveBank(testFolder.appendingPathComponent("Journeys"),previous:testFolder))
         migrated.load()
-        check(migrated.state.revision==Run.currentRevision && migrated.state.parked.count==c.vehicles.count && migrated.checkpoint?.parked.count==c.vehicles.count && migrated.state.cash==772,"preview read migrates parked vehicles and checkpoint")
+        check(migrated.state.revision==Run.currentRevision && migrated.state.parked.count==c.initialFleet.count && migrated.checkpoint?.parked.count==c.initialFleet.count && migrated.state.cash==772,"preview read migrates parked vehicles and checkpoint")
         migrated.state.cash=333;migrated.store()
         let untouched=try Data(contentsOf:previous.manual)
         check(bytes==untouched && previous.manual != migrated.saves.manual,"new version leaves preview save untouched")

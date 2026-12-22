@@ -5,7 +5,7 @@ extension DoorShape {
     var hip:V3 {
         // Seat the pelvis with the crown clear of the roof. The low
         // Vesper and Kestrel have a more reclined driving position.
-        let above:Float=vehicle == .coupe ? 0.631:vehicle == .classic ? 0.662:0.694
+        let above:Float=vehicle == .cairn ? 0.678:vehicle == .coupe ? 0.631:vehicle == .classic ? 0.662:0.694
         return V3(vehicle.eye.x,vehicle.eye.y-above,vehicle.eye.z+0.032)
     }
     var trim:String {vehicle == .wren ? "work":String(vehicle.cabin.dropFirst(6))}
@@ -77,6 +77,18 @@ struct BodySkin {
         }
         fan(pts,&inside)
     }
+    static func bonnet(_ source:ArtPart,start:Float,height:ClosedRange<Float>)->ArtPart {
+        let planes=[V4(0,0,1,-start),V4(0,1,0,-height.lowerBound),V4(0,-1,0,height.upperBound)]
+        let panels=source.pieces.compactMap { batch -> ArtBatch? in
+            guard batch.material != .window else {return nil}
+            var hood=[ArtFace](),discard=[ArtFace]()
+            for face in batch.faces {trim(face,planes,&hood,&discard)}
+            guard !hood.isEmpty else {return nil}
+            return ArtBatch(channel:batch.channel,material:batch.material,color:batch.color,faces:hood)
+        }
+        return ArtPart(name:"bonnet",pivot:source.pivot,pieces:panels)
+    }
+
     // This second, mission-only partition is cached alongside the ordinary
     // front leaves. BodyRepair constructs the same partition after a dent.
     private static func rearTaxi(_ body:ArtPart,_ glass:ArtPart)->BoxSeat.Skin {
@@ -280,15 +292,20 @@ struct CarTrim {
         mesh.box(mirror,V3(0.22,0.071,0.034),ink)
         mesh.box(mirror+V3(0,0,-0.018),V3(0.202,0.059,0.006),rgb(0x63758c),.metal)
         mesh.beam(mirror,mirror+V3(0,0.124,-0.06),0.019,ink)
-        let steering=h+V3(0,0.389,0.384)
+        let steering=d.vehicle == .cairn ? d.vehicle.eye+DrivingSeat.wheel:h+V3(0,0.389,0.384)
         mesh.beam(steering,steering+V3(0,-0.046,0.286),0.071,ink)
-        for i in 0..<12 {
-            func rim(_ j:Int)->V3 {
-                let a=dir(tau*Float(j)/12)
-                return steering+V3(a.x*0.154,a.y*0.145,a.y*0.04)
+        if d.vehicle == .cairn,let cabin=m?[d.vehicle.cabin,0] {
+            let wheel=root.moved(d.vehicle.eye).applied(to:DrivingSeat.wheelBasis(owner ? steer:0))
+            mesh.drawPart(cabin[joint:"wheel"],wheel,tint)
+        } else {
+            for i in 0..<12 {
+                func rim(_ j:Int)->V3 {
+                    let a=dir(tau*Float(j)/12)
+                    return steering+V3(a.x*0.154,a.y*0.145,a.y*0.04)
+                }
+                mesh.beam(rim(i),rim(i+1),0.028,rubber,.rubber)
+                if i%4==2 {mesh.beam(rim(i),steering,0.036,trim)}
             }
-            mesh.beam(rim(i),rim(i+1),0.028,rubber,.rubber)
-            if i%4==2 {mesh.beam(rim(i),steering,0.036,trim)}
         }
         for side:Float in [-1,1] {
             if d.vehicle == .wren && side<0 {continue}
@@ -304,7 +321,11 @@ struct CarTrim {
             // A darker lip at the opening keeps the footwell and the
             // bottom of the sill joined even when viewed from the ground.
             mesh.t=root
-            let lip=(d.x-0.109)*side
+            // The Six's shoulder turns inward 46 mm below the glass.
+            // Recess its opening trim and cap below the shoulder so the
+            // black jamb cannot show through the enamel from outside.
+            let inset:Float=d.vehicle == .cairn ? 0.038:0
+            let lip=(d.x-0.109-inset)*side
             let base=V3(lip,d.sill-0.018,centre)
             mesh.box(base,V3(0.135,0.05,d.swing+0.035),rubber,.rubber)
             mesh.box(base+up*0.024,V3(0.094,0.013,d.swing*0.786),rgb(0x808b8d),.metal)
@@ -312,7 +333,7 @@ struct CarTrim {
                 mesh.box(V3(lip,d.sill+padH*0.5,z),V3(0.132,padH+0.014,0.056),ink,.rubber)
             }
             if let panel {
-                let pos=V3(side*(d.x-0.074),d.sill+0.007,centre)
+                let pos=V3(side*(d.x-0.074-inset),d.sill+0.007,centre)
                 let leaf=frame.moved(pos).scaled(V3(side,(padH-0.013)/0.536,(d.swing-0.015)/0.9))
                 mesh.drawPart(panel[joint:"body"],leaf,tint)
             }
@@ -522,7 +543,8 @@ extension CarTrim {
             let shoulder=chest.at((arm.pivot-up*0.91)*scale)
             let hanging=shoulder+feet.x*(sign*0.068)-up*(0.567*scale)+feet.z*0.037
             let turning=hero ? -steer*0.95:0
-            let palm=wheel+V3(sign*0.15*cos(turning),0.03+sign*0.15*sin(turning),-0.04)
+            let palm=d.vehicle == .cairn ? d.vehicle.eye+DrivingArm(sign,owner ? steer:0).wrist:
+                wheel+V3(sign*0.15*cos(turning),0.03+sign*0.15*sin(turning),-0.04)
             let pull=V3(side*(d.x-0.135),d.belt-0.13,d.back+d.swing*0.69)
             let outside=V3(side*(d.x+0.022),d.belt-0.112,d.back+0.173)
             let handle=open.at(lerp(outside,pull,ease(0.216,0.5,a)))

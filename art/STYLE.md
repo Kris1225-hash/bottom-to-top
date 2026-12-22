@@ -538,3 +538,18 @@ A late-model British cab-over transporter. One non-player lorry in motion at a t
 Use a dedicated recovery pack with LOD 0/1/2 triangle ceilings 6800 / 1550 / 280. Model the 7.20 m x 2.34 m lorry in +Z as usual. Keep the deck riding surface at y=1.12, centred laterally, and clear from z=-3.51 to +0.70 up to 2.75 m tall. Our marked Midge, centred at z=-1.39, is 2.03 m across the mirrors and 3.96 m long. The code supplies it, the running cable and lights. The rack behind the cab should stand forward of the bonnet by at least 100 mm. No obstructions at the back of the bed.
 
 The rear extension is a separate part named ramp with pivot (0,1.12,-3.55), modelled horizontal straight back along -Z to z=-7.95. Its two top running surfaces align with the bed at y=1.12, over x=±0.76. Width per skid is 0.50. Provide tooth or tread hints. Keep all metal below the running surface except a shallow return at the outside. The engine slides the pair out, pitches the ramp onto the surface, moves the car by its axles and draws a winch cable. The extension stows out of sight. Wheels are frontL/frontR/rearL/rearR in highest and middle detail. The shell is body. The far level can have fixed wheels and no ramp. List precise hardpoints in the recipe for amber lights, form, winch and lettering.
+
+## The kingfisher, the grid and the pitch
+
+The Cairn Six is a 1990s British shooting brake, 4.79 m long with a flat long roof and three stacked red stones on each side of the tail. Keep the three stone badge, wet petrol blue enamel and the turbine wheels visible from the rear chase camera. The wheel and door pivots in brief 85 are also used by the interactive cabin, opening panels, first person mirrors and steering tests. Do not put door parts in the Blender file. The engine cuts them from the body.
+
+| Object | L0 / L1 / L2 triangle allowance | Coordinates and sockets |
+|---|---|---|
+| cairn | 6200 / 1260 / 210 | ground centre, +Z nose, wheels at x ±0.795, y 0.345, z ±1.405 |
+| comfort, reg, imogen | 5100 / 1200 | 13 parts, standard walker pivots. Character height and motion belong to the runtime |
+| matching portrait heads | 2900 | head, eyes and closed at (0, 1.5, -0.005). Keep the fittings with the head |
+| comfortzone | 7300 / 1850 / 265 | +Z open front, level threshold, 10.8 × 6.5 m |
+| salesdesk, clubchair | 1700 / 410 and 1800 / 425 / 79 | base centred, +Z customer side or seat front |
+| zonecup, plipper | 572 / 118 and 540 / 112 | table level, starting upside down or laid flat |
+
+The H roads run east to west and the V roads north to south. Carry the grid into the cast concrete, thin metal windows, trees and paths. Meridian's deep blue-green paint (#17303d), cream enamel (#f4eee0) and yellow lettering (#e9bb53) survive the transition to night. Ground is sage, the first floor orange and the roof blue. Keep the scale at three storeys. Leave the long horizontal view under the decks open.

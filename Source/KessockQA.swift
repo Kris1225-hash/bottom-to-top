@@ -8,7 +8,7 @@ extension QA {
     func kessock()throws {
         typealias B=FirthBank
         let every=opt.has("--every")
-        let car=try require(Vehicle(rawValue:opt.int("--vehicle",0)),"Use --vehicle 0 through 8")
+        let car=try require(Vehicle(rawValue:opt.int("--vehicle",0)),"Use --vehicle 0 through \(Vehicle.allCases.count-1)")
         s.start();g.fresh();g.showIntro=0
         s.ui.quality=clamp(opt.int("--quality",3),0,r.ray==nil ? 2:3)
         g.weather = .staged

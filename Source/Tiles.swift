@@ -26,6 +26,7 @@ final class TileBuilder {
         shopPaving(atlas.cornishFootways[tile],seated:true)
         shillingPlots()
         if Canting.near(tile.mid,Tile.side/2+18) {cantingQuay()}
+        if tile==Tile(MultiStorey.centre) {mesh.meridian(lod)}
         if tile==Tile(PennyBank.centre) {mesh.pennyBank(lod)}
         if tile==Tile(Platers.centre) {mesh.platersHall()}
         if medium && tile==Tile(Platers.parked) {ticketsBay()}
