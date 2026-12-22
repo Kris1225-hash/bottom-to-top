@@ -82,8 +82,12 @@ extension Frontage {
     }
 }
 extension Mesh {
-    func frontage(_ lot:Lot,_ root:Basis)->Bool {
-        guard let kind=lot.frontage,let model=ArtLibrary.shared?[lot.localWorks?.rawValue ?? kind.rawValue,lod] else {return false}
+    func frontage(_ lot:Lot,_ basis:Basis)->Bool {
+        let north=lot.northernFacade,home=north?.home
+        let works=home==nil ? lot.localWorks:nil
+        guard let kind=home ?? lot.frontage,let model=ArtLibrary.shared?[works?.rawValue ?? kind.rawValue,lod] else {return false}
+        let root=north?.turnsAway==true ? basis.moved(.zero,pi):basis
+        let sign=home==nil ? lot.sign:""
         let plan=StreetPlan(lot,kind)
         for bay in 0..<plan.bays {
             var palette=kind.colours(lot,kind == .grid ? 0:bay)
@@ -92,16 +96,16 @@ extension Mesh {
                 let (offset,scale)=plan.shape(bay,tier)
                 let frame=root.moved(offset)
                 drawModel(model,frame.scaled(scale),palette)
-                if lod<2 && lot.localWorks == .forge,let iron=ArtLibrary.shared?["forgeframes",lod] {
+                if lod<2 && works == .forge,let iron=ArtLibrary.shared?["forgeframes",lod] {
                     drawModel(iron,frame.scaled(scale),palette)
                 }
                 if lod<2 && kind == .grid && tier==0 && Redway.near(lot.p,31) {
                     gardenLobby(lot,plan,bay,palette)
                 }
-                if lod<2 && kind == .harbour && !lot.sign.isEmpty && bay==plan.bays/2 {
+                if lod<2 && kind == .harbour && !sign.isEmpty && bay==plan.bays/2 {
                     plantBoxes(lot,frame,scale)
                 }
-                if lod<2 && !lot.sign.isEmpty && bay==plan.bays/2 && tier==0 {
+                if lod<2 && !sign.isEmpty && bay==plan.bays/2 && tier==0 {
                     if kind == .harbour,let shop=ShopWindow.kind(lot) {
                         display(shop,lot,frame,scale,palette)
                     }
@@ -110,7 +114,7 @@ extension Mesh {
                 }
             }
         }
-        t=root
+        t=basis
         return true
     }
     private func flowers(_ seed:Int)->ArtPaint {

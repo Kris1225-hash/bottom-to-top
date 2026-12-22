@@ -203,6 +203,7 @@ import simd
             }
         }
         let catalog=Catalog(w)
+        if CommandLine.arguments.contains("--north-survey") {NorthSurveyTests.run(catalog);return}
         wayfinding(catalog)
         market(catalog)
         northKessock(catalog)

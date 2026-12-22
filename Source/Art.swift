@@ -220,6 +220,7 @@ struct ArtLibrary {
             (["weighhouse","forklift","stillage","skip","pallet"],2),
             (["wincopper","wincardy","keast","crossingstick"],2),
             (["pennybank","tuppence"],3),
+            (["sunchair","elevenses","weatherbox","windowboat","coinbag","pennyskip"],2),
             (["gull"],3),(["quaygull"],2),
             (["kelham"],3),(["gantry","hoist","magnet","toolchest"],2),
             (Portrait.allCases.map(\.rawValue),1),
@@ -238,6 +239,8 @@ struct ArtLibrary {
         return library
     }
     static let rigidBudgets:[String:[Int]]=[
+        "sunchair":[1540,144],"elevenses":[1950,194],"weatherbox":[880,80],
+        "windowboat":[2570,298],"coinbag":[606,78],"pennyskip":[2570,312],
         "crossingstick":[1120,156],"tuppence":[7600,1680,260],"pennybank":[10800,3600,850],
         "cutlers":[2150,350,84],"rolling":[1780,324,76],
         "grinders":[1960,336,84],"forge":[400,156,70],

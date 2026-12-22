@@ -120,28 +120,25 @@ extension Mesh {
         box(V3(0,2.319,-1.819),V3(3.17,0.034,0.113),bulb,.lit)
         // Original strongroom with a clover of steel dogs and a key escutcheon.
         t=room.moved(V3(-2.407,0,-2.113))
-        box(V3(0,1.153,-0.325),V3(1.668,2.306,0.65),teal,.metal)
-        box(V3(0,1.14,0.011),V3(1.383,2.136,0.034),brassTrim,.metal)
-        box(V3(0,1.115,0.036),V3(1.31,2.078,0.035),blackwood,.metal)
-        box(V3(0,1.115,0.059),V3(1.244,2.005,0.047),enamel,.paint)
-        box(V3(0,1.924,0.089),V3(1.05,0.168,0.016),brassTrim,.metal)
-        label("STRONG ROOM",V3(0,1.924,0.103),V2(0.98,0.133),0x312626,0xd5af77)
-        let vault=t
+        let surround=t
+        box(V3(0,1.153,-0.557),V3(1.668,2.306,0.188),teal,.metal)
+        box(V3(0,1.153,-0.457),V3(1.332,2.037,0.014),rgb(0x172d2f),.metal)
         for s:Float in [-1,1] {
-            box(V3(0.637,1.114+s*0.6,0.091),V3(0.156,0.258,0.159),whiteMetal,.metal)
+            box(V3(s*0.739,1.153,-0.225),V3(0.19,2.306,0.54),teal,.metal)
+            box(V3(s*0.667,1.135,0.02),V3(0.045,2.101,0.072),brassTrim,.metal)
+            for y:Float in [0.386,0.572,0.883,1.479,1.996] {
+                box(V3(s*0.649,y,-0.018),V3(0.081,0.061,0.114),whiteMetal,.metal)
+            }
+            box(V3(0,1.145+s*1.075,-0.224),V3(1.363,0.143,0.52),teal,.metal)
+            box(V3(0,1.114+s*1.03,0.014),V3(1.375,0.05,0.048),brassTrim,.metal)
         }
-        t=vault.moved(V3(0,1.22,0.117),0,-pi/2)
-        cylinder(.zero,0.366,0.102,brassTrim,24,.metal)
-        cylinder(V3(0,0.063,0),0.319,0.028,teal,24,.metal)
-        cylinder(V3(0,0.092,0),0.085,0.102,whiteMetal,12,.metal)
-        for j in 0..<6 {
-            let f=dir(Float(j)*tau/6)
-            beam(V3(0,0.117,0),v3(f*0.295,0.101),0.041,whiteMetal,.metal)
-            cylinder(v3(f*0.294,0.105),0.048,0.073,brassTrim,9,.metal)
+        for y:Float in [0.569,1.097,1.968] {
+            box(V3(0,y,-0.245),V3(1.311,0.062,0.414),teal,.metal)
+            box(V3(0,y+0.014,-0.041),V3(1.311,0.044,0.019),brassTrim,.metal)
         }
-        t=vault
-        box(V3(-0.432,0.893,0.098),V3(0.151,0.25,0.027),brassTrim,.metal)
-        box(V3(-0.432,0.887,0.119),V3(0.036,0.112,0.036),blackwood)
+        t=surround.moved(V3(0,1.889,-0.289))
+        cylinder(V3(0,0.024,0),0.103,0.079,brassTrim,16,.metal,top:0.147)
+        cylinder(V3(0,-0.021,0),0.099,0.019,bulb,16,.lit)
         // Change booth facing across the room. The red receiver hangs up wrong.
         t=room.moved(V3(-2.895,0,0.46),pi/2)
         box(V3(0,0.516,0),V3(1.734,1.032,0.715),teal,.paint)
@@ -158,10 +155,6 @@ extension Mesh {
         box(V3(0.051,1.178,0.26),V3(0.336,0.135,0.28),red,.paint)
         cylinder(V3(0.051,1.249,0.24),0.103,0.021,blackwood,14)
         for j in 0..<10 {cylinder(v3(dir(Float(j)*tau/10)*0.076+V2(0.051,0.24),1.263),0.014,0.008,bone,7)}
-        box(V3(0.019,1.341,0.192),V3(0.411,0.053,0.069),red,.paint)
-        for x:Float in [-0.171,0.209] {cylinder(V3(x,1.299,0.192),0.069,0.112,red,10,.paint,top:0.042)}
-        beam(V3(-0.163,1.298,0.183),V3(-0.329,1.111,0.093),0.013,blackwood)
-        beam(V3(-0.329,1.111,0.093),V3(-0.179,1.124,0.249),0.013,blackwood)
     }
 }
 
@@ -224,6 +217,8 @@ extension Mesh {
             }
         }
         if !close {return}
+        if g.visible.answering<=0.01 {redHandset(.identity,0)}
+        moneySafe(g.visible)
         t=room.moved(V3(-1.166,1.348,3.124))
         box(.zero,V3(0.223,0.472,0.121),enamel,.metal)
         box(V3(0,0.176,0.067),V3(0.171,0.092,0.024),brocade,.paint)
@@ -413,23 +408,22 @@ extension Mesh {
         let c=g.catalog,s=g.visible,t0=s.clock,eye=xz(cam.eye)
         let before=t
         defer {t=before}
-        func actor(_ name:String,_ p:V2,_ yaw:Float,_ glance:Float=0,_ speed:Float=0,_ stick:Bool=false) {
+        func actor(_ name:String,_ p:V2,_ yaw:Float,_ glance:Float=0,_ speed:Float=0,_ stick:Bool=false,_ signal:Float=0,_ book:Bool=false) {
             let d=distance_squared(p,eye),win=name != "keast"
             guard d<sq(67),let m=ArtLibrary.shared?[name,d<sq(19) ? 0:1] else {return}
             let floor=c.contactY(p)+0.009
             let root=Basis(v3(p,floor),yaw)
             let scale:Float=win ? 0.924:0.987
-            let with=speed>0.13 ? speed*0.71:0
-            let phase=t0*5.88
+            // The cardigan has a narrow back vent. Use smaller steps and
+            // animate from distance across the road so a hold plants both feet.
+            let with=speed>0.13 ? (win ? min(0.443,speed*0.66):speed*0.71):0
+            let phase:Float
+            if win,with>0,let lane=c.keastLane {
+                phase=distance(lane.frame.point(KeastCrossing.winVerge),p)*tau/0.637
+            } else {phase=t0*5.88}
+            let hands:OpeHand?=stick ? .stick(signal,book):nil
             pose(m,root.scaled(V3(repeating:scale)),phase,with,0,ArtPaint(),t0,glance,
-                 nil,nil,false,nil,win ? .win:.keast,win ? 17:23)
-            if stick,let sign=ArtLibrary.shared?["crossingstick",d<sq(29) ? 0:1] {
-                t=root.moved(V3(-0.301,0.001,0.19),0.19,-0.078,0.036)
-                drawModel(sign,t,ArtPaint())
-                box(V3(0,1.728,0.0147),V3(0.347,0.049,0.005),blackwood)
-                label("STOP",V3(0,1.814,0.016),V2(0.237,0.076),0x30281c,0xf1db72)
-                label("CHILDREN",V3(0,1.655,0.016),V2(0.266,0.05),0x30281c,0xf1db72)
-            }
+                 nil,nil,false,nil,win ? .win:.keast,win ? 17:23,false,nil,1,0,false,nil,hands)
         }
         let job=s.penny
         if distance_squared(eye,PennyBank.centre)<sq(82) {
@@ -449,17 +443,195 @@ extension Mesh {
             }
         }
         guard let lane=c.keastLane,distance_squared(lane.footGate,eye)<sq(81) else {return}
-        let closing=job?.stage == .ending,visit=closing && job?.money==false
-        let clock=closing ? job?.curtain ?? 0:0
-        let sweep=sin(clamp(clock-0.67,0,2.7)*2.327)*0.72
-        let step=ease(0.9,5.5,clock)-ease(11.15,17.3,clock)
-        let base=lane.frame.point(V2(7.1-5.01*(visit ? step:0),-0.60))
-        let walking=visit && ((clock>1.1 && clock<5.5) || (clock>11 && clock<17.3))
-        actor("keast",base,lane.houseYaw+(visit ? ease(8.9,11.03,clock)*pi:0),sweep,walking ? 1.33:0,true)
-        if visit || job?.stage == .delivery && job?.money==false {
-            let cross=ease(7.1,15.25,clock)
-            let feet=lane.frame.point(V2(-4.841+10.45*cross,0.453))
-            actor("wincardy",feet,lane.houseYaw+pi,-sweep*0.52,cross>0 && cross<1 ? 1.375:0)
+        guard let beat=g.keastEndingPose(job) else {return}
+        let host=beat.keast
+        let closing=job?.stage == .ending
+        let money=job?.money==true
+        let showing=money && closing && beat.greeting
+        actor("keast",host.p,host.yaw,host.glance,host.speed,true,host.signal,showing)
+        if let win=beat.win,closing || job?.stage == .delivery {
+            actor("wincardy",win.p,win.yaw,win.glance,win.speed)
         }
+        if closing {
+            let p=lane.frame.point(money ? V2(5.78,0.14):V2(8.29,0.49))
+            let yaw=money ? yawOf(host.p-p):yawOf((beat.win?.p ?? host.p)-p)
+            let offer=money && !showing
+            let m=Basis(v3(p,c.contactY(p)+0.007),yaw)
+            human(m.p,yaw,0,0,0,1.02,hero:true,time:t0,glance:0.215*sin(1.75*t0),prop:offer ? .book:nil)
+        }
+    }
+}
+
+// The same two-bone reach used on Jo's steering wheel and the hanging strap
+// in the Pennine. Keep props attached to the palm as the shoulders turn.
+enum OpeHand {
+    case book,stick(Float,Bool),handset(Float)
+    func draw(_ mesh:Mesh,_ side:Float,_ upper:ArtPart,_ sleeve:ArtPart,_ chest:Basis,
+              _ pivot:V3,_ root:Basis,_ paint:ArtPaint,_ time:Float,_ walking:Float)->Bool {
+        let old=mesh.t
+        defer {mesh.t=old}
+        let left=side<0
+        let origin=chest.moved(-pivot)
+        let pump=sin(5.88*time)*walking
+        let hand:V3
+        var bend=V3(0.54*side,-1,-0.27)
+        switch self {
+        case .handset(let level):
+            guard !left else {return false}
+            hand=lerp(V3(0.15,1.112,0.43),V3(0.196,1.495,0.032),level)
+            bend=V3(0.31,-0.775,0.652)
+            mesh.redHandset(origin.moved(hand),level)
+        case .book:
+            guard !left else {return false}
+            hand=V3(0.124,1.13+0.017*sin(time*2.1),0.434)
+            mesh.redBook(origin.moved(hand+V3(0,0.067,0.064),0.11,0.067))
+        case .stick(let signal,let reading):
+            if left {
+                hand=V3(-0.34,1.076+signal*0.174+0.054*abs(pump),0.204+signal*0.176)
+                // Rotate the painted disc towards the length of the lane.
+                let lean=0.064+signal*0.106+0.121*pump
+                let lift=signal*0.154+0.064*walking
+                let stem=root.moved(V3(-0.34,0.026+lift,hand.z+lean),0.15+1.27*signal,0.035+0.09*pump,lean)
+                let grip=stem.moved(V3(0,1.05,0))
+                var fitted=stem
+                fitted.p+=origin.at(hand)-grip.p
+                mesh.patrolSign(fitted)
+            } else if reading {
+                hand=V3(0.122,1.173+0.031*sin(time*2.524),0.321)
+                mesh.redBook(origin.moved(hand+V3(0,0.059,0.044),pi,-0.44))
+            } else if signal>0.003 {
+                let wave=V3(0.55,1.381+sin(time*4.42)*0.072,0.247)
+                hand=lerp(V3(0.247,0.793,0.086),wave,signal)
+                bend=V3(0.475,-1,-0.63)
+            } else {return false}
+        }
+        let ik=Reach(upper.pivot,hand,bend,length(upper.pivot-sleeve.pivot),0.356,V3(0,0,1))
+        mesh.drawPart(upper,origin.applied(to:ik.upper),paint)
+        mesh.drawPart(sleeve,origin.applied(to:ik.lower),paint)
+        return true
+    }
+}
+
+private extension Mesh {
+    func redBook(_ pos:Basis) {
+        t=pos
+        box(.zero,V3(0.259,0.028,0.169),wine,.paint)
+        box(V3(0.003,0.003,0.002),V3(0.249,0.023,0.169),bone)
+        box(V3(0,0.018,0),V3(0.261,0.007,0.17),wine,.paint)
+        box(V3(-0.123,0.001,0),V3(0.014,0.044,0.172),rgb(0x9b513a),.paint)
+        for x:Float in [-0.094,0.094] {
+            box(V3(x,0.022,0),V3(0.002,0.001,0.119),brassTrim,.metal)
+        }
+        t=t.moved(V3(0,0.023,0),pi,-pi*0.5)
+        label("PENNY BANK",.zero,V2(0.157,0.035),0xffdc92,0x702632)
+    }
+    func patrolSign(_ stem:Basis) {
+        guard let model=ArtLibrary.shared?["crossingstick",0] else {return}
+        drawModel(model,stem,ArtPaint())
+        // Leave the pressed steel backing, clamps and saddle visible.
+        t=stem
+        box(V3(0,1.728,0.015),V3(0.347,0.049,0.005),blackwood)
+        label("STOP",V3(0,1.814,0.018),V2(0.237,0.076),0x30281c,0xf1db72)
+        label("CHILDREN",V3(0,1.655,0.018),V2(0.266,0.05),0x30281c,0xf1db72)
+    }
+    func redHandset(_ at:Basis,_ lift:Float) {
+        let red=rgb(0xad2923)
+        let cradle=PennyBank.basis.moved(V3(-2.895,0,0.46),pi/2)
+        let laidDown=cradle.moved(V3(0.019,1.341,0.192))
+        let swing=ease(0,1,lift)
+        var curve=lerp(laidDown.p,at.p,swing)
+        curve.y+=0.135*sin(pi*swing)
+        let startYaw=PennyBank.yaw+pi/2
+        let turn=angle(yawOf(xz(at.z))+0.26-startYaw)
+        t=Basis(curve,startYaw+turn*swing,0.403*swing,-1.445*swing)
+        box(.zero,V3(0.369,0.048,0.065),red,.paint)
+        for x:Float in [-0.166,0.166] {
+            cylinder(V3(x,-0.042,0),0.061,0.108,red,12,.paint,top:0.039)
+            cylinder(V3(x,-0.098,0),0.061,0.016,blackwood,12,.paint)
+            cylinder(V3(x,-0.109,0),0.049,0.01,red,12,.paint)
+            for k in 0..<7 {cylinder(v3(dir(Float(k)*tau/7)*0.031+V2(x,0),-0.115),0.003,0.005,blackwood,5)}
+        }
+        let tip=t.at(V3(0.166,-0.034,0)),tail=cradle.at(V3(0.192,1.168,0.274))
+        t = .identity
+        var last=tail
+        let curveMid=cradle.at(V3(0.351,1.16,0.62))
+        for j in 1...56 {
+            let u=Float(j)/56
+            var q=lerp(lerp(tail,curveMid,u),lerp(curveMid,tip,u),u)
+            q.y-=sin(u*pi)*swing*0.366
+            let phase=u*13*tau
+            q+=V3(cos(phase),sin(phase),0)*0.008
+            beam(last,q,0.0076,blackwood);last=q
+        }
+    }
+}
+
+extension Run {
+    var answering:Float {
+        guard let b=penny,b.stage == .safe,b.waited<40,PennyBank.inside(pos) else {return 0}
+        return ease(0,0.59,b.waited)*(1-ease(0.21,0.72,distance(pos,PennyBank.phone)))*(1-ease(37,39,b.waited))
+    }
+}
+
+extension Mesh {
+    func moneySafe(_ s:Run) {
+        let body=PennyBank.basis.moved(V3(-2.407,0,-2.113))
+        let b=s.penny
+        let opened=(b?.stage.rawValue ?? 0)>=OpeStage.ledger.rawValue
+        let early=b?.stage == .ledger || (b?.stage == .keys && (b?.prior.paid ?? 0)>0)
+        let elapsed=opened ? (early ? b?.waited ?? 0:4):0
+        let spin=ease(0,0.625,elapsed)*pi*1.436
+        let lower=ease(0.58,1.889,elapsed)
+        if lower>0 && b?.lockedOut != true {
+            // The only things left in the strongroom.
+            if b?.stage == .ledger && b?.page==nil {
+                redBook(body.moved(V3(-0.107,1.144,-0.17),0.107))
+                t=body.moved(V3(-0.107,1.185,-0.135),0.107)
+                label("PENNY BANK",.zero,V2(0.225,0.043),0xffdb82,0x722230)
+            }
+            let nail=body.moved(V3(0.246,1.585,-0.327))
+            t=nail
+            beam(V3(0,0,-0.123),.zero,0.022,whiteMetal,.metal)
+            let swing=sin(s.clock*4.9)*0.049
+            t=nail.moved(V3(0,-0.034,-0.028),0.22,swing)
+            for i in 0..<13 {
+                let a=dir(Float(i)*tau/13)*0.038,b=dir(Float(i+1)*tau/13)*0.038
+                beam(V3(a.x,a.y,0),V3(b.x,b.y,0),0.009,brassTrim,.metal)
+            }
+            let hook=t
+            for n:Float in [-1,1] {
+                t=hook.moved(V3(n*0.021,-0.063,n*0.004),0,0,0.31*n+swing)
+                box(.zero,V3(0.048,0.069,0.012),n<0 ? blackwood:wine,.paint)
+                box(V3(0,-0.072,0),V3(0.014,0.093,0.008),whiteMetal,.metal)
+                for i in 0..<3 {
+                    box(V3(0.007,-0.08-Float(i)*0.014,0),V3(0.018,0.008,0.009),whiteMetal,.metal)
+                }
+            }
+            t=body
+            box(V3(0.235,1.692,-0.414),V3(0.324,0.092,0.022),bone,.paint)
+            label("CARLAND",V3(0.235,1.692,-0.401),V2(0.268,0.052),0x30261c,0xfde4b0)
+        }
+        if lower>=1 {return}
+        // A steel drop shutter driven into the floor by the weight of the dogs.
+        t=body.moved(V3(0,-2.395*lower,0))
+        box(V3(0,1.115,0.059),V3(1.244,2.005,0.047),enamel,.paint)
+        box(V3(0,1.924,0.089),V3(1.05,0.168,0.016),brassTrim,.metal)
+        label("STRONG ROOM",V3(0,1.924,0.103),V2(0.98,0.133),0x312626,0xd5af77)
+        let vault=t
+        for s:Float in [-1,1] {
+            box(V3(0.637,1.114+s*0.6,0.091),V3(0.156,0.258,0.159),whiteMetal,.metal)
+        }
+        t=vault.moved(V3(0,1.22,0.117),0,-pi/2).moved(.zero,spin)
+        cylinder(.zero,0.366,0.102,brassTrim,24,.metal)
+        cylinder(V3(0,0.063,0),0.319,0.028,teal,24,.metal)
+        cylinder(V3(0,0.092,0),0.085,0.102,whiteMetal,12,.metal)
+        for j in 0..<6 {
+            let f=dir(Float(j)*tau/6)
+            beam(V3(0,0.117,0),v3(f*0.295,0.101),0.041,whiteMetal,.metal)
+            cylinder(v3(f*0.294,0.105),0.048,0.073,brassTrim,9,.metal)
+        }
+        t=vault
+        box(V3(-0.432,0.893,0.098),V3(0.151,0.25,0.027),brassTrim,.metal)
+        box(V3(-0.432,0.887,0.119),V3(0.036,0.112,0.036),blackwood)
     }
 }

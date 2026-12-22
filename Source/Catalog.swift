@@ -85,6 +85,7 @@ struct Lot {
     var canopyScale:Float=0
     var basketLift:Float?
     var keepsSkyline=false
+    var northernFacade:NorthernFacade?
     var onArcade:Bool {
         abs(p.y-8574.3)<0.5 && abs(p.x-5430)<20 && (kind == .office || kind == .city)
     }
@@ -184,7 +185,6 @@ final class Catalog {
                 addWall(OBB(p,V2(0.19,distance(a,b)+0.04),yawOf(b-a)),2.17,IslandStrip.h-0.2)
             }
         }
-        protectFoundations()
         for walk in walks {layPath(walk)}
         for lane in driveways {workshopDrive(lane)}
         // Preserve the original reservations so neighbouring lots and
@@ -278,6 +278,8 @@ final class Catalog {
         keastLane=KeastLane(self)
         keastLane?.install(self)
         PennyBank.sites(self)
+        // Every plot and terrain modifier must be present for the LOD survey.
+        protectFoundations()
     }
     func site(_ id:String)->Site { markers[lookup[id]!] }
     func reserve(_ shape:OBB) {
@@ -340,7 +342,7 @@ final class Catalog {
         return size
     }
     func lot(_ kind:Feature,_ p:V2,_ yaw:Float,_ dimensions:V3,_ sign:String="",solid:Bool=true,special:Bool=true,ground:Float?=nil,reservation:V2?=nil,
-             seed fixedSeed:Int?=nil,keepsSkyline:Bool=false) {
+             seed fixedSeed:Int?=nil,keepsSkyline:Bool=false,northernFacade:NorthernFacade?=nil) {
         if fixedSeed==nil {sequence+=1}
         let seed=fixedSeed ?? sequence
         var size=Catalog.envelope(kind,p,dimensions,seed,special)
@@ -358,7 +360,7 @@ final class Catalog {
             size.x-=2*inset;size.z-=2*inset
         }
         let h=ground ?? siteDatum(kind,p,size,yaw)
-        let obj=Lot(kind:kind,p:p,yaw:yaw,size:size,seed:seed,sign:sign,height:h,keepsSkyline:keepsSkyline)
+        let obj=Lot(kind:kind,p:p,yaw:yaw,size:size,seed:seed,sign:sign,height:h,keepsSkyline:keepsSkyline,northernFacade:northernFacade)
         let body=obj.body
         let key=Tile(p)
         for k in -1...1 {for j in -1...1 {occupied[parcelKey.offset(j,k),default:[]].append(parcel)}}
@@ -651,7 +653,8 @@ extension Catalog {
                             var sign=""
                             if rng.chance(0.085) && !city {which = .pub;sign=rng.pick(pubs)}
                             else if city || industry || rng.chance(0.19) {sign=rng.pick(shops)}
-                            lot(which,base,yaw,size,sign,special:false)
+                            let northern=NorthernFacade.firstRow(t,style,which,base,size,sequence+1)
+                            lot(which,base,yaw,size,sign,special:false,northernFacade:northern)
                             if !wendron && style != .motorway && rng.chance(0.16) && vehicles.count<(sample.p.x < -3500 ? 452:375) {
                                 let a=sample.p+lat*(margin+1.9)
                                 if !busy(a,2.2) && w.edgeDistance(a)>1.25 {
@@ -1070,12 +1073,15 @@ extension Catalog {
                     if body.distanceTo(p)>5.66 {continue}
                     let key=Tile(p)
                     var limit=contourLimit[key] ?? 2
-                    while limit>0 {
-                        let pitch:Float=limit==2 ? 16:8
+                    // A 16 m cell with four level corners can still straddle
+                    // a steep 8 m ridge. Validate every selectable mesh in
+                    // order, regardless of which parcel visits this tile first.
+                    if limit==0 {continue}
+                    for detail in 1...limit {
+                        let pitch:Float=detail==1 ? 8:16
                         let base=floor(p/pitch)*pitch
                         let samples=[sample(base),sample(base+pitch),sample(base+V2(pitch,0)),sample(base+V2(0,pitch))]
-                        if samples.allSatisfy({abs($0-site.height)<0.85}) {break}
-                        limit-=1
+                        if samples.contains(where:{abs($0-site.height)>=0.85}) {limit=detail-1;break}
                     }
                     if limit<2 {contourLimit[key]=limit}
                 }}

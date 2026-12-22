@@ -275,6 +275,11 @@ private extension Mesh {
             }
         }
 
+        // A warm, hooded porch light keeps the front step clear at dusk.
+        t=root.moved(V3(0.915,2.069,3.42))
+        box(V3(0,0.082,-0.066),V3(0.255,0.076,0.292),rgb(0x33484c),.metal)
+        cylinder(.zero,0.089,0.139,rgb(0xffe4aa),9,.lamp,top:0.109)
+        lamps.append(t.at(V3(0,-0.117,0.08)))
         if lod<2 {
             let doorsill=lane.frame.point(V2(12.31,0))
             t=Basis(v3(doorsill,c.contactY(doorsill)+0.013),lane.houseYaw)
@@ -356,6 +361,18 @@ private extension Mesh {
         let size=obstacle.shape.half*2,h=obstacle.height
         let stone=Self.granite
         switch obstacle.kind {
+        case .column:
+            let zinc=rgb(0x53646a),head=V3(0,h-0.21,2.10)
+            cylinder(V3(0,0.56,0),0.109,1.16,zinc,lod==0 ? 10:6,.metal,top:0.091)
+            cylinder(V3(0,0.5*h,0),0.075,h,zinc,7,.metal,top:0.049)
+            beam(V3(0,h-0.48,0),head,0.044,zinc)
+            box(head,V3(0.41,0.157,0.816),zinc,.metal)
+            box(head-up*0.106,V3(0.36,0.077,0.709),rgb(0xffebb9),.lamp)
+            lamps.append(root.at(head-up*0.186))
+            if lod==0 {
+                box(V3(0,0.81,0.099),V3(0.096,0.29,0.031),zinc*0.69,.metal)
+                cylinder(V3(0,2.35,0),0.077,0.131,rgb(0xe2c725),8,.paint)
+            }
         case .yardPier,.gatePier:
             box(V3(0,h*0.46,0),V3(size.x*0.88,h*0.94,size.y*0.88),stone,.stone,base:false)
             let cap:Float=obstacle.kind == .yardPier ? 0.13:0.16
@@ -433,7 +450,12 @@ private extension Mesh {
                 box(V3(0,h*0.5,0),V3(size.x,h,size.y),rgb(0x7c8372),.metal)
             }
         case .palletStack:
-            if let model=ArtLibrary.shared?["stillage",lod],lod<2 {
+            if lod<2, let stack=ArtLibrary.shared?["pennyskip",lod] {
+                drawModel(stack,root.moved(V3(0,0.047,0)),ArtPaint())
+                if h>0.8, let stray=ArtLibrary.shared?["coinbag",lod] {
+                    drawModel(stray,root.moved(V3(0.04,0.746,0.084),-0.377),ArtPaint())
+                }
+            } else if let model=ArtLibrary.shared?["stillage",lod],lod<2 {
                 drawModel(model,root.scaled(V3(size.x/2.84,h/1.96,size.y/2.20)),
                           ArtPaint(wall:rgb(0x786d59),trim:rgb(0x75786c)))
             } else {
@@ -467,7 +489,35 @@ private extension Mesh {
                     cylinder(v3(q*1.46,h-0.015),0.056,0.031,rgb(j%2==0 ? 0xb99a6a:0xa77c82),5,.matte)
                 }
             }
+        case .deckchair:
+            let stripe=seed%4==3 ? rgb(0xa93421):rgb(0x70a1a0)
+            if lod<2,let model=ArtLibrary.shared?["sunchair",lod] {
+                drawModel(model,root,ArtPaint(accent:stripe))
+            } else {
+                beam(V3(0,0.862,-0.48),V3(0,0.27,0.35),0.07,stripe,.matte,0.55)
+            }
+        case .tea:
+            if lod<2,let model=ArtLibrary.shared?["elevenses",lod],
+                let radio=ArtLibrary.shared?["weatherbox",lod] {
+                drawModel(model,root,ArtPaint())
+                let spot=root.moved(V3(-0.17,0.508,-0.13),0.168)
+                drawModel(radio,spot,ArtPaint())
+                t=spot
+                if lod==0 {
+                    box(V3(-0.072,0.107,0.065),V3(0.074,0.032,0.002),rgb(0xfcd08a),.trim)
+                    label("97.4",V3(-0.072,0.107,0.067),V2(0.063,0.023),0x172732,0xfcd08a)
+                }
+            } else {box(V3(0,0.461,0),V3(0.72,0.1,0.55),rgb(0xc6975e),.trim)}
         case .boat:
+            if lod<2,let model=ArtLibrary.shared?["windowboat",lod] {
+                drawModel(model,root,ArtPaint())
+                if lod==0 {
+                    t=root.moved(V3(-1.484,0.430,0),-pi/2)
+                    label("INTEREST",.zero,V2(0.356,0.064),0x263a45,0xf5dbc2)
+                }
+                return
+            }
+            t=root.moved(.zero,pi/2).scaled(V3(1.6,1.47,1.71))
             let blue=rgb(0x4f7885),inside=rgb(0x938e7f)
             let rim:[V2] = [V2(-0.30,-0.82),V2(0.31,-0.82),V2(0.39,-0.32),
                             V2(0.27,0.46),V2(0,0.87),V2(-0.28,0.46),V2(-0.40,-0.32)]

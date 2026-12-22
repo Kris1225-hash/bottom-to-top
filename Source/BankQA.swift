@@ -50,6 +50,12 @@ extension QA {
             try snap("13-crossing")
             s.view=Viewpoint(eye:lane.frame.world(V3(5.81,1.638,-0.92)),target:lane.frame.world(V3(7.14,1.616,-0.59)),fov:0.59)
             try snap("14-cap")
+            s.view=Viewpoint(eye:lane.frame.world(V3(7.23,1.21,-1.741)),target:lane.frame.world(V3(8.643,0.558,-3.778)),fov:0.786)
+            try snap("15-tea")
+            s.view=Viewpoint(eye:lane.frame.world(V3(8.061,0.846,-3.083)),target:lane.frame.world(V3(8.56,0.647,-3.706)),fov:0.615)
+            try snap("16-cake")
+            s.view=Viewpoint(eye:lane.frame.world(V3(6.888,1.065,1.172)),target:lane.frame.world(V3(9.184,0.552,3.892)),fov:0.667)
+            try snap("17-stern")
         }
         if !opt.has("--sets-only") {
             for version in OpeRide.Version.allCases where !opt.has("--one") || !version.money {
@@ -96,7 +102,7 @@ extension QA {
                 case .safe:try shot("09-call",b.waited>1)
                 case .ledger:
                     if let i=b.page {try shot("10-page-"+String(i))}
-                    else {try shot("10-vault",b.waited>1)}
+                    else {try shot("10-vault",b.waited>2.1)}
                 case .keys:try shot("11-keys",b.waited>1)
                 case .escape:try shot("12-hurry",b.waited>0.42)
                 case .yard:try shot("13-cars",g.nearbyCar != nil)
@@ -108,6 +114,7 @@ extension QA {
                     try shot("17-gate",b.curtain>1.5)
                     try shot("18-turn",b.curtain>6.1)
                     try shot("19-cross",b.curtain>10.88)
+                    try shot("19-hello",b.curtain>17.4)
                 }
             }
         }

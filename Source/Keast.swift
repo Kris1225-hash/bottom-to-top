@@ -35,7 +35,7 @@ struct KeastFrame {
 struct KeastObstacle {
     enum Kind {
         case yardPier, yardGate, yardWall, shedPost, cashCabinet, palletStack
-        case cottage, gatePier, blueGate, gardenWall, gardenHedge, planter, boat, washingPost
+        case cottage, gatePier, blueGate, gardenWall, gardenHedge, planter, boat, washingPost, deckchair, tea, column
     }
     let kind: Kind
     let shape: OBB
@@ -219,11 +219,16 @@ struct KeastLane {
             object(.gardenWall,5.55,4.01,0.41,5.51,0.73),
             object(.gardenHedge,6.39,-4.14,1.16,5.00,1.01),
             object(.gardenHedge,6.40,4.39,1.24,4.75,1.10),
-            object(.boat,9.30,3.18,0.84,1.80,0.50,0.28),
+            object(.boat,9.20,3.89,2.99,1.36,1.073,0.28),
+            object(.deckchair,8.53,-2.68,0.69,1.10,0.932,-0.97),
+            object(.tea,8.62,-3.84,0.72,0.55,0.814,-1.41),
+            object(.deckchair,8.95,-4.95,0.69,1.10,0.932,-1.76),
             object(.planter,10.8,-2.46,0.61,0.56,0.62),
             object(.planter,11.84,2.11,0.53,0.56,0.53),
             object(.washingPost,10.68,-5.06,0.13,0.13,1.95),
-            object(.washingPost,16.20,-5.18,0.13,0.13,1.95)
+            object(.washingPost,16.20,-5.18,0.13,0.13,1.95),
+            object(.column,5.156,-3.42,0.23,0.23,5.68,-1.20),
+            object(.column,-5.184,5.46,0.23,0.23,5.68,1.95)
         ]
         // House walking distance runs along local X. Turn the panel frame
         // that way so the standard Forecourt interpolation stays valid.

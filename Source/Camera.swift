@@ -94,11 +94,23 @@ final class Camera {
                 last=nil;viewpoint=PennyBank.view(V3(-1.36,1.54,-0.415),V3(-2.547,1.14,-2.13),0.84)
                 return viewpoint
             }
-            if b.stage == .ending,let lane=g.catalog.keastLane {
-                let phase=ease(0,14,b.curtain)
+            if b.stage == .ending,let lane=g.catalog.keastLane,let actors=g.keastEndingPose(b) {
                 last=nil
-                viewpoint=Viewpoint(eye:lane.frame.world(V3(-1.473+phase*3.01,1.445,7.1-phase)),
-                    target:lane.frame.world(V3(0.585+phase*4.05,1.194,0)),fov:0.82)
+                viewpoint=Camera.blueGate(b,lane,actors)
+                return viewpoint
+            }
+            if b.stage == .safe,g.state.answering>0.03,recent<=0,length_squared(g.state.velocity)<0.14 {
+                last=nil
+                let drift=ease(0,15,b.waited)
+                viewpoint=PennyBank.view(V3(-1.655+0.328*drift,1.514,1.936),V3(-1.91,1.369,0.461),0.927)
+                return viewpoint
+            }
+            if b.stage == .ledger || b.stage == .keys,
+               distance_squared(g.state.pos,PennyBank.strongroom)<sq(1.18),
+               recent<=0,length_squared(g.state.velocity)<0.34 {
+                last=nil
+                let q=b.stage == .ledger ? ease(0.4,3.5,b.waited):1
+                viewpoint=PennyBank.view(V3(-1.378-q*0.611,1.591,-1.168-q*0.082),V3(-2.461,1.355,-2.43),1.047-q*0.171)
                 return viewpoint
             }
         }
@@ -597,7 +609,7 @@ extension Mesh {
         plover(s,g.catalog,eye,&fr,power,g.mounting)
         if s.aboard {pilotLaunch(s,panes)}
         else if let player=s.car {drawCar(player.model,s.pos,s.yaw,player.color,player.id,true,g.brakeLights && g.littleLight==nil,player.hp,running:g.littleLight==nil,rim:player.rimID,wear:player.wear)}
-        else if !s.cycling && s.shift?.insert==nil && g.mounting==nil && !s.atDeck && !s.atScope && !s.atOche && !g.change.viewing && g.recorder==nil && g.lens==nil && !driverVisible && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.contactY(s.pos))>2.24) {human(v3(s.pos,g.catalog.contactY(s.pos)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock,carry:s.job?.flowers,staff:s.shift != nil && s.job?.stage==2)}
+        else if !s.cycling && (!PennyBank.inside(s.pos) || distance_squared(s.pos,eye)>sq(0.78)) && s.shift?.insert==nil && g.mounting==nil && !s.atDeck && !s.atScope && !s.atOche && !g.change.viewing && g.recorder==nil && g.lens==nil && !driverVisible && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.contactY(s.pos))>2.24) {human(v3(s.pos,g.catalog.contactY(s.pos)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock,carry:s.job?.flowers,staff:s.shift != nil && s.job?.stage==2,prop:s.answering>0.01 ? .handset(s.answering):nil)}
         t = .identity
         for d in g.dust {crown(d.p,V3(repeating:d.size*min(1,d.life*4)),d.color,4,.matte)}
     }
@@ -757,5 +769,39 @@ extension Camera {
             return Viewpoint(eye:eye,target:eye+between*3.4,fov:fov)
         }
         return nil
+    }
+}
+
+extension Camera {
+    // Three sight lines clear the parked getaway car, the hedge and the
+    // crossing sign. Cuts follow the two actors, including a wait for traffic.
+    static func blueGate(_ b:ChangeRun,_ lane:KeastLane,_ actors:KeastCrossing.Pose)->Viewpoint {
+        let frame=lane.frame,clock=b.curtain
+        let host=frame.local(v3(actors.keast.p)),hx=host.x
+        func take(_ eye:V3,_ target:V3,_ fov:Float)->Viewpoint {
+            Viewpoint(eye:frame.world(eye),target:frame.world(target),fov:fov)
+        }
+        if let win=actors.win {
+            let wx=frame.local(v3(win.p)).x
+            if clock<3.1 {
+                let drift=ease(0,3.1,clock)
+                return take(V3(-1.747,1.39,2.77-drift*0.482),V3(wx,1.045,0.41),0.738)
+            }
+            if clock<6.16 {
+                return take(V3(hx-3.422,1.318,2.622),V3(hx,1.125,-0.544),0.704)
+            }
+            if clock<14.55 {
+                let middle=(wx+hx)*0.5
+                let apart=abs(wx-hx)
+                return take(V3(middle-0.78,1.529+apart*0.12,4.52+apart*0.53),V3(middle,1.094,0),0.839)
+            }
+            let drift=ease(14.55,19.4,clock)
+            return take(V3(4.161+drift*0.47,1.456,1.184),V3(6.524,1.271,-0.047),0.721)
+        }
+        if clock<5.72 {
+            return take(V3(3.464,1.597,3.573),V3(5.71,1.087,-0.23),0.731)
+        }
+        let pan=ease(5.72,16,clock)
+        return take(V3(5.668,1.624,2.853-pan*0.825),V3(6.526,1.321,-0.324),0.796)
     }
 }

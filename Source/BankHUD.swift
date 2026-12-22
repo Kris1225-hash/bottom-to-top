@@ -27,6 +27,7 @@ extension Game {
         }
         if b.stage == .driving,let lane=catalog.keastLane,distance_squared(state.pos,lane.bay)<sq(3.42) {
             if state.law.level>0 {return ("","")}
+            if keastWouldBlock(lane,b.money==true) {return ("WASD","Pull in clear of the crossing")}
             return abs(state.speed)<1.49 ? ("F","Park here   /   Cross on foot"):("","")
         }
         guard let site=closest,b.goals.contains(site.id) else {return ("","")}
