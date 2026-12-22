@@ -124,14 +124,31 @@ extension Assemblies {
                 let g=Game(c,SaveBank(root.appendingPathComponent("walk-\(i)")))
                 g.automatic=false;g.state.pos=path[0];g.state.yaw=yawOf(path[1]-path[0])
                 g.refresh()
+                // The fourth public link passes through the first Cairn pad.
+                // Leave the real cover in place so the path has to turn.
+                let coveredSite=i==3 ? CairnSheets.sites.first{$0.id==0}:nil
+                let coveredBody=coveredSite.flatMap{CairnSheets.pose($0,g.sheetPresentation,g.sheetMotion).body}
+                if i==3 {
+                    let crosses=(0...64).contains { step in
+                        let p=lerp(path[1],path[2],Float(step)/64)
+                        return (coveredBody?.distanceTo(p) ?? 10)<(-0.35)
+                    }
+                    check(crosses,"walk 4 direct line crosses the intact Cairn 01 body")
+                }
                 let trace=RoadTest(g,part:"intro")
                 trace.actions=path.dropFirst().map{.walk($0,0.32)}
+                var bodyGap:Float = .infinity
                 while !trace.finished && trace.issue==nil && trace.frames<14800 {
                     let control=trace.tick(g)
                     if !trace.finished && trace.issue==nil {g.step(1/60,control)}
+                    if let coveredBody {bodyGap=min(bodyGap,coveredBody.distanceTo(g.state.pos))}
                 }
                 check(trace.finished && trace.issue==nil && distance(g.state.pos,path.last!)<0.50,
                       "physical walk \(i+1) • \(trace.frames) ticks • \(g.state.pos)")
+                if i==3 {
+                    check(bodyGap>=0.362 && bodyGap<0.90,
+                          "walk 4 goes around the body using ordinary controls • closest clearance \(bodyGap) m")
+                }
             }
         }
 

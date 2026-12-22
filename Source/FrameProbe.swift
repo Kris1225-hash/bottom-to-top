@@ -26,7 +26,9 @@ final class FrameProbe {
     private(set) var commits=[Double]()
     private(set) var waits=[Double]()
     private(set) var csv="tick,frame,northing,uploads,pending,triangles,rt_triangles,blas,gpu_ms,serial_ms,thread_ms"
-    init() {
+    private let everyFrame:Bool
+    init(everyFrame:Bool=false) {
+        self.everyFrame=everyFrame
         for phase in Stage.allCases.dropFirst() {
             csv+=",\(phase)_wall_ms,\(phase)_thread_ms"
         }
@@ -43,7 +45,7 @@ final class FrameProbe {
         // Keep the first frames, regular samples and everything slower than
         // half a 60 Hz interval. Format text after all timed work including
         // the GPU wait and before the next tick. No PNG writes are timed.
-        if frame>3 && frame%120 != 0 && wall<1000.0/120 {return}
+        if !everyFrame && frame>3 && frame%120 != 0 && wall<1000.0/120 {return}
         csv+="\(tick),\(frame),\(z),\(stats.uploaded),\(pending),\(stats.triangles),\(stats.rtTriangles),\(stats.rtBLAS)"
         var values=[gpu,wall,work]
         for index in 1..<marks.count {

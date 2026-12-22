@@ -290,7 +290,10 @@ extension Mesh {
         box(V3(0,2.72,1.456),V3(3.108,0.24,0.096),C.yellow,.paint)
         box(V3(0,2.664,0.95),V3(1.327,0.133,0.416),C.warm,.lightbox)
         lamps.append(t.at(V3(0,2.48,0.87)))
-        label("WAY OUT",V3(0,2.697,1.517),V2(1.746,0.208),0x19303d,0xe9bb53)
+        label("STAIRS DOWN",V3(-0.54,2.697,1.517),V2(1.74,0.195),0x19303d,0xe9bb53,highway:true)
+        // Full-height roof marker reads from the middle of the open deck.
+        box(V3(0.92,2.603,1.515),V3(0.99,0.30,0.045),C.sky,.paint)
+        label("2 ROOF",V3(0.92,2.568,1.544),V2(0.84,0.124),0x19303d,0,highway:true)
         t=saved
     }
 
@@ -304,7 +307,7 @@ extension Mesh {
         if lod==0 {
             box(V3(-0.106,0.97,0.325),V3(0.126,0.065,0.064),C.warm,.glow)
             box(V3(0.107,0.943,0.325),V3(0.031,0.109,0.053),C.rail,.metal)
-            label("PAY HERE",V3(0,0.636,0.318),V2(0.337,0.073))
+            label("H6 EXIT",V3(0,0.636,0.318),V2(0.337,0.073))
         }
     }
 
@@ -330,21 +333,23 @@ extension Mesh {
         // The counter faces the driver approaching from the ramp.
         box(V3(-0.133,1.227,-1.728),V3(1.964,0.101,0.122),C.rail,.metal)
         box(V3(0,2.077,-1.802),V3(2.365,0.389,0.072),C.tar,.paint)
-        label("TICKETS",V3(0,2.077,-1.85),V2(1.855,0.303),0xe4efdc,0x17303d,back:true)
+        label("PAY £1 HERE",V3(0,2.104,-1.85),V2(2.062,0.232),0xe4efdc,0,back:true,highway:true)
+        label("DISPLAY TICKET",V3(0,1.951,-1.85),V2(1.85,0.095),0xe9bb53,0,back:true,highway:true)
+        t=root.moved(.zero,-pi/2)
+        label("TICKETS • £1",V3(0,2.479,1.974),V2(2.94,0.183),0xffedcf,0,highway:true)
+        t=root
         if lod==0 {
             for i in -7...7 {
                 box(V3(Float(i)*0.237,0.516,-1.801),V3(0.026,0.639,0.024),C.green*0.83,.paint)
                 box(V3(-1.842,0.516,Float(i)*0.224),V3(0.026,0.639,0.024),C.green*0.83,.paint)
             }
-            // Diary, half-filled tea mug, pencil, and biscuit tin.
-            box(V3(-1.217,0.993,-1.31),V3(0.482,0.045,0.396),C.oxide,.paint)
-            box(V3(-1.217,1.023,-1.31),V3(0.463,0.026,0.381),C.cream)
-            box(V3(-1.217,1.042,-1.31),V3(0.011,0.019,0.376),C.soot)
+            // The open book and hinged biscuit tin are separate assets.
+            if let book=ArtLibrary.shared?["gatebook",0] {
+                drawModel(book,root.moved(V3(-1.528,0.9675,-0.317),-pi/2+0.12),ArtPaint())
+            }
             beam(V3(-1.631,0.976,-1.302),V3(-1.601,0.976,-1.45),0.01,C.yellow)
             cylinder(V3(-1.444,1.04,-0.783),0.064,0.147,C.cream,12)
             cylinder(V3(-1.444,1.115,-0.783),0.056,0.006,C.soot,12)
-            cylinder(V3(-0.679,1.044,-1.414),0.121,0.164,C.oxide,12,.paint)
-            cylinder(V3(-0.679,1.133,-1.414),0.126,0.025,C.yellow,12,.metal)
         }
         t=root
     }

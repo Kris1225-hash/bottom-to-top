@@ -29,7 +29,7 @@ extension RotorField {
     }
 }
 
-let stations=["Radio off","Tide FM  /  97.4","Moorland  /  103.2","Relay  /  88.6","Your mix  /  95.7","Flip Side  /  91.8","After Hours  /  89.1","Breakers  /  105.8","Control  /  Police band",SlipwayRadio.label]
+let stations=["Radio off","Tide FM  /  97.4","Moorland  /  103.2","Relay  /  88.6","Your mix  /  95.7","Flip Side  /  91.8","After Hours  /  89.1","Breakers  /  105.8","Control  /  Police band",SlipwayRadio.label,"Key Money  /  100.2"]
 extension PierField {
     init(_ g:Game,_ view:Viewpoint?) {
         self.init()
@@ -137,6 +137,7 @@ struct Mix {
     var slipwayEnd:Double?
     var deck:SlipwayDeck?
     var hall=Encore.Field()
+    var fob=Plip.Field()
     var tram=Turntable.Field()
     var recording=RadioCut()
     var cut:Broadcast = .confession
@@ -151,12 +152,15 @@ struct Mix {
     var held=false
     var field=SoundField()
     var mic:Microphone?
+    var keyScene=6
+    var keyGain:Float=0
     var cue:Sound?
     init(){}
     init(_ g:Game,_ ui:Panels,_ view:Viewpoint?=nil) {
         let s=g.state
         if ui.audio {field=SoundField(g,view)}
         let moving=ui.page == .play && g.mode == .street
+        fob=Plip.Field(g,view,ui.audio && moving && g.passage==nil)
         if let t=s.tow,t.step == .lower,moving {
             yard=true;winching = !t.latched
             cable=t.payout;locks=t.locks;misses=t.misses
@@ -256,7 +260,7 @@ struct Mix {
             let side=view.map {dot(unit(xz($0.eye)-s.pos),s.direction)} ?? -1
             let hood:Float=cabin>0 ? 0.5:sat(0.5+side*0.5)
             let cairn=car.model == .cairn
-            let parked=cairn && (ui.page != .play || !ui.audio)
+            let parked=cairn && (s.quietCairn || ui.page != .play || !ui.audio)
             if parked {engine=0}
             let pull=parked ? 0:g.throttle
             let drag=parked ? 0:(1-ease(0.04,0.21,pull))*ease(3,14,abs(s.speed))
@@ -276,6 +280,23 @@ struct Mix {
             scanner.tuned=false
             if let box=s.boxOffice,box.stage == .song || box.stage == .breaktime {
                 slipwayEnd=box.panel.target
+            }
+        }
+        if station==ComfortZone.dial {
+            if let d=s.demo {
+                if s.law.level>0 {keyScene=s.law.seen || s.law.cold<0.9 ? 3:4}
+                else {
+                    switch d.stage {
+                    case .mugs:keyScene=0
+                    case .approach,.inspect:keyScene=1
+                    case .descent:keyScene=d.silent ? 4:2
+                    case .getaway:keyScene=2
+                    case .choice,.settle:keyScene=5
+                    }
+                }
+            }
+            if moving && ui.audio {
+                keyGain = (call==0 ? 0.81:0.59)*(s.quietCairn ? 0.67:1)
             }
         }
         if dial==SlipwayRadio.dial,let station=s.story?.slipway {
@@ -324,6 +345,9 @@ final class Synth {
     private var single=MarketSingle()
     private var afterHours=AfterHours()
     private var breakers=Breakers()
+    private var money=KeyMoney()
+    private var keyLevel:Float=0
+    private var lastMoney=V2.zero
     private(set) var slipwayRadio=Clyde()
     private var recordTail=V2.zero
     private var liveSlipway=Clyde()
@@ -332,6 +356,7 @@ final class Synth {
     private var liveLast=V2.zero
     private var liveEnded=false
     private var audience=Encore()
+    private var gadget=Plip()
     private var foundry=Turntable()
     private var afterBand:Encore.Field?
     private var heardHallID=0
@@ -343,6 +368,10 @@ final class Synth {
     let arpSeq:[Float]=[2,3,4,4.756828,3,4,6,5.33936,2,2.378414,4,3,6,4.756828,4,3]
     let melodies:[Float]=[1,1.1892,1.4983,2,2.3784,2,1.4983,1.3348]
     func set(_ m:Mix){
+        if m.station==ComfortZone.dial && station != m.station {
+            money=KeyMoney(scene:m.keyScene)
+            keyLevel=0
+        }
         if m.station==7 && station != 7 {breakers=Breakers()}
         if m.station==SlipwayRadio.dial {
             let change=station != m.station || m.deck?.scene != mix.deck?.scene ||
@@ -369,6 +398,7 @@ final class Synth {
         link.set(m.call)
         if m.station==4 && (station != 4 || m.monitoring != mix.monitoring) {groove=Groove()}
         inside.set(m)
+        gadget.set(m.fob)
         street.set(m.field)
         monitor.set(m.mic)
         docks.set(m.quay)
@@ -478,7 +508,8 @@ final class Synth {
         let exterior=street.next(mix.field,dt)+patrol+docks.sample(dt,noise,mid)
         let world=exterior+combustion.sample(dt,mix.mill)+seabird.sample(dt,mix.gull)+arcade.sample(dt,mix.pier)
         let yardBed=foundry.sample(dt,noise,mid)
-        let roadside=inside.filter(a,world+yardBed,dt,noise,mid,low)
+        let fob=gadget.split(dt,noise,mid)
+        let roadside=inside.filter(a,world+yardBed+fob.lowHalf,dt,noise,mid,low)
         a=0
         if cueTime<1.7 {
             cueTime+=dt
@@ -616,8 +647,20 @@ final class Synth {
         let listening=mix.keeper.clock>=0
         programme+=((listening ? 0:1)-programme)*(listening ? 0.00032:0.000166)
         let answer=replies.sample(dt,mix.keeper)
-        let wide=V2(a-stereo,a+stereo)*programme+answer
-        last=(wide+audience.sample(dt,noise,mid)+roadside*(1-openMic)+monitor.next(dt,noise)+ping)*gain
+        // Only restart on a retune. Moving between the booth, the car
+        // and a pursuit changes the orchestration on the same pulse.
+        if station==ComfortZone.dial {
+            keyLevel+=(mix.keyGain-keyLevel)*min(1,dt*(mix.keyGain>keyLevel ? 12:28))
+            if mix.keyGain>0 || keyLevel>0.0001 {
+                lastMoney=money.sample(dt,noise,mix.keyScene)*keyLevel
+            } else {lastMoney = .zero}
+        } else if lastMoney != .zero {
+            lastMoney*=max(0,1-dt*74)
+            if abs(lastMoney.x)+abs(lastMoney.y)<1e-7 {lastMoney = .zero}
+        }
+        let wide=(V2(a-stereo,a+stereo)+lastMoney)*programme+answer
+        let foreground=wide+audience.sample(dt,noise,mid)+fob.highHalf
+        last=(foreground+roadside*(1-openMic)+monitor.next(dt,noise)+ping)*gain
         return last*presence
     }
 }

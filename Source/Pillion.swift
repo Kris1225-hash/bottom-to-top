@@ -7,12 +7,13 @@ struct Pillion {
     let skin:Int
     let progress:Float
     let win:Bool
+    let imogen:Bool
     let floor:Float
 
-    init(_ skin:Int,_ seated:Float,win:Bool=false,floor:Float=0) {
+    init(_ skin:Int,_ seated:Float,win:Bool=false,floor:Float=0,imogen:Bool=false) {
         self.skin=max(0,skin)
         progress=sat(seated)
-        self.win=win;self.floor=floor
+        self.win=win;self.floor=floor;self.imogen=imogen
     }
 
     static func supports(_ model:Vehicle)->Bool {Lift.supports(model)}
@@ -68,9 +69,11 @@ struct Pillion {
 
     private func figure(_ mesh:Mesh,_ frame:Basis,_ d:DoorShape,_ cushion:V3,
                         _ deck:Float,_ roof:Float,_ time:Float,_ detail:Int) {
-        guard let actor=ArtLibrary.shared?[win ? "wincardy":walker,win ? detail:0] else {return}
-        let a=progress,paint=win ? ArtPaint():palette
-        let height:Float=win ? 0.924:1
+        let bespoke=win || imogen
+        let model=imogen ? "imogen":win ? "wincardy":walker
+        guard let actor=ArtLibrary.shared?[model,bespoke ? detail:0] else {return}
+        let a=progress,paint=bespoke ? ArtPaint():palette
+        let height:Float=imogen ? 0.936:win ? 0.924:1
         let standing=v3(Self.wait(d.vehicle),0.91*height+floor)
         let settle=ease(0.40,0.68,a)
         let duck=ease(0.215,0.418,a)-ease(0.53,0.72,a)
@@ -81,7 +84,7 @@ struct Pillion {
         let yaw=mix(0.595,-0.88,ease(0.21,0.48,a))*(1-ease(0.49,0.76,a))
         let hips=Basis(pelvis,yaw)
         // Win's coiffure is higher than the standing walker heads.
-        let headroom:Float=win ? 1.034:0.91
+        let headroom:Float=imogen ? 0.99:win ? 1.034:0.91
         let scale=mix(height,min(height,(roof-cushion.y)/headroom),ease(0.22,0.42,a))
         let stretch=V3(repeating:scale)
         let breathing=sin(time*1.71+Float(skin%19))
@@ -97,13 +100,14 @@ struct Pillion {
         emit(actor[joint:"body"],hips.moved(-spine*hem),hem)
         emit(actor[joint:"torso"],chest)
         let bodyFrame=frame.applied(to:chest.scaled(stretch))
-        if !win {clothing(mesh,bodyFrame)}
+        if !bespoke {clothing(mesh,bodyFrame)}
         let head=actor[joint:"head"]
         let glance=ease(0.18,0.96,sin(time*0.57+Float(skin%31)))*settle
         let neck=chest.moved((head.pivot-spine)*scale,0.47*glance+0.24*duck,
                              -lean*0.64+0.03*breathing)
         let face=frame.applied(to:neck.scaled(stretch))
-        if win {mesh.drawHead(head,face,paint,.win,17,time)}
+        if imogen {mesh.drawHead(head,face,paint,.imogen,24,time)}
+        else if win {mesh.drawHead(head,face,paint,.win,17,time)}
         else {headwear(mesh,head,face,paint,time)}
         let door=d.leaf(.identity,-1,angle)
         let outer=V3(-d.x-0.022,d.belt-0.112,d.back+0.17)
@@ -169,7 +173,7 @@ struct Pillion {
             let reach=Reach(shoulder,hand,hips.x*(sign*0.43)-up+hips.z*0.12,
                             distance(arm.pivot,sleeve.pivot)*scale,0.352*scale,hips.z)
             emit(arm,reach.upper);emit(sleeve,reach.lower)
-            if !win {sleeveDetail(mesh,frame.applied(to:reach.upper.scaled(stretch)),sign)}
+            if !bespoke {sleeveDetail(mesh,frame.applied(to:reach.upper.scaled(stretch)),sign)}
         }
         let fasten=ease(0.935,1,a)
         if fasten>0 {

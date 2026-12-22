@@ -180,9 +180,9 @@ extension Mesh {
         for i in 0...count {
             t=root.moved(point(i,0))
             if rail.chains {
-                cylinder(V3(0,0.046,0),0.105,0.080,C.iron,8,.metal)
-                cylinder(V3(0,0.348,0),0.076,0.68,C.iron,9,.metal,top:0.055)
-                cylinder(V3(0,0.700,0),0.082,0.088,C.iron,9,.metal,top:0.053)
+                cylinder(V3(0,0.046,0),0.105,0.080,C.iron,6,.metal)
+                cylinder(V3(0,0.348,0),0.076,0.68,C.iron,7,.metal,top:0.055)
+                cylinder(V3(0,0.700,0),0.082,0.088,C.iron,7,.metal,top:0.053)
             } else {
                 box(V3(0,postY*0.5,0),V3(0.098,postY,0.098),C.iron,.metal)
                 box(V3(0,postY+0.019,0),V3(0.123,0.044,0.123),C.trim,.metal)

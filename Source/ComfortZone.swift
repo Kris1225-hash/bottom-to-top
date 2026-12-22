@@ -5,6 +5,7 @@ import simd
 /// to the sales office, with a continuous walking surface at the threshold.
 enum ComfortZone {
     static let job=19
+    static let dial=10
     static let title="Demonstrator"
     static let start="zonedesk"
     static let centre=V2(5812,8859),level:Float=15.04
@@ -88,5 +89,42 @@ enum ComfortZone {
         c.addWall(desk,0.82,level,4)
         c.addWall(OBB(chair,V2(0.914,0.91)),1.093,level,4)
         c.landmarks.append(Landmark(name:"Comfort Zone",p:office.p,level:2))
+    }
+}
+
+extension ComfortZone {
+    typealias Car=CairnSix.Demonstrator
+    static let mid="mk-middle",top="mk-roof",stage="mk-book",north="mk-gate",east="mk-lorry"
+    static let coast="mk-marina",home="mk-pitch",offer="mk-collector",lost="mk-cairn"
+    static let borrow="mk-loaner",approach="mk-meridian"
+    static let quick=loanIDs[0],estate=loanIDs[1]
+    static let collector=MultiStorey.at(8,52)
+    static let readyCars:[Parked]={
+        MultiStorey.showroomBays.enumerated().map { i,name in
+            let slot=MultiStorey.sockets.first{$0.name==name}!
+            return Parked(id:i==0 ? Car.floor.rawValue:Car.rooftop.rawValue,
+                          p:slot.pose.p,yaw:slot.yaw,model:.cairn,color:i==0 ? 0x20608a:CairnSix.factoryColour,
+                          storey:slot.pose.support)
+        }
+    }()
+    static func jobSites(_ c:Catalog) {
+        c.mark(start,.job,title,meet,pi,job)
+        func board(_ key:String,_ words:String,_ p:V2,_ yaw:Float=0) {
+            c.mark(key,.board,words,p,yaw,job)
+        }
+        board(borrow,"Comfort’s loan car",fleet[11].p,pi)
+        board(approach,"Meridian   /   Car Park 4",MultiStorey.at(1.9,39.8),pi)
+        board(stage,"Reg’s booth   /   Ground",book,pi/2)
+        board(mid,"Blue Cairn   /   Level 1",readyCars[0].p)
+        board(top,"Blue Cairn   /   Roof",readyCars[1].p)
+        board(north,"H6   /   Ticket barrier",ticket)
+        board(east,"V8   /   Recovery truck",MultiStorey.at(43.35,0),pi/2)
+        board(home,"Comfort   /   Showroom",delivery,pi)
+        board(coast,"Reg   /   Marina Basin",handover,LongStay.yaw)
+        board(offer,"Imogen   /   Bid",collector)
+        board(lost,"Back to the car",readyCars[1].p)
+    }
+    static func atDesk(_ p:V2)->Bool {
+        inside(p) && p.y<desk.p.y-0.51 && distance_squared(meet,p)<sq(1.39)
     }
 }

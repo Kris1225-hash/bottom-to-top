@@ -2,7 +2,15 @@ import Foundation
 import simd
 
 extension Run {
+    func buyer(_ number:Int)->Pillion? {
+        guard let d=demo,d.real,d.taking==number,d.stage != .settle else {return nil}
+        if d.passenger || (d.letOut && d.riding>0) {
+            return Pillion(24,d.riding,imogen:true)
+        }
+        return nil
+    }
     var pillion:Pillion? {
+        if let id=car?.id,let last=buyer(id) {return last}
         if car?.id==PennyBank.car,let b=penny,b.money==false,b.stage == .driving {
             return Pillion(17,1,win:true)
         }

@@ -7,6 +7,12 @@ import simd
     }
     static func run()throws{
         if CommandLine.arguments.contains("--boulevards") {try Assemblies.miltonBoulevards();return}
+        if CommandLine.arguments.contains("--mooring-garden") {try Assemblies.mooringGarden();return}
+        if CommandLine.arguments.contains("--meridian-way-in") {
+            try Assemblies.meridianSigns()
+            try Assemblies.miltonParkingDirections()
+            return
+        }
         if CommandLine.arguments.contains("--vehicle-cpu") || CommandLine.arguments.contains("--cairn-art") {
             let c=Catalog(Network()),book=try ArtLibrary.bundled.get()
             try Assemblies.check()
@@ -19,12 +25,20 @@ import simd
             }
             return
         }
+        if CommandLine.arguments.contains("--visitor-pass") {
+            try VisitorArtTests.run(Catalog(Network()))
+            return
+        }
         if CommandLine.arguments.contains("--cab-jump") {
             try CabJumpArtTests.run(Catalog(Network()))
             return
         }
         if CommandLine.arguments.contains("--marina") {
             try MarinaArtChecks.run(Catalog(Network()))
+            return
+        }
+        if CommandLine.arguments.contains("--cairn-sheets") {
+            try CairnSheetArtChecks.run(Catalog(Network()))
             return
         }
         if CommandLine.arguments.contains("--bus-door") {try Assemblies.busCamera(Catalog(Network()));return}
@@ -41,6 +55,11 @@ import simd
         if CommandLine.arguments.contains("--dance") {
             try Assemblies.floorTests()
             guard DanceTests.run()==0 else {throw GameError.message("Dance motion checks")}
+            return
+        }
+        if CommandLine.arguments.contains("--alarms") {
+            try PlipTests.test()
+            try Assemblies.pitchEar(Catalog(Network()))
             return
         }
         if CommandLine.arguments.contains("--audio") {

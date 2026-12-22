@@ -39,6 +39,9 @@ struct Options {
     }
     static func boot()throws {
         let options=Options()
+        if options.has("--grid-bench") && !options.has("--bench") {
+            throw GameError.message("Use --bench --grid-bench")
+        }
         if options.has("--check-bundle") {
             // Run against the staged app. A duplicate model or a missing
             // photograph should never replace the last working build.

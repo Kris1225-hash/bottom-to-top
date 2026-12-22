@@ -34,6 +34,7 @@ struct DayTicketBook {
         case BusShift.job:return "Drive the last bus out of the steelworks. Get the night shift onto the train."
         case Vane.job:return "Someone just towed a second car with your plates. Follow the lorry and steal it back."
         case PennyBank.job:return "Win wants a bank robbed. Get past the penny falls and see what’s in the strongroom."
+        case ComfortZone.job:return "Watch the mugs, pick a loaner, then get a blue Cairn past a woman with the paperwork."
         case Platers.job:return "Recover a stolen taxi, shake the tail and mix a live gig. Get it right and they’ll play an encore."
         default:return ticket.brief
         }

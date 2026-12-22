@@ -57,6 +57,7 @@ extension Mesh {
         }
 
         t=root
+        if lod<2 {miltonCarrierAlignment()}
         let steel=rgb(0x425765),edge=rgb(0x8fa1a6),brace=rgb(0x283745),amber=rgb(0xf4a333)
         func point(_ x:Float,_ z:Float,_ rise:Float=0)->V3 {
             V3(x,CabJump.surface(z,CabJump.toeY)-CabJump.hingeY+rise,z)

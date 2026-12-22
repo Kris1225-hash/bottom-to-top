@@ -327,7 +327,18 @@ import simd
                     let point=mid+right(unit(a.f+b.f))*side*(road.style.width/2+1.45)
                     let probe=w.nearest(point)
                     if probe.id != road.id || probe.section != i || w.span(point) != nil || LizardYard.contains(point) {continue}
-                    let expected=grade(point.y)+profile.lift+0.095+0.072
+                    // Three signed links in the MK grid have dropped
+                    // footways. Check every sampled point, including the
+                    // flat landing and both sloping ends, against the plan.
+                    var rise:Float=0.072
+                    if let gate=MiltonKerbs.gates.first(where:{$0.serves(road)}) {
+                        let d=abs(dot(point-gate.point,gate.along))
+                        if d<=gate.clear {rise=0.01296}
+                        else if d<gate.clear+gate.taper {
+                            rise=0.01296+0.05904*(d-gate.clear)/gate.taper
+                        }
+                    }
+                    let expected=grade(point.y)+profile.lift+0.095+rise
                     if abs(w.contactY(point)-expected)<0.002 {footways+=1}
                     else {print("Contact height mismatch at",point);exit(1)}
                 }

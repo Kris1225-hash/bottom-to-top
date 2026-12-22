@@ -69,7 +69,7 @@ extension Run {
             if let answer=job.reply {
                 guard (0...1).contains(answer) || (job.id==7 && answer==2 && liveLine) else {return false}
             }
-            if let route=job.plan,!(0...1).contains(route) {return false}
+            if let route=job.plan,!(0...(job.id==ComfortZone.job ? 2:1)).contains(route) {return false}
         }
         return true
     }

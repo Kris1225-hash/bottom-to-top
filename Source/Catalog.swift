@@ -110,6 +110,7 @@ final class Catalog {
     let world:Network
     var tiles=[Tile:[Lot]]()
     var aprons=[Tile:[Forecourt]]()
+    var cairnSheetFloors=[Forecourt]()
     var stairFlagstones=[Tile:[StairFlagstones]]()
     var cornishFootways=[Tile:[Forecourt]]()
     private(set) var shillingYard:ShillingYard?
@@ -119,6 +120,7 @@ final class Catalog {
     var stands=[Tile:[StreetStand]]()
     var planters=[Tile:[TownPlanter]]()
     private(set) var miltonBoulevards=MiltonBoulevards()
+    private(set) var mooringGardens=MiltonBoulevards()
     var household=[Tile:[HouseholdItem]]()
     private var redways=false,riverStreet=false
     var redwayProps=[Tile:[Redway.Prop]]()
@@ -294,11 +296,15 @@ final class Catalog {
         layStairFlagstones()
         placeYardProps(clyde:true)
         LongStay.install(self)
+        CairnSheets.install(self)
         // Every plot and terrain modifier must be present for the LOD survey.
         protectFoundations()
         placeClydeSigns()
         miltonBoulevards=MiltonBoulevards.make(self)
         miltonBoulevards.reserveStreetFurniture(self)
+        ComfortZone.jobSites(self)
+        mooringGardens=MooringGarden.make(self)
+        mooringGardens.reserveStreetFurniture(self)
     }
     func site(_ id:String)->Site { markers[lookup[id]!] }
     func reserve(_ shape:OBB) {
@@ -828,7 +834,7 @@ struct Forecourt {
 }
 extension Catalog {
     func paved(_ p:V2)->Bool {
-        if miltonBoulevards.height(p) != nil {return true}
+        if miltonBoulevards.height(p) != nil || mooringGardens.height(p) != nil {return true}
         if ComfortZone.surface(p) != nil || CodShop.surface(p) != nil {return true}
         if Canting.yardFloor(p) || Canting.surface(p) != nil {return true}
         if redways && Redway.near(p,4) {
@@ -840,7 +846,7 @@ extension Catalog {
     }
     func contactY(_ p:V2)->Float {
         let y=contactBeforeMilton(p)
-        if let walk=miltonBoulevards.height(p) {return max(y,walk)}
+        if let walk=miltonBoulevards.height(p) ?? mooringGardens.height(p) {return max(y,walk)}
         return y
     }
     func contactBeforeMilton(_ p:V2)->Float {

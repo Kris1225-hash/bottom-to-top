@@ -154,6 +154,9 @@ extension Canvas {
         let reward:String
         if thread {reward="After Hours unlocked on 89.1 FM. Sign the book by the lighthouse."}
         else if id==0 {reward="Find Finn in Truro. Ring Mags on foot at a red box or check the Tape box in Pause."}
+        else if id==ComfortZone.job,let sale=g.state.demoBook?.deal {
+            reward=g.state.demoBook?.keptByReg==true ? "Reg’s kept the car. The bus goes from over the road.":sale.receipt
+        }
         else if id==PennyBank.job,let diary=g.state.pennyBook {
             let choice=diary.paid==1 ? "Take Win in the Kestrel next time.":diary.paid==2 ? "Try the parcel van next time.":"Both entries settled. The practice board is open."
             let mark=diary.best.map{"Best    "+String($0)+" plays"} ?? "Key freed by hand"

@@ -39,10 +39,31 @@ extension Mesh {
         guard MultiStorey.near(xz(cam.eye),390) else {return}
         let before=t
         defer {t=before}
+        if distance_squared(ComfortZone.centre,xz(cam.eye))<sq(185) {
+            t=Basis(v3(ComfortZone.centre,ComfortZone.level))
+            let board=s.demoBook?.deal == .pitch ? "31 LEFT":"ONLY 2 LEFT"
+            label(board,V3(0,3.9,-14.621),V2(7.5,0.771),0xffdb55,0,back:true,highway:true)
+            t=before
+        }
         let actors=g.showroomActors
         // The return card belongs in the window only when the booth
         // is empty. Reg's cap must read clearly from the driver's seat.
         let gate=MultiStorey.at(11.6,28.2)
+        if distance_squared(gate,xz(cam.eye))<sq(27),let tin=ArtLibrary.shared?["logtin",0] {
+            let chest=Basis(v3(gate,MultiStorey.datum)).moved(V3(-1.54,0.9675,0.132),-pi/2-0.12)
+            let open=s.demoPage == .ledger || s.demo?.stoleTin==true
+            for part in tin.parts {
+                let lift:Float=part.name=="lid" && open ? pi*0.583:0
+                drawPart(part,chest.moved(part.pivot,0,lift),ArtPaint())
+            }
+            if open && s.demo?.stoleTin != true {
+                t=chest.moved(V3(0,0.049,0.011),-0.21)
+                box(.zero,V3(0.145,0.037,0.074),rgb(0xc49fbb))
+                box(V3(0,0.019,0),V3(0.061,0.002,0.077),rgb(0xe8e1be))
+                cylinder(V3(0.092,0.005,0),0.019,0.019,rgb(0xeeaa4a),12,.metal)
+                t=before
+            }
+        }
         if distance_squared(gate,xz(cam.eye))<sq(51) &&
             !actors.contains(where:{$0.role == .reg && distance_squared(gate,xz($0.at))<sq(2.25)}) {
             t=Basis(v3(gate,MultiStorey.datum)).moved(V3(-1.718,1.826,0.008),-pi/2)
@@ -69,9 +90,48 @@ extension Mesh {
 extension Game {
     var showroomActors:[ShowroomActor] {
         let m=MultiStorey.self
-        let reg=ShowroomActor(role:.reg,at:v3(m.at(10.286,28.69),m.datum+0.01),yaw:-1.985)
-        let comfort=ShowroomActor(role:.comfort,at:v3(ComfortZone.host,ComfortZone.level+0.01),yaw:pi-0.225)
-        let last=ShowroomActor(role:.imogen,at:v3(ComfortZone.reveal,m.level(2)+0.008),yaw:pi-0.315)
+        let s=visible,near=s.pos
+        var reg=ShowroomActor(role:.reg,at:v3(m.at(10.286,28.69),m.datum+0.01),yaw:-1.985)
+        var comfort=ShowroomActor(role:.comfort,at:v3(ComfortZone.host,ComfortZone.level+0.01),yaw:pi-0.225)
+        var last=ShowroomActor(role:.imogen,at:v3(ComfortZone.reveal,m.level(2)+0.008),yaw:pi-0.315)
+        let seatNow=s.visitor?.chair == .byBooth || (s.demo==nil && s.demoBook?.chair==true)
+        if seatNow {
+            let chair=VisitorPass.chairByBooth
+            reg.at=v3(chair,m.datum+0.467)
+            reg.yaw = -0.63;reg.seated=true
+        }
+        if let d=s.demo {
+            if d.stage == .choice || d.stage == .settle || d.stage == .getaway {
+                let dock=ComfortZone.handover+V2(-2.73,1.3)
+                reg.at=v3(dock,catalog.contactY(dock)+0.008)
+                reg.seated=false;reg.yaw=pi/2
+                let pitch=ComfortZone.delivery+V2(2.94,-0.58)
+                comfort.at=v3(pitch,catalog.contactY(pitch)+0.008)
+                comfort.yaw = -pi/2
+            }
+            if d.stage == .settle && d.deal == .pitch && d.passenger {
+                last.at=comfort.at+V3(0.12,0,1.28);last.yaw = -2.18
+            } else if d.passenger || (d.letOut && d.riding>0) {
+                return [reg,comfort]
+            } else if let contact=d.lastKerb,d.stage == .descent {
+                last.at=v3(contact,m.datum+0.008);last.yaw=pi*0.68
+            } else if d.route == .roll || d.taking != nil {
+                let contact=ComfortZone.collector+V2(2.62,0)
+                last.at=v3(contact,catalog.contactY(contact)+0.008);last.yaw = -pi/2
+            } else if d.route == .show && d.taking==nil {
+                let car=ComfortZone.readyCars[1]
+                let wait=Basis(v3(car.p,m.level(2)),car.yaw).at(v3(Pillion.wait(.cairn),0))
+                let u=ease(0,1.05,d.age)
+                last.at=lerp(last.at,wait,u)
+                last.pace=sin(pi*u)*2;last.phase=d.age*11
+                last.yaw=angle(-1.79+1.07*u)
+            }
+            if !s.motoring && s.storey == .deck(2) && d.route == .direct {
+                if distance_squared(near,xz(last.at))<sq(5.8) {
+                    last.yaw=yawOf(near-xz(last.at))
+                }
+            }
+        }
         return [reg,comfort,last]
     }
 }
@@ -153,7 +213,6 @@ extension Mesh {
         box(V3(0,1.615,14.746),V3(39.72,0.09,0.263),teal,.metal)
         box(V3(0,3.895,-14.52),V3(9.316,0.911,0.174),blue,.paint)
         box(V3(0,4.39,-14.52),V3(9.316,0.09,0.25),gold,.lightbox)
-        label("ONLY 2 LEFT",V3(0,3.9,-14.621),V2(7.5,0.771),0xffdb55,0,back:true,highway:true)
         label("YOU ARE NOW LEAVING THE COMFORT ZONE",V3(0,3.9,-14.414),V2(8.681,0.497),0xffe7ae,0,highway:true)
         t=room
         model("comfortzone",room)

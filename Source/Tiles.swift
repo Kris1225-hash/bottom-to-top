@@ -26,9 +26,12 @@ final class TileBuilder {
         shopPaving(atlas.cornishFootways[tile],seated:true)
         shillingPlots()
         miltonStreetScenery()
+        mooringGardenScenery()
+        miltonParkingDirections()
         if Canting.near(tile.mid,Tile.side/2+18) {cantingQuay()}
         if tile==Tile(MultiStorey.centre) {mesh.meridian(lod)}
         if tile==LongStay.tile {mesh.marinaBasin(lod)}
+        mesh.cairnSheetPads(atlas,tile,lod)
         if tile==Tile(ComfortZone.centre) {mesh.comfortZone(lod)}
         if tile==Tile(CodShop.site) {mesh.codShop(lod)}
         if tile==Tile(PennyBank.centre) {mesh.pennyBank(lod)}
@@ -218,7 +221,9 @@ final class TileBuilder {
                 }
                 if section.walk && !village {
                     let outer=edge+side*2.62
-                    if !miltonKerbWalk(road,a,b,side,h,foot,curb) {
+                    if !MiltonDrivewayArt.walk(mesh,network:w,road:road,a:a,b:b,side:side,
+                                                lift:h,foot:foot,kerb:curb) &&
+                        !miltonKerbWalk(road,a,b,side,h,foot,curb) {
                         strip(edge,outer,0.072,foot,.paving)
                         strip(edge,edge+side*0.21,0.102,curb,.stone)
                         let p=w.asphalt(a.p+r0*edge,h-0.076),q=w.asphalt(b.p+r1*edge,h-0.076)
@@ -427,7 +432,7 @@ final class TileBuilder {
             }
         }
         for m in atlas.markers where Tile(m.p)==tile {
-            if m.story==Platers.job {continue}
+            if m.story==Platers.job || m.story==ComfortZone.job {continue}
             if m.fixture != nil,mesh.fixture(m,atlas.contactY(m.p)) {continue}
             mesh.t=Basis(w.groundPoint(m.p),m.yaw)
             switch m.type {

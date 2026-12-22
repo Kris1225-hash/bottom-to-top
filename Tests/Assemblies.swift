@@ -214,7 +214,8 @@ extension Assemblies {
                     let base=Basis(v3(lot.p,lot.height),lot.yaw)
                     mesh.reset()
                     let plan=StreetPlan(lot,kind)
-                    let shell=try require(library[lot.localWorks?.rawValue ?? kind.rawValue,lod],"Local frontage")
+                    let unit=lot.gridShop(plan)
+                    let shell=try require(library[unit?.rawValue ?? lot.localWorks?.rawValue ?? kind.rawValue,lod],"Local frontage")
                     var expectedTriangles=plan.bays*plan.tiers*shell.triangles
                     if lod<2 && lot.localWorks == .forge {
                         let iron=try require(library["forgeframes",lod],"Smithy ironwork")
@@ -261,11 +262,31 @@ extension Assemblies {
                             expected+=count
                         }
                     }
-                    guard mesh.labels.count==expected else {throw GameError.message("Incorrect shop sign count")}
-                    for label in mesh.labels {
+                    if let unit,lod<2 {
+                        // Trading name on the road side and a smaller service
+                        // plate on each of the actual delivery doors.
+                        expected=plan.bays*2
+                        guard mesh.labels.count==expected,mesh.count==3*expectedTriangles else {
+                            throw GameError.message("Unfinished shop block "+unit.rawValue)
+                        }
+                        for i in 0..<plan.bays {
+                            let face=mesh.labels[2*i],rear=mesh.labels[2*i+1]
+                            let x=(Float(i)+0.5-Float(plan.bays)*0.5)*plan.spacing
+                            guard face.text==unit.fascia(lot.seed,i,plan.bays),
+                                  abs(dot(face.pos-base.p,base.x)-x)<0.003,
+                                  face.size.x<plan.spacing*0.68,
+                                  rear.text=="DELIVERIES",rear.size.x<plan.spacing*0.26,
+                                  abs(dot(rear.pos-base.p,base.x)-x)<plan.spacing*0.33 else {
+                                throw GameError.message("Wrong shop or service plate on "+unit.rawValue)
+                            }
+                        }
+                    }
+                    guard mesh.labels.count==expected else {throw GameError.message("Incorrect shop sign count on \(kind) \(lot.seed)")}
+                    for (index,label) in mesh.labels.enumerated() {
                         let q=label.pos-base.p
-                        guard dot(label.f,base.z)>0.99 && abs(dot(q,base.x))<lot.size.x*0.54 &&
-                                dot(q,base.z)>lot.size.z*0.5 && q.y>1.9 && q.y<4.8 &&
+                        let normal=unit != nil && index%2==1 ? -base.z:base.z
+                        guard dot(label.f,normal)>0.99 && abs(dot(q,base.x))<lot.size.x*0.54 &&
+                                dot(q,normal)>lot.size.z*0.5 && q.y>1.9 && q.y<4.8 &&
                                 label.size.x>0 && label.size.x<=lot.size.x+0.09 else {
                             throw GameError.message("Misplaced sign \(lot.sign) on \(kind) \(lot.seed)")
                         }

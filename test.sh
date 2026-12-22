@@ -37,6 +37,14 @@ check_step day-tickets Build/Sim --day-tickets
 check_step live Build/Sim live
 check_step parking-drive Build/Sim --meridian
 check_step sentries Build/Sim --sentries
+check_step cab-jump Build/Sim --cab-jump
+check_step marina Build/Sim --marina
+check_step barrier Build/Sim --visitor-pass
+check_step demonstrator-wheel Build/Sim --demo-wheel
+check_step demonstration Build/Sim --demo-drive
+check_step fast-six Build/Sim --demo-drive --straight
+check_step silent-six Build/Sim --demo-drive --roll
+check_step covers Build/Sim --cairn-sheets
 check_step volunteer Build/Sim lift
 check_step keepers Build/Sim keepers
 check_step ferry-road Build/Jobs --ferry-traffic
@@ -55,6 +63,14 @@ check_step wheel Build/Sim --wheel
 check_step bells Build/Sim --bells
 if [[ "${1:-}" == --metal ]]; then
     check_step renderer-build ./test-render.sh
+    check_step boulevards ./Build/Render --boulevards
+    check_step narrowboat ./Build/Render --marina
+    check_step chair ./Build/Render --visitor-pass
+    check_step sheets ./Build/Render --cairn-sheets
+    check_step mooring ./Build/Render --mooring-garden
+    check_step way-in ./Build/Render --meridian-way-in
+    check_step transporter ./Build/Render --cab-jump
+    check_step alarms ./Build/Render --alarms
     check_step renderer ./Build/Render
     check_step performance ./Build/Render --audio
 fi

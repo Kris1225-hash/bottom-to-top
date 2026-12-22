@@ -14,6 +14,7 @@ extension Canvas {
         guard side>0 else {return}
         if key=="win" {winPrint(x,y,side);return}
         if ["senga","rafferty","donnie","dot","shug","beattie"].contains(key) {slipPrint(key,x,y,side);return}
+        if Canvas.sixIDs.contains(key) {sixPrint(key,x,y,side);return}
         if bandBadge(key,x,y,side) {return}
         if let cell=Canvas.castIDs.firstIndex(of:key.lowercased()) {
             let start=v.count

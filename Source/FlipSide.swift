@@ -94,6 +94,7 @@ extension Run {
         if hasBreakers {ids.append(7)}
         ids.append(PoliceBand.dial)
         if canTuneSlipway {ids.append(SlipwayRadio.dial)}
+        if demo != nil || done.contains(ComfortZone.job) {ids.append(ComfortZone.dial)}
         return ids
     }
     mutating func cycleRadioStation() {

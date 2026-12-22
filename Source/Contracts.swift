@@ -13,6 +13,9 @@ struct Contract {
     let tint:Int
     let receipt:String
     func outcome(_ pay:Int)->String {
+        if id==ComfortZone.job {
+            return DemoDeal.allCases.first(where:{$0.fee==pay})?.receipt ?? receipt
+        }
         if id==1 && pay>1250 {return "Flip Side is on 91.8 FM. The ledgers and the record are safe."}
         if id==Redway.job && pay>1150 {return "Starlight is back on the circuit. Replay Night post at the projector. That includes £550 for the long ride."}
         if id==6 && pay>2100 {return "Iona has your photograph. The fee includes £250 for the survey."}
@@ -38,7 +41,8 @@ let contracts:[Contract]=[
     .init(id:BusShift.job,name:"Clocking off",sender:"SAL / STEEL VALLEY",brief:"The furnace crew need the last train. Give them a smooth ride to Steel End, then take the brass staff up to the platform. The Wicker run pays extra.",start:BusShift.start,seconds:255,payment:1560,zone:"SHEFFIELD",tint:0xf7b640,receipt:"Two bells and a green light. Everyone made the last train."),
     Vane.contract,
     .init(id:PennyBank.job,name:PennyBank.title,sender:"WIN / PENNY BANK",brief:"Win’s got a bank wants robbing. Take the switch or the side door, work the penny falls and look in the strongroom. The clock starts when you lift the keys.",start:PennyBank.start,seconds:202,payment:1420,zone:"TRURO",tint:0xffb06b,receipt:"Book balanced. The money and the apology are separate trips."),
-    .init(id:Platers.job,name:Platers.title,sender:"SENGA / PLATERS’ HALL",brief:"Somebody’s nicked a box office on four wheels. Fetch it from the tram works, shake the tail and bring it home before the gig. They’ll need you on the sound desk.",start:Platers.start,seconds:175,payment:1280,zone:"GLASGOW",tint:0xf49370,receipt:"Slipway 98.5   /   The gig is on your radio.")
+    .init(id:Platers.job,name:Platers.title,sender:"SENGA / PLATERS’ HALL",brief:"Somebody’s nicked a box office on four wheels. Fetch it from the tram works, shake the tail and bring it home before the gig. They’ll need you on the sound desk.",start:Platers.start,seconds:175,payment:1280,zone:"GLASGOW",tint:0xf49370,receipt:"Slipway 98.5   /   The gig is on your radio."),
+    .init(id:ComfortZone.job,name:ComfortZone.title,sender:"COMFORT ADDO / H5",brief:"Somebody’s collecting the last two Cairn Sixes from Car Park 4. One gets a new owner, one gets crushed. Borrow a car, find the demonstrator and bring it out before Reg points.",start:ComfortZone.start,seconds:360,payment:1800,zone:"MILTON KEYNES",tint:0xf2be45,receipt:"Mileage unwarranted. Keys handed over.")
 ]
 struct ActiveJob:Codable {
     var id:Int
@@ -53,6 +57,7 @@ struct ActiveJob:Codable {
     var film:FilmRun?
     var pressing:Pressing?
     var change:ChangeRun?
+    var demo:DemoRun?
     var boxOffice:BoxRun?
     var tail:Tail?
     var reply,plan:Int?
@@ -63,6 +68,7 @@ struct ActiveJob:Codable {
     var carID:Int = -1
     var contract:Contract {contracts[id]}
     var goals:[String] {
+        if id==ComfortZone.job {return demo?.goals ?? [ComfortZone.approach]}
         if id==Platers.job {return boxOffice?.goals ?? [Platers.front,Platers.arch]}
         if id==PennyBank.job {return change?.goals ?? [PennyBank.main,PennyBank.crank]}
         if let tail {return tail.goals}
@@ -93,6 +99,7 @@ struct ActiveJob:Codable {
         }
     }
     func goalText(_ hot:Bool)->String {
+        if let demo {return demo.task(hot)}
         if let boxOffice {return boxOffice.task(hot)}
         if let change {return change.task(hot)}
         if let tail {return tail.task(hot)}
@@ -186,6 +193,8 @@ struct Run:Codable {
     var storey:MultiStorey.Support?
     var chipsUntil:Float?
     var cabJump:CabJump?
+    var demoBook:DemoDiary?
+    var visitor:VisitorPass?
     var bike:Bicycle?
     var helm:Helm?
     var leftAtTresco:Bool?
@@ -236,6 +245,7 @@ struct Run:Codable {
     var railViaWicker:Bool?
     var vehicleIDs=[Int]()
     var cairnOwned:Bool?
+    var cairnSaleClaims:UInt32?
     var station:Int=0
     var cut:RadioCut?
     var practice:Pressing?
@@ -284,6 +294,12 @@ final class SaveBank {
     }
     private func decode(_ data:Data)throws->Archive {
         let a=try JSONDecoder().decode(Archive.self,from:data)
+        if a.run.job?.id==ComfortZone.job {
+            guard let start=a.checkpoint,start.job==nil,!start.motoring,ComfortZone.atDesk(start.pos),
+                  a.run.demo?.prior==(start.demoBook ?? DemoDiary()) else {
+                throw GameError.message("Missing Comfort Zone checkpoint")
+            }
+        }
         if a.run.job?.id==Platers.job {
             guard let start=a.checkpoint,start.job==nil,!start.motoring,start.law.level==0,
                   distance_squared(start.pos,Platers.meet)<sq(3.26),a.run.boxOffice?.prior==(start.hallBook ?? HallDiary()) else {
@@ -339,7 +355,7 @@ final class SaveBank {
                   r.job.map({contracts.indices.contains($0.id)}) ?? true, r.availableStations.contains(r.station),r.policeLog?.valid != false,r.validPressing,r.validDarts,
                   r.pin.map({abs($0.x)<50000 && abs($0.y)<50000}) ?? true,
                   r.railAge.map({(0...BranchTrain.finish).contains($0)}) ?? true,
-                  r.loftBook?.valid != false,r.validStory,r.validCairn,r.validDeck,r.validCabJump,r.goodTow,r.validBox,r.validChange,r.validRide,r.validBlackbird,r.validGridArchive,r.vesselOK,r.validSounding,r.validBike,r.validCinema,r.validShift,
+                  r.loftBook?.valid != false,r.validStory,r.validCairn,r.validCairnSaleClaims,r.validDeck,r.validCabJump,r.demonstratorValid,r.visitor?.valid != false,r.goodTow,r.validBox,r.validChange,r.validRide,r.validBlackbird,r.validGridArchive,r.vesselOK,r.validSounding,r.validBike,r.validCinema,r.validShift,
                   r.parked.count<4000,r.parked.allSatisfy({abs($0.p.x)<50000 && abs($0.p.y)<50000}) else {
                 throw GameError.message("Incompatible road book")
             }

@@ -224,7 +224,7 @@ private struct MeridianPaint {
         mesh.quad(a,b,c,d,rgb(tint),material,normal:face.n)
     }
 
-    private func board(_ face:MeridianFace,_ size:V2,_ tint:Int=Spec.tar,_ thickness:Float=0.055) {
+    private func board(_ face:MeridianFace,_ size:V2,_ tint:Int=Spec.tar,thickness:Float=0.055) {
         mesh.block(face.p-face.n*thickness*0.5,-face.x*size.x*0.5,face.y*size.y*0.5,
                    face.n*thickness*0.5,rgb(tint),.sign)
     }
@@ -268,13 +268,14 @@ private struct MeridianPaint {
 
     private func portal(_ kind:MultiStorey.Portal) {
         let east=kind == .east
-        let p=east ? V2(32.706,0):V2(0,33.206)
+        // Fixed brackets carry the fascia in front of the pilaster returns.
+        let p=east ? V2(32.98,0):V2(0,33.48)
         let facing:Spec.Face=east ? .east:.north
         let datum=MultiStorey.datum
         let code=east ? "V8":"H6"
         let fascia=MeridianFace(p,height:datum+3.654,looking:facing.bearing)
         let size=V2(9.52,0.83)
-        board(fascia,size)
+        board(fascia,size,thickness:0.087)
         panel(fascia,V2(0,-0.353),V2(9.36,0.038),Spec.levels[0],depth:0.004)
         panel(fascia,V2(-4.06,0.018),V2(0.75,0.645),0x3d7997,depth:0.005)
         panel(fascia,V2(4.06,0.018),V2(0.75,0.645),Spec.yellow,depth:0.005)
@@ -318,7 +319,7 @@ private struct MeridianPaint {
                 }
             }
         } else if b.floor==2 && abs(b.point.y)<1 {
-            board(face,size,Spec.tar,0.045)
+            board(face,size,Spec.tar,thickness:0.045)
             if lod==0 {
                 let side:Float=b.point.x>0 ? -1:1
                 let z=b.point.y+(b.point.x>0 ? -0.12:0.12)
@@ -327,7 +328,7 @@ private struct MeridianPaint {
                              0.052,rgb(0x485451),.metal)
             }
         } else if lod==0 {
-            board(face,size,Spec.tar,0.079)
+            board(face,size,Spec.tar,thickness:0.079)
         } else {
             panel(face,.zero,size,Spec.tar)
         }
@@ -357,13 +358,11 @@ private struct MeridianPaint {
             let base=MultiStorey.level(floor),color=Spec.levels[floor]
             for x:Float in [-16.2,16.2] {for z:Float in [-13.8,13.8] {
                 let position=V2(x,z)
-                for f:Spec.Face in [.east,.north,.west,.south] {
+                for f:Spec.Face in [.east,.north,.west,.south] where lod==0 || f.bearing.x != 0 {
                     let face=MeridianFace(position+f.bearing*0.305,height:base+1.77,looking:f.bearing)
                     panel(face,.zero,V2(0.613,0.458),color)
                     panel(face,V2(0,-0.186),V2(0.614,0.027),Spec.tar,depth:0.002)
-                    if lod==0 || f.bearing.x != 0 {
-                        text(face,floor==0 ? "G":"1",V2(0,0.015),V2(0.435,0.306),Spec.tar)
-                    }
+                    text(face,floor==0 ? "G":"1",V2(0,0.015),V2(0.435,0.306),Spec.tar)
                     if lod==0 {
                         let mark=x<0 ? "W":"E"
                         text(face,mark,V2(0.225,0.156),V2(0.090,0.090),Spec.tar)
@@ -383,12 +382,62 @@ private struct MeridianPaint {
         }
     }
 
+    private func plaque(_ face:MeridianFace,_ words:String,_ width:Float,
+                        _ turn:Spec.Turn?=nil,second:String?=nil,trim:Int=Spec.levels[0]) {
+        let size=V2(width,second==nil ? 0.36:0.58)
+        board(face,size,thickness:0.031)
+        let centre:Float=turn == .left ? 0.21:turn == .right ? -0.21:0
+        text(face,words,V2(centre,second==nil ? 0.023:0.133),
+             V2(width-(turn==nil ? 0.22:0.73),second==nil ? 0.244:0.248))
+        if let line=second {
+            text(face,line,V2(0,-0.163),V2(width-0.24,0.145),trim)
+        }
+        if let turn {
+            let side:Float=turn == .left ? -1:1
+            symbol(face,V2(side*(width*0.5-0.25),second==nil ? 0.022:0.133),turn,0.285)
+        }
+        panel(face,V2(0,-size.y*0.5+0.035),V2(width-0.13,0.026),trim,depth:0.003)
+    }
+
     private func ticketsAndStairs() {
-        // H6's machine serves the inbound passenger window. The outbound
-        // pedestrian line stays on the other side of the vehicle portal.
-        let ticket=MeridianFace(V2(5.72,33.208),height:MultiStorey.datum+1.09,looking:V2(0,1))
-        panel(ticket,.zero,V2(2.22,0.263),Spec.tar)
-        text(ticket,"TAKE TICKET",.zero,V2(2.06,0.175))
+        let y=MultiStorey.datum
+        // Reg's booth issues the ticket. The H6 machine accepts it on exit.
+        let inlet=MeridianFace(V2(6.11,33.206),height:y+1.01,looking:V2(0,1))
+        plaque(inlet,"PAY AT BOOTH",2.84,second:"£1  •  DISPLAY TICKET")
+        if lod==0 {
+            let leaving=MeridianFace(V2(-6.12,32.824),height:y+0.94,looking:V2(0,-1))
+            plaque(leaving,"H6 EXIT",2.85,second:"HAVE TICKET READY")
+        }
+
+        // Two views of the same booth, one from each way in.
+        let h6=MeridianFace(V2(4.84,26.76),height:y+2.84,looking:V2(0,1))
+        let v8=MeridianFace(V2(19.58,3.42),height:y+2.84,looking:V2(1,0))
+        for (face,turn) in [(h6,Spec.Turn.left),(v8,Spec.Turn.right)] {
+            let size=V2(3.09,0.31)
+            if lod==0 {
+                board(face,size,thickness:0.074)
+                panel(face,V2(0,-0.119),V2(2.98,0.027),Spec.levels[0],depth:0.005)
+            } else {
+                panel(face,.zero,size,Spec.tar)
+            }
+            let side:Float=turn == .left ? -1:1
+            text(face,"£1 TICKETS",V2(-side*0.18,0.021),V2(2.54,0.214))
+            symbol(face,V2(side*1.32,0.018),turn,0.222,Spec.yellow)
+            if lod==0 {
+                for x:Float in [-1.29,1.29] {
+                    let p=face.point(V2(x,0.13),-0.041)
+                    mesh.segment(p,p+up*0.341,0.029,rgb(0x59605c),.metal)
+                }
+            }
+        }
+
+        // Keep the walker on the yellow return-side strip of each throat.
+        let exits:[(V2,V2)]=[(V2(-5.98,33.206),V2(0,1)),(V2(32.706,5.97),V2(1,0))]
+        if lod==0 {
+            for (p,n) in exits {
+                plaque(MeridianFace(p,height:y+1.018,looking:n),"FOOTWAY",2.57,.left)
+            }
+        }
         for floor in 0...2 {
             let base=MultiStorey.level(floor),walkUp=floor != 2
             let face=MeridianFace(V2(-32.263,walkUp ? -20.85:-7.01),height:base+1.018,looking:V2(1,0))
@@ -521,6 +570,12 @@ private struct MeridianPaint {
             arrow(a+f*5.43+inLane,-f,2.9,0.92,support)
             arrow(a+f*5.59+outLane,f,2.9,0.92,support)
             giveWay(b-f*1.44+outLane,f,support)
+            if kind == .north {
+                // Front bumper stop line for a passenger alongside the exit slot.
+                stroke(V2(-3.48,39.68),V2(-0.64,39.68),0.16,support)
+                let wait=V2(-1.96,35.93)
+                if lod==0 {stencil("TICKET",wait,V2(0,1),V2(1.99,0.84),support)}
+            }
             let foot=r*3.13
             stroke(a+foot+f*0.09,b+foot-f*1.26,0.094,support,Spec.yellow)
             if lod==0 {
@@ -650,6 +705,7 @@ private struct MeridianPaint {
             let high=V2(-27.31,-7.08)
             footStrip(V2(-27.31,across),high,1.43,support,amber)
             footStrip(high,V2(-30.39,-7.08),1.43,support,amber)
+            if floor==2 && lod==0 {footStrip(V2(-19.47,-7.08),high,1.28,support,amber,dashed:true)}
             if floor==1 {zebra(V2(-22.95,across),V2(1,0),5.60,1.24,support)}
         }
         if lod==0 {
@@ -657,8 +713,17 @@ private struct MeridianPaint {
             arrow(V2(-17.65,across),V2(-1,0),1.36,0.52,support,Spec.ivory)
             stencil("FOOTWAY",V2(centre,-8.28),V2(0,1),V2(1.28,0.66),support)
             if floor==0 {
-                stencil("EXIT",V2(centre,21.45),V2(0,1),V2(1.21,0.66),support)
-                stencil("V8",V2(27.7,3.55),V2(1,0),V2(0.69,0.50),support)
+                stencil("H6",V2(centre,20.32),V2(0,1),V2(0.84,0.59),support)
+                arrow(V2(centre,21.52),V2(0,1),0.91,0.42,support)
+                stencil("V8",V2(27.7,3.55),V2(1,0),V2(0.73,0.55),support)
+                arrow(V2(28.86,3.55),V2(1,0),0.91,0.42,support)
+                for z:Float in [13.55,-3.38] {
+                    arrow(V2(centre,z),V2(0,-1),1.30,0.55,support,Spec.yellow)
+                }
+            }
+            if floor==2 {
+                stencil("STAIRS",V2(-16.48,-7.06),V2(-1,0),V2(2.10,0.76),support)
+                arrow(V2(-18.52,-7.06),V2(-1,0),1.51,0.56,support,Spec.yellow)
             }
         }
     }

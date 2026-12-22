@@ -94,6 +94,7 @@ extension Mesh {
     func frontage(_ lot:Lot,_ root:Basis)->Bool {
         guard let kind=lot.frontage,let model=ArtLibrary.shared?[lot.localWorks?.rawValue ?? kind.rawValue,lod] else {return false}
         let plan=StreetPlan(lot,kind)
+        if let style=lot.gridShop(plan),drawGridShop(style,lot,root,plan) {return true}
         for bay in 0..<plan.bays {
             var palette=kind.colours(lot,kind == .grid ? 0:bay)
             palette.eaves=plan.height
@@ -277,5 +278,100 @@ extension Mesh {
             }
             t=base
         }
+    }
+}
+
+enum GridShop:String,CaseIterable {
+    case portway,saxon,chaffron
+    func colour(_ seed:Int)->ArtPaint {
+        var rng=RNG(seed &* 7123 &+ 44325)
+        func pick(_ colors:[Int])->V3 {rgb(rng.pick(colors))}
+        var p=ArtPaint(slate:rgb(0x4b4f52),rooms:true)
+        switch self {
+        case .portway:
+            p.wall=pick([0x7a5a3a,0x574942,0x446571,0x704d31])
+            p.stone=pick([0xc4bba6,0xdcd4c2,0xbbbcba])
+            p.door=pick([0x1d3557,0x123935,0x293846])
+        case .saxon:
+            p.wall=pick([0x7e3329,0x8d442f,0x934730,0x74362c])
+            p.stone=pick([0xd9c7a2,0xefdbb5,0xe3c399])
+            p.door=pick([0x25614f,0x284646,0x235873])
+        case .chaffron:
+            p.wall=pick([0xe7d9bc,0xc5ced0,0xe7deca])
+            p.stone=pick([0xd2c09c,0x9db5b9,0xd6b198])
+            p.door=pick([0x2c4f9e,0x245169,0x30657b])
+            p.paint=pick([0xf2c230,0xd87738,0xddac38])
+        }
+        return p
+    }
+    // Only the central bay carries the trading name. Adjacent units
+    // advertise departments that match the physical window displays.
+    func fascia(_ seed:Int,_ bay:Int,_ bays:Int)->String {
+        let names:[String],wings:[String]
+        switch self {
+        case .portway:
+            names=["TONE & PICTURE","OXLEY RECORDS","THE HI FI CENTRE","BEACON ELECTRIC",
+                   "RADIO SERVICES","MIDGRID AUDIO","SOUND & VISION","GRANGE RENTALS",
+                   "BLETCHLEY HI FI","FENNY ELECTRIC","PAULS TV & RADIO","NEEDLE DROP","TOWN TV"]
+            wings=["TV REPAIRS","RECORD DEPT","HOME ELECTRICAL","AUDIO SHOWROOM","SERVICE DESK"]
+        case .saxon:
+            names=["THE GUILD","VILLAGE MUTUAL","BUCKS ASSURANCE","HEARTH & HOME",
+                   "BOND & BOND","WALNUT TRUST","NORTH BUCKS BANK","PENNY SAVERS",
+                   "LOWLAND CREDIT","WOBURN MUTUAL","LITTLE OUSE BANK","FORTH FINANCE","AMBER TRUST"]
+            wings=["FOREIGN EXCHANGE","BUSINESS CENTRE","SAVINGS","HOME LOANS","INSURANCE"]
+        case .chaffron:
+            names=["TILE SHED","ROLL END CITY","ON THE ROLL","TUFT & WEFT",
+                   "CIVIC CARPETS","RUG WAREHOUSE","WESTCROFT FLOORS","LINOS OF OLNEY",
+                   "BIG PILE","CROSSLEY CARPETS","TREAD SOFTLY","THE UNDERLAY CO","CUT TO FIT"]
+            wings=["SAMPLES","CURTAINS","END OF ROLL","FITTING DESK","TRADE COUNTER"]
+        }
+        let mid=bays/2
+        if bay==mid {return names[abs(seed)%names.count]}
+        let wing=bay<mid ? bay:bay-1
+        return wings[(abs(seed/3)+wing)%wings.count]
+    }
+    var rearPlate:V3 {
+        switch self {
+        case .portway:return V3(6.30,3.20,-8.091)
+        case .saxon:return V3(0.70,3.10,-8.091)
+        case .chaffron:return V3(4,3.31,-8.142)
+        }
+    }
+}
+
+extension Lot {
+    func gridShop(_ plan:StreetPlan)->GridShop? {
+        // Leave the walk-through V6 arcade, station gardens, high rises
+        // and quayside returns on the original pierced shopfront model.
+        guard plan.kind == .grid,p.y>7850,p.y<9430,plan.tiers==1,
+              p.x>0,!onArcade,!Redway.near(p,31),
+              seed != 7663,seed != 7664,seed != 7665,seed != 7667,
+              plan.spacing>11.5,plan.spacing<29,plan.depth>9,plan.depth<24
+        else {return nil}
+        let stamp=abs(Int(p.x)*109 + Int(p.y)*11 + seed*97)
+        if (stamp/19)%9<4 || (stamp%9==0 && sign.isEmpty) {return nil}
+        return GridShop.allCases[(stamp/7)%3]
+    }
+}
+extension Mesh {
+    private func drawGridShop(_ style:GridShop,_ lot:Lot,_ root:Basis,_ plan:StreetPlan)->Bool {
+        guard let shell=ArtLibrary.shared?[style.rawValue,lod] else {return false}
+        let size=V3(plan.spacing-(plan.bays>1 ? 0.045:0),max(plan.height,9.18),lot.size.z)
+        let scale=size/V3(20,12,16)
+        let ink=style.colour(lot.seed)
+        for i in 0..<plan.bays {
+            let frame=root.moved(V3((Float(i)+0.5-Float(plan.bays)*0.5)*plan.spacing,0,0))
+            drawModel(shell,frame.scaled(scale),ink)
+            if lod>=2 {continue}
+            let title=style.fascia(lot.seed,i,plan.bays)
+            t=frame
+            if !title.isEmpty {
+                let span=min(12.88,Float(title.count)*0.64+0.43)
+                label(title,V3(0,3.30,8.295)*scale,V2(span*scale.x,0.738*scale.y),0xfff0c5,0)
+                label("DELIVERIES",style.rearPlate*scale,V2(3.99*scale.x,0.388*scale.y),0xffeed4,0,back:true)
+            }
+        }
+        t=root
+        return true
     }
 }

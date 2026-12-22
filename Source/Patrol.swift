@@ -185,6 +185,9 @@ extension Game {
 
     func classifyPatrolSightings(_ law:inout Law,_ dt:Float)->[Bool] {
         let p=state.pos
+        if state.demo != nil {
+            return law.cops.map{patrolView($0,p,law.level,storey:state.storey)}
+        }
         guard var getaway=law.getaway else {
             return law.cops.map {distance_squared($0.p,p)<sq(PatrolSight.radius(law.level)) && meridianPatrolSight($0,p,state.storey)}
         }

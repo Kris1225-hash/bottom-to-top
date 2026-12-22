@@ -8,6 +8,7 @@ struct Viewpoint {
     var bank:Float=0
     var seat:DrivingSeat?
     var filmShift=V2.zero
+    var salesInsert=false
     var forward:V3 {unit(target-eye)}
     var cameraUp:V3 {let x=unit(cross(up,forward));return up*cos(bank)+x*sin(bank)}
     var horizontal:V3 {unit(cross(cameraUp,forward))}
@@ -79,6 +80,16 @@ final class Camera {
             return viewpoint
         }
         coastSeconds=0
+        if g.mode == .street,g.state.seatedAtDesk {
+            let o=v3(ComfortZone.desk.p,ComfortZone.level)
+            last=nil
+            viewpoint=Viewpoint(eye:o+V3(0,1.606,-1.274),target:o+V3(0,0.82,0.053),fov:0.766)
+            return viewpoint
+        }
+        if g.mode == .street,g.state.demo != nil,var close=g.salesConversation() {
+            last=nil;close.salesInsert=true;viewpoint=close
+            return viewpoint
+        }
         if g.mode == .street,let flight=g.loft.round {
             last=nil
             viewpoint=Doocot.view(g,flight)
@@ -617,6 +628,7 @@ extension Mesh {
         reset()
         eyeForPortraits=cam.eye
         let s=g.visible,eye=xz(cam.eye)
+        cairnCity(g.catalog,g.sheetPresentation,g.sheetMotion,cam,aspect:fr.info.y/max(1,fr.info.z),daylight:fr.sun.w)
         if let aircraft=g.observer {kite(aircraft,cam.eye,panes)}
         showroomPeople(g,cam)
         if LongStay.near(eye,248) {longStay(s,cam.eye);familyOnWater(s.clock,cam.eye)}
@@ -658,6 +670,12 @@ extension Mesh {
         let dark=power>0.015
         if s.tow != nil {recoveryVehicle(g,eye,dark,panes)}
         if s.cabJump != nil {cabJumpTruck(eye,s,dark,panes)}
+        if let service=s.visitor {visitorMechanisms(service,eye,dark)}
+        else if s.demoBook?.chair==true && distance_squared(VisitorPass.chairByBooth,eye)<sq(93) {
+            var keepsake=VisitorPass()
+            keepsake.chair = .byBooth
+            visitorMechanisms(keepsake,eye,dark)
+        }
         var pools=[TrafficPool]()
         var driverVisible=false
         func drawCar(_ model:Vehicle,_ pos:V2,_ yaw:Float,_ color:Int,_ id:Int,_ owner:Bool,_ brake:Bool,_ hp:Float=100,travel:Float=0,wheelTurn:Float=0,running:Bool=true,rim:Int=0,wear:PanelWear?=nil,liveryTime:Float=0,support:MultiStorey.Support?=nil) {
@@ -677,7 +695,7 @@ extension Mesh {
                 let win = id==PennyBank.car && model == .classic ? bank.rider:nil
                 let cargo = id==PennyBank.van && model == .van && bank.cargo &&
                     d<29 && dot(eye-pos,dir(yaw)) < -2.57
-                let close=owner || d<(model == .wren ? 31:15) || (win != nil && d<54) || cargo
+                let close=owner || d<(model == .wren ? 31:15) || ((win != nil || s.buyer(id) != nil) && d<54) || cargo
                 var trim:CarTrim?
                 if close,let panes,let cut=cargo ? BodySkin.pennyVan:BodySkin.fleet[model.rawValue] {
                     let previous=owner ? g.displacedDrivers.first{$0.car.id==id && $0.exitTransfer != nil}:nil
@@ -689,17 +707,28 @@ extension Mesh {
                     trim=CarTrim(cut,panes,s,between ? nil:change,owner,running && !between,id,previous?.driverID,
                                  win:win,pennyLoad:cargo,detail:d<19 ? 0:1)
                 }
-                motor(model,color,root,detail:close ? 0:d<54 ? 1:2,steer:owner ? s.steer:wheelTurn,spin:owner ? g.tireSpin:travel/0.35,stop:brake,lights:running && dark,time:s.clock+liveryTime,hp:hp,number:id,suspension:movement,cab:trim,rim:rim,wear:wear)
+                let evidence=model == .cairn ? CarEvidence(s,id):nil
+                if trim?.change==nil && !owner {trim?.exam=evidence?.angle ?? 0}
+                motor(model,color,root,detail:close ? 0:d<54 ? 1:2,steer:owner ? s.steer:wheelTurn,spin:owner ? g.tireSpin:travel/0.35,stop:brake,lights:running && dark && !(owner && s.quietCairn),time:s.clock+liveryTime,hp:hp,number:id,suspension:movement,cab:trim,rim:rim,wear:wear)
+                if let evidence,let trim {
+                    telltales(Chassis(root,movement,0,0).shell,evidence,trim,d)
+                }
+                if model == .cairn && d<61 && CairnSheets.saleBit(id) != nil {
+                    cairnSaleCard(Chassis(root,movement,0,0).shell)
+                }
+                if model == .hatch,id == VisitorPass.loanID,let service=s.visitor,service.chair != .absent {
+                    visitorRack(Chassis(root,movement,0,0).shell,service,eye)
+                }
                 if let box=s.job?.flowers,owner || trim?.change?.entering==false {
                     flowerRack(root,model,box,movement)
                 }
             }
-            guard running && (dark || brake) && (owner || d<58),let rig=LampRig.fleet[model.rawValue] else {return}
+            guard running && ((dark && !(owner && s.quietCairn)) || brake) && (owner || d<58),let rig=LampRig.fleet[model.rawValue] else {return}
             let shell=Chassis(root,movement,0,0).shell
             let (left,rightLamp,rear)=rig.emitters(shell,model.length)
             let red:Float=brake ? 0.38+0.62*power:0.27*power
             if owner {
-                fr.beamL=V4(left,power)
+                fr.beamL=V4(left,s.quietCairn ? 0:power)
                 let warmth:Float=model == .rally || model == .classic ? 1:model == .coupe || model == .patrol ? 0:0.54
                 fr.beamR=V4(rightLamp,warmth)
                 fr.across=V4(shell.x,rig.back.x)
@@ -710,7 +739,10 @@ extension Mesh {
             }
         }
         for c in s.parked where abs(c.p.y-eye.y)<214 && abs(c.p.x-eye.x)<214 {drawCar(c.model,c.p,c.yaw,c.color,c.id,false,false,c.hp,running:false,rim:c.rimID,wear:c.wear,support:c.storey)}
-        for c in g.traffic {drawCar(c.model,c.p,c.yaw,c.color,Int((c.wanted-0.8)*1300)+530,false,c.braking,travel:c.travelled,wheelTurn:c.wheelTurn)}
+        for c in g.traffic where c.cairnSaleID==nil || g.sheetScene.mode == .comfort {
+            drawCar(c.model,c.p,c.yaw,c.color,c.cairnSaleID ?? Int((c.wanted-0.8)*1300)+530,
+                    false,c.braking,travel:c.travelled,wheelTurn:c.wheelTurn)
+        }
         for (i,c) in s.law.cops.enumerated() {
             drawCar(.patrol,c.p,c.yaw,0xe3e9e7,0,false,false,travel:c.travelled ?? 0,
                     wheelTurn:c.wheelTurn ?? 0,liveryTime:Float(i)*0.427)
@@ -751,7 +783,7 @@ extension Mesh {
         plover(s,g.catalog,eye,&fr,power,g.mounting)
         if s.aboard {pilotLaunch(s,panes)}
         else if let player=s.car {drawCar(player.model,s.pos,s.yaw,player.color,player.id,true,g.brakeLights && g.littleLight==nil,player.hp,running:g.littleLight==nil,rim:player.rimID,wear:player.wear)}
-        else if !s.cycling && !s.atGig && (!PennyBank.inside(s.pos) || distance_squared(s.pos,eye)>sq(0.78)) && s.shift?.insert==nil && g.mounting==nil && !s.atDeck && !s.atScope && !s.atOche && !g.change.viewing && g.recorder==nil && g.lens==nil && !driverVisible && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.standingY(s.pos,s.storey))>2.24) {human(v3(s.pos,g.catalog.standingY(s.pos,s.storey)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock,carry:s.job?.flowers,staff:s.shift != nil && s.job?.stage==2,prop:s.answering>0.01 ? .handset(s.answering):nil)}
+        else if !cam.salesInsert && !s.cycling && !s.seatedAtDesk && !s.atGig && (!PennyBank.inside(s.pos) || distance_squared(s.pos,eye)>sq(0.78)) && s.shift?.insert==nil && g.mounting==nil && !s.atDeck && !s.atScope && !s.atOche && !g.change.viewing && g.recorder==nil && g.lens==nil && !driverVisible && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.standingY(s.pos,s.storey))>2.24) {human(v3(s.pos,g.catalog.standingY(s.pos,s.storey)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock,carry:s.job?.flowers,staff:s.shift != nil && s.job?.stage==2,prop:s.answering>0.01 ? .handset(s.answering):nil)}
         t = .identity
         for d in g.dust {crown(d.p,V3(repeating:d.size*min(1,d.life*4)),d.color,4,.matte)}
     }

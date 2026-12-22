@@ -7,6 +7,7 @@ extension QA {
     func meridian()throws {
         typealias M=MultiStorey
         s.ui.quality=opt.int("--quality",3)
+        if opt.has("--dealership") {try dealership();return}
         s.start();s.photoRequested=true
         g.fresh();g.automatic=false;g.showIntro=0;g.routeEnabled=false
         let origin=v3(M.centre,M.datum)
@@ -126,6 +127,31 @@ extension QA {
                 fix(xz(a),nil,yawOf(xz(b-a)))
                 s.view=Viewpoint(eye:a,target:b,fov:f)
                 try autoreleasepool {try snap(name)}
+            }
+            if opt.has("--shopfronts") {
+                let lots=g.catalog.tiles.values.flatMap{$0}.filter{$0.frontage == .grid}.sorted{$0.seed<$1.seed}
+                for style in GridShop.allCases {
+                    let group=lots.filter{$0.gridShop(StreetPlan($0,.grid))==style}
+                    let radius:Float=25
+                    func candidate(_ shop:Lot)->Bool {
+                        let front=dir(shop.yaw)
+                        let a=shop.p+front*(shop.size.z*0.5+0.71)
+                        let b=shop.p+front*radius+right(front)*6
+                        return shop.size.x<28 && g.catalog.clear(a,b) && g.catalog.clearForFoot(b,1.2)
+                    }
+                    log(style.rawValue+"   "+String(group.count)+" fronts")
+                    guard let shop=group.first(where:candidate) ?? group.first else {
+                        throw GameError.message("No street frontage for "+style.rawValue)
+                    }
+                    let a=Basis(v3(shop.p,shop.height),shop.yaw)
+                    log(style.rawValue+"   "+String(shop.seed)+"   "+String(describing:shop.p))
+                    weather(14.39)
+                    try town("mk-"+style.rawValue,a.at(V3(6,3.94,radius)),a.at(V3(0,6.64,0)),0.858)
+                    let front=shop.size.z*0.5
+                    try town("mk-"+style.rawValue+"-window",a.at(V3(-5,1.69,front+6.24)),a.at(V3(0,2.42,front)),0.916)
+                    weather(21.9,0.86)
+                    try town("mk-"+style.rawValue+"-lit",a.at(V3(6,3.94,radius)),a.at(V3(0,6.64,0)),0.858)
+                }
             }
             weather(15.84)
             try town("mk-h6",V3(5814,18.27,8619),V3(5798,17.48,8590),0.749)

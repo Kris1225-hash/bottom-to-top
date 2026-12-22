@@ -199,6 +199,7 @@ enum WrenDoor {
 struct CarTrim {
     var skin:BodySkin
     let glass:Mesh
+    var exam:Float=0
     let change:VehicleTransfer?
     let serviceRun:BusShift?
     let owner,running:Bool
@@ -215,7 +216,7 @@ struct CarTrim {
          win:Pillion?=nil,pennyLoad:Bool=false,detail:Int=0) {
         self.formerDriver=formerDriver
         self.win=win;self.pennyLoad=pennyLoad;self.detail=detail
-        pillion=owner && state.ride?.carID==number ? state.pillion:nil
+        pillion=owner && state.ride?.carID==number ? state.pillion:state.buyer(number)
         self.skin=skin;glass=panes;change=transfer;self.owner=owner;running=active;id=number
         person=state.pos;heading=state.yaw;time=state.clock;steer=state.steer
         serviceRun=state.job?.carID==number ? state.shift:nil
@@ -229,6 +230,7 @@ struct CarTrim {
         return sat(change.angle/1.128)
     }
     func door(_ root:Basis,_ side:Float)->Basis {
+        if side>0 && exam>0 {return shape.leaf(root,side,exam)}
         if side<0,let seat=win ?? pillion,seat.angle>0 {return shape.leaf(root,side,seat.angle)}
         guard let c=change,!c.sliding,c.side==side,c.angle>0 else {return root}
         return shape.leaf(root,side,c.angle)

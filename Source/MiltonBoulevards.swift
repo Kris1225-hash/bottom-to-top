@@ -163,13 +163,19 @@ struct MiltonPatch {
 }
 
 struct MiltonPlant {
-    enum Kind {case lime,birch,hawthorn,grass,hedge}
+    enum Kind {case lime,birch,hawthorn,grass,hedge,goldBirch,copperBeech,redRowan}
     let kind:Kind
     let p:V2
     let yaw,height,breadth:Float
     let seed:Int
-    var tree:Bool {kind == .lime || kind == .birch || kind == .hawthorn}
-    var trunk:Float {kind == .lime ? 0.28:kind == .birch ? 0.18:0.20}
+    var tree:Bool {kind != .grass && kind != .hedge}
+    var trunk:Float {
+        switch kind {
+        case .lime,.copperBeech:return 0.28
+        case .birch,.goldBirch:return 0.18
+        default:return 0.20
+        }
+    }
 }
 struct MiltonLamp {
     enum Kind {case sodium,blade}
@@ -183,6 +189,7 @@ struct MiltonPlotTile {
     var patches=[MiltonPatch]()
     var plants=[MiltonPlant]()
     var lamps=[MiltonLamp]()
+    var mooring=[MooringProp]()
 }
 
 /// The district is authored after populating the legacy lots and car IDs.
@@ -204,7 +211,7 @@ struct MiltonBoulevards {
     static let protected=[dealer,marina,escape,MultiStorey.footprint.box]+handoff
 
     func height(_ p:V2)->Float? {
-        guard p.x>4860 && p.x<5920 && p.y>8110 && p.y<9090,
+        guard (p.x>4860 && p.x<5920 && p.y>8110 && p.y<9090) || MooringGarden.near(p),
               let group=floor[Tile(p,16)] else {return nil}
         var best:Float?
         for face in group {
@@ -220,7 +227,7 @@ struct MiltonBoulevards {
         for z in lo.z...hi.z {for x in lo.x...hi.x {floor[Tile(x,z),default:[]].append(face)}}
     }
 
-    fileprivate mutating func append(_ patch:MiltonPatch,_ atlas:Catalog) {
+    mutating func append(_ patch:MiltonPatch,_ atlas:Catalog) {
         let lo=Tile(patch.low),hi=Tile(patch.high)
         for z in lo.z...hi.z {for x in lo.x...hi.x {
             let key=Tile(x,z),rim=MiltonPatch.bounds(patch.rim,key.lo,key.lo+Tile.side)
@@ -237,12 +244,16 @@ struct MiltonBoulevards {
         }}
     }
 
-    fileprivate mutating func append(_ plant:MiltonPlant) {
+    mutating func append(_ plant:MiltonPlant) {
         tiles[Tile(plant.p),default:MiltonPlotTile()].plants.append(plant)
     }
 
     fileprivate mutating func append(_ lamp:MiltonLamp) {
         tiles[Tile(lamp.p),default:MiltonPlotTile()].lamps.append(lamp)
+    }
+
+    mutating func append(_ prop:MooringProp) {
+        tiles[Tile(prop.p),default:MiltonPlotTile()].mooring.append(prop)
     }
 
     func reserveStreetFurniture(_ atlas:Catalog) {
@@ -254,6 +265,11 @@ struct MiltonBoulevards {
             }
             for lamp in part.lamps {
                 atlas.addWall(OBB(lamp.p,V2(repeating:0.17)),lamp.height,atlas.contactY(lamp.p),5)
+            }
+            for prop in part.mooring {
+                if let solid=prop.solid {
+                    atlas.addWall(solid,prop.height,prop.y,5,solid:prop.isBuilding)
+                }
             }
         }
     }

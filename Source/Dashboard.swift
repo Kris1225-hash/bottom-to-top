@@ -171,6 +171,8 @@ extension Canvas {
         case .play:
             if g.mode == .street && g.littleLight != nil {return}
             if let lens=g.lens {surveyPanel(g,view,ui,lens)}
+            else if g.mode == .street,let d=g.state.demo,let page=d.page {dealerPanel(g,ui,d,page,view)}
+            else if view.salesInsert,let d=g.state.demo {examPanel(g,ui,view,d)}
             else if let lamp=g.state.show,g.mode == .street {showPanel(ui,g.state,lamp)}
             else if g.mode == .street,let b=g.state.penny,b.moving {bankPanel(g,ui,b,view)}
             else if let b=g.state.boxOffice,b.locked,g.mode == .street {boxPanel(g,ui,b,view)}
@@ -404,11 +406,12 @@ extension Canvas {
         let breakers=distance_squared(s.pos,g.catalog.site("buyer").p)<sq(15) && g.catalog.driveway(s.pos)
         let road=FirthBank.onDrive(s.pos) != nil ? "FERRY ROAD":works ? "KELHAM WORKS":breakers ? "LEEDS BREAKERS":walk.map{$0.close ? "CATHEDRAL CLOSE":"WHEAL SOUTH"} ?? (inside ? "RECORDING STUDIO":studio?.id=="tideStudio" && g.catalog.paved(s.pos) ? "KYNANCE  /  TIDE FM":LizardYard.contains(s.pos) ? (s.pos.x<0 ? "LAST STOP  /  A3083":"SOUTHWAVE  /  A3083"):code.edge>2 ? "OFF ROAD":current)
         let place=inside ? (studio?.name ?? "Studio"):(g.lastArea.isEmpty ? w.area(s.pos):g.lastArea)
-        let labelWidth=min(310,font.width(place,23,.black)+20)
+        let noticeSpace:Float=g.noticeClock>0 && !g.notice.isEmpty ? 233:335
+        let labelWidth=min(noticeSpace,font.width(place,23,.black)+20)
         text(place,298,805,23,0x061319,.black,.left,0.92,0,0.08,labelWidth)
         text(place,296,803,23,parchment,.black,.left,1,0,0.08,labelWidth)
-        let location=Redway.onPath(s.pos,0.4) ? "REDWAY":distance_squared(s.pos,Redway.lantern)<sq(10) ? "COURTYARD CINEMA":g.atRemoteStation ? (SoundWatch.inside(s.pos) ? "SOUND WATCH":"SLIPWAY"):g.landing != nil ? "PONTOON":road
-        text(location+"   /   "+w.county(s.pos).uppercased(),298,840,12,mint,.black,.left,1,1.5,0,335)
+        let location=gridLocation(s) ?? (Redway.onPath(s.pos,0.4) ? "REDWAY":distance_squared(s.pos,Redway.lantern)<sq(10) ? "COURTYARD CINEMA":g.atRemoteStation ? (SoundWatch.inside(s.pos) ? "SOUND WATCH":"SLIPWAY"):g.landing != nil ? "PONTOON":road)
+        text(location+"   /   "+w.county(s.pos).uppercased(),298,840,12,mint,.black,.left,1,1.5,0,noticeSpace)
         let mounted=view.seat != nil
         if let crate=s.job?.flowers,let job=s.job {flowerGauge(g,ui,crate,job.quality)}
         let card=v.count
@@ -419,7 +422,7 @@ extension Canvas {
             panel(38,36,436,127,11,tar,0.9)
             box(39,49,5,97,tint)
             text(job.contract.name.uppercased(),62,54,22,parchment,.black,.left,1,0,0.08,276)
-            if job.change?.inTransit==false || job.boxOffice?.timed==false {text("OFF CLOCK",454,57,12,mint,.black,.right,1,1.16)}
+            if job.demo?.stage == .settle || job.change?.inTransit==false || job.boxOffice?.timed==false {text("OFF CLOCK",454,57,12,mint,.black,.right,1,1.16)}
             else {text(duration(job.time),454,54,18,job.time<=25 ? coral:lemon,.mono,.right)}
             let task:String
             if let crate=job.flowers {
@@ -456,6 +459,7 @@ extension Canvas {
             }
             if [0,5,9].contains(job.id) {status+="    /    CASE \(Int(job.quality))%"}
             if job.id==6 && job.stage==1 {status="OVER LIMIT   "+String(format:"%.1f / 5.0s",job.over)}
+            if let d=job.demo,let word=gridCue(d,g,ui) {status=word}
             text(status.uppercased(),62,127,12,tint,.bold,.left,1,0.6,0,381)
             box(58,152,396,3,0x304047)
             let budget=job.pressing==nil ? job.contract.seconds:Pressing.duration
@@ -487,7 +491,7 @@ extension Canvas {
             text(desc+"    /    "+metric(g.nav.distance).uppercased(),60,52,11.5,lemon,.black,.left,1,1.6)
             text(name,60,79,24,parchment,.black,.left,1,0,0.065,318)
         }
-        let navigating=g.routeEnabled && s.trial==nil && (s.driving || (s.cycling && g.deliveringFilm)) && g.nav.distance>22 && g.nav.next>2 && g.nav.next<240
+        let navigating=s.demo?.stage != .descent && g.routeEnabled && s.trial==nil && (s.driving || (s.cycling && g.deliveringFilm)) && g.nav.distance>22 && g.nav.next>2 && g.nav.next<240
         if navigating {
             let y:Float=s.job == nil ? 136:173
             panel(38,y,329,59,9,tar,0.88)
@@ -590,6 +594,7 @@ extension Canvas {
         var prompt="",keyName="E"
         if g.atLongStay {prompt=g.nextWatch==6 ? "Long Stay   /   Tea at sunrise   •   06:00":"Long Stay   /   Tea at six   •   18:00"}
         else if g.chipOrder {prompt=s.hotChips ? "Still hot   /   Sprint boost":"Cod Shop   /   Chips   £3   /   Sprint boost"}
+        else if let (key,label)=g.demoPrompt {(keyName,prompt)=(key,label)}
         else if let (key,label)=g.ticketPrompt {(keyName,prompt)=(key,label)}
         else if let (key,label)=g.pennyPrompt {(keyName,prompt)=(key,label)}
         else if let (key,label)=g.tailHint {(keyName,prompt)=(key,label)}
@@ -707,9 +712,10 @@ extension Canvas {
         }
         if g.noticeClock>0 && !g.notice.isEmpty {
             let notice=ui.promptText(g.notice)
-            let width=min(660,font.width(notice,15,.bold)+50)
-            panel(800-width*0.5,809,width,43,7,tar,0.89)
-            text(notice,800,822,15,parchment,.bold,.center,1,0,0,641)
+            let width=min(632,font.width(notice,15,.bold)+45)
+            let x=max(800,550+0.5*width)
+            panel(x-width*0.5,809,width,43,7,tar,0.93)
+            text(notice,x,822,15,parchment,.bold,.center,1,0,0,width-26)
         }
     }
 }

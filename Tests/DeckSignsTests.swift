@@ -39,7 +39,15 @@ private struct MeridianTestView {
     static let views:[MeridianTestView]=[
         .init("V8 fascia","CAR PARK 4",V2(49.75,-0.61),0,-x,V2(32.7,0)),
         .init("H6 fascia","CAR PARK 4",V2(1.35,52.7),0,-z,V2(0,33.2)),
-        .init("H6 inbound ticket","TAKE TICKET",V2(1.61,41.11),0,-z,V2(5.7,33.2)),
+        .init("H6 inbound ticket","PAY AT BOOTH",V2(1.61,41.11),0,-z,V2(6.11,33.206)),
+        .init("H6 approach to booth","£1 TICKETS",V2(1.82,35.1),0,-z,V2(4.84,26.76),-x),
+        .init("V8 approach to booth","£1 TICKETS",V2(29.3,-0.85),0,-x,V2(19.58,3.42),x),
+        .init("front of pay booth","PAY £1 HERE",V2(10.31,22.9),0,z,V2(11.6,26.35)),
+        .init("west view of pay booth","TICKETS • £1",V2(4.42,27.11),0,x,V2(9.63,28.2)),
+        .init("H6 entry on foot","FOOTWAY",V2(-3.66,44.5),0,-z,V2(-5.98,33.21),-x,eyeHigh:1.62),
+        .init("V8 entry on foot","FOOTWAY",V2(45.04,3.77),0,-x,V2(32.71,5.97),-x,eyeHigh:1.62),
+        .init("H6 ticket reminder on exit","HAVE TICKET READY",V2(-1.72,23.45),0,z,V2(-6.12,32.82)),
+        .init("roof stair shelter","STAIRS DOWN",V2(-29.64,1.35),2,-z,V2(-30.94,-7.88),eyeHigh:1.62),
         .init("V8 underpass / bend left","LEVEL 1",V2(27.98,-0.70),0,-x,V2(16.81,-1.82),-x),
         .init("H6 approach / bend right","LEVEL 1",V2(1.62,43.0),0,-z,V2(1.82,30.44),x),
         .init("V8 south hairpin / climb","UP TO 1",V2(8.05,-18.4),0,-z,V2(8.08,-32.77),-x),
@@ -285,6 +293,8 @@ private enum MeridianRenderChecks {
         try walk("around stairwell to climb from L1 onto roof",.deck(1),
              [V2(-30.43,-7.08),V2(-27.31,-7.08),V2(-27.31,-21.61),V2(-30.43,-21.61),
               V2(-30.43,-7.08)],.deck(2))
+        try walk("roof centre to stair shortcut",.deck(2),
+             [V2(-13.7,-7.08),V2(-27.31,-7.08),V2(-30.43,-7.08),V2(-30.43,-21.61)],.deck(1))
         try walk("roof back down through both flights to H6",.deck(2),
              [V2(-27.31,-7.08),V2(-30.43,-7.08),V2(-30.43,-21.61),
               V2(-27.31,-21.61),V2(-27.31,-7.08),V2(-30.43,-7.08),V2(-30.43,-21.61),

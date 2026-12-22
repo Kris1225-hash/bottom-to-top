@@ -1243,7 +1243,7 @@ private extension RoadTest {
             let spacing:Float=near ? 0.373:radius
             if cars.contains(where:{$0.distanceTo(p)<spacing}) {return false}
             if people.contains(where:{distance_squared($0,p)<sq(spacing+0.29)}) {return false}
-            if !g.catalog.clearForFoot(p,spacing) || g.floorHazard(p) {return false}
+            if !g.catalog.clearForFoot(p,spacing) || !g.cairnSheetFootClear(p,spacing) || g.floorHazard(p) {return false}
             if g.state.cycleObstacle(p)?.distanceTo(p) ?? 10 < spacing {return false}
             return length_squared(g.change.obstacle(p,spacing))<0.0001
         }

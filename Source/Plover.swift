@@ -218,6 +218,7 @@ extension Game {
         for along:Float in [0.54,0,-0.54] {
             let probe=dest+forward*along
             var correction=catalog.obstruction(probe,0.35)
+            correction+=cairnSheetPush(probe+correction,0.35)
             correction+=catalog.countryCollision(probe+correction,0.35)
             for parked in state.parked where !deck && abs(parked.p.y-probe.y)<5 && distance_squared(parked.p,probe)<25 {
                 correction+=parked.box.push(probe+correction,radius:0.4)

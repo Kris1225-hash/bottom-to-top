@@ -32,6 +32,7 @@ struct Traffic {
     var alerted:Float=0
     var travelled:Float=0
     var wheelTurn:Float=0
+    var cairnSaleID:Int?
     var box:OBB {OBB(p,V2(model.width,model.length),yaw)}
 
     // Work in metres from the rear bumper. A driver must be able to
@@ -250,6 +251,7 @@ extension Game {
         }}
         if candidates.isEmpty {return}
         let maxCars=state.trial != nil ? 0:(town == nil ? 8:16)
+        spawnCairnSale(maxCars)
         let maxPeople=town == nil ? 3:27
         let original=state.clock<0.3
         for _ in 0..<48 where traffic.count<maxCars {
@@ -334,6 +336,7 @@ extension Game {
         return choices[0]
     }
     func updateTraffic(_ dt:Float) {
+        updateCairnSaleMode()
         crowdClock-=dt
         if crowdClock<=0 {
             crowdClock=0.47
@@ -771,7 +774,7 @@ extension Game {
                 traceRange=44
             }
             let separationKnown=distance(v,mark.p)
-            if redCab && visible {traceRange=8.6}
+            if (redCab || state.demo != nil) && visible {traceRange=8.6}
             if separationKnown>traceRange && law.path.count>4 {
                 var nearest=law.path.count-1,least=Float.infinity
                 for j in law.path.indices.reversed(){
@@ -800,6 +803,12 @@ extension Game {
             // takings aboard. Hold a line behind it down the tenements.
             if redCab && distance_squared(v,Canting.centre)<sq(560) {
                 top=min(top,13.9+Float(law.level-1)*1.7)
+            }
+            // Keep a patrol on a pursuit line inside the shopping grid.
+            // The small roundabouts and dropped kerbs cost the saloon
+            // more time than the straights between them.
+            if state.demo != nil && distance_squared(v,MultiStorey.centre)<sq(815) {
+                top=min(top,16.9+1.7*Float(law.level-1))
             }
             let (dirt,grass)=tyreSurface(v,location)
             if dirt {top=min(top,Vehicle.patrol.maxSpeed*roadGrip(.patrol,dirt,grass))}

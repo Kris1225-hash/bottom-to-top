@@ -20,6 +20,8 @@ extension Game {
         if mode == .crane {tickCrane(d,V2(input.steer,input.gas));return}
         guard mode == .street,state.tow?.page==nil else {return}
         let dt=clamp(d,0.001,1/30)
+        demoWorld(dt)
+        advanceCairnSheetMotion(dt)
         if littleLight != nil {holdCoast(input,dt)}
         state.clock+=dt
         if let age=state.railAge {
@@ -49,8 +51,9 @@ extension Game {
         if let t=overrideHour {state.hours=t}
         showIntro-=dt;noticeClock-=dt;regionClock-=dt;saveClock+=dt
         flash=max(0,flash-dt*2.8);damageClock-=dt;camShake=max(0,camShake-dt*2.4);hornClock-=dt
+        if state.visitor != nil {stepVisitor(dt)}
         let before=state.pos,beforeSpeed=state.speed,beforeFloor=state.storey
-        if atLoft || state.atGig || state.atBank || state.atDeck || state.atScope || state.atOche || state.projecting || state.shift?.insert != nil || state.tow?.step == .lower {state.velocity = .zero}
+        if state.demoPage != nil || atLoft || state.atGig || state.atBank || state.atDeck || state.atScope || state.atOche || state.projecting || state.shift?.insert != nil || state.tow?.step == .lower {state.velocity = .zero}
         else if state.aboard {pilot(dt,input)}
         else if littleLight != nil || handingOver || state.ride?.stopping==true || state.busLocked || state.driving && state.shift?.finished==true {
             state.speed=0;state.velocity = .zero;state.slide=0;brakeLights=true
@@ -66,7 +69,9 @@ extension Game {
         if !state.motoring && moved<1 {state.foot+=moved}
         if state.pos.x > -3500 {state.maxZ=max(state.maxZ,state.pos.y)}
         if state.driving {state.record=max(state.record,abs(state.speed))}
-        if !state.projecting && input.horn && hornClock<0 && (!(deliveringFilm || atSmallLight) || !heldBell) {
+        let plipper=state.demo != nil && !state.motoring
+        if input.horn && !heldBell && plipper {demoPlip()}
+        if !state.projecting && !plipper && input.horn && hornClock<0 && (!(deliveringFilm || atSmallLight) || !heldBell) {
             hornClock=deliveringFilm ? 0.29:0.55;sound?(state.cycling ? .cycleBell:.beep)
             if deliveringFilm {ringArchive()}
             if !heldBell {
@@ -195,6 +200,7 @@ extension Game {
         if state.tow != nil {p+=haulingObstacle(p,0.39)}
         if let onBoard=LongStay.step(old,p) {p=onBoard}
         else {p+=catalog.obstruction(p,0.37)}
+        p+=cairnSheetPush(p,0.37)
         if TramWorks.near(p,2) {p+=TramWorks.pushes(state.boxOffice,p,0.37)}
         if distance_squared(PennyBank.centre,p)<sq(5.8) {
             p+=change.obstacle(p,0.37)
@@ -204,6 +210,7 @@ extension Game {
         }
         p+=catalog.countryCollision(p,0.37,state.lift)
         if state.cabJump != nil {p+=CabJump.footPush(p,0.37)}
+        if state.visitor != nil {p+=visitorFoot(p,0.37)}
         let deck=state.storey != nil || MultiStorey.near(old,8)
         if !deck,let bike=state.cycleObstacle(p),state.lift<1.1 {p+=bike.push(p,radius:0.37)}
         for e in state.parked where !deck && abs(e.p.y-p.y)<5 && distance_squared(e.p,p)<25 {
@@ -251,20 +258,21 @@ extension Game {
         let response:Float=abs(str)<0.01 ? 10.5:mix(7,4.25,sat(abs(v)/41))
         state.steer=mix(state.steer,str,min(1,dt*response))
         let decel=(v>0.5 && i.gas<0)||(v < -0.5 && i.gas>0)
-        brakeLights=decel || i.brake
+        let quiet=state.quietCairn
+        brakeLights=decel || (i.brake && !quiet)
         let bags=car.id==PennyBank.van && state.penny?.money==true
         let footbrake:Float=decel ? (bags ? 15.5:model == .cairn ? 20:18.5)*sat(abs(i.gas)):0
         let brake=max(footbrake,i.brake ? 12.2:0)
         let gas:Float=i.brake ? 0:decel ? 0:i.gas
-        throttle=sat(abs(gas))
-        var accel=gas*model.power*tune*traction
+        throttle=quiet ? 0:sat(abs(gas))
+        var accel=quiet ? gas*2.48:gas*model.power*tune*traction
         if bags {accel*=0.79}
         if gas<0 {accel*=0.62}
         if gas>0 {
             accel*=max(0.12,1-sq(sat(abs(v)/cap))*0.84)
-            if model == .cairn {accel*=CairnSix.thrust(abs(v),state.gearbox?.demand ?? throttle)}
+            if model == .cairn && !quiet {accel*=CairnSix.thrust(abs(v),state.gearbox?.demand ?? throttle)}
         }
-        let resistance:Float=abs(gas)<0.01 ? 3.35:0.5
+        let resistance:Float=quiet ? 0.3:abs(gas)<0.01 ? 3.35:0.5
         let excess=min(8,max(abs(v)-cap,0)*2.4)
         let loss=(brake*max(traction,0.72)+resistance+(dirt ? 1.25:0)+excess)*dt
         let deck=state.storey != nil || MultiStorey.near(old,10)
@@ -307,6 +315,7 @@ extension Game {
         for ray:Float in [sign(v),-sign(v),0] {
             let probe=p+yawForward*(span*ray)
             var contact=catalog.obstruction(probe,radius)
+            contact+=cairnSheetPush(probe+contact,radius)
             if surface.edge>0 || surface.id<0 {contact+=catalog.countryCollision(probe+contact,radius)}
             if TramWorks.near(probe,3) {contact+=TramWorks.pushes(state.boxOffice,probe+contact,radius)}
             if let rack {contact+=rack.push(probe+contact,radius:radius)}
@@ -338,8 +347,10 @@ extension Game {
             if severity>3.0 {impact(severity*0.79/model.mass,"Impact",from:-normal)}
         }
         if state.storey?.aboveGround != true {p=keepDriverClear(from:old,yaw:oldYaw,to:p,model:model)}
+        if state.visitor != nil {p=visitorDrive(from:old,yaw:oldYaw,to:p,model:model)}
         if deck && !state.carrierElevated {p=constrainCar(old,p,oldYaw,model)}
         if state.cabJump != nil {p=carrierGround(old,oldYaw,p,dt,model)}
+        if state.visitor != nil {visitorHeightBar(old,oldYaw,p)}
         state.pos=p
         if (drift>0.47 || (dirt && av>6)) && dust.count<96 && effects.chance(0.72) {
             let puff=p-yawForward*span+right(yawForward)*(effects.chance(0.5) ? 0.81:-0.81)
@@ -379,6 +390,7 @@ extension Game {
     }
     func updateJob(_ dt:Float) {
         guard var j=state.job,mode == .street else {return}
+        if j.demo != nil {demoTick(dt);return}
         if j.boxOffice != nil {advanceBox(dt);return}
         if j.change != nil {advanceSmallChange(dt);return}
         if j.shift != nil {updateDuty(dt);return}

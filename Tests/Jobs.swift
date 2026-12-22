@@ -11,6 +11,12 @@ enum JobTestError:Error {case fail(String)}
             if !condition {print("FAIL",name);failed+=1}
             else {print("ok    "+name);passes+=1}
         }
+        if CommandLine.arguments.contains("--demonstrator") {
+            try demonstratorTests(c,check)
+            print("\(passes) Demonstrator checks • \(failed) failed")
+            if failed>0 {exit(1)}
+            return
+        }
         if CommandLine.arguments.contains("--cairn") {
             try cairnTests(c,check)
             print("\(passes) Cairn checks • \(failed) failed")
@@ -155,6 +161,11 @@ enum JobTestError:Error {case fail(String)}
             let p=g.state.pos, cash=g.state.cash
             g.state.job?.time=0.01
             if id==GridCourse.job {g.state.trial?.elapsed=449.99}
+            if id==ComfortZone.job {
+                g.step(1/60,Control())
+                check(g.state.job?.time==0.01 && g.mode == .street,"Demonstrator clock waits while Comfort deals")
+                g.demoOwnCar()
+            }
             if id==Platers.job {
                 g.step(1/60,Control())
                 check(g.state.job?.time==0.01 && g.mode == .street,"Box office waits for the axle to move")
@@ -175,6 +186,7 @@ enum JobTestError:Error {case fail(String)}
         boxSurvey(c,check)
         try boxTests(c,fixture,check)
         try changeTests(c,fixture,check)
+        try demonstratorTests(c,check)
         highlandTests(c,fixture,check)
         try craneTests(c,fixture,check)
         try gridTests(c,check)

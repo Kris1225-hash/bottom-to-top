@@ -193,6 +193,7 @@ extension Game {
         if state.tow != nil,let moving=tailTarget(key) {return moving}
         if let marine=marineSite(key) {return marine}
         let site=catalog.site(key)
+        if site.story==ComfortZone.job {return demoTarget(site)}
         if key==Platers.seat {return boxTarget(site)}
         if key==PennyBank.first || key==PennyBank.second {
             let id = key==PennyBank.first ? PennyBank.van:PennyBank.car

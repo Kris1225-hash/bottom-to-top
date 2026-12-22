@@ -3,7 +3,16 @@ import simd
 
 extension TileBuilder {
     func miltonStreetScenery() {
-        guard let part=atlas.miltonBoulevards.tiles[tile] else {return}
+        if let part=atlas.miltonBoulevards.tiles[tile] {miltonScenery(part)}
+    }
+
+    func mooringGardenScenery() {
+        guard let part=atlas.mooringGardens.tiles[tile] else {return}
+        miltonScenery(part)
+        for prop in part.mooring {mesh.mooringGardenProp(prop,lod)}
+    }
+
+    private func miltonScenery(_ part:MiltonPlotTile) {
         let pitch=Float(4 << atlas.terrainLOD(tile,lod))
         let art=MiltonStreetArt(mesh:mesh,atlas:atlas,lod:lod,pitch:pitch)
         for patch in part.patches {art.paving(patch)}
@@ -182,10 +191,18 @@ private struct MiltonStreetArt {
 
     private func tree(_ plant:MiltonPlant,_ dice:inout RNG) {
         let h=plant.height,w=plant.breadth
-        let lime=plant.kind == .lime,birch=plant.kind == .birch
+        let lime=plant.kind == .lime || plant.kind == .copperBeech
+        let birch=plant.kind == .birch || plant.kind == .goldBirch
         let bark=rgb(birch ? 0xc7bba5:lime ? 0x615441:0x685141)
-        let deep=rgb(lime ? 0x3f623e:birch ? 0x567149:0x3f624d)
-        let sun=rgb(lime ? 0x8a9856:birch ? 0xa0ad6a:0x768b55)
+        let leaf:(Int,Int)
+        switch plant.kind {
+        case .goldBirch:leaf=(0x746348,0xc4a45e)
+        case .copperBeech:leaf=(0x774937,0xc3874d)
+        case .redRowan:leaf=(0x743f36,0xc68550)
+        default:leaf=(lime ? 0x3f623e:birch ? 0x567149:0x3f624d,
+                      lime ? 0x8a9856:birch ? 0xa0ad6a:0x768b55)
+        }
+        let deep=rgb(leaf.0),sun=rgb(leaf.1)
         let stemTop=h*(birch ? 0.77:0.66)
         let trunk=plant.trunk
         let sections=lod==0 ? 7:lod==1 ? 6:4
@@ -193,7 +210,8 @@ private struct MiltonStreetArt {
         // Lime has a broader crown. The silver birches have finer,
         // offset forks with actual light bark showing below the leaves.
         let spread:Float=birch ? 0.40:lime ? 0.49:0.46
-        let n=birch ? 9:8
+        let isAutumn=plant.kind == .goldBirch || plant.kind == .copperBeech || plant.kind == .redRowan
+        let n=isAutumn ? (birch ? 8:7):(birch ? 9:8)
         let stride=lod==0 ? 1:lod==1 ? 3:5
         for i in 0..<n {
             let u=Float(i)/Float(n)

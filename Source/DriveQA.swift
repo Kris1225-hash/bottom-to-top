@@ -144,6 +144,10 @@ extension QA {
     }
     func bench()throws {
         log("Hard Shoulder FM  /  offscreen Metal • \(r.device.name) • actual GPU timestamps / fixed 60Hz input")
+        if opt.has("--grid-bench") {
+            try gridBench(clamp(opt.int("--frames",120),60,240))
+            return
+        }
         let total=clamp(opt.int("--frames",1200),60,180000)
         if opt.has("--tour") {try tourBench(min(total,1500));return}
         var usage="quality,frame,footprint_B,metal_B,rt_triangles,meshes\n"

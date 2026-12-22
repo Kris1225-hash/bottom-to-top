@@ -46,7 +46,7 @@ final class Session {
         case .play:
             switch game.mode {
             case .street:
-                if game.state.atGig {return .turntable}
+                if game.state.demoPage != nil || game.state.atGig {return .turntable}
                 if game.state.atBank || game.atLoft {return .harbour}
                 return game.state.atOche ? .darts:game.state.atDeck ? .turntable:game.lens==nil ? .street:.survey
             case .shop:return .workshop
@@ -219,6 +219,10 @@ final class Session {
     func hover(_ p:V2,_ down:Bool=false){
         guard !padPanel.visible else {return}
         if down {ui.padActive=false}
+        if ui.page == .play && game.mode == .street && game.state.demoPage != nil {
+            if down {dealerPoint(p)}
+            return
+        }
         if ui.page == .play && game.mode == .street && game.state.atGig,let b=game.state.boxOffice {
             if down,let k=DeskZone.key(p,b) {press(k)}
             return
@@ -406,6 +410,17 @@ final class Session {
                 if !g.atLoft {held.removeAll();pad=PadInput();lastPose=nil;time=0;camera.recenter(g)}
                 jump=false;return
             }
+            if g.state.demoPage != nil && g.mode == .street {
+                if key=="pause" {show(.pause)}
+                else if back || key=="f" {g.demoBack()}
+                else if key=="left" || key=="a" || up {g.demoBrowse(-1)}
+                else if key=="right" || key=="d" || dn {g.demoBrowse(1)}
+                else if key=="k" || key=="f5" {g.store()}
+                else if key=="l" || key=="f9" {g.load();camera.recenter(g)}
+                else if forward {g.action()}
+                if g.state.demoPage==nil {held.removeAll();pad=PadInput();lastPose=nil;time=0;camera.recenter(g)}
+                jump=false;return
+            }
             if g.state.atBank && g.mode == .street {
                 if key=="pause" {show(.pause)}
                 else if back || key=="f" {
@@ -500,7 +515,7 @@ final class Session {
             case "escape":show(.pause)
             case "e","return":
                 g.action()
-                if g.mode != .street || g.lens != nil || g.state.atScope || g.state.atDeck || g.state.atOche || g.state.atBank || g.atLoft || g.state.atGig || g.state.projecting {held.removeAll();jump=false;lastPose=nil;time=0}
+                if g.mode != .street || g.lens != nil || g.state.atScope || g.state.atDeck || g.state.atOche || g.state.atBank || g.atLoft || g.state.demoPage != nil || g.state.atGig || g.state.projecting {held.removeAll();jump=false;lastPose=nil;time=0}
             case "f":
                 let afloat=g.state.aboard,biking=g.state.cycling
                 g.toggleVehicle()
@@ -544,7 +559,7 @@ final class Session {
         case .photo:camera.photoYaw-=x*0.008;camera.photoLift=clamp(camera.photoLift+y*0.005,-0.15,1.42)
         case .atlas:ui.pan+=V2(-x,y)/(ui.zoom*0.54)
         case .play:
-            if game.state.atBank || game.atLoft || game.state.atGig {return}
+            if game.state.demoPage != nil || game.state.atBank || game.atLoft || game.state.atGig {return}
             if game.mode == .shop {game.workshop.turn(-x*0.008,y*0.006)}
             else if game.lens != nil {game.lens?.aim(V2(x,-y)*0.00178)}
             else {camera.spin(x*0.006,y*0.004,game.state.motoring)}
@@ -582,6 +597,7 @@ final class Session {
             }
             drawing.lift=mix(lastPose.lift,g.state.lift,ratio)
             drawing.cabJump=drawing.cabJump?.shown(from:lastPose.cabJump,ratio)
+            drawing.visitor=drawing.visitor?.shown(from:lastPose.visitor,ratio)
             g.displayed=drawing
         }
     }
@@ -644,8 +660,8 @@ final class Session {
                 if driving != lastDriving {
                     camera.recenter(g);lastDriving=driving
                 }
-                if !driving && !g.state.atDeck && !g.state.atScope && !g.state.atOche && !g.state.atBank && !g.atLoft && !g.state.atGig && !g.state.projecting && (h != 0 || v != 0) {camera.spin(h*dt*2.55,-v*dt*0.87,false)}
-                if !g.state.atDeck && !g.state.atScope && !g.state.atOche && !g.state.atBank && !g.atLoft && !g.state.atGig && !g.state.projecting && pad.right != .zero {camera.spin(pad.right.x*dt*2.85,-pad.right.y*dt*1.23,driving)}
+                if !driving && !g.state.atDeck && !g.state.atScope && !g.state.atOche && !g.state.atBank && !g.atLoft && g.state.demoPage==nil && !g.state.atGig && !g.state.projecting && (h != 0 || v != 0) {camera.spin(h*dt*2.55,-v*dt*0.87,false)}
+                if !g.state.atDeck && !g.state.atScope && !g.state.atOche && !g.state.atBank && !g.atLoft && g.state.demoPage==nil && !g.state.atGig && !g.state.projecting && pad.right != .zero {camera.spin(pad.right.x*dt*2.85,-pad.right.y*dt*1.23,driving)}
                 camera.back=held.contains("x") || pad.rear
                 var input=Control()
                 input.gas=clamp(y+(driving ? v+pad.gas:pad.left.y),-1,1)
@@ -656,7 +672,7 @@ final class Session {
                 }
                 if g.state.projecting {input.gas=clamp(y+v+pad.gas+pad.left.y,-1,1)}
                 input.brake=held.contains("space") || pad.brake
-                input.horn = !g.state.atGig && !g.atLoft && !g.state.atBank && (held.contains("b") || pad.horn)
+                input.horn = g.state.demoPage==nil && !g.state.atGig && !g.atLoft && !g.state.atBank && (held.contains("b") || pad.horn)
                 input.run=held.contains("shift") || pad.run
                 input.boost=held.contains("shift") || pad.sprint
                 input.camera=camera.yaw
@@ -742,5 +758,18 @@ extension Session {
                 game.noticeClock=0
             } else if p.y>486 && p.y<536 && p.x>1460 {press(p.x<1517 ? "left":"right")}
         } else if p.y>820 && p.x<220 {press("c")}
+    }
+}
+
+extension Session {
+    func dealerPoint(_ p:V2) {
+        guard let d=game.state.demo,let page=d.page,
+            let choice=DealerForm.button(p,cups:page == .cups) else {return}
+        if page == .cups {
+            if d.mugs.finished {press("e");return}
+            guard d.mugs.ready,d.mugs.chosen==nil else {return}
+            if choice != d.mugs.cursor {game.demoBrowse((d.mugs.cursor+1)%3==choice ? 1:-1)}
+        } else if d.cursor != choice {game.demoBrowse(1)}
+        press("e")
     }
 }
