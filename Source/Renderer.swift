@@ -100,6 +100,7 @@ final class Renderer {
     let stream:WorldStream
     let current=Mesh(150000)
     private let hallFloor=HallFloor()
+    private let morningWater=PipWater()
     private var serviceRoom:(title:String,mesh:Batch)?
     private func workshopMap(_ title:String)throws->(world:[Batch],casters:[Batch],fittings:[TurningPart],flock:[PastureAnimal]) {
         if serviceRoom?.title != title {
@@ -220,7 +221,7 @@ final class Renderer {
             let cab=BodySkin.fleet[model.rawValue].map{CarTrim($0,carPanes,game.state,nil,false,false,car.id)}
             current.motor(model,preview.color,.identity,hp:car.hp,number:car.id,cab:cab,rim:preview.rimID,wear:preview.wear)
         } else {
-            current.animated(game,view,&frame,carPanes,hallFloor)
+            current.animated(game,view,&frame,carPanes,hallFloor,morningWater)
         }
         for part in map.fittings {
             if part.part.name==SlipwayScenery.fitting {

@@ -11,11 +11,6 @@ extension DoorShape {
     var trim:String {vehicle == .wren ? "work":String(vehicle.cabin.dropFirst(6))}
     var deck:Float {min(sill+0.024,hip.y-0.194)}
     var kneeRoom:Float {hinge+0.022}
-    func pivot(_ side:Float)->V3 {V3((x-0.049)*side,belt,hinge)}
-    func leaf(_ root:Basis,_ side:Float,_ open:Float)->Basis {
-        let h=pivot(side)
-        return root.moved(h,-side*open).moved(-h)
-    }
 }
 
 // Cut the original artist triangles once at startup. Faces that cross
@@ -200,6 +195,7 @@ enum WrenDoor {
 struct CarTrim {
     var skin:BodySkin
     var skipperCab:Skipper.Cab?
+    var pipBus:PipBusArt.Appearance?
     var skipperDriver=false
     var driverShell:ArtPart?
     let glass:Mesh
@@ -227,8 +223,9 @@ struct CarTrim {
         boxSeat=number==Platers.cabID && skin.shape.vehicle == .taxi ? BoxSeat.pose(state.boxOffice):nil
     }
     var shape:DoorShape {skin.shape}
-    var service:String {serviceRun?.label ?? "24  STEEL END"}
+    var service:String {pipBus?.service ?? serviceRun?.label ?? "24  STEEL END"}
     var entry:Float {
+        if let pipBus {return pipBus.door}
         if let run=serviceRun,run.locked {return run.opening}
         guard let change,change.sliding else {return 0}
         return sat(change.angle/1.128)
@@ -324,7 +321,7 @@ struct CarTrim {
         } else {
             for i in 0..<12 {
                 func rim(_ j:Int)->V3 {
-                    let a=dir(tau*Float(j)/12)
+                    let a=dir(tau*Float(j)/12-(pipBus?.steer ?? 0))
                     return steering+V3(a.x*0.154,a.y*0.145,a.y*0.04)
                 }
                 mesh.beam(rim(i),rim(i+1),0.028,rubber,.rubber)
@@ -562,7 +559,7 @@ extension CarTrim {
             let arm=model[joint:"arm"+k]
             let shoulder=chest.at((arm.pivot-up*0.91)*scale)
             let hanging=shoulder+feet.x*(sign*0.068)-up*(0.567*scale)+feet.z*0.037
-            let turning=hero ? -steer*0.95:0
+            let turning=hero ? -steer*0.95:-(pipBus?.steer ?? 0)
             let palm=d.vehicle == .cairn ? d.vehicle.eye+DrivingArm(sign,owner ? steer:0).wrist:
                 wheel+V3(sign*0.15*cos(turning),0.03+sign*0.15*sin(turning),-0.04)
             let pull=V3(side*(d.x-0.135),d.belt-0.13,d.back+d.swing*0.69)

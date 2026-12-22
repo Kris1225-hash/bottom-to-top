@@ -19,6 +19,12 @@ enum Vehicle:Int,CaseIterable,Codable {
 // All dimensions are measured on the near Blender body. Hinge, leading
 // rake and latch line differ even on vehicles that share seat furniture.
 struct DoorShape {
+    func pivot(_ side:Float)->V3 {V3((x-0.049)*side,belt,hinge)}
+    func leaf(_ root:Basis,_ side:Float,_ open:Float)->Basis {
+        let h=pivot(side)
+        return root.moved(h,-side*open).moved(-h)
+    }
+
     let vehicle:Vehicle
     let x,back,hinge,top,sill,belt,roof:Float
     var swing:Float {hinge-back}

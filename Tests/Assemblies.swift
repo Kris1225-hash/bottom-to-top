@@ -743,6 +743,10 @@ extension Assemblies {
             case .nance:body="nance"
             case .jory:body="jory"
             case .martin:body="martin"
+            case .loveday:body="loveday"
+            case .denise:body="denise"
+            case .audrey:body="audrey"
+            case .hector:body="hector"
             case .dace:body="dace"
             case .hedley:body="hedley"
             case .halves:body="walker2"
@@ -767,7 +771,7 @@ extension Assemblies {
             // Win has a 46 cm beehive measured from the neck pivot. Compare
             // its crown to her actual street head and the 2.29 m side door.
             // BankPassengersCheck tests both seated levels against the roof.
-            let top:Float=id == .win ? 0.465:id == .senga || id == .rafferty || id == .martin ? 0.38:0.333
+            let top:Float=id == .win ? 0.465:id == .senga || id == .rafferty || id == .martin || id == .audrey || id == .denise ? 0.38:0.333
             // Dace's hair falls onto the left shoulder, down to y=1.426.
             let collar:Float=id == .dace ? -0.075:-0.065
             if id == .dace {

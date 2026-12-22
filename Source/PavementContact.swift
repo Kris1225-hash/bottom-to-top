@@ -116,6 +116,7 @@ extension Game {
         if let coach=coachOnStreet?.vehicleBox,distance_squared(p,coach.p)<sq(range+6) {
             obstacles.append(.vehicle(coach))
         }
+        if let pips=state.morning {obstacles+=morningBodies(pips,near:p,range:range)}
         if let vans=state.sale?.chase,!vans.actors.isEmpty {
             obstacles+=lotFootObstacles(near:p,range:range,convoy:vans)
         }

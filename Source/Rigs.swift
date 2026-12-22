@@ -60,7 +60,8 @@ extension Vehicle {
     }
 }
 extension Mesh {
-    func bodywork(_ vehicle:Vehicle,_ model:ArtModel,_ rig:Chassis,_ tint:ArtPaint,_ detail:Int,_ number:Int,_ cab:CarTrim?=nil,rim:Int=0,customVan:Bool=false) {
+    func bodywork(_ vehicle:Vehicle,_ model:ArtModel,_ rig:Chassis,_ tint:ArtPaint,_ detail:Int,_ number:Int,_ cab:CarTrim?=nil,rim:Int=0,customVan:Bool=false,
+                  pipBus:PipBusArt.Appearance?=nil) {
         for part in model.parts {
             switch part.name {
             case "frontL","frontR","rearL","rearR":
@@ -71,7 +72,7 @@ extension Mesh {
                     drawPart(fit.tyre,axle,tint)
                     drawPart(style,axle.applied(to:fit.mount),tint)
                 } else {drawPart(part,axle,tint)}
-            case "entryFore","entryAft":WrenDoor.draw(part,rig.shell,cab?.entry ?? 0,tint,self,cab?.glass)
+            case "entryFore","entryAft":WrenDoor.draw(part,rig.shell,cab?.entry ?? pipBus?.door ?? 0,tint,self,cab?.glass)
             case "body":
                 if let cab {cab.assemble(self,rig,tint)}
                 else {drawPart(part,rig.shell.moved(part.pivot),tint)}
@@ -80,7 +81,7 @@ extension Mesh {
         }
         if vehicle == .wren && detail<2 {
             t=rig.shell
-            let service=cab?.service ?? "24  STEEL END"
+            let service=pipBus?.service ?? cab?.service ?? "24  STEEL END"
             label(service,V3(0,2.58,3.528),V2(1.63,0.287),0xffb437,0)
             label(service,V3(0,2.58,-3.680),V2(1.29,0.237),0xffb437,0,back:true)
         }
@@ -92,7 +93,7 @@ extension Mesh {
         }
         if detail==0 {
             t=rig.shell
-            let registration=vehicle.plate(number)
+            let registration=pipBus?.registration ?? vehicle.plate(number)
             for plate in model.plates where !customVan || !plate.back {
                 label(registration,plate.center,plate.size,0x141919,0,back:plate.back)
             }
@@ -108,7 +109,7 @@ extension Mesh {
             switch vehicle {
             case .rally:sideMark("19",V3(0.869,0.69,-0.10),V2(0.37,0.26),0x17273c)
             case .van where !customVan:sideMark("PARCEL 83",V3(0.935,1.94,-0.185),V2(0.80,0.23),0x152937)
-            case .wren:sideMark("STEEL VALLEY",V3(1.159,0.863,-1.175),V2(0.971,0.149),0x12383b)
+            case .wren:sideMark(pipBus?.operatorName ?? "STEEL VALLEY",V3(1.159,0.863,-1.175),V2(0.971,0.149),0x12383b)
             case .truck:sideMark("ATLAS",V3(1.158,2.665,-0.51),V2(1.30,0.40),0x173349)
             case .patrol:
                 label("POLICE",V3(0,0.50,-2.357),V2(0.68,0.105),0xf3f3db,0,back:true)

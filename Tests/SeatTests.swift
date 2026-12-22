@@ -42,7 +42,7 @@ extension Assemblies {
                 try check(abs(error)<0.0001 && abs(distance(a,b)-0.498)<0.0001,"blade left glass")
             }
         }
-        try check(MemoryLayout<Glass>.stride==7*16,"dashboard Metal layout")
+        try check(MemoryLayout<Glass>.stride==8*16,"dashboard Metal layout")
         let dry=Glass(nil,16/9,40)
         try check(dry.horizontal.w==0,"glass on exterior camera")
         var poses=0

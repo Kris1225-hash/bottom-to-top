@@ -122,6 +122,9 @@ final class Composer {
         var cfg=V4(game.visible.clock,sheltered ? 0:game.visible.rain,game.flash,diffusion)
         final.setFragmentBytes(&cfg,length:MemoryLayout<V4>.stride,index:0)
         var glass=Glass(cam.seat,Float(color.width)/Float(color.height),game.visible.speed)
+        if let p=game.visible.morning,p.title && p.clock<5.4 {
+            glass.lizard=V4(p.clock<3 ? 1:2,p.clock,Float(color.width)/Float(color.height),0)
+        }
         final.setFragmentBytes(&glass,length:MemoryLayout<Glass>.stride,index:1)
         final.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3)
         if let text=hudRing.upload(d,slot,hud.v) {

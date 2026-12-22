@@ -279,7 +279,10 @@ extension Game {
             }
         }}
         if candidates.isEmpty {return}
-        let maxCars=state.trial != nil ? 0:(town == nil ? 8:16)
+        // First light. Let the local boat trailer get up the single lane
+        // before spawning through traffic. Existing road users still move.
+        let firstService=state.morning.map{$0.f<14 && distance_squared(p,PipCar.bay)<sq(39)} ?? false
+        let maxCars=state.trial != nil || firstService ? 0:(town == nil ? 8:16)
         spawnCairnSale(maxCars)
         let maxPeople=town == nil ? 3:27
         let original=state.clock<0.3
@@ -563,6 +566,7 @@ extension Game {
                 let lead=state.driving ? state.speed*dot(f,state.direction):dot(f,state.velocity)
                 wish=min(wish,Traffic.following(clearance,lead,car.speed))
             }
+            if let morning=state.morning {wish=min(wish,morningTrafficLimit(car,look,morning))}
             if state.tow != nil,let limit=haulingTrafficLimit(car,look) {wish=min(wish,limit)}
             // Keep the car you just left solid to passing AI.
             for parked in state.parked where parked.onStreet && !headTurn && abs(parked.p.y-car.p.y)<look+5 && abs(parked.p.x-car.p.x)<look+5 {

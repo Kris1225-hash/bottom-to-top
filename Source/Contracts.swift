@@ -191,6 +191,9 @@ struct Run:Codable {
     var pennyBook:PennyDiary?
     var hallBook:HallDiary?
     var lotBook:LotBook?
+    var morning:Morning?
+    var february:February?
+    var ladyCar:Int?
     var loftBook:DooBook?
     var revision=Run.currentRevision
     var pos:V2

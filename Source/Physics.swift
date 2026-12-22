@@ -55,8 +55,9 @@ extension Game {
         flash=max(0,flash-dt*2.8);damageClock-=dt;camShake=max(0,camShake-dt*2.4);hornClock-=dt
         if state.visitor != nil {stepVisitor(dt)}
         let lotBefore=state.sale==nil ? nil:lotTrafficPose
-        let before=state.pos,beforeSpeed=state.speed,beforeFloor=state.storey
-        if state.sale?.locked==true || state.demoPage != nil || atLoft || state.atGig || state.atBank || state.atDeck || state.atScope || state.atOche || state.projecting || state.shift?.insert != nil || state.tow?.step == .lower {state.velocity = .zero}
+        let pausedOpening=state.morning != nil && controlMorning(dt,input)
+        let before=state.pos,beforeSpeed=state.speed,beforeFloor=state.storey,beforeYaw=state.yaw
+        if pausedOpening || state.sale?.locked==true || state.demoPage != nil || atLoft || state.atGig || state.atBank || state.atDeck || state.atScope || state.atOche || state.projecting || state.shift?.insert != nil || state.tow?.step == .lower {state.velocity = .zero}
         else if state.aboard {pilot(dt,input)}
         else if littleLight != nil || handingOver || state.ride?.stopping==true || state.busLocked || state.driving && state.shift?.finished==true {
             state.speed=0;state.velocity = .zero;state.slide=0;brakeLights=true
@@ -66,6 +67,7 @@ extension Game {
         } else if state.cycling {ride(dt,input)}
         else if state.driving {if state.boxOffice==nil || !tramControls(dt,input) {drive(dt,input)}}
         else {walk(dt,input)}
+        if state.morning != nil {fromMorning(before,yaw:beforeYaw)}
         if !state.driving || brakeLights {throttle=0}
         let moved=distance(before,state.pos)
         if moved>0 && moved<6 && (state.driving || state.cycling) {state.paperMile(before)}
@@ -135,6 +137,7 @@ extension Game {
         }
         updateBlackbird()
         liftStep(dt,moved)
+        if state.morning != nil {morningWorld(dt)}
         tickAir(dt,input)
         if state.station==PoliceBand.dial || band.exchange != nil {band.advance(dt,self)}
         advanceCorners(before,beforeSpeed)

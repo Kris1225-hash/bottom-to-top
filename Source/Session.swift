@@ -144,12 +144,12 @@ final class Session {
         if page == .title {ui.statusSeconds=0}
         ui.page=page;ui.cursor=0;ui.modalTime=0;held.removeAll();jump=false
     }
-    func start(_ archive:Archive?=nil,day:Int?=nil){
+    func start(_ archive:Archive?=nil,day:Int?=nil,morning:Bool=false){
         ui.day.playing=day
         game.saves=day.map(dayBank) ?? journeyBank
         if let a=archive {game.restore(a)}
         else if let day {game.dayOut(day)}
-        else {game.fresh()}
+        else {game.fresh();if morning {game.beginMorning()}}
         show(.play)
         game.refresh()
         lastDriving=game.state.motoring
@@ -170,7 +170,7 @@ final class Session {
         case "Day tickets":
             show(.tickets)
             chooseDay(ui.day.row)
-        case "Start journey":start()
+        case "Start journey":start(morning:true)
         case "Resume":show(.play)
         case "Controls":ui.previous=ui.page;show(.help)
         case "Save journey":show(.play);game.store()
@@ -384,7 +384,7 @@ final class Session {
             if key=="tab" {ui.padGuide.toggle()}
             else if back || forward {show(ui.previous);ui.padGuide=false}
         case .confirm:
-            if forward {start()}
+            if forward {start(morning:true)}
             else if back {show(.title)}
         case .photo:
             if back {g.displayed=nil;show(.play)}
@@ -564,7 +564,8 @@ final class Session {
                 held.removeAll();return
             }
             switch key {
-            case "escape":show(.pause)
+            case "escape":
+                if !g.wakeJo(instant:true) {show(.pause)}
             case "e","return":
                 g.action()
                 if g.fitting != nil || g.biscuitPage != nil || g.reader != nil || g.mode != .street || g.lens != nil || g.state.atScope || g.state.atDeck || g.state.atOche || g.state.atBank || g.atLoft || g.state.demoPage != nil || g.state.atGig || g.state.projecting {held.removeAll();jump=false;lastPose=nil;time=0}

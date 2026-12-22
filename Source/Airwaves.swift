@@ -216,8 +216,8 @@ extension Game {
         if Canting.near(state.pos,520) {beforeHall()}
         if state.job != nil {airCheckpoint()} else {beforeBank()}
         if state.story?.ending != nil && state.job==nil && state.story?.queue.isEmpty==true {pamOnLineTwo()}
-        else if showIntro>0 && state.clock>2.5 && !state.firstCar && state.story==nil && distance_squared(state.pos,catalog.start)<sq(30) {
-            onceOnAir("intro","The Lizard",AirLine("nel","Jo? It’s Nel at Tide FM. Get over to that tape by the pub. Someone’s been driving your car in Scotland."))
+        else if state.morning==nil && showIntro>0 && state.clock>2.5 && !state.firstCar && state.story==nil && distance_squared(state.pos,catalog.start)<sq(30) {
+            morningCall()
         }
         if let order=state.blackbird?.order {
             let seq=state.blackbird?.sequence ?? 0

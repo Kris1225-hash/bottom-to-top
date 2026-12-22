@@ -368,6 +368,7 @@ extension Mesh {
 struct Glass {
     var horizontal=V4.zero,vertical=V4.zero,forward=V4.zero,eye=V4.zero
     var base=V4.zero,up=V4.zero,sweep=V4.zero
+    var lizard=V4.zero
     init(_ seat:DrivingSeat?,_ aspect:Float,_ speed:Float) {
         guard let seat else {return}
         let local=seat.local

@@ -154,6 +154,7 @@ struct Mix {
     var field=SoundField()
     var mic:Microphone?
     var price=PriceBus()
+    var pilot=PilotSound.Field()
     var keyScene=6
     var keyGain:Float=0
     var cue:Sound?
@@ -325,6 +326,10 @@ struct Mix {
         if dial==SlipwayRadio.dial,let station=s.story?.slipway {
             deck=SlipwayDeck(station,g.sceneNumber,!moving)
         }
+        if let p=s.morning,moving && ui.audio && s.job==nil && s.sale==nil && !s.aboard {
+            pilot=PilotSound.Field(g,p,view)
+            if !s.motoring && (!p.openedHUD || p.f>=39 && p.bus.exists && s.station==0) {station=1}
+        }
         hall=Encore.Field(g,view,audible:ui.audio && ui.page == .play)
         tram=Turntable.Field(g,view,active:moving && ui.audio)
         if s.boxOffice?.onStage==true && Platers.inside(s.pos) {station=0;wind*=0.12}
@@ -369,6 +374,7 @@ final class Synth {
     private var afterHours=AfterHours()
     private var breakers=Breakers()
     private let band=QuayBand()
+    private var pilot=PilotSound()
     private var money=KeyMoney()
     private var keyLevel:Float=0
     private var lastMoney=V2.zero
@@ -431,6 +437,7 @@ final class Synth {
         setAudience(m)
         foundry.set(m.tram)
         band.set(m.price)
+        pilot.set(m.pilot)
         mix=m
         if let note=m.cue {cue=note;cueTime=0;cuePhase=0}
         if station != m.station {station=m.station;radio=0;beat=0}
@@ -616,6 +623,7 @@ final class Synth {
         // Mix the radio and interface sounds downstream of the closed
         // windows, preserving the recorded stereo field.
         var stereo:Float=0
+        var tune=V2.zero
         if let set=mix.slipwaySet {
             let pair=concert(set,dt,noise,mid)
             a+=pair.x;stereo=pair.y
@@ -671,8 +679,9 @@ final class Synth {
             let snare=(beatI%2==1 ? mid*exp(-u*12)*0.13:0)
             let lead=arpeggio*tail*(station==2 ? 0.04:0.066)
             let rhythm=(station==2 ? 0.47:1)*(kick+snare+hat)
-            a+=radio*(lowNote*0.064+chord*0.020+lead+rhythm)
-            stereo=radio*(0.012*modulation*chord+lead*0.24)
+            let mono=radio*(lowNote*0.064+chord*0.020+lead+rhythm)
+            let side=radio*(0.012*modulation*chord+lead*0.24)
+            if station==1 {tune=V2(mono-side,mono+side)} else {a+=mono;stereo=side}
         }
         a+=winch.sample(dt,noise,mix.yard,mix.winching,mix.cable,mix.locks,mix.misses)
         a+=link.sample(dt,noise)
@@ -703,7 +712,8 @@ final class Synth {
         }
         let wide=(V2(a-stereo,a+stereo)+lastMoney+band.sample(dt,noise))*programme+answer
         let page=newspaper.sample(dt,noise,mid)
-        let foreground=wide+audience.sample(dt,noise,mid)+fob.highHalf+page
+        let speaker=pilot.sample(dt,noise,mid,tune*programme,station==1 ? beat:-1)
+        let foreground=wide+audience.sample(dt,noise,mid)+fob.highHalf+page+speaker
         last=(foreground+roadside*(1-openMic)+monitor.next(dt,noise)+ping)*gain
         return last*presence
     }
@@ -918,5 +928,44 @@ private struct MarketSingle {
         let hiss=(noise-glint)*0.0021+(noise>0.99954 ? 0.047:0)
         let width=(l-r)*0.68+line*0.21*sin(tau*time/12)+tick*0.29
         return V2(thump+brush+tick+dub+line+l+r+hiss,width)
+    }
+}
+
+extension PilotSound.Field {
+    init(_ g:Game,_ p:Morning,_ view:Viewpoint?) {
+        self.init()
+        let s=g.state
+        ear=p.cut ? view.map{xz($0.eye)} ?? s.pos:s.pos
+        across=view.map{unit(xz($0.horizontal))} ?? right(s.direction)
+        let near=p.cut || distance_squared(ear,PipCar.bay)<sq(95)
+        level=near ? 1:0
+        cabin=(p.title && (3..<5.4).contains(p.clock)) || view?.seat != nil ? 1:0
+        if s.car?.id==p.midge {car=s.pos}
+        else if let m=s.parked.first(where:{$0.id==p.midge}) {car=m.p}
+        lady=p.taken ? car:Morning.stand
+        lens=Morning.lens;ladder=Morning.ladder;her=ladder;radio=ladder
+        pour=1-ease(1.38,1.68,p.f)
+        rock=(1-p.support)*(1-ease(5.71,6.41,p.f))
+        hum=ease(4.99,5.48,p.clock)*(1-ease(1.38,1.68,p.f))
+        title=ease(7.47,7.97,p.clock)*(p.woke==nil ? 1:1-ease(0,1.25,p.elapsed))
+        record=1-ease(24.36,25.82,p.f)*(1-ease(38.42,39.32,p.f))
+        talk=p.caption==nil ? 0:1
+        if p.f>6.4 {
+            her=lerp(Morning.ladder,Morning.lens,ease(6.41,10.8,p.f))
+            her=lerp(her,PipMarch.start,ease(20.87,26,p.f))
+        }
+        if p.f>=PipMarch.begin,let path=g.pipWalk {
+            let scene=p.march.frame(on:path,takingLady:!p.taken)
+            her=xz(scene.feet.p);radio=xz(scene.radio.p);feet=scene.footfalls
+        }
+        if let road=g.pipRoad {
+            bus=p.bus.pose(on:road).p
+            if p.bus.boardAge>1.35 {her=bus;radio=bus}
+            aboard=ease(4.23,5.38,p.bus.boardAge)
+            if !p.bus.exists {level=0}
+        }
+        if p.openedHUD && s.motoring {level*=1-ease(12,76,distance(ear,PipCar.bay))}
+        if p.clock-p.sfxAt<0.119 {events=p.sfx;id=p.sfxID}
+        else {id=p.sfxID}
     }
 }

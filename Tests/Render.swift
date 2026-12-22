@@ -8,6 +8,18 @@ import simd
     static func run()throws{
         if CommandLine.arguments.contains("--half-board") {try HalfBoardArtTests.run(Catalog(Network()));return}
         if CommandLine.arguments.contains("--parade-coach") {try ParadeCoachTests.run();try HedleyBoardingTests.run();return}
+        if CommandLine.arguments.contains("--two-pips") {
+            let art=try ArtLibrary.bundled.get()
+            try Assemblies.pipCarChecks(art)
+            try Assemblies.pipRainChecks(art)
+            try Assemblies.pipLadderChecks(art)
+            try PipBusTests.run()
+            var errors=[String]()
+            try pipMarchTests(Catalog(Network())) {if !$0 {errors.append($1)}}
+            try pipTowTests(Catalog(Network())) {if !$0 {errors.append($1)}}
+            guard errors.isEmpty else {throw GameError.message(errors.joined(separator:" / "))}
+            return
+        }
         if CommandLine.arguments.contains("--pilot-sound") {
             let issues=PilotChecks.all()
             if !issues.isEmpty {throw GameError.message(issues.joined(separator:" • "))}

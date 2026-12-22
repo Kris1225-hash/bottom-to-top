@@ -70,7 +70,7 @@ fragment half4 scatterPass(PostVertex in [[stage_in]],texture2d<half> tex [[text
     return half4(c,1);
 }
 struct Glass {
-    float4 horizontal,vertical,forward,eye,base,up,sweep;
+    float4 horizontal,vertical,forward,eye,base,up,sweep,lizard;
 };
 // Both blades move on the same inclined plane as the beads. Invert their
 // cosine stroke to find the more recent of the outward and return passes.
@@ -123,6 +123,44 @@ float3 rainGlass(texture2d<half> scene,float2 uv,float3 c,float depth,float2 inv
     }
     return c;
 }
+// Stray droplets on the tripod lens and on the left pane of the Midge.
+// A winding path feeds the tear below. Look up the refracted colour in
+// the resolved picture, so it works with both renderers and costs nothing
+// on a dry lens. The rain crossing the yard is separate world geometry.
+float3 lizardPane(texture2d<half> scene,float2 uv,float3 light,float4 shot) {
+    bool door=shot.x>1.5;
+    float2 q=(uv-.5)*float2(shot.z,1.);
+    for(int pass=0;pass<2;pass++){
+        float scale=pass==0 ? (door ? 10.:6.5):24.;
+        float2 field=q*scale;
+        float seed=h2(float2(floor(field.x),pass+5.));
+        float speed=door ? 1.5*seed*seed+.29:.063*seed;
+        field.y-=shot.y*speed+seed*14.;
+        float2 cell=floor(field);
+        float size=h2(cell+float2(67.35,139.4));
+        if(size<(door ? .39:.68))continue;
+        float2 d=fract(field)-.5;
+        float phase=shot.y*(door ? 2.5:.32)+size*137.;
+        d.x-=(h2(cell+9.)-.5)*.7+.014*sin(phase+d.y*3.);
+        d.y-=(h2(cell+23.)-.5)*.36+.045*sin(phase);
+        float radius=.018+.076*pow(size,3.);
+        if(door && pass==0 && size>.8 && d.y<0.){
+            float thin=1.-smoothstep(.001,.014,abs(d.x));
+            light+=float3(.071,.081,.09)*thin*smoothstep(-.4,-.06,d.y);
+        }
+        float2 inside=d/float2(radius,radius*(door ? 1.67:1.13));
+        float r=length(inside);
+        if(r>1.15)continue;
+        float2 bend=inside*(.8+.3*r);
+        float2 pull=float2(bend.x/shot.z,bend.y)*(1.17*radius/scale);
+        float3 cloud=float3(scene.sample(linearClamp,uv-pull).rgb);
+        float shade=1.-.35*smoothstep(.32,.94,r);
+        float spec=pow(max(0.,1.-length(inside-float2(-.3,-.43))*1.3),6.);
+        cloud=cloud*shade+float3(.75,.90,1.)*(.87*spec+.19*smoothstep(.46,.94,bend.y));
+        light=mix(light,cloud,(1.-smoothstep(.63,1.12,r))*.92);
+    }
+    return light;
+}
 fragment half4 gradeFS(PostVertex in [[stage_in]],texture2d<half> scene [[texture(0)]],
                        depth2d<float> depth [[texture(1)]],texture2d<half> hot [[texture(2)]],
                        texture2d<half> mid [[texture(3)]],texture2d<half> wide [[texture(4)]],
@@ -164,6 +202,7 @@ fragment half4 gradeFS(PostVertex in [[stage_in]],texture2d<half> scene [[textur
         c+=streak*cfg.y*(glass.horizontal.w>0. ? .105*smoothstep(1.,1.5,d):.27);
         if(glass.horizontal.w>0. && glass.forward.w>.032)c=rainGlass(scene,uv,c,d,inv,glass,cfg.y,cfg.x);
     }
+    if(glass.lizard.x>.5)c=lizardPane(scene,uv,c,glass.lizard);
     c+=float3(.31,.036,.015)*cfg.z*pow(saturate(dot(q,q)*.7),1.2);
     return half4(half3(saturate(c)),1);
 }

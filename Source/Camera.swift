@@ -40,6 +40,7 @@ final class Camera {
     var last:V2?
     var footYaw:Float=0
     private var coastSeconds:Float=0
+    private var lookAround:Float=0
     private var atDoor:Viewpoint?
     private var doorElapsed:Float=0
     private var gettingIn=false
@@ -63,12 +64,23 @@ final class Camera {
         game.displayed=pose
     }
     func spin(_ dx:Float,_ dy:Float,_ driving:Bool){
+        if abs(dx)+abs(dy)>0.00004 {lookAround=5.5}
         if driving {orbit=angle(orbit+dx);recent=1.8}
         else {yaw=angle(yaw+dx)}
         lift=clamp(lift+dy,-0.28,0.84)
     }
     func recenter(_ g:Game) {coastSeconds=0;yaw=g.state.yaw;orbit=0;last=nil;lift=0;recent=0}
     @discardableResult func update(_ g:Game,_ dt:Float)->Viewpoint {
+        lookAround=max(0,lookAround-dt)
+        if lookAround==0,!back,cam==0,let p=g.visible.morning,p.handedOver,let shot=PipStage.cutaway(g,p) {
+            viewpoint=shot
+            return shot
+        }
+        if g.mode == .street,let p=g.visible.morning,let shot=PipStage.view(p,g.catalog) {
+            last=nil;yaw=p.slid ? 0:PipCar.endYaw
+            viewpoint=shot
+            return shot
+        }
         if g.mode == .arrived {
             last=nil
             coastSeconds=min(coastSeconds+dt,22)
@@ -667,7 +679,7 @@ struct TrafficPool {
 }
 
 extension Mesh {
-    func animated(_ g:Game,_ cam:Viewpoint,_ fr:inout FrameUniforms,_ panes:Mesh?=nil,_ crowd:HallFloor?=nil) {
+    func animated(_ g:Game,_ cam:Viewpoint,_ fr:inout FrameUniforms,_ panes:Mesh?=nil,_ crowd:HallFloor?=nil,_ water:PipWater?=nil) {
         reset()
         eyeForPortraits=cam.eye
         joRig=g.dressed
@@ -729,9 +741,12 @@ extension Mesh {
         }
         var pools=[TrafficPool]()
         var driverVisible=false
+        if let p=s.morning,let panes,let water {pipYard(g,p,cam,panes,water,&pools,power)}
         func drawCar(_ model:Vehicle,_ pos:V2,_ yaw:Float,_ color:Int,_ id:Int,_ owner:Bool,_ brake:Bool,_ hp:Float=100,travel:Float=0,wheelTurn:Float=0,running:Bool=true,rim:Int=0,wear:PanelWear?=nil,liveryTime:Float=0,support:MultiStorey.Support?=nil) {
             let d=distance(eye,pos)
             if d>219 && !owner {return}
+            if !owner && !running,let p=s.morning,p.left==nil,!p.taken,id==p.midge,distance_squared(pos,PipCar.bay)<0.04,
+               panes != nil,water != nil,distance_squared(eye,PipCar.bay)<sq(128) {return}
             let behind:Float=cam.seat==nil ? (running && dark ? 27:11):154
             if !owner && dot(pos-eye,xz(cam.forward)) < -behind {return}
             let carrier=owner ? s.carrierPose:nil
@@ -784,6 +799,9 @@ extension Mesh {
                 if let box=s.job?.flowers,owner || trim?.change?.entering==false {
                     flowerRack(root,model,box,movement)
                 }
+            }
+            if id==s.ladyCar && (owner || !running) && d<35 {
+                pipLadySeat(Chassis(root,movement,0,0).shell,panes:panes,detail:d<17 ? 0:1)
             }
             if let flock=display?.birds {
                 lotGulls(flock,shell:Chassis(root,movement,0,0).shell,eye:cam.eye)
@@ -863,7 +881,16 @@ extension Mesh {
                   hero:true,time:s.clock+fit.duration,glance:0.22*sin(1.34*fit.duration))
             joFitting=nil
         }
-        else if !cam.salesInsert && s.sale?.hidden != true && g.reader?.source==nil && g.biscuitPage==nil && !s.cycling && !s.seatedAtDesk && !s.atGig && (!PennyBank.inside(s.pos) || distance_squared(s.pos,eye)>sq(0.78)) && s.shift?.insert==nil && g.mounting==nil && !s.atDeck && !s.atScope && !s.atOche && !g.change.viewing && g.recorder==nil && g.lens==nil && !driverVisible && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.standingY(s.pos,s.storey))>2.24) {human(v3(s.pos,g.catalog.standingY(s.pos,s.storey)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock,carry:s.job?.flowers,staff:s.shift != nil && s.job?.stage==2,prop:s.answering>0.01 ? .handset(s.answering):nil)}
+        else if let title=s.morning,title.holding,let actor=ArtLibrary.shared?[joRig.coat.asset,0] {
+            let grip=PipLadder.braceMarks(PipStage.steps(g.catalog))
+            let ground=v3(s.pos,g.catalog.contactY(s.pos)+0.008)
+            let base=Basis(ground,s.yaw).scaled(V3(repeating:1.02))
+            let w=ease(0.01,0.92,title.support)
+            let hands=(left:lerp(base.at(V3(-0.3,0.86,0.04)),grip.leftHand,w),
+                       right:lerp(base.at(V3(0.3,0.86,0.04)),grip.rightHand,w))
+            pose(actor,base,0,0,0,joRig.fabric,s.clock,0,nil,nil,false,nil,.courier,0,palms:hands)
+        }
+        else if s.morning?.waking != true && !cam.salesInsert && s.sale?.hidden != true && g.reader?.source==nil && g.biscuitPage==nil && !s.cycling && !s.seatedAtDesk && !s.atGig && (!PennyBank.inside(s.pos) || distance_squared(s.pos,eye)>sq(0.78)) && s.shift?.insert==nil && g.mounting==nil && !s.atDeck && !s.atScope && !s.atOche && !g.change.viewing && g.recorder==nil && g.lens==nil && !driverVisible && (distance_squared(s.pos,eye)>0.1521 || abs(cam.eye.y-g.catalog.standingY(s.pos,s.storey))>2.24) {human(v3(s.pos,g.catalog.standingY(s.pos,s.storey)+s.lift+0.008),s.yaw,s.stepPhase,length(s.velocity),0,1.02,hero:true,jump:s.lift,time:s.clock,carry:s.job?.flowers,staff:s.shift != nil && s.job?.stage==2,prop:s.answering>0.01 ? .handset(s.answering):nil)}
         t = .identity
         for d in g.dust {
             crown(d.p,V3(repeating:d.size*min(1,d.life*4)),d.color,4,d.luminous ? .glow:.matte)

@@ -6,6 +6,20 @@ import simd
         let namespace=CommandLine.arguments.contains("--lot") ? "SimSale-\(ProcessInfo.processInfo.processIdentifier)":"SimSaves"
         let g=Game(c,SaveBank(URL(fileURLWithPath:"Build/"+namespace,isDirectory:true)))
         let part=CommandLine.arguments.dropFirst().first ?? "full"
+        if part=="--wick" {
+            g.saves=SaveBank(URL(fileURLWithPath:"Build/Opening-\(ProcessInfo.processInfo.processIdentifier)",isDirectory:true))
+            var failures=0
+            let requested=CommandLine.arguments.dropFirst(2)
+            for choice in MorningTake.Choice.allCases where requested.isEmpty || requested.contains(choice.rawValue) {
+                g.fresh();g.beginMorning();g.automatic=false
+                var run=MorningTake(choice)
+                while !run.finished && run.issue==nil {let control=run.input(g);g.step(1/60,control)}
+                print(run.issue==nil ? "PASS":"FAIL",choice.rawValue,run.tick,run.saves,g.state.february?.first as Any,
+                      g.state.morning?.bus.phase as Any,g.state.morning?.towPassed as Any,run.issue ?? "")
+                if run.issue != nil {failures+=1}
+            }
+            exit(failures==0 ? 0:1)
+        }
         if part=="--lot" {
             let requested=CommandLine.arguments.dropFirst(2).filter{!$0.hasPrefix("--")}
             let versions=LotTake.Version.allCases.filter{requested.isEmpty || requested.contains($0.rawValue)}

@@ -192,6 +192,9 @@ extension Canvas {
             else if g.state.atScope && g.mode == .street,let r=g.state.sounds {receiver(g,ui,r)}
             else if let page=g.state.tow?.page,g.mode == .street {carbonCopy(ui,page)}
             else if ui.showHUD && g.flightView && g.mode == .street {flightCard(g,ui)}
+            else if let p=g.visible.morning,!p.openedHUD && g.mode == .street {
+                morningPanel(g,ui,p,view)
+            }
             else if ui.showHUD && g.mode == .street {street(g,view,ui);cornerCaption(g,view);airCaption(g,ui,view)}
             if let machine=g.crane,let j=g.state.job {craneBoard(g,view,ui,machine,j)}
             else if let board=g.relay,let j=g.state.job {circuit(board,j,ui)}
@@ -739,6 +742,32 @@ extension Canvas {
             let x=max(800,550+0.5*width)
             panel(x-width*0.5,809,width,43,7,tar,0.93)
             text(notice,x,822,15,parchment,.bold,.center,1,0,0,width-26)
+        }
+    }
+}
+
+extension Canvas {
+    func morningPanel(_ g:Game,_ ui:Panels,_ p:Morning,_ view:Viewpoint) {
+        let t=p.f
+        for at:Float in [0,1.60] where t>=at && t<at+0.48 {
+            fade(0,0,1600,900,0xfffcdf,0.56*(1-ease(0,0.46,t-at)),0.21*(1-ease(0,0.42,t-at)))
+        }
+        guard ui.showHUD,!p.quiet else {return}
+        if p.title && p.clock<8.36 {return}
+        airCaption(g,ui,view)
+        if p.title {
+            let walk=ui.padActive ? "LEFT STICK":"W A S D"
+            let go=ui.hint("F","Y")
+            text(walk+"    GET OUT     /     "+go+"    SLIDE ACROSS",800,845,17,parchment,.black,.center,1,1.7)
+        } else if p.handedOver {
+            let prompt=g.morningPrompt
+            if let entry=prompt ?? (g.nearbyCar != nil && p.f<25 ? ("F","Drive the Midge"):nil) {
+                let key=ui.hint(entry.0,entry.0=="F" ? "Y":"A")
+                let w=font.width(entry.1,17,.bold)+font.width(key,16,.black)+71
+                panel(800-w/2,804,w,50,9,tar,0.94)
+                text(key,820-w/2,819,16,lemon,.black)
+                text(entry.1,800+w/2-19,819,17,parchment,.bold,.right)
+            }
         }
     }
 }

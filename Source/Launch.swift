@@ -94,13 +94,14 @@ struct Options {
             }
             return
         }
-        let testing=["--lot","--quay","--rail","--biscuits","--knockdown","--press","--meridian","--tickets","--box","--doo","--clyde","--corners","--penny","--pad-edges","--gulls","--control","--kite-proof","--kite","--home","--headland","--blues","--double","--panels","--workshop","--lifts","--story","--bus","--bus-plates","--long-cut","--prints","--plover","--darts","--kessock","--market","--soundings","--pilot","--flowers","--doors","--cockpit","--wildlife","--forge","--grid","--streetlights","--weather","--field","--walking","--headlamps","--album","--studio","--controller-check","--smoke","--lookbook","--benchmark-window","--gallery","--crossings","--verify","--bench","--clip","--audit","--record"].contains(where:options.has)
+        let testing=["--wick","--lot","--quay","--rail","--biscuits","--knockdown","--press","--meridian","--tickets","--box","--doo","--clyde","--corners","--penny","--pad-edges","--gulls","--control","--kite-proof","--kite","--home","--headland","--blues","--double","--panels","--workshop","--lifts","--story","--bus","--bus-plates","--long-cut","--prints","--plover","--darts","--kessock","--market","--soundings","--pilot","--flowers","--doors","--cockpit","--wildlife","--forge","--grid","--streetlights","--weather","--field","--walking","--headlamps","--album","--studio","--controller-check","--smoke","--lookbook","--benchmark-window","--gallery","--crossings","--verify","--bench","--clip","--audit","--record"].contains(where:options.has)
         if testing {try FileManager.default.createDirectory(at:options.out,withIntermediateDirectories:true)}
         let bank=SaveBank(testing ? options.out.appendingPathComponent("TestProfile"):nil)
         let c=Catalog(Network()),session=try Session(c,bank)
         let r=session.composer.renderer
         if !r.warning.isEmpty {print(r.warning)}
         if options.has("--lot") && !options.has("--clip") {try QA(session,options).lotTicket();return}
+        if options.has("--wick") {try QA(session,options).morningJourney();return}
         if options.has("--quay") {try QA(session,options).fishQuay();return}
         if options.has("--rail") {try QA(session,options).clothes();return}
         if options.has("--biscuits") {try QA(session,options).biscuitTrip();return}

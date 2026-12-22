@@ -36,6 +36,7 @@ check_step lift-truck ./gently.sh
 check_pair jobs ./jobs.sh sailing ./sailing.sh
 check_pair trip ./sim.sh controls ./test-pad.sh
 check_step day-tickets Build/Sim --day-tickets
+check_step february Build/Sim --wick
 check_step live Build/Sim live
 check_step parking-drive Build/Sim --meridian
 check_step sentries Build/Sim --sentries
@@ -85,6 +86,7 @@ if [[ "${1:-}" == --metal ]]; then
     check_step skipper ./Build/Render --skipper
     check_step parade-coach ./Build/Render --parade-coach
     check_step tide-price ./Build/Render --price
+    check_step morning ./Build/Render --two-pips
     check_step opening-sound ./Build/Render --pilot-sound
     check_step fish-art ./Build/Render --fish-quay
     check_step holiday-art ./Build/Render --half-board

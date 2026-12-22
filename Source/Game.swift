@@ -103,6 +103,12 @@ enum Sound:Int {
 final class Game {
     let world:Network
     let catalog:Catalog
+    lazy var pipRoad=PipBus.Route(world)
+    lazy var pipTowRoad=PipTow.Route(world)
+    lazy var pipWalk:PipMarch.Route?=pipRoad.map { road in
+        let stop=PipBus().pose(on:road)
+        return PipMarch.Route(catalog,busShell:Basis(v3(stop.p,catalog.contactY(stop.p)+0.008),stop.yaw,0.014,0))
+    }
     lazy var boarding = catalog.harbourStop.map { HedleyBoarding.Plan($0,catalog) }
     var saves:SaveBank
     var state:Run
@@ -496,6 +502,8 @@ final class Game {
         nav.choice="";sound?(.beep)
     }
     func toggleVehicle(){
+        if wakeJo(drive:true) {return}
+        if state.morning?.holding==true {state.morning?.holding=false;return}
         if state.demo != nil && demoLock() {return}
         if atLoft {leaveLoft();return}
         guard mode == .street,!displacementBlocksEntry,state.tow?.step != .lower else {return}
@@ -611,6 +619,7 @@ final class Game {
         refresh()
     }
     func enter(_ car:Parked) {
+        if state.morning != nil {enterTitleCar(car)}
         state.gearbox=nil;throttle=0
         transfer=nil;mounting=nil
         state.car=car;state.pos=car.p;state.storey=car.storey;state.yaw=car.yaw;state.speed=0;state.slide=0;state.steer=0;state.velocity = .zero
@@ -645,6 +654,7 @@ final class Game {
         emit("entered \(car.model.name) #\(car.id)")
     }
     func action(){
+        if mode == .street,state.morning != nil,morningAction() {return}
         if reader != nil {paperKey("return");return}
         littleLight=nil;coastPip=0
         switch mode {
